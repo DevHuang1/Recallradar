@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RecallRadar Ops</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/admin.css" />
+</head>
+<body class="admin-body">
+  <div class="admin-shell">
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand">RecallRadar <span class="admin-brand-tag">Ops</span></div>
+        <a class="admin-back" href="/">← Back to citizen app</a>
+      </div>
+      <div class="top-controls">
+        <button id="admin-theme" class="icon-pill" type="button">Dark</button>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <section id="admin-login" class="admin-card admin-login">
+        <span class="head-eyebrow">Data operations</span>
+        <h1>Ops console</h1>
+        <p class="muted-note">
+          Review recall records, delist incorrect entries, inspect official sources, and check scraper
+          health. This console is protected by the server's <code>ADMIN_TOKEN</code>.
+        </p>
+        <form id="admin-login-form">
+          <label class="admin-field">
+            <span>Admin token</span>
+            <input id="admin-token" type="password" autocomplete="current-password" placeholder="dev-admin" />
+          </label>
+          <button class="btn-green" type="submit">Unlock console</button>
+        </form>
+        <p id="admin-login-error" class="admin-error hidden"></p>
+      </section>
+
+      <section id="admin-dashboard" class="hidden">
+        <div class="admin-headrow">
+          <div>
+            <span class="head-eyebrow">Data operations</span>
+            <h1>Recall registry</h1>
+          </div>
+          <div class="admin-actions">
+            <button id="admin-reload" class="btn-green" type="button">Reload from disk</button>
+            <button id="admin-lock" class="btn-outline" type="button">Lock</button>
+          </div>
+        </div>
+
+        <div id="admin-meta" class="admin-meta"></div>
+        <div id="admin-sync" class="admin-sync"></div>
+
+        <section class="admin-report-panel">
+          <div class="admin-section-head">
+            <div>
+              <h2>Citizen record reports</h2>
+              <p class="muted-note">Review reports about broken sources, mismatches, or missing details.</p>
+            </div>
+            <span id="admin-report-count" class="admin-count"></span>
+          </div>
+          <div id="admin-reports" class="admin-records"></div>
+        </section>
+
+        <div class="admin-toolbar">
+          <input id="admin-search" type="search" placeholder="Search product, agency, hazard, or registration…" />
+          <select id="admin-filter">
+            <option value="all">All records</option>
+            <option value="active">Active only</option>
+            <option value="delisted">Delisted only</option>
+          </select>
+        </div>
+
+        <div id="admin-records" class="admin-records"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="admin-toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script type="module" src="/admin.js"></script>
+</body>
+</html>

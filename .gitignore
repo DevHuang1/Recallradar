@@ -1,0 +1,6 @@
+/target
+.env
+.DS_Store
+*.log
+/data/admin_state.json
+/data/record_reports.json

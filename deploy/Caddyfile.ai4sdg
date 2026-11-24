@@ -1,0 +1,18 @@
+# RecallRadar ASEAN — Caddy site block for ai4sdg.huangbuilds.tech
+#
+# Host Caddy install:
+#   sudo tee -a /etc/caddy/Caddyfile < deploy/Caddyfile.ai4sdg
+#   sudo caddy validate --config /etc/caddy/Caddyfile
+#   sudo systemctl reload caddy
+#
+# Dockerized Caddy: use reverse_proxy ai4sdg-app:8080 instead (see DEPLOY.md),
+# mount this into the container's Caddyfile, then:
+#   docker exec <caddy-container> caddy reload --config /etc/caddy/Caddyfile
+#
+# Caddy obtains and renews the Let's Encrypt certificate automatically.
+# Phone/label uploads can be up to 12 MB; Caddy does not cap request bodies.
+
+ai4sdg.huangbuilds.tech {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
+}

@@ -1,0 +1,34 @@
+# Local / all-in-one stack: the bundled Caddy binds ports 80 and 443.
+# On a shared VPS with other apps, use docker-compose.prod.yml + DEPLOY.md instead.
+services:
+  recallradar:
+    build: .
+    container_name: recallradar-asean
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORT=8080
+      - RUST_LOG=info
+    volumes:
+      - ./data:/app/data
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: recallradar-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - recallradar
+
+volumes:
+  caddy_data:
+  caddy_config:

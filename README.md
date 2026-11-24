@@ -1,0 +1,119 @@
+# RecallRadar ASEAN
+
+Lightweight, memory-safe **Rust** backend + minimalist, all-ages **Web PWA** (`frontend/`) + cross-platform **React Native (Expo)** app (`mobile/`) for both **Android & iOS**, powered by a shared **[A2UI v0.8](https://github.com/google/A2UI/blob/main/specification/v0_8/docs/a2ui_protocol.md)** declarative server.
+
+Built for the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (Deadline: December 31, 2026).
+
+## Citizen-First Features (Built for Real ASEAN Needs)
+
+1. **Cross-Border Migrant Mode**: Scan a label and check Myanmar FDA, Malaysia NPRA, Philippines FDA, and Singapore HSA at once — with interface and voice support for English, Filipino, Burmese, Malay, and Thai. Recall summaries without a reviewed Filipino translation are clearly shown in English.
+2. **1-Tap "Warn My Family" Card**: Generates a verified, rumor-proof alert (product, batch, hazard, official FDA link) ready to share straight to Viber, WhatsApp, Messenger, or Line.
+3. **"Already Used It?" 2-Tap Guided A2UI Triage**: Interactive A2UI decision flow (`triage_used` vs. `triage_unused`) giving hazard-specific health steps (e.g., steroid tapering warnings for undeclared Dexamethasone, infant Cronobacter red flags) or safe disposal & FDA reporting steps.
+4. **Offline-First "Home Cabinet" Watchlist**: Caches the official recall list locally (`sw.js` + `localStorage` on web; `AsyncStorage` on iOS/Android) with zero login so families can re-check household items in low-signal areas.
+5. **Voice-In + Visual-Card A2UI**: Zero-typing category buttons and browser voice input (`SpeechRecognition`) plus `A+` larger-text and `Light / Dark` toggles for elderly and low-literacy users.
+6. **Grounded Ask Helper Chat**: Free-form questions get plain-language answers from `GROQ_MODEL`, but only with the synced official recall list as context. The deterministic router handles product checks, triage, and category menus, so the app still works with no API key.
+7. **Laptop-Ready Layout**: The PWA uses a responsive wide dashboard on laptops/tablets while keeping the one-thumb, phone-first layout on small screens.
+8. **Forwarded-Message / Screenshot Checker**: On web and mobile, paste a Viber or WhatsApp warning, or upload a screenshot. The claim is checked against the loaded registry and classified as matching, partial, unverified, or not a recall claim — with a ready-to-forward correction.
+9. **Watchlist Alert Inbox**: Saved Cabinet items can be checked manually or automatically every 10 minutes while the app is open and online. New matches are saved locally and may trigger browser notifications when permission is granted; the native app shows an in-app alert.
+10. **Match Explainability + OCR Review**: Results show the exact registration, name, and batch fields used for the match, with confidence percentages. Users can edit fields and re-check a label in seconds.
+11. **Household Profiles + Voice-First Reading**: Choose a general, child, pregnancy, or older-adult profile on web and mobile for extra triage guidance. Auto-read, adjustable speech speed, and hold-to-talk make the app usable for low-literacy and elderly users.
+12. **Ops Console + Bot Adapters**: `/admin.html` reviews records, delists entries, reloads the registry, inspects per-agency sync status, and triages citizen reports about record quality. Optional LINE and Viber webhooks expose checks and family warnings inside messaging apps.
+13. **Privacy-Preserving Impact Dashboard**: Local counts of checks, recalls caught, family warnings, checked messages, alerts, and offline checks — nothing leaves the device.
+14. **Source Coverage View**: Shows the record count, sync state, last successful update, available source link, and reported errors for each supported agency.
+15. **Record Issue Reports**: People can flag a broken source, mismatch, or missing detail from recall results. Reports are stored on the server for review and do not ask for contact or health information.
+
+## Quickstart — 1. Rust Backend + Web PWA
+
+```bash
+cp .env.example .env
+# Optional: add GROQ_API_KEY in .env for live photo OCR, grounded helper chat, and plain-language summaries
+cargo test
+cargo run
+```
+
+Open `http://localhost:8080` in your browser.
+
+### Data freshness
+- `DATA_MODE=demo` (default) shows **Demo data** in the freshness badge. Set `DATA_MODE=live` after connecting real scrapers.
+- `DATA_SOURCE_LABEL` controls the trust label.
+- `GET /api/meta` returns the active record count, registry file update time, source label, agencies, and per-agency coverage metadata. Per-agency successful update times and errors are read from `data/sync_status.json` when supplied.
+- Admin reloads and delists do not edit `data/asean_recalls.json`; they are applied from `data/admin_state.json`.
+- Automatic Cabinet checks require `DATA_MODE=live` and at least one agency marked `ok` in `data/sync_status.json`. They run only while the web page or native app is open and online. Browser notifications are optional; the native app saves an in-app alert. This prototype does not run background checks when closed.
+- Citizen reports are stored in `data/record_reports.json` (ignored by git) and reviewed in the ops console.
+
+### Ops console
+Open `http://localhost:8080/admin.html` and enter `ADMIN_TOKEN` (default: `dev-admin`).
+
+- Review all records and official source URLs.
+- Delist a record from matching, then approve it again later.
+- Reload `data/asean_recalls.json` without restarting the server.
+- Inspect scraper status by adding `data/sync_status.json`, for example:
+  ```json
+  {
+    "status": "ok",
+    "last_run_unix": 1795440000,
+    "errors": [],
+    "sources": {
+      "Myanmar FDA": { "status": "ok", "last_success_unix": 1795440000, "source_url": "https://agency.example/alerts", "errors": [] },
+      "Malaysia NPRA": { "status": "ok", "last_success_unix": 1795440000, "source_url": "https://agency.example/alerts", "errors": [] },
+      "Philippines FDA": { "status": "ok", "last_success_unix": 1795440000, "source_url": "https://agency.example/alerts", "errors": [] },
+      "Singapore HSA": { "status": "ok", "last_success_unix": 1795440000, "source_url": "https://agency.example/alerts", "errors": [] }
+    }
+  }
+  ```
+  Replace example URLs with the agencies' real source pages. Missing per-agency entries show as **not configured**. `DATA_MODE=demo` always labels each source as demo, even if a sync file exists.
+
+### LINE / Viber bots (optional)
+Set the credentials from `.env.example`, expose the server over HTTPS, and register:
+
+- LINE webhook: `https://your-host/api/bots/line`
+- Viber webhook: `https://your-host/api/bots/viber`
+
+Test replies locally without credentials:
+
+```bash
+curl -X POST http://localhost:8080/api/bots/preview \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"GlowPure Whitening Night Cream"}'
+```
+
+The bots return official recall matches, possible-match warnings, grounded answers to questions, and the public app link.
+
+### Useful API endpoints
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/meta` | Data freshness and record count |
+| `POST /api/match` | Deterministic product match |
+| `POST /api/scan-json` | Label OCR + match |
+| `POST /api/a2ui/chat` | A2UI helper chat (profile-aware) |
+| `POST /api/verify-claim` | Forwarded-message / screenshot verification |
+| `POST /api/record-reports` | Submit a citizen report about a recall record |
+| `GET /api/admin/state` | Ops records and sync status (token required) |
+| `POST /api/admin/reports/:id/status` | Update a report's review status (token required) |
+| `POST /api/bots/preview` | Local bot reply preview |
+
+## Deploy to a VPS (production)
+
+The production setup targets a shared VPS (e.g. z.com) where an existing
+reverse proxy already owns ports 80/443. The app runs in Docker on
+`127.0.0.1:8080`; the host proxy terminates TLS for the subdomain.
+
+- Guide: [`DEPLOY.md`](DEPLOY.md)
+- Compose file: `docker-compose.prod.yml` (do **not** use `docker-compose.yml`
+  on a shared VPS — its Caddy would conflict with the existing proxy)
+- Upload helper: `bash scripts/upload-to-vps.sh root@YOUR_VPS_IPV4`
+- Preflight helper: `bash scripts/vps-preflight.sh` (run on the VPS)
+- Proxy snippets: `deploy/` (Caddy, nginx, Apache, Traefik)
+
+Production URL: <https://ai4sdg.huangbuilds.tech>
+
+## Quickstart — 2. React Native Mobile App (Android & iOS)
+
+```bash
+cd mobile
+npm install
+npx expo start
+```
+
+- Scan the QR code with **Expo Go** on iOS or Android (or press `i` for iOS Simulator / `a` for Android Emulator).
+- On a physical phone, tap **Server** in the top bar and enter your computer's LAN URL (e.g., `http://192.168.1.x:8080`) so the mobile app talks directly to your Rust A2UI backend.

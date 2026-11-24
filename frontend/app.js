@@ -1,0 +1,2248 @@
+import { renderA2uiSurface } from "/a2ui.js";
+
+const PRESETS = {
+  my_red: {
+    product_name: "GlowPure Whitening Night Cream",
+    registration_no: "NOT230104567K",
+    batch_no: "B2604A",
+  },
+  mm_red: {
+    product_name: "Shwe Yee Herbal Pain Relief Capsules",
+    registration_no: "TMR-014892",
+    batch_no: "SY2609B",
+  },
+  amber_typo: {
+    product_name: "Beauty Love Toner",
+    registration_no: "",
+    batch_no: "",
+  },
+  gray_unverified: {
+    product_name: "SafeVit Vitamin C 500mg",
+    registration_no: "VIT-998877",
+    batch_no: "ZZ9911",
+  },
+};
+
+const TTS_LOCALE = {
+  en: "en-US",
+  fil: "fil-PH",
+  my: "my-MM",
+  ms: "ms-MY",
+  th: "th-TH",
+};
+
+const UI_STRINGS = {
+  en: {
+    hero_title: "Check a product",
+    hero_sub: "Scan food, medicine, or cosmetics against official ASEAN recall lists.",
+    camera_cta: "Scan Label",
+    or_type: "or type product name",
+    lbl_product: "Product name",
+    lbl_reg: "Registration ID",
+    lbl_batch: "Batch number",
+    btn_verify: "Check Product",
+    tab_helper: "Ask Helper",
+    helper_side_note:
+      "Ask about an ingredient, a batch number, or what to do after using a product. Answers stay grounded in official ASEAN recall notices.",
+    tile_helper_sub: "Step-by-step help",
+    tab_cabinet: "My Cabinet",
+    btn_speak: "Read aloud",
+    btn_share_family: "Warn My Family",
+    btn_already_used: "Already used it?",
+    btn_save_cabinet: "Save to Cabinet",
+    details_toggle: "Official notice & match details",
+    btn_voice_in: "Speak",
+    btn_send: "Ask",
+    btn_check_cabinet: "Check All",
+    browse_recalls: "Browse official ASEAN recall list",
+    nav_check: "Check",
+    nav_helper: "Helper",
+    nav_cabinet: "Cabinet",
+    chat_placeholder: "Type a product or ask a question",
+  },
+  my: {
+    hero_title: "ထုတ်ကုန်စစ်ဆေးရန်",
+    hero_sub: "အစားအသောက်၊ ဆေးဝါးနှင့် အလှကုန်များကို ASEAN စာရင်းများဖြင့် စစ်ဆေးပါ။",
+    camera_cta: "တံဆိပ်ဓာတ်ပုံရိုက်မည်",
+    or_type: "သို့မဟုတ် ထုတ်ကုန်အမည် ရိုက်ထည့်မည်",
+    lbl_product: "ထုတ်ကုန်အမည်",
+    lbl_reg: "မှတ်ပုံတင်အမှတ်",
+    lbl_batch: "Batch နံပါတ်",
+    btn_verify: "စစ်ဆေးမည်",
+    tab_helper: "အကူအညီမေးရန်",
+    helper_side_note:
+      "ပါဝင်ပစ္စည်း၊ Batch နံပါတ် သို့မဟုတ် အသုံးပြုပြီးနောက် ဘာလုပ်ရမည်ကို မေးပါ။ အဖြေများသည် တရားဝင် ASEAN သတိပေးချက်များကို အခြေခံထားပါသည်။",
+    tile_helper_sub: "အဆင့်ဆင့် အကူအညီ",
+    tab_cabinet: "အိမ်သုံးစာရင်း",
+    btn_speak: "အသံဖြင့်ဖတ်ပြရန်",
+    btn_share_family: "မိသားစုကို သတိပေးမည်",
+    btn_already_used: "အသုံးပြုမိပြီးပြီလား?",
+    btn_save_cabinet: "စာရင်းတွင် သိမ်းမည်",
+    details_toggle: "တရားဝင်ကြေညာချက်နှင့် အသေးစိတ်",
+    btn_voice_in: "ပြောမည်",
+    btn_send: "မေးမည်",
+    btn_check_cabinet: "အားလုံးစစ်မည်",
+    browse_recalls: "တရားဝင် ASEAN စာရင်းကြည့်ရန်",
+    nav_check: "စစ်ဆေး",
+    nav_helper: "အကူအညီ",
+    nav_cabinet: "စာရင်း",
+    chat_placeholder: "ထုတ်ကုန်အမည် ရိုက်ပါ သို့မဟုတ် မေးခွန်းမေးပါ",
+  },
+  ms: {
+    hero_title: "Semak produk",
+    hero_sub: "Imbas makanan, ubat, atau kosmetik dengan senarai rasmi ASEAN.",
+    camera_cta: "Imbas Label",
+    or_type: "atau taip nama produk",
+    lbl_product: "Nama produk",
+    lbl_reg: "Nombor pendaftaran",
+    lbl_batch: "Nombor kelompok",
+    btn_verify: "Semak Produk",
+    tab_helper: "Tanya Pembantu",
+    helper_side_note:
+      "Tanya tentang bahan, nombor kelompok, atau apa yang perlu dilakukan selepas menggunakan produk. Jawapan berdasarkan notis rasmi ASEAN.",
+    tile_helper_sub: "Bantuan langkah demi langkah",
+    tab_cabinet: "Kabinet Saya",
+    btn_speak: "Baca kuat",
+    btn_share_family: "Amaran Keluarga",
+    btn_already_used: "Sudah guna?",
+    btn_save_cabinet: "Simpan ke Kabinet",
+    details_toggle: "Notis rasmi & butiran",
+    btn_voice_in: "Cakap",
+    btn_send: "Tanya",
+    btn_check_cabinet: "Semak Semua",
+    browse_recalls: "Lihat senarai rasmi ASEAN",
+    nav_check: "Semak",
+    nav_helper: "Pembantu",
+    nav_cabinet: "Kabinet",
+    chat_placeholder: "Taip produk atau tanya soalan",
+  },
+  th: {
+    hero_title: "ตรวจสอบสินค้า",
+    hero_sub: "สแกนอาหาร ยา หรือเครื่องสำอางกับรายการเรียกคืนอย่างเป็นทางการอาเซียน",
+    camera_cta: "สแกนฉลาก",
+    or_type: "หรือพิมพ์ชื่อสินค้า",
+    lbl_product: "ชื่อสินค้า",
+    lbl_reg: "เลขทะเบียน",
+    lbl_batch: "หมายเลขล็อต",
+    btn_verify: "ตรวจสอบสินค้า",
+    tab_helper: "ถามผู้ช่วย",
+    helper_side_note:
+      "ถามเกี่ยวกับส่วนผสม หมายเลขล็อต หรือสิ่งที่ควรทำหลังใช้สินค้า คำตอบอ้างอิงประกาศทางการอาเซียน",
+    tile_helper_sub: "แนะนำทีละขั้นตอน",
+    tab_cabinet: "ตู้ยาของฉัน",
+    btn_speak: "อ่านออกเสียง",
+    btn_share_family: "เตือนครอบครัว",
+    btn_already_used: "ใช้ไปแล้ว?",
+    btn_save_cabinet: "บันทึกไว้ในตู้ยา",
+    details_toggle: "ประกาศทางการและรายละเอียด",
+    btn_voice_in: "พูด",
+    btn_send: "ถาม",
+    btn_check_cabinet: "ตรวจสอบทั้งหมด",
+    browse_recalls: "ดูรายการเรียกคืนอาเซียน",
+    nav_check: "ตรวจสอบ",
+    nav_helper: "ผู้ช่วย",
+    nav_cabinet: "ตู้ยา",
+    chat_placeholder: "พิมพ์ชื่อสินค้าหรือถามคำถาม",
+  },
+  fil: {
+    hero_title: "Suriin ang produkto",
+    hero_sub: "I-scan ang pagkain, gamot, o kosmetiko laban sa mga opisyal na tala ng recall sa ASEAN.",
+    camera_cta: "I-scan ang label",
+    or_type: "o i-type ang pangalan ng produkto",
+    lbl_product: "Pangalan ng produkto",
+    lbl_reg: "Numero ng rehistro",
+    lbl_batch: "Numero ng batch",
+    btn_verify: "Suriin ang produkto",
+    tab_helper: "Magtanong",
+    helper_side_note: "Magtanong tungkol sa sangkap, batch, o susunod na gagawin. Nakabatay ang mga sagot sa mga opisyal na abiso ng recall sa ASEAN.",
+    tile_helper_sub: "Gabay sa bawat hakbang",
+    tab_cabinet: "Aking listahan",
+    btn_speak: "Basahin nang malakas",
+    btn_share_family: "Babalaan ang pamilya",
+    btn_already_used: "Nagamit na ba?",
+    btn_save_cabinet: "I-save sa listahan",
+    details_toggle: "Opisyal na abiso at detalye ng pagtutugma",
+    btn_voice_in: "Magsalita",
+    btn_send: "Itanong",
+    btn_check_cabinet: "Suriin lahat",
+    browse_recalls: "Tingnan ang opisyal na listahan ng ASEAN",
+    nav_check: "Suriin",
+    nav_helper: "Tulong",
+    nav_cabinet: "Listahan",
+    nav_sources: "Mga source",
+    chat_placeholder: "I-type ang produkto o magtanong",
+  },
+};
+
+const EXTRA_STRINGS = {
+  en: {
+    nav_rumor: "Rumor",
+    hero_rumor: "or check a forwarded message",
+    profile_checking_for: "Checking for",
+    profile_manage: "Manage",
+    profiles_title: "Household profiles",
+    profiles_sub: "Choose who you are checking for. Triage adds extra guidance for children, pregnancy, and older adults.",
+    profile_add: "Add profile",
+    profile_name_ph: "Name (optional)",
+    profile_general: "General",
+    profile_child: "Child",
+    profile_pregnant: "Pregnant / breastfeeding",
+    profile_elderly: "Older adult",
+    details_fields: "Fields used & match confidence",
+    btn_edit_fields: "Edit fields & re-check",
+    alerts_title: "Recall alerts",
+    alerts_sub: "Generated when a saved Cabinet item matches an official recall.",
+    alerts_empty: "No alerts yet. Save a product to My Cabinet and we will watch it.",
+    alerts_mark_read: "Mark all read",
+    alerts_rescan: "Check now",
+    alerts_check: "Check product",
+    alerts_open: "Official notice",
+    alerts_read: "Read",
+    impact_title: "Your impact",
+    impact_sub: "Private counts on this device. Nothing is uploaded.",
+    impact_reset: "Reset",
+    stat_checks: "Checks",
+    stat_recalls: "Recalls caught",
+    stat_shares: "Family warnings",
+    stat_claims: "Messages checked",
+    stat_alerts: "Alerts",
+    stat_offline: "Offline checks",
+    voice_title: "Voice & reading",
+    voice_auto: "Auto-read results and helper answers",
+    voice_speed: "Speech speed",
+    voice_test: "Test voice",
+    data_ops_link: "Data & ops console",
+    rumor_eyebrow: "Rumor check",
+    rumor_title: "Check a forwarded message",
+    rumor_sub: "Paste a Viber or WhatsApp warning, or upload a screenshot. We compare it with the synced official recall list and show what can be verified.",
+    claim_label: "Forwarded message",
+    claim_placeholder: "Paste the forwarded message here…",
+    claim_upload: "Upload screenshot",
+    claim_submit: "Check message",
+    claim_samples: "Try:",
+    claim_extracted: "Text checked",
+    claim_share: "Copy correction",
+    claim_check_product: "Open full check",
+    claim_official: "Official notice",
+    claim_confidence: "Confidence",
+    claim_reading: "Reading message…",
+    claim_needs_groq: "Screenshot checks need the server AI key.",
+    claim_result: "Check result",
+    fresh_live: "Official data",
+    fresh_demo: "Demo data",
+    fresh_offline: "Offline cache",
+    nav_sources: "Sources",
+    coverage_eyebrow: "Data transparency",
+    coverage_title: "Source coverage",
+    coverage_sub: "See which agencies are represented, how many records are loaded, and when each source last reported a successful update.",
+    coverage_guardrail: "A missing match is not proof that a product is safe. Coverage depends on the sources shown here.",
+    coverage_refresh: "Refresh source status",
+    report_title: "Report a record issue",
+    report_type: "Issue type",
+    report_broken: "Broken or incorrect source link",
+    report_match: "Product or batch does not match",
+    report_missing: "Important details are missing",
+    report_other: "Other issue",
+    report_details: "What should we review?",
+    report_placeholder: "Describe the issue. Please do not include personal or health information.",
+    report_privacy: "Your report is sent to the RecallRadar review console. Do not include names, contact details, or personal health information.",
+    report_send: "Send report",
+    auto_alerts_title: "Automatic Cabinet checks",
+    auto_alerts_sub: "Requires live data and at least one successful agency sync. Checks run every 10 minutes while this app is open and online.",
+    auto_alerts_enable: "Enable automatic checks",
+    auto_alerts_note: "Browser notifications are optional. Each check sends saved product fields to your configured server for matching; the Cabinet list stays on this device.",
+    summary_english_fallback: "This official summary has not yet been reviewed in Filipino. The English summary is shown.",
+  },
+  my: {
+    nav_rumor: "သတင်းစစ်",
+    hero_rumor: "သို့မဟုတ် ပို့ထားသော သတင်းစစ်ရန်",
+    profile_checking_for: "စစ်ဆေးနေသည်",
+    profile_manage: "စီမံရန်",
+    profiles_title: "အိမ်သူအိမ်သားစာရင်း",
+    profiles_sub: "မည်သူအတွက် စစ်ဆေးမည်ကို ရွေးပါ။ ကလေး၊ ကိုယ်ဝန်ဆောင်နှင့် သက်ကြီးရွယ်အိုများအတွက် အပိုအကြံပြုချက် ပေးပါမည်။",
+    profile_add: "ထည့်ရန်",
+    profile_general: "ယေဘုယျ",
+    profile_child: "ကလေး",
+    profile_pregnant: "ကိုယ်ဝန်ဆောင်/နို့တိုက်",
+    profile_elderly: "သက်ကြီးရွယ်အို",
+    details_fields: "အသုံးပြုခဲ့သောအချက်များ",
+    btn_edit_fields: "အချက်များပြင်၍ ပြန်စစ်ရန်",
+    alerts_title: "သတိပေးချက်များ",
+    alerts_sub: "သိမ်းထားသောထုတ်ကုန်တစ်ခုနှင့် တရားဝင်သတိပေးချက် ကိုက်ညီပါက ဖန်တီးပါမည်။",
+    alerts_empty: "သတိပေးချက် မရှိသေးပါ။ ထုတ်ကုန်တစ်ခုကို သိမ်းထားပါ။",
+    alerts_mark_read: "အားလုံးဖတ်ပြီးအမှတ်သားရန်",
+    alerts_rescan: "ယခုစစ်ရန်",
+    alerts_check: "ထုတ်ကုန်စစ်ရန်",
+    alerts_open: "တရားဝင်ကြေညာချက်",
+    alerts_read: "ဖတ်ရန်",
+    impact_title: "သင့်သက်ရောက်မှု",
+    impact_sub: "ဤစက်ပစ္စည်းပေါ်တွင်သာ သိမ်းထားသည်။ ဘာမှ မပို့ပါ။",
+    impact_reset: "ပြန်လည်သတ်မှတ်ရန်",
+    stat_checks: "စစ်ဆေးမှုများ",
+    stat_recalls: "တွေ့ရှိသော ပြန်လည်သိမ်းဆည်းမှုများ",
+    stat_shares: "မိသားစုသတိပေးချက်များ",
+    stat_claims: "စစ်ဆေးသော သတင်းများ",
+    stat_alerts: "သတိပေးချက်များ",
+    stat_offline: "အော့ဖ်လိုင်းစစ်ဆေးမှုများ",
+    voice_title: "အသံနှင့်ဖတ်ရှုခြင်း",
+    voice_auto: "ရလဒ်များကို အလိုအလျောက်ဖတ်ရန်",
+    voice_speed: "ဖတ်မည့်အမြန်နှုန်း",
+    voice_test: "အသံစမ်းရန်",
+    data_ops_link: "ဒေတာနှင့် လုပ်ငန်းစီမံခန့်ခွဲမှု",
+    rumor_eyebrow: "သတင်းစစ်ဆေးခြင်း",
+    rumor_title: "ပို့ထားသော သတင်းစစ်ရန်",
+    rumor_sub: "Viber သို့မဟုတ် WhatsApp သတိပေးချက်ကို ကူးထည့်ပါ သို့မဟုတ် ဓာတ်ပုံတင်ပါ။ တရားဝင်စာရင်းနှင့် နှိုင်းယှဉ်ပြပါမည်။",
+    claim_label: "ပို့ထားသော သတင်း",
+    claim_placeholder: "ပို့ထားသော သတင်းကို ဤနေရာတွင် ကူးထည့်ပါ…",
+    claim_upload: "ဓာတ်ပုံတင်ရန်",
+    claim_submit: "သတင်းစစ်ရန်",
+    claim_samples: "စမ်းကြည့်ရန်:",
+    claim_extracted: "စစ်ဆေးခဲ့သော စာသား",
+    claim_share: "ပြင်ဆင်ချက်ကူးရန်",
+    claim_check_product: "အပြည့်အစုံစစ်ရန်",
+    claim_official: "တရားဝင်ကြေညာချက်",
+    claim_confidence: "ယုံကြည်နိုင်မှု",
+    claim_reading: "သတင်းဖတ်နေသည်…",
+    fresh_live: "တရားဝင်ဒေတာ",
+    fresh_demo: "သရုပ်ပြဒေတာ",
+    fresh_offline: "အော့ဖ်လိုင်းသိမ်းထားမှု",
+  },
+  ms: {
+    nav_rumor: "Khabar",
+    hero_rumor: "atau semak mesej yang dimajukan",
+    profile_checking_for: "Menyemak untuk",
+    profile_manage: "Urus",
+    profiles_title: "Profil isi rumah",
+    profiles_sub: "Pilih untuk siapa anda menyemak. Triage menambah panduan untuk kanak-kanak, kehamilan, dan warga emas.",
+    profile_add: "Tambah profil",
+    profile_general: "Umum",
+    profile_child: "Kanak-kanak",
+    profile_pregnant: "Hamil / menyusu",
+    profile_elderly: "Warga emas",
+    details_fields: "Medan digunakan & keyakinan padanan",
+    btn_edit_fields: "Sunting medan & semak semula",
+    alerts_title: "Amaran rekod",
+    alerts_sub: "Dijana apabila item Kabinet yang disimpan sepadan dengan rekod rasmi.",
+    alerts_empty: "Belum ada amaran. Simpan produk ke Kabinet untuk dipantau.",
+    alerts_mark_read: "Tanda semua dibaca",
+    alerts_rescan: "Semak sekarang",
+    alerts_check: "Semak produk",
+    alerts_open: "Notis rasmi",
+    alerts_read: "Baca",
+    impact_title: "Impak anda",
+    impact_sub: "Kiraan peribadi pada peranti ini. Tiada data dimuat naik.",
+    impact_reset: "Set semula",
+    stat_checks: "Semakan",
+    stat_recalls: "Rekod dikesan",
+    stat_shares: "Amaran keluarga",
+    stat_claims: "Mesej disemak",
+    stat_alerts: "Amaran",
+    stat_offline: "Semakan luar talian",
+    voice_title: "Suara & bacaan",
+    voice_auto: "Baca keputusan secara automatik",
+    voice_speed: "Kelajuan suara",
+    voice_test: "Uji suara",
+    data_ops_link: "Konsol data & operasi",
+    rumor_eyebrow: "Semak khabar",
+    rumor_title: "Semak mesej yang dimajukan",
+    rumor_sub: "Tampal amaran Viber/WhatsApp atau muat naik tangkapan skrin. Kami bandingkan dengan senarai rasmi.",
+    claim_label: "Mesej dimajukan",
+    claim_placeholder: "Tampal mesej di sini…",
+    claim_upload: "Muat naik tangkapan skrin",
+    claim_submit: "Semak mesej",
+    claim_samples: "Cuba:",
+    claim_extracted: "Teks disemak",
+    claim_share: "Salin pembetulan",
+    claim_check_product: "Semakan penuh",
+    claim_official: "Notis rasmi",
+    claim_confidence: "Keyakinan",
+    claim_reading: "Membaca mesej…",
+    fresh_live: "Data rasmi",
+    fresh_demo: "Data demo",
+    fresh_offline: "Cache luar talian",
+  },
+  th: {
+    nav_rumor: "ตรวจข่าว",
+    hero_rumor: "หรือตรวจข้อความที่ส่งต่อ",
+    profile_checking_for: "กำลังตรวจให้",
+    profile_manage: "จัดการ",
+    profiles_title: "โปรไฟล์ในบ้าน",
+    profiles_sub: "เลือกว่ากำลังตรวจให้ใคร ระบบจะเพิ่มคำแนะนำสำหรับเด็ก ตั้งครรภ์ และผู้สูงอายุ",
+    profile_add: "เพิ่มโปรไฟล์",
+    profile_general: "ทั่วไป",
+    profile_child: "เด็ก",
+    profile_pregnant: "ตั้งครรภ์ / ให้นมบุตร",
+    profile_elderly: "ผู้สูงอายุ",
+    details_fields: "ฟิลด์ที่ใช้และความมั่นใจ",
+    btn_edit_fields: "แก้ไขฟิลด์และตรวจใหม่",
+    alerts_title: "การแจ้งเตือน",
+    alerts_sub: "สร้างเมื่อสินค้าในตู้ยาตรงกับประกาศเรียกคืนทางการ",
+    alerts_empty: "ยังไม่มีการแจ้งเตือน บันทึกสินค้าไว้เพื่อเฝ้าระวัง",
+    alerts_mark_read: "ทำเครื่องหมายว่าอ่านแล้ว",
+    alerts_rescan: "ตรวจตอนนี้",
+    alerts_check: "ตรวจสินค้า",
+    alerts_open: "ประกาศทางการ",
+    alerts_read: "อ่าน",
+    impact_title: "ผลลัพธ์ของคุณ",
+    impact_sub: "นับเฉพาะเครื่องนี้ ไม่มีการอัปโหลด",
+    impact_reset: "รีเซ็ต",
+    stat_checks: "การตรวจ",
+    stat_recalls: "พบการเรียกคืน",
+    stat_shares: "แจ้งเตือนครอบครัว",
+    stat_claims: "ข้อความที่ตรวจ",
+    stat_alerts: "การแจ้งเตือน",
+    stat_offline: "ตรวจแบบออฟไลน์",
+    voice_title: "เสียงและการอ่าน",
+    voice_auto: "อ่านผลลัพธ์อัตโนมัติ",
+    voice_speed: "ความเร็วเสียง",
+    voice_test: "ทดสอบเสียง",
+    data_ops_link: "คอนโซลข้อมูลและการดำเนินงาน",
+    rumor_eyebrow: "ตรวจข่าว",
+    rumor_title: "ตรวจข้อความที่ส่งต่อ",
+    rumor_sub: "วางข้อความจาก Viber/WhatsApp หรืออัปโหลดภาพหน้าจอ แล้วเทียบกับรายการทางการ",
+    claim_label: "ข้อความที่ส่งต่อ",
+    claim_placeholder: "วางข้อความที่นี่…",
+    claim_upload: "อัปโหลดภาพหน้าจอ",
+    claim_submit: "ตรวจข้อความ",
+    claim_samples: "ลอง:",
+    claim_extracted: "ข้อความที่ตรวจ",
+    claim_share: "คัดลอกคำแก้ไข",
+    claim_check_product: "ตรวจแบบเต็ม",
+    claim_official: "ประกาศทางการ",
+    claim_confidence: "ความมั่นใจ",
+    claim_reading: "กำลังอ่านข้อความ…",
+    fresh_live: "ข้อมูลทางการ",
+    fresh_demo: "ข้อมูลตัวอย่าง",
+    fresh_offline: "แคชออฟไลน์",
+  },
+  fil: {
+    nav_rumor: "Suriin ang balita",
+    hero_rumor: "o suriin ang ipinasa na mensahe",
+    profile_checking_for: "Sinusuri para kay",
+    profile_manage: "Pamahalaan",
+    profiles_title: "Mga profile ng sambahayan",
+    profiles_sub: "Piliin kung para kanino ang pagsusuri. Nagdaragdag ng gabay para sa bata, buntis, at nakatatanda.",
+    profile_add: "Magdagdag ng profile",
+    profile_name_ph: "Pangalan (opsyonal)",
+    profile_general: "Pangkalahatan",
+    profile_child: "Bata",
+    profile_pregnant: "Buntis / nagpapasuso",
+    profile_elderly: "Nakatatanda",
+    details_fields: "Mga field at kumpiyansa ng pagtutugma",
+    btn_edit_fields: "I-edit at suriin muli",
+    alerts_title: "Mga alerto sa recall",
+    alerts_sub: "Lumalabas kapag tumugma ang naka-save na produkto sa opisyal na recall.",
+    alerts_empty: "Wala pang alerto. Mag-save ng produkto sa listahan para mabantayan.",
+    alerts_mark_read: "Markahang nabasa lahat",
+    alerts_rescan: "Suriin ngayon",
+    alerts_check: "Suriin ang produkto",
+    alerts_open: "Opisyal na abiso",
+    alerts_read: "Nabasa",
+    impact_title: "Iyong ambag",
+    impact_sub: "Pribadong bilang sa device na ito. Walang ina-upload.",
+    impact_reset: "I-reset",
+    stat_checks: "Mga pagsusuri",
+    stat_recalls: "Mga recall na nakita",
+    stat_shares: "Mga babala sa pamilya",
+    stat_claims: "Mga mensaheng sinuri",
+    stat_alerts: "Mga alerto",
+    stat_offline: "Mga offline na pagsusuri",
+    voice_title: "Boses at pagbasa",
+    voice_auto: "Basahin nang awtomatiko ang resulta at sagot",
+    voice_speed: "Bilis ng pagbasa",
+    voice_test: "Subukan ang boses",
+    data_ops_link: "Data at operations console",
+    rumor_eyebrow: "Pagsusuri ng mensahe",
+    rumor_title: "Suriin ang ipinasa na mensahe",
+    rumor_sub: "I-paste ang babala mula sa Viber o WhatsApp, o mag-upload ng screenshot. Ihahambing ito sa naka-sync na opisyal na listahan.",
+    claim_label: "Ipinasa na mensahe",
+    claim_placeholder: "I-paste rito ang mensahe…",
+    claim_upload: "Mag-upload ng screenshot",
+    claim_submit: "Suriin ang mensahe",
+    claim_samples: "Subukan:",
+    claim_extracted: "Sinuring teksto",
+    claim_share: "Kopyahin ang pagwawasto",
+    claim_check_product: "Buksan ang buong pagsusuri",
+    claim_official: "Opisyal na abiso",
+    claim_confidence: "Kumpiyansa",
+    claim_reading: "Binabasa ang mensahe…",
+    claim_needs_groq: "Kailangan ng AI key ng server para suriin ang screenshot.",
+    claim_result: "Resulta ng pagsusuri",
+    fresh_live: "Opisyal na data",
+    fresh_demo: "Demo data",
+    fresh_offline: "Offline na kopya",
+    coverage_eyebrow: "Transparency ng data",
+    coverage_title: "Coverage ng sources",
+    coverage_sub: "Tingnan ang mga ahensyang kasama, bilang ng mga record, at huling matagumpay na update ng bawat source.",
+    coverage_guardrail: "Ang kawalan ng tugma ay hindi patunay na ligtas ang produkto. Nakadepende ang coverage sa mga source na nakalista rito.",
+    coverage_refresh: "I-refresh ang status ng source",
+    report_title: "Iulat ang problema sa record",
+    report_type: "Uri ng problema",
+    report_broken: "Sirâ o maling link ng source",
+    report_match: "Hindi tugma ang produkto o batch",
+    report_missing: "May mahalagang detalyeng kulang",
+    report_other: "Iba pang problema",
+    report_details: "Ano ang dapat suriin?",
+    report_placeholder: "Ilarawan ang problema. Huwag magsama ng personal o impormasyong pangkalusugan.",
+    report_privacy: "Ipapadala ang ulat sa review console ng RecallRadar. Huwag magsama ng pangalan, contact, o personal na impormasyong pangkalusugan.",
+    report_send: "Ipadala ang ulat",
+    auto_alerts_title: "Awtomatikong pagsusuri ng Cabinet",
+    auto_alerts_sub: "Kailangan ng live data at kahit isang matagumpay na agency sync. Sinusuri tuwing 10 minuto habang bukas at online ang app.",
+    auto_alerts_enable: "I-on ang awtomatikong pagsusuri",
+    auto_alerts_note: "Opsyonal ang browser notification. Ipinapadala ang detalye ng produkto sa napiling server para maitugma; nananatili sa device ang listahan ng Cabinet.",
+    summary_english_fallback: "Wala pang nasuring salin sa Filipino para sa opisyal na buod na ito. Ipinapakita ang English na buod.",
+  },
+};
+
+for (const [code, dict] of Object.entries(EXTRA_STRINGS)) {
+  if (UI_STRINGS[code]) Object.assign(UI_STRINGS[code], dict);
+}
+
+const CABINET_KEY = "recallradar_home_cabinet_v1";
+const CACHE_RECALLS_KEY = "recallradar_cached_recalls_v1";
+const PREFS_KEY = "recallradar_prefs_v1";
+const PROFILES_KEY = "recallradar_profiles_v1";
+const ACTIVE_PROFILE_KEY = "recallradar_active_profile_v1";
+const ALERTS_KEY = "recallradar_alerts_v1";
+const AUTO_ALERTS_KEY = "recallradar_auto_alerts_v1";
+const STATS_KEY = "recallradar_impact_v1";
+
+const RUMOR_SAMPLES = {
+  cream: "URGENT!!! GlowPure Whitening Night Cream contains mercury and has been recalled. Stop using it and share this with everyone you know.",
+  baby: "Warning: VitaKids Infant Milk Formula Stage 1 may be contaminated with Cronobacter. Parents, please check the batch immediately.",
+  false: "Doctors don't want you to know this: SafeVit Vitamin C cures cancer in 7 days. Share before it is deleted!",
+};
+
+let currentLang = "en";
+let lastMatchResult = null;
+let lastSpeakText = "";
+let cachedRecalls = [];
+let activeRecognition = null;
+let chatHistory = [];
+let voicePrefs = { autoRead: false, rate: 1 };
+let dataMeta = null;
+let profiles = [];
+let activeProfileId = "general";
+let alerts = [];
+let autoAlertsEnabled = false;
+let automaticCheckBusy = false;
+let reportRecordId = "";
+let lastClaimResult = null;
+let claimImageBase64 = null;
+let claimImageMime = "image/jpeg";
+let claimImageName = "";
+let recognitionPointerHeld = false;
+
+function loadPrefs() {
+  try {
+    return JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function savePrefs(patch) {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ ...loadPrefs(), ...patch }));
+  } catch {
+    // localStorage can be unavailable in private mode.
+  }
+}
+
+const el = (id) => document.getElementById(id);
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function showToast(msg) {
+  const t = el("toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.add("hidden"), 3200);
+}
+
+function setSpeakingUi(active) {
+  el("btn-speak")?.classList.toggle("is-speaking", active);
+}
+
+function speakText(text) {
+  if (!("speechSynthesis" in window)) {
+    showToast("Audio readout is not supported in this browser.");
+    return;
+  }
+  if (!text) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = TTS_LOCALE[currentLang] || "en-US";
+  utter.rate = voicePrefs.rate || 1;
+  utter.onend = () => setSpeakingUi(false);
+  utter.onerror = () => setSpeakingUi(false);
+  setSpeakingUi(true);
+  window.speechSynthesis.speak(utter);
+}
+
+function buildFamilyShareText(rec) {
+  const summary = rec.plain_language_summary?.[currentLang] || rec.plain_language_summary?.en || "";
+  const fallbackNote = currentLang === "fil" && !rec.plain_language_summary?.fil
+    ? `\n${UI_STRINGS.fil.summary_english_fallback}`
+    : "";
+  return `[OFFICIAL RECALL ALERT - ${rec.agency}]\nProduct: ${rec.product_name}\nBatch: ${rec.batch_no} | Reg: ${rec.registration_no}\nHazard: ${rec.hazard_substance}\n${summary}${fallbackNote}\nOfficial source: ${rec.official_source_url}`;
+}
+
+async function copyToClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // fall through to the textarea fallback
+    }
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  }
+  area.remove();
+  return copied;
+}
+
+async function shareFamilyWarning(text, title = "Official Recall Warning") {
+  recordStat("shares");
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text });
+      return;
+    } catch {
+      // fall through to clipboard
+    }
+  }
+  const copied = await copyToClipboard(text);
+  showToast(
+    copied
+      ? "Family warning copied. Paste into Viber, WhatsApp, or Messenger."
+      : "Could not copy automatically. Open the official notice to share it."
+  );
+}
+
+function applyTranslations() {
+  const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
+  document.documentElement.lang = currentLang === "fil" ? "fil" : currentLang;
+  document.querySelectorAll("[data-i18n]").forEach((node) => {
+    const key = node.getAttribute("data-i18n");
+    if (dict[key]) node.textContent = dict[key];
+  });
+  document.querySelectorAll("[data-i18n-ph]").forEach((node) => {
+    const key = node.getAttribute("data-i18n-ph");
+    if (dict[key]) node.setAttribute("placeholder", dict[key]);
+  });
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".bnav").forEach((b) => {
+    const isActive = b.dataset.tab === name;
+    b.classList.toggle("active", isActive);
+    b.setAttribute("aria-selected", String(isActive));
+  });
+  document.querySelectorAll(".screen").forEach((s) => {
+    s.classList.toggle("active", s.id === `tab-${name}`);
+  });
+  if (name === "scanner") {
+    el("verdict-view")?.classList.add("hidden");
+    el("scanner-home")?.classList.remove("hidden");
+  }
+  window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+}
+
+/* --- HOUSEHOLD PROFILES --- */
+const PROFILE_ROLE_KEYS = {
+  general: "profile_general",
+  child: "profile_child",
+  pregnant: "profile_pregnant",
+  elderly: "profile_elderly",
+};
+
+function profileRoleLabel(role) {
+  const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
+  return dict[PROFILE_ROLE_KEYS[role] || "profile_general"] || role;
+}
+
+function loadProfiles() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PROFILES_KEY) || "[]");
+    if (Array.isArray(saved) && saved.length) {
+      profiles = saved.filter(
+        (profile) =>
+          profile &&
+          typeof profile.id === "string" &&
+          ["general", "child", "pregnant", "elderly"].includes(profile.role)
+      );
+    }
+  } catch {
+    profiles = [];
+  }
+  if (!profiles.length) profiles = [{ id: "general", name: "", role: "general" }];
+  activeProfileId = localStorage.getItem(ACTIVE_PROFILE_KEY) || "general";
+  if (!profiles.some((profile) => profile.id === activeProfileId)) {
+    activeProfileId = profiles[0].id;
+  }
+}
+
+function saveProfiles() {
+  localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+  localStorage.setItem(ACTIVE_PROFILE_KEY, activeProfileId);
+}
+
+function getActiveProfile() {
+  return profiles.find((profile) => profile.id === activeProfileId) || profiles[0];
+}
+
+function currentProfileRole() {
+  return getActiveProfile()?.role || "general";
+}
+
+function renderProfileBar() {
+  const profile = getActiveProfile();
+  const button = el("profile-select");
+  if (button) {
+    const role = profileRoleLabel(profile.role);
+    button.textContent = profile.name ? `${profile.name} · ${role}` : role;
+    button.title = `Checking for: ${role}`;
+  }
+}
+
+function renderProfiles() {
+  const container = el("profile-list");
+  if (!container) return;
+  container.innerHTML = profiles
+    .map((profile) => {
+      const active = profile.id === activeProfileId;
+      const label = profile.name || profileRoleLabel(profile.role);
+      return `<div class="profile-row ${active ? "is-active" : ""}">
+        <div>
+          <div class="item-name">${escapeHtml(label)}</div>
+          <div class="profile-role">${escapeHtml(profileRoleLabel(profile.role))}</div>
+        </div>
+        ${
+          active
+            ? `<span class="status-tag">Active</span>`
+            : `<button class="sample-chip" type="button" data-profile-use="${escapeHtml(profile.id)}">Use</button>`
+        }
+        ${
+          profile.id === "general"
+            ? ""
+            : `<button class="sample-chip" type="button" data-profile-del="${escapeHtml(profile.id)}" aria-label="Remove profile">×</button>`
+        }
+      </div>`;
+    })
+    .join("");
+
+  container.querySelectorAll("[data-profile-use]").forEach((button) => {
+    button.addEventListener("click", () => {
+      activeProfileId = button.dataset.profileUse;
+      saveProfiles();
+      renderProfiles();
+      renderProfileBar();
+      updateProfileCaution();
+    });
+  });
+  container.querySelectorAll("[data-profile-del]").forEach((button) => {
+    button.addEventListener("click", () => {
+      profiles = profiles.filter((profile) => profile.id !== button.dataset.profileDel);
+      if (!profiles.some((profile) => profile.id === activeProfileId)) {
+        activeProfileId = profiles[0]?.id || "general";
+      }
+      saveProfiles();
+      renderProfiles();
+      renderProfileBar();
+      updateProfileCaution();
+    });
+  });
+}
+
+function openProfileDialog() {
+  renderProfiles();
+  const dialog = el("profile-dialog");
+  if (dialog?.showModal) dialog.showModal();
+}
+
+function addProfile() {
+  const nameInput = el("profile-name");
+  const roleInput = el("profile-role");
+  const name = (nameInput?.value || "").trim();
+  const role = roleInput?.value || "general";
+  const profile = { id: `p_${Date.now().toString(36)}`, name, role };
+  profiles.push(profile);
+  activeProfileId = profile.id;
+  saveProfiles();
+  if (nameInput) nameInput.value = "";
+  renderProfiles();
+  renderProfileBar();
+  updateProfileCaution();
+}
+
+function profileCautionText(role) {
+  const texts = {
+    child: "You are checking for a child. Children can be more vulnerable — if symptoms appear, contact a pediatrician.",
+    pregnant:
+      "You are checking for someone pregnant or breastfeeding. Contact an obstetrician or clinic before using another product.",
+    elderly:
+      "You are checking for an older adult. Heart, kidney, and blood-pressure conditions need extra care — seek medical advice promptly.",
+  };
+  return texts[role] || "";
+}
+
+function updateProfileCaution() {
+  const node = el("profile-caution");
+  if (!node) return;
+  const text = lastMatchResult ? profileCautionText(currentProfileRole()) : "";
+  node.textContent = text;
+  node.classList.toggle("hidden", !text);
+}
+
+/* --- LOCAL IMPACT STATS --- */
+function loadStats() {
+  try {
+    return {
+      checks: 0,
+      recalls: 0,
+      shares: 0,
+      claims: 0,
+      alerts: 0,
+      offline: 0,
+      ...JSON.parse(localStorage.getItem(STATS_KEY) || "{}"),
+    };
+  } catch {
+    return { checks: 0, recalls: 0, shares: 0, claims: 0, alerts: 0, offline: 0 };
+  }
+}
+
+function recordStat(key, amount = 1) {
+  const stats = loadStats();
+  stats[key] = (Number(stats[key]) || 0) + amount;
+  localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  renderImpact();
+}
+
+function renderImpact() {
+  const container = el("impact-stats");
+  if (!container) return;
+  const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
+  const stats = loadStats();
+  const tiles = [
+    ["checks", dict.stat_checks],
+    ["recalls", dict.stat_recalls],
+    ["shares", dict.stat_shares],
+    ["claims", dict.stat_claims],
+    ["alerts", dict.stat_alerts],
+    ["offline", dict.stat_offline],
+  ];
+  container.innerHTML = tiles
+    .map(
+      ([key, label]) =>
+        `<div class="impact-tile"><div class="impact-number">${stats[key] || 0}</div><div class="impact-label">${escapeHtml(
+          label
+        )}</div></div>`
+    )
+    .join("");
+}
+
+/* --- RECALL ALERT INBOX --- */
+function loadAlerts() {
+  try {
+    alerts = JSON.parse(localStorage.getItem(ALERTS_KEY) || "[]");
+    if (!Array.isArray(alerts)) alerts = [];
+  } catch {
+    alerts = [];
+  }
+}
+
+function saveAlerts() {
+  alerts = alerts.slice(0, 60);
+  localStorage.setItem(ALERTS_KEY, JSON.stringify(alerts));
+  renderAlerts();
+}
+
+function renderAlerts() {
+  const unread = alerts.filter((alert) => !alert.read).length;
+  const count = el("alerts-count");
+  if (count) {
+    count.textContent = String(unread);
+    count.classList.toggle("hidden", unread === 0);
+  }
+  const inlineCount = el("alerts-inline-count");
+  if (inlineCount) inlineCount.textContent = unread ? `${unread} new` : "";
+
+  const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
+  const html = alerts.length
+    ? alerts
+        .map((alert) => {
+          const idx = alerts.indexOf(alert);
+          return `<div class="alert-item ${alert.read ? "is-read" : ""}">
+            <div class="alert-top">
+              <div>
+                <div class="alert-name">${escapeHtml(alert.product_name)}</div>
+                <div class="alert-meta">${escapeHtml(alert.agency || "")} · ${escapeHtml(
+            alert.hazard || ""
+          )}</div>
+              </div>
+              <span class="status-tag RED">${alert.verdict === "RED" ? "Recall" : "Check"}</span>
+            </div>
+            <div class="alert-actions">
+              <button type="button" data-alert-read="${idx}">${escapeHtml(dict.alerts_read || "Read")}</button>
+              <button type="button" data-alert-check="${idx}">${escapeHtml(
+            dict.alerts_check || "Check product"
+          )}</button>
+              ${
+                alert.source_url
+                  ? `<a href="${escapeHtml(alert.source_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
+                      dict.alerts_open || "Official notice"
+                    )}</a>`
+                  : ""
+              }
+            </div>
+          </div>`;
+        })
+        .join("")
+    : `<p class="muted-note">${escapeHtml(dict.alerts_empty || "No alerts yet.")}</p>`;
+
+  ["alerts-list", "alerts-inline-list"].forEach((id) => {
+    const container = el(id);
+    if (!container) return;
+    container.innerHTML = html;
+    container.querySelectorAll("[data-alert-read]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const alert = alerts[Number(button.dataset.alertRead)];
+        if (alert) {
+          alert.read = true;
+          saveAlerts();
+        }
+      });
+    });
+    container.querySelectorAll("[data-alert-check]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const alert = alerts[Number(button.dataset.alertCheck)];
+        if (!alert) return;
+        closeAlertsPanel();
+        switchTab("scanner");
+        runDeterministicMatch({
+          product_name: alert.product_name,
+          registration_no: alert.registration_no || "",
+          batch_no: alert.batch_no || "",
+        });
+      });
+    });
+  });
+}
+
+function openAlertsPanel() {
+  el("alerts-panel")?.classList.remove("hidden");
+  el("alerts-backdrop")?.classList.remove("hidden");
+  renderAlerts();
+}
+
+function closeAlertsPanel() {
+  el("alerts-panel")?.classList.add("hidden");
+  el("alerts-backdrop")?.classList.add("hidden");
+}
+
+function markAllAlertsRead() {
+  alerts = alerts.map((alert) => ({ ...alert, read: true }));
+  saveAlerts();
+}
+
+function notifyAutomaticRecall(alert) {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  try {
+    const notification = new Notification("RecallRadar found a possible recall match", {
+      body: `${alert.product_name}${alert.agency ? ` · ${alert.agency}` : ""}`,
+      tag: alert.key,
+    });
+    notification.onclick = () => {
+      window.focus();
+      openAlertsPanel();
+      notification.close();
+    };
+  } catch {
+    // The in-app inbox remains available if the browser blocks notifications.
+  }
+}
+
+function automaticChecksReady() {
+  return dataMeta?.data_mode === "live" &&
+    Array.isArray(dataMeta.source_coverage) &&
+    dataMeta.source_coverage.some((source) => source.status === "ok");
+}
+
+async function checkWatchlistAlerts({ silent = false, automatic = false } = {}) {
+  if (automatic && !automaticChecksReady()) return;
+  const cabinet = getCabinet();
+  if (!cabinet.length) {
+    if (!silent) showToast("Save a product to My Cabinet first, then we can watch it.");
+    return;
+  }
+  let added = 0;
+  for (const item of cabinet) {
+    let result = null;
+    try {
+      const res = await fetch("/api/match", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...item, lang: currentLang }),
+      });
+      if (res.ok) result = await res.json();
+    } catch {
+      result = null;
+    }
+    if (!result && automatic) continue;
+    if (!result) result = offlineMatch(item, cachedRecalls);
+    if (result.verdict !== "RED" && result.verdict !== "AMBER") continue;
+    const record = result.matched_record;
+    const key = `${item.id}:${record?.id || result.verdict}`;
+    if (alerts.some((alert) => alert.key === key)) continue;
+    const alert = {
+      key,
+      id: `a_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      cabinet_id: item.id,
+      product_name: record?.product_name || item.product_name,
+      registration_no: record?.registration_no || item.registration_no || "",
+      batch_no: record?.batch_no || item.batch_no || "",
+      hazard: record?.hazard_substance || "",
+      agency: record?.agency || "",
+      source_url: record?.official_source_url || "",
+      verdict: result.verdict,
+      created_at: Date.now(),
+      read: false,
+    };
+    alerts.unshift(alert);
+    if (automatic) notifyAutomaticRecall(alert);
+    added += 1;
+  }
+  if (added) {
+    saveAlerts();
+    recordStat("alerts", added);
+    if (!silent) showToast(`${added} new recall alert${added === 1 ? "" : "s"} for your Cabinet. Tap the bell to review.`);
+  } else if (!silent) {
+    showToast("Checked your Cabinet. No new recall alerts.");
+  }
+}
+
+async function setAutomaticAlertsEnabled(enabled) {
+  autoAlertsEnabled = enabled;
+  localStorage.setItem(AUTO_ALERTS_KEY, String(enabled));
+  if (enabled) {
+    await loadMeta();
+    if (!automaticChecksReady()) {
+      autoAlertsEnabled = false;
+      localStorage.setItem(AUTO_ALERTS_KEY, "false");
+      if (el("watchlist-auto-check")) el("watchlist-auto-check").checked = false;
+      showToast("Automatic checks need live data and at least one successful agency sync.");
+      return;
+    }
+  }
+  if (enabled && typeof Notification !== "undefined" && Notification.permission === "default") {
+    try {
+      await Notification.requestPermission();
+    } catch {
+      // Automatic in-app checks still work without browser notifications.
+    }
+  }
+  if (enabled) {
+    showToast("Automatic checks run every 10 minutes while this app is open and online.");
+    await checkWatchlistAlerts({ silent: true, automatic: true });
+  }
+}
+
+async function runAutomaticAlertCycle() {
+  if (!autoAlertsEnabled || document.hidden || !navigator.onLine || automaticCheckBusy) return;
+  automaticCheckBusy = true;
+  try {
+    await loadMeta();
+    if (!automaticChecksReady()) return;
+    await loadRegistry();
+    await checkWatchlistAlerts({ silent: true, automatic: true });
+  } finally {
+    automaticCheckBusy = false;
+  }
+}
+
+/* --- DATA FRESHNESS --- */
+function relativeTime(unixSeconds) {
+  if (!unixSeconds) return "unknown";
+  const seconds = Math.max(0, Math.floor(Date.now() / 1000 - unixSeconds));
+  if (seconds < 60) return "just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  return `${Math.floor(seconds / 86400)}d ago`;
+}
+
+function renderFreshness() {
+  const badge = el("freshness-badge");
+  if (!badge) return;
+  const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
+  if (!dataMeta) {
+    badge.textContent = dict.fresh_offline || "Offline cache";
+    badge.classList.add("is-offline");
+    badge.title = "Showing the last cached recall list. Reconnect to refresh.";
+    return;
+  }
+  const mode = dataMeta.data_mode === "demo" ? dict.fresh_demo || "Demo data" : dict.fresh_live || "Official data";
+  const when = relativeTime(dataMeta.last_synced_unix);
+  badge.textContent = `${mode} · ${dataMeta.record_count} records · ${when}`;
+  badge.classList.remove("is-offline");
+  badge.title = `${dataMeta.source_label}: ${dataMeta.record_count} records. Last updated ${when}.`;
+}
+
+function safeExternalUrl(value) {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function renderCoverage() {
+  const container = el("source-coverage-list");
+  if (!container) return;
+  const sources = dataMeta?.source_coverage || [];
+  const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
+  const summary = el("coverage-summary");
+  if (summary) {
+    summary.textContent = dataMeta
+      ? `${dataMeta.source_label || "Recall data"} · ${dataMeta.record_count || 0} records loaded · file updated ${relativeTime(dataMeta.last_synced_unix)}`
+      : "Offline: showing cached records. Source update status is unavailable.";
+  }
+  if (!sources.length) {
+    container.innerHTML = `<p class="muted-note">Source coverage is unavailable while offline.</p>`;
+    return;
+  }
+  container.innerHTML = sources.map((source) => {
+    const status = String(source.status || "unknown").replaceAll("_", " ");
+    const url = safeExternalUrl(source.source_url || "");
+    const errors = Array.isArray(source.errors) ? source.errors : [];
+    return `<article class="source-coverage-card">
+      <div class="source-coverage-head">
+        <strong>${escapeHtml(source.agency)} · ${escapeHtml(source.country_code)}</strong>
+        <span class="source-status ${escapeHtml(String(source.status || "unknown"))}">${escapeHtml(status)}</span>
+      </div>
+      <div class="source-coverage-meta">${escapeHtml(String(source.record_count ?? 0))} records loaded · last successful update ${escapeHtml(relativeTime(source.last_success_unix))}</div>
+      ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(dict.claim_official || "Official source")}</a>` : `<span class="source-no-link">No agency source URL recorded</span>`}
+      ${errors.length ? `<ul class="source-errors">${errors.map((error) => `<li>${escapeHtml(error)}</li>`).join("")}</ul>` : ""}
+    </article>`;
+  }).join("");
+}
+
+function openRecordReport(record) {
+  if (!record?.id) return;
+  reportRecordId = record.id;
+  const label = el("report-record-label");
+  const message = el("report-message");
+  const dialog = el("record-report-dialog");
+  if (label) label.textContent = `${record.product_name} · ${record.agency} · ${record.id}`;
+  if (message) message.value = "";
+  if (el("report-category")) el("report-category").value = "broken_source";
+  if (dialog?.showModal) dialog.showModal();
+}
+
+async function submitRecordReport(event) {
+  event.preventDefault();
+  const button = el("record-report-submit");
+  const originalText = button?.textContent || "Send report";
+  const message = (el("report-message")?.value || "").trim();
+  if (!reportRecordId || message.length < 4) {
+    showToast("Add a short description of the issue first.");
+    return;
+  }
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Sending…";
+  }
+  try {
+    const response = await fetch("/api/record-reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        record_id: reportRecordId,
+        category: el("report-category")?.value || "other",
+        message,
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not send the report.");
+    el("record-report-dialog")?.close();
+    showToast("Thanks. Your report was sent for review.");
+  } catch (error) {
+    showToast(error.message || "Could not send the report.");
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  }
+}
+
+async function loadMeta() {
+  try {
+    const res = await fetch("/api/meta");
+    if (!res.ok) throw new Error("meta failed");
+    dataMeta = await res.json();
+  } catch {
+    dataMeta = null;
+  }
+  renderFreshness();
+  renderCoverage();
+}
+
+async function refreshSourceData() {
+  await loadMeta();
+  await loadRegistry();
+  if (dataMeta) showToast("Source status refreshed.");
+}
+
+function offlineMatch(input, records) {
+  const q = (input.product_name || "").trim().toLowerCase();
+  const reg = (input.registration_no || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+  let best = null;
+  let bestScore = 0;
+
+  for (const r of records) {
+    const rReg = (r.registration_no || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+    const rName = (r.product_name || "").toLowerCase();
+    let score = 0;
+    if (reg && rReg === reg) score = 1.0;
+    else if (q && rName === q) score = 0.95;
+    else if (q && (rName.includes(q) || q.includes(rName))) score = 0.72;
+    if (score > bestScore) {
+      bestScore = score;
+      best = r;
+    }
+  }
+
+  const verdict = bestScore >= 0.85 ? "RED" : bestScore >= 0.6 ? "AMBER" : "SLATE_GRAY";
+  return {
+    verdict,
+    verdict_label:
+      verdict === "RED"
+        ? "Recalled Product"
+        : verdict === "AMBER"
+        ? "Possible Match"
+        : "Not on Synced List",
+    guardrail_notice:
+      verdict === "SLATE_GRAY"
+        ? "Not found in synced lists. Absence does not guarantee safety."
+        : "Matched against cached ASEAN official recall list.",
+    final_score: bestScore,
+    matched_record: verdict === "SLATE_GRAY" ? null : best,
+    extracted_input: input,
+    plain_language_summary:
+      verdict === "SLATE_GRAY"
+        ? "No active recall found in synced registries. Always check packaging seals and expiry date."
+        : best?.plain_language_summary?.[currentLang] || best?.plain_language_summary?.en || "",
+    reporting_steps: best?.reporting_steps || [],
+  };
+}
+
+const FIELD_LABELS = {
+  registration_no: "Registration ID",
+  product_name: "Product name",
+  batch_no: "Batch number",
+};
+
+function renderFieldBreakdown(res, options = {}) {
+  const container = el("field-breakdown");
+  const note = el("field-source-note");
+  if (note) {
+    note.textContent =
+      options.source === "scan"
+        ? "This result came from a label photo. If a field looks wrong, edit it and re-check."
+        : "These are the fields used for the match. Edit them if you need to re-check.";
+  }
+  if (!container) return;
+  const rows = res.field_breakdown || [];
+  if (!rows.length) {
+    container.innerHTML = `<p class="muted-note">Matched with the fields you entered.</p>`;
+    return;
+  }
+  container.innerHTML = rows
+    .map((row) => {
+      const pct = Math.round((row.blended_score || 0) * 100);
+      const low = (row.blended_score || 0) < 0.6;
+      return `<div class="break-row ${low ? "is-low" : ""}">
+        <div class="break-top"><span>${escapeHtml(FIELD_LABELS[row.field] || row.field)}</span><span>${pct}%</span></div>
+        <div class="break-meta">You: ${escapeHtml(row.input_value)}<br/>Official: ${escapeHtml(row.matched_value)}</div>
+      </div>`;
+    })
+    .join("");
+}
+
+function showVerdict(res, options = {}) {
+  lastMatchResult = res;
+  el("scanner-home")?.classList.add("hidden");
+  el("verdict-view")?.classList.remove("hidden");
+
+  const head = el("verdict-head");
+  if (head) head.className = `curved-head ${res.verdict}`;
+
+  const titleText =
+    res.verdict === "RED"
+      ? "Recalled Product"
+      : res.verdict === "AMBER"
+      ? "Possible Match"
+      : "Not on Synced List";
+  el("verdict-title").textContent = titleText;
+
+  const productLabel =
+    res.matched_record?.product_name ||
+    res.extracted_input?.product_name ||
+    "Checked Product";
+  el("verdict-product").textContent = productLabel;
+  const summaryFallback = currentLang === "fil" && res.matched_record && !res.matched_record.plain_language_summary?.fil
+    ? ` ${UI_STRINGS.fil.summary_english_fallback}`
+    : "";
+  el("verdict-summary").textContent = `${res.plain_language_summary || res.guardrail_notice}${summaryFallback}`;
+  el("guardrail-notice").textContent = `${res.guardrail_notice} (Match score: ${Math.round((res.final_score || 0) * 100)}%)`;
+
+  const hasRecord = Boolean(res.matched_record);
+  el("btn-share-family")?.classList.toggle("hidden", !hasRecord);
+  el("btn-already-used")?.classList.toggle("hidden", !hasRecord);
+  renderFieldBreakdown(res, options);
+  updateProfileCaution();
+  const fieldDetails = el("field-details");
+  if (fieldDetails) fieldDetails.open = options.source === "scan";
+
+  const meta = el("matched-meta");
+  if (meta) {
+    if (hasRecord) {
+      const r = res.matched_record;
+      meta.classList.remove("hidden");
+      const sourceUrl = safeExternalUrl(r.official_source_url);
+      meta.innerHTML = `<strong>${escapeHtml(r.agency)}</strong> (${escapeHtml(r.recall_date)})<br/>Hazard: ${escapeHtml(r.hazard_substance)}<br/>Reg: ${escapeHtml(r.registration_no)} · Batch: ${escapeHtml(r.batch_no)}<br/>${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">Open official notice</a>` : "Official source link unavailable"}<br/><button class="sample-chip report-record-btn" type="button">Report an issue</button>`;
+      meta.querySelector(".report-record-btn")?.addEventListener("click", () => openRecordReport(r));
+    } else {
+      meta.classList.add("hidden");
+    }
+  }
+
+  lastSpeakText = `${titleText}. ${productLabel}. ${res.plain_language_summary || res.guardrail_notice}`;
+  if (options.count !== false) {
+    recordStat("checks");
+    if (res.verdict === "RED" || res.verdict === "AMBER") recordStat("recalls");
+    if (options.offline) recordStat("offline");
+  }
+  if (voicePrefs.autoRead && options.speak !== false) {
+    setTimeout(() => speakText(lastSpeakText), 350);
+  }
+}
+
+async function runDeterministicMatch(payload, options = {}) {
+  const hasAnyField = [payload.product_name, payload.registration_no, payload.batch_no].some(
+    (value) => String(value || "").trim().length > 0
+  );
+  if (!hasAnyField) {
+    showToast("Enter a product name, registration ID, or batch number first.");
+    el("match-form")?.classList.remove("hidden");
+    el("input-name")?.focus();
+    return;
+  }
+  el("ocr-status").textContent = "Checking ASEAN lists…";
+  try {
+    const res = await fetch("/api/match", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, lang: currentLang }),
+    });
+    const data = await res.json();
+    el("ocr-status").textContent = "";
+    showVerdict(data, options);
+  } catch {
+    el("ocr-status").textContent = "";
+    showVerdict(offlineMatch(payload, cachedRecalls), { ...options, offline: true });
+  }
+}
+
+async function fileToBase64Jpeg(file, maxDim = 1280) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const scale = maxDim / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+      resolve({ dataUrl: canvas.toDataURL("image/jpeg", 0.82), mime: "image/jpeg" });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      const reader = new FileReader();
+      reader.onload = () => resolve({ dataUrl: String(reader.result || ""), mime: file.type || "image/jpeg" });
+      reader.onerror = () => reject(new Error("Could not read image file."));
+      reader.readAsDataURL(file);
+    };
+    img.src = url;
+  });
+}
+
+/* --- HOME CABINET --- */
+function getCabinet() {
+  try {
+    return JSON.parse(localStorage.getItem(CABINET_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function setCabinet(items) {
+  localStorage.setItem(CABINET_KEY, JSON.stringify(items));
+  renderCabinet();
+}
+
+function saveToCabinet(item) {
+  const name = (item?.product_name || "").trim();
+  if (!name) {
+    showToast("Check or enter a product first to save it.");
+    return;
+  }
+  const list = getCabinet();
+  if (!list.some((x) => x.product_name.toLowerCase() === name.toLowerCase())) {
+    list.unshift({
+      id: Date.now().toString(36),
+      product_name: name,
+      registration_no: (item.registration_no || "").trim(),
+      batch_no: (item.batch_no || "").trim(),
+      last_verdict: lastMatchResult?.verdict || null,
+    });
+    setCabinet(list);
+    showToast(`Saved "${name}" to My Cabinet. Watching for new recalls.`);
+    checkWatchlistAlerts({ silent: true });
+  } else {
+    showToast(`"${name}" is already in My Cabinet.`);
+  }
+}
+
+function renderCabinet() {
+  const list = getCabinet();
+  const countSub = el("cabinet-count-sub");
+  if (countSub) countSub.textContent = `${list.length} saved item${list.length === 1 ? "" : "s"}`;
+
+  const container = el("cabinet-list");
+  if (!container) return;
+  if (!list.length) {
+    container.innerHTML = `<p class="muted-note">No saved items yet. Check a product and tap Save to Cabinet.</p>`;
+    return;
+  }
+
+  container.innerHTML = list
+    .map(
+      (item, idx) => `
+      <div class="item-row ${escapeHtml(item.last_verdict || "")}">
+        <div>
+          <div class="item-name">${escapeHtml(item.product_name)}</div>
+          <div class="item-sub">${escapeHtml(item.batch_no ? `Batch ${item.batch_no}` : "Saved on this device")}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="status-tag ${escapeHtml(item.last_verdict || "")}">
+            ${item.last_verdict === "RED" ? "Recalled" : item.last_verdict === "AMBER" ? "Check" : item.last_verdict ? "Not on list" : "Saved"}
+          </span>
+          <button class="sample-chip cab-del-btn" data-idx="${idx}" type="button">×</button>
+        </div>
+      </div>`
+    )
+    .join("");
+
+  container.querySelectorAll(".cab-del-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      list.splice(Number(btn.dataset.idx), 1);
+      setCabinet(list);
+    });
+  });
+}
+
+async function checkCabinetAll() {
+  const list = getCabinet();
+  if (!list.length) {
+    showToast("Save a product first to check your cabinet.");
+    return;
+  }
+  let flagged = 0;
+  for (const item of list) {
+    try {
+      const res = await fetch("/api/match", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...item, lang: currentLang }),
+      });
+      const data = await res.json();
+      item.last_verdict = data.verdict;
+      if (data.verdict === "RED" || data.verdict === "AMBER") flagged += 1;
+    } catch {
+      const data = offlineMatch(item, cachedRecalls);
+      item.last_verdict = data.verdict;
+      if (data.verdict === "RED" || data.verdict === "AMBER") flagged += 1;
+    }
+  }
+  setCabinet(list);
+  recordStat("checks", list.length);
+  checkWatchlistAlerts({ silent: true });
+  showToast(flagged > 0 ? `Alert: ${flagged} item(s) matched an active recall.` : "Checked all items. No active recalls found.");
+}
+
+/* --- A2UI HELPER CHAT --- */
+function scrollChatToBottom(feed) {
+  requestAnimationFrame(() => {
+    feed.scrollTop = feed.scrollHeight;
+  });
+}
+
+function scrollChatToTurn(feed, turn) {
+  requestAnimationFrame(() => {
+    const feedRect = feed.getBoundingClientRect();
+    const turnRect = turn.getBoundingClientRect();
+    if (turnRect.height > feed.clientHeight - 8) {
+      const turnTop = turnRect.top - feedRect.top + feed.scrollTop;
+      feed.scrollTop = Math.max(0, turnTop - 8);
+    } else {
+      feed.scrollTop = feed.scrollHeight;
+    }
+  });
+}
+
+function appendUserBubble(text) {
+  const feed = el("chat-feed");
+  if (!feed) return;
+  const div = document.createElement("div");
+  div.className = "chat-user-msg";
+  div.textContent = text;
+  feed.appendChild(div);
+  scrollChatToBottom(feed);
+}
+
+function extractSurfaceText(messages) {
+  const dataModel = new Map();
+  const parts = [];
+  for (const msg of messages || []) {
+    if (Array.isArray(msg?.dataModelUpdate?.contents)) {
+      for (const entry of msg.dataModelUpdate.contents) {
+        if (entry?.key && entry.valueString !== undefined) {
+          dataModel.set(entry.key, entry.valueString);
+        }
+      }
+    }
+    if (Array.isArray(msg?.surfaceUpdate?.components)) {
+      for (const item of msg.surfaceUpdate.components) {
+        const value = item?.component?.Text?.text;
+        if (!value) continue;
+        let text = "";
+        if (typeof value === "string") text = value;
+        else if (typeof value.literalString === "string") text = value.literalString;
+        else if (typeof value.path === "string") {
+          text = String(dataModel.get(value.path.replace(/^\//, "")) || "");
+        }
+        if (text) parts.push(text);
+      }
+    }
+  }
+  return parts.join(" ").slice(0, 900);
+}
+
+async function sendA2uiChat(message, action = null, options = {}) {
+  const feed = el("chat-feed");
+  if (!feed) return;
+
+  const history = chatHistory.slice(-8);
+  if (message && message !== "help" && options.echo !== false) {
+    appendUserBubble(message);
+    chatHistory.push({ role: "user", content: message });
+    if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
+  }
+
+  const typing = document.createElement("div");
+  typing.className = "typing-bubble";
+  typing.innerHTML = "<span></span><span></span><span></span>";
+  feed.appendChild(typing);
+  scrollChatToBottom(feed);
+  feed.setAttribute("aria-busy", "true");
+
+  try {
+    const res = await fetch("/api/a2ui/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message,
+        action,
+        lang: currentLang,
+        history,
+        profile: currentProfileRole(),
+      }),
+    });
+    if (!res.ok) throw new Error(`Helper returned HTTP ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data.messages) || !data.messages.length) {
+      throw new Error("Helper returned an empty reply");
+    }
+    typing.remove();
+
+    const turn = document.createElement("div");
+    turn.className = "chat-bot-turn";
+    turn.appendChild(renderA2uiSurface(data.messages, handleA2uiAction));
+    feed.appendChild(turn);
+
+    const replyText = extractSurfaceText(data.messages);
+    if (replyText) {
+      chatHistory.push({ role: "assistant", content: replyText });
+      if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
+      if (
+        voicePrefs.autoRead &&
+        (action || (message && message !== "help")) &&
+        !options.silent
+      ) {
+        setTimeout(() => speakText(replyText), 450);
+      }
+    }
+    scrollChatToTurn(feed, turn);
+  } catch (err) {
+    typing.remove();
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "retry-note";
+    retry.textContent = "Helper unavailable. Tap to retry.";
+    retry.addEventListener("click", () => {
+      retry.remove();
+      sendA2uiChat(message, action, { echo: false });
+    });
+    feed.appendChild(retry);
+    scrollChatToBottom(feed);
+    console.warn("A2UI helper request failed:", err);
+  } finally {
+    feed.removeAttribute("aria-busy");
+  }
+}
+
+function handleA2uiAction(action) {
+  const ctx = action?.context || {};
+  switch (action?.name) {
+    case "run_match":
+      switchTab("scanner");
+      runDeterministicMatch({
+        product_name: ctx.product_name || "",
+        registration_no: ctx.registration_no || "",
+        batch_no: ctx.batch_no || "",
+      });
+      break;
+    case "speak_text":
+      speakText(ctx.text || "");
+      break;
+    case "share_family":
+      shareFamilyWarning(ctx.text || "", ctx.title || "Official Recall Alert");
+      break;
+    case "save_cabinet":
+      saveToCabinet(ctx);
+      break;
+    case "open_url":
+      if (ctx.url) window.open(ctx.url, "_blank", "noopener,noreferrer");
+      break;
+    case "open_tab":
+      switchTab(ctx.tab || "scanner");
+      break;
+    case "send_prompt":
+      if (ctx.message) sendA2uiChat(ctx.message);
+      break;
+    case "triage_used":
+    case "triage_unused":
+      sendA2uiChat(null, action);
+      break;
+    default:
+      sendA2uiChat(null, action);
+  }
+}
+
+/* --- FORWARDED MESSAGE CHECKER --- */
+const CLAIM_LABELS = {
+  VERIFIED: "Matches official recall",
+  PARTIAL: "Official recall found — details differ",
+  UNVERIFIED: "No official match found",
+  NOT_A_RECALL_CLAIM: "Not a recall claim",
+};
+
+function renderClaimResult(result) {
+  const container = el("claim-result");
+  if (!container) return;
+  lastClaimResult = result;
+  const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
+  const label = CLAIM_LABELS[result.verdict] || result.verdict;
+  const record = result.matched_record;
+  const confidence = Math.round((result.confidence || 0) * 100);
+  container.className = `claim-result ${escapeHtml(result.verdict)}`;
+  container.innerHTML = `
+    <span class="claim-verdict ${escapeHtml(result.verdict)}">${escapeHtml(label)}</span>
+    <h2>${escapeHtml(result.title)}</h2>
+    <p class="claim-copy">${escapeHtml(result.explanation)}</p>
+    ${
+      record
+        ? `<div class="meta-box">
+            <strong>${escapeHtml(record.agency)}</strong> (${escapeHtml(record.recall_date)})<br/>
+            Hazard: ${escapeHtml(record.hazard_substance)}<br/>
+            Reg: ${escapeHtml(record.registration_no)} · Batch: ${escapeHtml(record.batch_no)}<br/>
+            <a href="${escapeHtml(record.official_source_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
+            dict.claim_official || "Official notice"
+          )}</a>
+          </div>`
+        : ""
+    }
+    <details class="quiet-details">
+      <summary>${escapeHtml(dict.claim_extracted || "Text checked")} · ${escapeHtml(
+    dict.claim_confidence || "Confidence"
+  )} ${confidence}%</summary>
+      <div class="claim-extracted">${escapeHtml(result.extracted_text || "")}</div>
+    </details>
+    <div class="verdict-actions">
+      ${
+        record
+          ? `<button class="btn-green" type="button" data-claim-action="check">${escapeHtml(
+              dict.claim_check_product || "Open full check"
+            )}</button>`
+          : ""
+      }
+      <button class="btn-outline" type="button" data-claim-action="share">${escapeHtml(
+        dict.claim_share || "Copy correction"
+      )}</button>
+      <button class="btn-outline" type="button" data-claim-action="speak">${escapeHtml(
+        dict.btn_speak || "Read aloud"
+      )}</button>
+    </div>`;
+
+  container.querySelectorAll("[data-claim-action]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const action = button.dataset.claimAction;
+      if (action === "share") {
+        shareFamilyWarning(result.share_correction || result.explanation, "RecallRadar correction");
+      } else if (action === "speak") {
+        speakText(`${result.title}. ${result.explanation}`);
+      } else if (action === "check") {
+        const rec = result.matched_record;
+        if (!rec) return;
+        switchTab("scanner");
+        runDeterministicMatch({
+          product_name: rec.product_name,
+          registration_no: rec.registration_no,
+          batch_no: rec.batch_no,
+        });
+      }
+    });
+  });
+  container.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+async function runClaimCheck() {
+  const input = el("claim-input");
+  const submit = el("claim-submit");
+  const text = (input?.value || "").trim();
+  if (!text && !claimImageBase64) {
+    showToast("Paste a message or upload a screenshot first.");
+    input?.focus();
+    return;
+  }
+  const originalLabel = submit?.textContent || "Check message";
+  if (submit) {
+    submit.disabled = true;
+    submit.textContent = (UI_STRINGS[currentLang] || UI_STRINGS.en).claim_reading || "Reading message…";
+  }
+  try {
+    const res = await fetch("/api/verify-claim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text,
+        image_base64: claimImageBase64,
+        mime_type: claimImageMime,
+        lang: currentLang,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || "Could not check this message.");
+    }
+    recordStat("claims");
+    renderClaimResult(data);
+  } catch (error) {
+    showToast(error.message || "Could not check this message. Try again.");
+  } finally {
+    if (submit) {
+      submit.disabled = false;
+      submit.textContent = originalLabel;
+    }
+  }
+}
+
+/* --- VOICE INPUT (HOLD-TO-TALK) --- */
+function startVoiceInput() {
+  const btn = el("btn-voice-in");
+  if (activeRecognition) return;
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    showToast("Voice input requires Chrome, Edge, or Safari on HTTPS/localhost.");
+    return;
+  }
+
+  try {
+    const rec = new SR();
+    activeRecognition = rec;
+    rec.lang = TTS_LOCALE[currentLang] || "en-US";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+
+    if (btn) btn.textContent = "Listening…";
+    showToast("Listening… release to stop.");
+
+    rec.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || "";
+      if (transcript) {
+        el("chat-input").value = transcript;
+        sendA2uiChat(transcript);
+      }
+    };
+    rec.onerror = (event) => {
+      if (event.error === "not-allowed") {
+        showToast("Microphone blocked. Allow mic permission in your browser bar.");
+      } else if (event.error !== "aborted") {
+        showToast(`Could not hear clearly (${event.error}). Try again or tap a button.`);
+      }
+    };
+    rec.onend = () => {
+      activeRecognition = null;
+      recognitionPointerHeld = false;
+      if (btn) btn.textContent = UI_STRINGS[currentLang]?.btn_voice_in || "Speak";
+    };
+    rec.start();
+  } catch {
+    activeRecognition = null;
+    showToast("Could not start microphone. Check browser permissions.");
+  }
+}
+
+function stopVoiceInput() {
+  if (activeRecognition) {
+    activeRecognition.stop();
+  }
+}
+
+function toggleVoiceInput() {
+  if (activeRecognition) stopVoiceInput();
+  else startVoiceInput();
+}
+
+/* --- OFFICIAL RECALL LIST --- */
+async function loadRegistry() {
+  const params = new URLSearchParams();
+  const q = el("filter-q")?.value.trim() || "";
+  const agency = el("filter-agency")?.value || "";
+  if (q) params.set("q", q);
+  if (agency) params.set("agency", agency);
+
+  let items = [];
+  try {
+    const res = await fetch(`/api/recalls?${params.toString()}`);
+    items = await res.json();
+    if (!q && !agency) {
+      cachedRecalls = items;
+      localStorage.setItem(CACHE_RECALLS_KEY, JSON.stringify(items));
+    }
+  } catch {
+    items = JSON.parse(localStorage.getItem(CACHE_RECALLS_KEY) || "[]");
+    cachedRecalls = items;
+  }
+
+  const container = el("registry-list");
+  if (!container) return;
+  if (!items.length) {
+    container.innerHTML = `<p class="muted-note">No matching recalls found.</p>`;
+    return;
+  }
+
+  container.innerHTML = items
+    .map(
+      (r, idx) => {
+        const officialUrl = safeExternalUrl(r.official_source_url);
+        return `
+      <div class="item-row RED">
+        <div>
+          <div class="item-name">${escapeHtml(r.product_name)}</div>
+          <div class="item-sub">${escapeHtml(r.agency)} · ${escapeHtml(r.hazard_substance)}</div>
+          ${officialUrl ? `<a class="registry-source-link" href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml((UI_STRINGS[currentLang] || UI_STRINGS.en).claim_official || "Official notice")}</a>` : ""}
+        </div>
+        <div class="registry-actions">
+          <button class="sample-chip reg-check-btn" data-idx="${idx}" type="button">Check</button>
+          <button class="sample-chip reg-report-btn" data-report-idx="${idx}" type="button">Report issue</button>
+        </div>
+      </div>`
+      }
+    )
+    .join("");
+
+  container.querySelectorAll(".reg-check-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const r = items[Number(btn.dataset.idx)];
+      switchTab("scanner");
+      runDeterministicMatch({
+        product_name: r.product_name,
+        registration_no: r.registration_no,
+        batch_no: r.batch_no,
+      });
+    });
+  });
+  container.querySelectorAll(".reg-report-btn").forEach((btn) => {
+    btn.addEventListener("click", () => openRecordReport(items[Number(btn.dataset.reportIdx)]));
+  });
+}
+
+/* --- EVENT WIRING --- */
+document.querySelectorAll(".bnav").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+el("tile-helper")?.addEventListener("click", () => switchTab("helper"));
+el("tile-cabinet")?.addEventListener("click", () => switchTab("cabinet"));
+
+el("toggle-type-btn")?.addEventListener("click", () => {
+  el("match-form")?.classList.toggle("hidden");
+});
+
+el("btn-back-scan")?.addEventListener("click", () => {
+  el("verdict-view")?.classList.add("hidden");
+  el("scanner-home")?.classList.remove("hidden");
+});
+
+el("lang-select")?.addEventListener("change", (e) => {
+  currentLang = e.target.value;
+  savePrefs({ lang: currentLang });
+  applyTranslations();
+  renderProfileBar();
+  renderImpact();
+  renderAlerts();
+  renderFreshness();
+  renderCoverage();
+  if (lastMatchResult && !el("verdict-view")?.classList.contains("hidden")) {
+    runDeterministicMatch(lastMatchResult.extracted_input, { count: false, speak: false });
+  }
+  if (el("chat-feed")) {
+    el("chat-feed").innerHTML = "";
+    chatHistory = [];
+    sendA2uiChat("help", null, { silent: true });
+  }
+});
+
+el("theme-toggle")?.addEventListener("click", () => {
+  const isDark = document.body.classList.toggle("dark-mode");
+  el("theme-toggle").textContent = isDark ? "Light" : "Dark";
+  savePrefs({ dark: isDark });
+});
+
+el("text-size-toggle")?.addEventListener("click", () => {
+  const isLarge = document.body.classList.toggle("large-text");
+  el("text-size-toggle").textContent = isLarge ? "A-" : "A+";
+  savePrefs({ largeText: isLarge });
+});
+
+el("link-rumor")?.addEventListener("click", () => switchTab("rumor"));
+el("freshness-badge")?.addEventListener("click", () => switchTab("sources"));
+el("refresh-source-data")?.addEventListener("click", refreshSourceData);
+el("record-report-form")?.addEventListener("submit", submitRecordReport);
+el("record-report-close")?.addEventListener("click", () => el("record-report-dialog")?.close());
+el("profile-select")?.addEventListener("click", openProfileDialog);
+el("profile-manage")?.addEventListener("click", openProfileDialog);
+el("profile-close")?.addEventListener("click", () => el("profile-dialog")?.close());
+el("profile-add-btn")?.addEventListener("click", addProfile);
+el("profile-dialog")?.addEventListener("close", () => {
+  renderProfileBar();
+  updateProfileCaution();
+});
+
+el("alerts-toggle")?.addEventListener("click", openAlertsPanel);
+el("alerts-close")?.addEventListener("click", closeAlertsPanel);
+el("alerts-backdrop")?.addEventListener("click", closeAlertsPanel);
+el("alerts-mark-read")?.addEventListener("click", markAllAlertsRead);
+el("alerts-rescan")?.addEventListener("click", () => checkWatchlistAlerts());
+el("btn-scan-alerts")?.addEventListener("click", () => checkWatchlistAlerts());
+el("watchlist-auto-check")?.addEventListener("change", (event) => {
+  setAutomaticAlertsEnabled(Boolean(event.target.checked));
+});
+
+el("impact-reset")?.addEventListener("click", () => {
+  localStorage.removeItem(STATS_KEY);
+  renderImpact();
+  showToast("Impact counters reset on this device.");
+});
+
+
+document.querySelectorAll("[data-preset]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const p = PRESETS[btn.dataset.preset];
+    el("input-name").value = p.product_name;
+    el("input-reg").value = p.registration_no;
+    el("input-batch").value = p.batch_no;
+    runDeterministicMatch(p);
+  });
+});
+
+el("match-form")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  runDeterministicMatch({
+    product_name: el("input-name").value,
+    registration_no: el("input-reg").value,
+    batch_no: el("input-batch").value,
+  });
+});
+
+el("camera-input")?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  el("ocr-status").textContent = "Reading label photo…";
+  try {
+    const { dataUrl, mime } = await fileToBase64Jpeg(file);
+    const res = await fetch("/api/scan-json", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image_base64: dataUrl, mime_type: mime, lang: currentLang }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      el("ocr-status").textContent = data.error || "Could not read photo.";
+      return;
+    }
+    const extracted = data.extracted_input || {};
+    const readAnyField = [extracted.product_name, extracted.registration_no, extracted.batch_no].some(
+      (value) => String(value || "").trim().length > 0
+    );
+    if (!readAnyField) {
+      el("ocr-status").textContent =
+        "Could not read a clear product name. Try a closer photo, or type the name below.";
+      el("match-form")?.classList.remove("hidden");
+      return;
+    }
+    el("ocr-status").textContent = "";
+    el("input-name").value = extracted.product_name || "";
+    el("input-reg").value = extracted.registration_no || "";
+    el("input-batch").value = extracted.batch_no || "";
+    showVerdict(data, { source: "scan" });
+    showToast("Label read. Open “Fields used” to confirm or correct the text.");
+  } catch {
+    el("ocr-status").textContent = "Could not connect to server. Tap 'or type product name'.";
+  } finally {
+    e.target.value = "";
+  }
+});
+
+el("btn-speak")?.addEventListener("click", () => speakText(lastSpeakText));
+
+el("btn-share-family")?.addEventListener("click", () => {
+  if (lastMatchResult?.matched_record) {
+    shareFamilyWarning(
+      buildFamilyShareText(lastMatchResult.matched_record),
+      `Recall Alert: ${lastMatchResult.matched_record.product_name}`
+    );
+  }
+});
+
+el("btn-already-used")?.addEventListener("click", () => {
+  if (lastMatchResult?.matched_record) {
+    switchTab("helper");
+    sendA2uiChat(null, {
+      name: "triage_used",
+      context: { record_id: lastMatchResult.matched_record.id },
+    });
+  }
+});
+
+el("btn-save-cabinet")?.addEventListener("click", () => {
+  saveToCabinet(
+    lastMatchResult?.matched_record ||
+      lastMatchResult?.extracted_input || {
+        product_name: el("input-name")?.value,
+        registration_no: el("input-reg")?.value,
+        batch_no: el("input-batch")?.value,
+      }
+  );
+});
+
+el("btn-edit-fields")?.addEventListener("click", () => {
+  const input = lastMatchResult?.extracted_input || {};
+  if (el("input-name")) el("input-name").value = input.product_name || "";
+  if (el("input-reg")) el("input-reg").value = input.registration_no || "";
+  if (el("input-batch")) el("input-batch").value = input.batch_no || "";
+  el("match-form")?.classList.remove("hidden");
+  switchTab("scanner");
+  el("input-name")?.focus();
+  el("match-form")?.scrollIntoView({ block: "center", behavior: "smooth" });
+});
+
+const voiceButton = el("btn-voice-in");
+if (voiceButton) {
+  voiceButton.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    recognitionPointerHeld = true;
+    startVoiceInput();
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((eventName) => {
+    voiceButton.addEventListener(eventName, () => {
+      if (!recognitionPointerHeld) return;
+      recognitionPointerHeld = false;
+      stopVoiceInput();
+    });
+  });
+  voiceButton.addEventListener("click", (event) => {
+    if (event.detail === 0) toggleVoiceInput();
+  });
+  voiceButton.addEventListener("contextmenu", (event) => event.preventDefault());
+}
+
+el("voice-auto")?.addEventListener("change", (event) => {
+  voicePrefs.autoRead = Boolean(event.target.checked);
+  savePrefs({ autoRead: voicePrefs.autoRead });
+  showToast(voicePrefs.autoRead ? "Auto-read is on." : "Auto-read is off.");
+});
+
+el("voice-rate")?.addEventListener("input", (event) => {
+  voicePrefs.rate = Number(event.target.value) || 1;
+  if (el("voice-rate-label")) el("voice-rate-label").textContent = `${voicePrefs.rate.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}×`;
+  savePrefs({ speechRate: voicePrefs.rate });
+});
+
+el("voice-test")?.addEventListener("click", () => {
+  speakText(
+    "RecallRadar can read recall results aloud. This is the current voice speed."
+  );
+});
+
+el("claim-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  runClaimCheck();
+});
+
+el("claim-image")?.addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  claimImageBase64 = null;
+  claimImageName = "";
+  if (el("claim-file-name")) el("claim-file-name").textContent = "";
+  if (!file) return;
+  try {
+    const { dataUrl, mime } = await fileToBase64Jpeg(file, 1600);
+    claimImageBase64 = dataUrl;
+    claimImageMime = mime;
+    claimImageName = file.name;
+    if (el("claim-file-name")) {
+      el("claim-file-name").textContent = `Attached: ${file.name}`;
+    }
+  } catch {
+    showToast("Could not read that screenshot.");
+  }
+});
+
+document.querySelectorAll("[data-claim-sample]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const sample = RUMOR_SAMPLES[button.dataset.claimSample];
+    if (!sample) return;
+    claimImageBase64 = null;
+    claimImageName = "";
+    if (el("claim-image")) el("claim-image").value = "";
+    if (el("claim-file-name")) el("claim-file-name").textContent = "";
+    const input = el("claim-input");
+    if (input) input.value = sample;
+    runClaimCheck();
+  });
+});
+
+el("btn-check-cabinet")?.addEventListener("click", checkCabinetAll);
+
+el("chat-form")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = el("chat-input");
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = "";
+  sendA2uiChat(msg);
+});
+
+["filter-q", "filter-agency"].forEach((id) => {
+  el(id)?.addEventListener("input", loadRegistry);
+  el(id)?.addEventListener("change", loadRegistry);
+});
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
+
+// Init saved accessibility preferences
+const initialPrefs = loadPrefs();
+if (initialPrefs.lang && UI_STRINGS[initialPrefs.lang]) currentLang = initialPrefs.lang;
+if (initialPrefs.dark) document.body.classList.add("dark-mode");
+if (initialPrefs.largeText) document.body.classList.add("large-text");
+if (el("lang-select")) el("lang-select").value = currentLang;
+if (el("theme-toggle")) {
+  el("theme-toggle").textContent = document.body.classList.contains("dark-mode") ? "Light" : "Dark";
+}
+if (el("text-size-toggle")) {
+  el("text-size-toggle").textContent = document.body.classList.contains("large-text") ? "A-" : "A+";
+}
+voicePrefs.autoRead = Boolean(initialPrefs.autoRead);
+voicePrefs.rate = Number(initialPrefs.speechRate) || 1;
+if (el("voice-auto")) el("voice-auto").checked = voicePrefs.autoRead;
+if (el("voice-rate")) el("voice-rate").value = String(voicePrefs.rate);
+if (el("voice-rate-label")) {
+  el("voice-rate-label").textContent = `${voicePrefs.rate.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}×`;
+}
+
+loadProfiles();
+loadAlerts();
+autoAlertsEnabled = localStorage.getItem(AUTO_ALERTS_KEY) === "true";
+if (el("watchlist-auto-check")) el("watchlist-auto-check").checked = autoAlertsEnabled;
+applyTranslations();
+renderProfileBar();
+renderCabinet();
+renderImpact();
+renderAlerts();
+renderFreshness();
+renderCoverage();
+loadMeta();
+loadRegistry().then(() => checkWatchlistAlerts({ silent: true }));
+sendA2uiChat("help", null, { silent: true });
+
+setInterval(runAutomaticAlertCycle, 10 * 60 * 1000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) runAutomaticAlertCycle();
+});
+
+window.addEventListener("online", () => {
+  loadMeta();
+  loadRegistry();
+});
+window.addEventListener("offline", () => {
+  dataMeta = null;
+  renderFreshness();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeAlertsPanel();
+});

@@ -1,0 +1,1375 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  AppState,
+  Alert,
+  Animated,
+  Linking,
+  Modal,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { StatusBar } from "expo-status-bar";
+import * as ImagePicker from "expo-image-picker";
+import * as Speech from "expo-speech";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+import { DARK_THEME, LIGHT_THEME } from "./src/theme";
+import {
+  A2uiAction,
+  CabinetItem,
+  ClaimVerification,
+  LangCode,
+  MobileAlert,
+  MatchResponse,
+  RecallMeta,
+  RecallRecord,
+} from "./src/types";
+import {
+  buildFamilyShareText,
+  fetchMeta,
+  fetchRecalls,
+  matchProduct,
+  scanLabelPhoto,
+  sendA2uiChat,
+  submitRecordReport,
+  TTS_LOCALE,
+  verifyClaim,
+} from "./src/api";
+import { A2uiRenderer } from "./src/components/A2uiRenderer";
+import { ScoreMeter, TypingDots } from "./src/components/MicroWidgets";
+import { TactileButton } from "./src/components/TactileButton";
+
+const CABINET_STORAGE_KEY = "recallradar_mobile_cabinet_v1";
+const SERVER_STORAGE_KEY = "recallradar_mobile_server_url_v1";
+const CHECKS_STORAGE_KEY = "recallradar_mobile_checks_v1";
+const ALERTS_STORAGE_KEY = "recallradar_mobile_alerts_v1";
+const AUTO_ALERTS_STORAGE_KEY = "recallradar_mobile_auto_alerts_v1";
+const PROFILE_STORAGE_KEY = "recallradar_mobile_profile_v1";
+const LANG_STORAGE_KEY = "recallradar_mobile_language_v1";
+const DEFAULT_SERVER_URL = "http://localhost:8080";
+
+type TabId = "check" | "helper" | "rumor" | "cabinet" | "list" | "sources";
+
+const UI_STRINGS: Partial<Record<LangCode, Record<string, string>>> = {
+  fil: {
+    check: "Suriin",
+    helper: "Tulong",
+    rumor: "Mensahe",
+    cabinet: "Listahan",
+    list: "Mga recall",
+    sources: "Sources",
+    check_product: "Suriin ang produkto",
+    scan_label: "I-scan ang label o i-type ang pangalan",
+    cabinet_title: "Aking Cabinet",
+    auto_title: "Awtomatikong pagsusuri",
+    auto_description: "Kailangan ng live data at matagumpay na sync ng kahit isang ahensya. Suriin kada 10 minuto habang bukas at online ang app.",
+    auto_switch: "I-on ang awtomatikong pagsusuri",
+    auto_privacy: "Ipinapadala ang detalye ng produkto sa configured server para maitugma; nananatili sa telepono ang Cabinet list.",
+    rumor_title: "Suriin ang ipinasa na mensahe",
+    rumor_hint: "I-paste ang babala o mag-upload ng screenshot.",
+    check_message: "Suriin ang mensahe",
+    source_title: "Coverage ng sources",
+    source_hint: "Mga source at huling matagumpay na update.",
+    refresh_status: "I-refresh ang status ng source",
+    source_records: "record ang naka-load",
+    source_updated: "huling matagumpay na update",
+    report_issue: "Iulat ang problema",
+    send_report: "Ipadala ang ulat",
+    profile: "Sinusuri para kay",
+    general: "Pangkalahatan",
+    child: "Bata",
+    pregnant: "Buntis / nagpapasuso",
+    elderly: "Nakatatanda",
+    english_fallback: "Wala pang nasuring salin sa Filipino; English ang buod na ipinapakita.",
+    read_aloud: "Basahin nang malakas",
+    warn_family: "Babalaan ang pamilya",
+    already_used: "Nagamit na ba?",
+    ask: "Itanong",
+    check_all: "Suriin lahat",
+    saved_private: "Naka-save nang pribado sa teleponong ito. Hindi kailangan ng login. Gumagana offline.",
+    no_saved_items: "Wala pang naka-save. Mag-save ng produkto mula sa tab na Suriin para mabantayan.",
+    status: "Katayuan",
+    not_checked: "Hindi pa nasusuri",
+    alert_inbox: "Inbox ng mga alerto sa recall",
+    mark_read: "Markahang nabasa",
+    no_alerts: "Wala pang alerto. Suriin ang Cabinet para maghanap ng tugma.",
+    official_notice: "Opisyal na abiso",
+    choose_screenshot: "Pumili ng screenshot",
+    screenshot_selected: "May napiling screenshot · pumili muli",
+    share_correction: "Ibahagi ang pagwawasto",
+    profile_title: "Profile ng sambahayan",
+    profile_hint: "Piliin kung para kanino ang pagsusuri. Nananatili ang pagpili sa teleponong ito.",
+    close: "Isara",
+    issue_type: "Uri ng problema",
+    broken_source: "Sirâ na link ng source",
+    wrong_match: "Hindi tugma ang produkto o batch",
+    missing_details: "May kulang na detalye",
+    other_issue: "Iba pa",
+    report_placeholder: "Ilarawan ang problema. Huwag magsama ng personal o pangkalusugang impormasyon.",
+    report_privacy: "Ipapadala ang ulat sa review console. Huwag magsama ng pangalan, contact, o personal na impormasyong pangkalusugan.",
+    sending: "Ipinapadala…",
+    checking: "Sinusuri…",
+  },
+};
+
+function localizedCopy(lang: LangCode, key: string, fallback: string): string {
+  return UI_STRINGS[lang]?.[key] || fallback;
+}
+
+function relativeTime(unixSeconds?: number | null): string {
+  if (!unixSeconds) return "not reported";
+  const seconds = Math.max(0, Math.floor(Date.now() / 1000 - unixSeconds));
+  if (seconds < 60) return "just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  return `${Math.floor(seconds / 86400)}d ago`;
+}
+
+interface ChatTurn {
+  id: string;
+  role: "user" | "a2ui";
+  text?: string;
+  messages?: any[];
+}
+
+export default function App() {
+  const [darkMode, setDarkMode] = useState(true);
+  const [largeText, setLargeText] = useState(false);
+  const [lang, setLang] = useState<LangCode>("en");
+  const [tab, setTab] = useState<TabId>("check");
+  const [checksCount, setChecksCount] = useState(0);
+
+  const [serverUrl, setServerUrl] = useState(DEFAULT_SERVER_URL);
+  const [showServerConfig, setShowServerConfig] = useState(false);
+
+  const [productName, setProductName] = useState("");
+  const [regNo, setRegNo] = useState("");
+  const [batchNo, setBatchNo] = useState("");
+  const [statusMsg, setStatusMsg] = useState("");
+  const [matchResult, setMatchResult] = useState<MatchResponse | null>(null);
+
+  const [recalls, setRecalls] = useState<RecallRecord[]>([]);
+  const [cabinet, setCabinet] = useState<CabinetItem[]>([]);
+  const [meta, setMeta] = useState<RecallMeta | null>(null);
+  const [alerts, setAlerts] = useState<MobileAlert[]>([]);
+  const [autoAlertsEnabled, setAutoAlertsEnabled] = useState(false);
+  const [profileRole, setProfileRole] = useState("general");
+  const [showProfilePicker, setShowProfilePicker] = useState(false);
+  const [claimText, setClaimText] = useState("");
+  const [claimImageBase64, setClaimImageBase64] = useState<string | null>(null);
+  const [claimImageMime, setClaimImageMime] = useState("image/jpeg");
+  const [claimResult, setClaimResult] = useState<ClaimVerification | null>(null);
+  const [claimBusy, setClaimBusy] = useState(false);
+  const [reportTarget, setReportTarget] = useState<RecallRecord | null>(null);
+  const [reportCategory, setReportCategory] = useState("broken_source");
+  const [reportMessage, setReportMessage] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
+
+  const [chatTurns, setChatTurns] = useState<ChatTurn[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [isHelperLoading, setIsHelperLoading] = useState(false);
+
+  const verdictPop = useRef(new Animated.Value(0)).current;
+  const latestCheckState = useRef({ cabinet, alerts, recalls, lang, serverUrl });
+  const theme = darkMode ? DARK_THEME : LIGHT_THEME;
+  const fs = largeText ? 1.16 : 1.0;
+
+  useEffect(() => {
+    latestCheckState.current = { cabinet, alerts, recalls, lang, serverUrl };
+  }, [cabinet, alerts, recalls, lang, serverUrl]);
+
+  useEffect(() => {
+    (async () => {
+      const savedUrl = await AsyncStorage.getItem(SERVER_STORAGE_KEY);
+      const url = savedUrl || DEFAULT_SERVER_URL;
+      setServerUrl(url);
+
+      const savedCab = await AsyncStorage.getItem(CABINET_STORAGE_KEY);
+      if (savedCab) setCabinet(JSON.parse(savedCab));
+
+      const savedCount = await AsyncStorage.getItem(CHECKS_STORAGE_KEY);
+      if (savedCount) setChecksCount(Number(savedCount) || 0);
+
+      const savedAlerts = await AsyncStorage.getItem(ALERTS_STORAGE_KEY);
+      if (savedAlerts) setAlerts(JSON.parse(savedAlerts));
+      const savedAutoAlerts = await AsyncStorage.getItem(AUTO_ALERTS_STORAGE_KEY);
+      const savedProfile = await AsyncStorage.getItem(PROFILE_STORAGE_KEY);
+      if (savedProfile) setProfileRole(savedProfile);
+      const savedLang = await AsyncStorage.getItem(LANG_STORAGE_KEY);
+      const preferredLang = (["en", "fil", "my", "ms", "th"] as string[]).includes(savedLang || "")
+        ? (savedLang as LangCode)
+        : "en";
+      setLang(preferredLang);
+
+      const items = await fetchRecalls(url);
+      setRecalls(items);
+      try {
+        const loadedMeta = await fetchMeta(url);
+        setMeta(loadedMeta);
+        const autoReady = loadedMeta.data_mode === "live" && loadedMeta.source_coverage?.some((source) => source.status === "ok");
+        if (savedAutoAlerts === "true" && autoReady) {
+          setAutoAlertsEnabled(true);
+        } else {
+          setAutoAlertsEnabled(false);
+          await AsyncStorage.setItem(AUTO_ALERTS_STORAGE_KEY, "false");
+        }
+      } catch {
+        setMeta(null);
+        setAutoAlertsEnabled(false);
+        await AsyncStorage.setItem(AUTO_ALERTS_STORAGE_KEY, "false");
+      }
+
+      try {
+        const welcome = await sendA2uiChat(url, "help", null, preferredLang, savedProfile || "general");
+        setChatTurns([{ id: "init", role: "a2ui", messages: welcome.messages }]);
+      } catch {
+        // Offline cache mode still works for Check & Cabinet tabs
+      }
+    })();
+  }, []);
+
+  const animateVerdictIn = () => {
+    verdictPop.setValue(0);
+    Animated.spring(verdictPop, {
+      toValue: 1,
+      speed: 16,
+      bounciness: 9,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const bumpChecks = async () => {
+    const next = checksCount + 1;
+    setChecksCount(next);
+    await AsyncStorage.setItem(CHECKS_STORAGE_KEY, String(next));
+  };
+
+  const speak = (text: string) => {
+    Speech.stop();
+    Speech.speak(text, { language: TTS_LOCALE[lang] });
+  };
+
+  const shareFamily = async (text: string, title = "Official Recall Warning") => {
+    try {
+      await Share.share({ title, message: text });
+    } catch {
+      Alert.alert("Share failed", "Could not open share menu.");
+    }
+  };
+
+  const saveCabinetItem = async (item: {
+    product_name: string;
+    registration_no?: string;
+    batch_no?: string;
+  }) => {
+    const cleanName = item.product_name.trim();
+    if (!cleanName) {
+      Alert.alert("Enter a product name", "Type or scan a product before saving to your Home Cabinet.");
+      return;
+    }
+    const next: CabinetItem[] = [
+      {
+        id: Date.now().toString(36),
+        product_name: cleanName,
+        registration_no: (item.registration_no || "").trim(),
+        batch_no: (item.batch_no || "").trim(),
+        last_verdict: null,
+        last_checked: null,
+      },
+      ...cabinet,
+    ];
+    setCabinet(next);
+    await AsyncStorage.setItem(CABINET_STORAGE_KEY, JSON.stringify(next));
+    Alert.alert("Saved", `"${cleanName}" added to your Home Cabinet.`);
+  };
+
+  const checkAllCabinet = async (automatic = false) => {
+    const checkState = automatic
+      ? latestCheckState.current
+      : { cabinet, alerts, recalls, lang, serverUrl };
+    if (!checkState.cabinet.length) return;
+    if (automatic) {
+      if (AppState.currentState !== "active") return;
+      try {
+        const latestMeta = await fetchMeta(checkState.serverUrl);
+        setMeta(latestMeta);
+        if (latestMeta.data_mode !== "live" || !latestMeta.source_coverage?.some((source) => source.status === "ok")) return;
+      } catch {
+        return;
+      }
+    }
+    let flagged = 0;
+    const updated: CabinetItem[] = [];
+    const nextAlerts = [...checkState.alerts];
+    let newAlerts = 0;
+    for (const item of checkState.cabinet) {
+      let res: MatchResponse;
+      try {
+        res = await matchProduct(checkState.serverUrl, item, checkState.lang, checkState.recalls, !automatic);
+      } catch {
+        updated.push(item);
+        continue;
+      }
+      if (res.verdict === "RED" || res.verdict === "AMBER") flagged += 1;
+      const record = res.matched_record;
+      if ((res.verdict === "RED" || res.verdict === "AMBER") && record) {
+        const key = `${item.id}:${record.id}`;
+        if (!nextAlerts.some((alert) => alert.key === key)) {
+          nextAlerts.unshift({
+            id: `a_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            key,
+            cabinet_id: item.id,
+            product_name: record.product_name,
+            registration_no: record.registration_no,
+            batch_no: record.batch_no,
+            hazard: record.hazard_substance,
+            agency: record.agency,
+            source_url: record.official_source_url,
+            created_at: Date.now(),
+            read: false,
+          });
+          newAlerts += 1;
+        }
+      }
+      updated.push({
+        ...item,
+        last_verdict: res.verdict,
+        last_checked: new Date().toISOString(),
+      });
+    }
+    setCabinet(updated);
+    await AsyncStorage.setItem(CABINET_STORAGE_KEY, JSON.stringify(updated));
+    if (newAlerts) {
+      setAlerts(nextAlerts);
+      await AsyncStorage.setItem(ALERTS_STORAGE_KEY, JSON.stringify(nextAlerts));
+      if (automatic) {
+        Alert.alert(
+          "Recall alert",
+          `${newAlerts} new match${newAlerts === 1 ? "" : "es"} found in your Cabinet. Open Cabinet to review the official notices.`,
+          [{ text: "Review", onPress: () => setTab("cabinet") }, { text: "Later" }]
+        );
+      }
+    }
+    if (!automatic) {
+      Alert.alert(
+        flagged > 0 ? "Recall Warning" : "Cabinet Checked",
+        flagged > 0
+          ? `${flagged} item(s) matched an active recall alert.`
+          : "No active recalls found in synced registries."
+      );
+    }
+  };
+
+  const toggleAutomaticAlerts = async (enabled: boolean) => {
+    if (enabled) {
+      try {
+        const latestMeta = await fetchMeta(serverUrl);
+        setMeta(latestMeta);
+        if (latestMeta.data_mode !== "live" || !latestMeta.source_coverage?.some((source) => source.status === "ok")) {
+          throw new Error("Automatic checks need live data and at least one successful agency sync.");
+        }
+      } catch (error: any) {
+        setAutoAlertsEnabled(false);
+        await AsyncStorage.setItem(AUTO_ALERTS_STORAGE_KEY, "false");
+        Alert.alert("Automatic checks unavailable", error?.message || "Connect to a live source registry first.");
+        return;
+      }
+    }
+    setAutoAlertsEnabled(enabled);
+    await AsyncStorage.setItem(AUTO_ALERTS_STORAGE_KEY, String(enabled));
+  };
+
+  useEffect(() => {
+    if (!autoAlertsEnabled) return;
+    let checking = false;
+    const run = async () => {
+      if (checking || AppState.currentState !== "active") return;
+      checking = true;
+      try {
+        await checkAllCabinet(true);
+      } finally {
+        checking = false;
+      }
+    };
+    const timer = setInterval(run, 10 * 60 * 1000);
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") run();
+    });
+    if (AppState.currentState === "active") run();
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [autoAlertsEnabled]);
+
+  const pickClaimScreenshot = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert("Permission needed", "Allow photo access to check a forwarded screenshot.");
+      return;
+    }
+    const picked = await ImagePicker.launchImageLibraryAsync({ quality: 0.7, base64: true });
+    const asset = picked.assets?.[0];
+    if (picked.canceled || !asset?.base64) return;
+    setClaimImageBase64(asset.base64);
+    setClaimImageMime(asset.mimeType || "image/jpeg");
+  };
+
+  const runClaimCheck = async () => {
+    if (!claimText.trim() && !claimImageBase64) {
+      Alert.alert("Add a message", "Paste a forwarded warning or choose a screenshot first.");
+      return;
+    }
+    setClaimBusy(true);
+    try {
+      const result = await verifyClaim(serverUrl, claimText.trim(), claimImageBase64, lang, claimImageMime);
+      setClaimResult(result);
+      setClaimText(result.extracted_text || claimText);
+    } catch (error: any) {
+      Alert.alert("Could not check the message", error?.message || "Try again when the server is online.");
+    } finally {
+      setClaimBusy(false);
+    }
+  };
+
+  const sendRecordReport = async () => {
+    if (!reportTarget) return;
+    if (reportMessage.trim().length < 4) {
+      Alert.alert("Add a short description", "Please describe what looks incorrect.");
+      return;
+    }
+    setReportBusy(true);
+    try {
+      await submitRecordReport(serverUrl, reportTarget.id, reportCategory, reportMessage.trim());
+      setReportTarget(null);
+      setReportMessage("");
+      Alert.alert("Report sent", "Thank you. The record has been sent for review.");
+    } catch (error: any) {
+      Alert.alert("Could not send report", error?.message || "Try again when the server is online.");
+    } finally {
+      setReportBusy(false);
+    }
+  };
+
+  const refreshSourceData = async () => {
+    try {
+      const latestMeta = await fetchMeta(serverUrl);
+      const latestRecalls = await fetchRecalls(serverUrl);
+      setMeta(latestMeta);
+      setRecalls(latestRecalls);
+      Alert.alert("Updated", `Source status refreshed (${latestMeta.record_count} records).`);
+    } catch {
+      Alert.alert("Offline", "Could not refresh source status. Showing the last available data.");
+    }
+  };
+
+  const runCheck = async (override?: {
+    product_name: string;
+    registration_no: string;
+    batch_no: string;
+  }) => {
+    const payload = override || {
+      product_name: productName,
+      registration_no: regNo,
+      batch_no: batchNo,
+    };
+    setStatusMsg(lang === "fil" ? "Sinusuri ang mga naka-sync na listahan ng ASEAN…" : "Checking 4 ASEAN agencies…");
+    const res = await matchProduct(serverUrl, payload, lang, recalls);
+    setMatchResult(res);
+    setStatusMsg("");
+    bumpChecks();
+    animateVerdictIn();
+  };
+
+  const pickPhoto = async (useCamera: boolean) => {
+    const perm = useCamera
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert("Permission needed", "Allow camera or photo access to scan product labels.");
+      return;
+    }
+
+    const picked = useCamera
+      ? await ImagePicker.launchCameraAsync({ quality: 0.7, base64: true })
+      : await ImagePicker.launchImageLibraryAsync({ quality: 0.7, base64: true });
+
+    const asset = picked.assets?.[0];
+    if (picked.canceled || !asset?.base64) return;
+
+    setStatusMsg("Reading label photo…");
+    try {
+      const res = await scanLabelPhoto(
+        serverUrl,
+        asset.base64,
+        lang,
+        asset.mimeType || "image/jpeg"
+      );
+      setProductName(res.extracted_input.product_name || "");
+      setRegNo(res.extracted_input.registration_no || "");
+      setBatchNo(res.extracted_input.batch_no || "");
+      setMatchResult(res);
+      setStatusMsg("Label read and checked.");
+      bumpChecks();
+      animateVerdictIn();
+    } catch (err: any) {
+      setStatusMsg(err?.message || "Could not read photo. Enter product name below.");
+    }
+  };
+
+  const pushA2uiTurn = async (message: string | null, action: A2uiAction | null = null) => {
+    if (message && message !== "help") {
+      setChatTurns((prev) => [...prev, { id: `u_${Date.now()}`, role: "user", text: message }]);
+    }
+    setIsHelperLoading(true);
+    try {
+      const resp = await sendA2uiChat(serverUrl, message, action, lang, profileRole);
+      setChatTurns((prev) => [
+        ...prev,
+        { id: `b_${Date.now()}`, role: "a2ui", messages: resp.messages },
+      ]);
+    } catch {
+      Alert.alert("Server offline", `Could not reach ${serverUrl}. Check Server URL or use Check tab offline.`);
+    } finally {
+      setIsHelperLoading(false);
+    }
+  };
+
+  const handleA2uiAction = (action: A2uiAction) => {
+    const ctx = action.context || {};
+    switch (action.name) {
+      case "run_match":
+        setProductName(ctx.product_name || "");
+        setRegNo(ctx.registration_no || "");
+        setBatchNo(ctx.batch_no || "");
+        setTab("check");
+        runCheck({
+          product_name: ctx.product_name || "",
+          registration_no: ctx.registration_no || "",
+          batch_no: ctx.batch_no || "",
+        });
+        break;
+      case "speak_text":
+        if (ctx.text) speak(ctx.text);
+        break;
+      case "share_family":
+        if (ctx.text) shareFamily(ctx.text, ctx.title || "Official Recall Alert");
+        break;
+      case "save_cabinet":
+        saveCabinetItem({
+          product_name: ctx.product_name || "",
+          registration_no: ctx.registration_no || "",
+          batch_no: ctx.batch_no || "",
+        });
+        break;
+      case "open_url":
+        if (ctx.url) Linking.openURL(ctx.url);
+        break;
+      case "open_tab":
+        setTab(ctx.tab === "scanner" ? "check" : "helper");
+        break;
+      case "send_prompt":
+        if (ctx.message) pushA2uiTurn(ctx.message);
+        break;
+      case "triage_used":
+      case "triage_unused":
+        pushA2uiTurn(null, action);
+        break;
+      default:
+        pushA2uiTurn(null, action);
+    }
+  };
+
+  const verdictColors = (v: string) =>
+    v === "RED"
+      ? { bg: theme.redBg, border: theme.red, lip: theme.redLip, text: theme.red }
+      : v === "AMBER"
+      ? { bg: theme.amberBg, border: theme.amber, lip: theme.amberLip, text: theme.amber }
+      : { bg: theme.grayBg, border: theme.gray, lip: theme.grayLip, text: theme.gray };
+
+  const verdictScale = verdictPop.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] });
+  const verdictY = verdictPop.interpolate({ inputRange: [0, 1], outputRange: [14, 0] });
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
+      <StatusBar style={darkMode ? "light" : "dark"} />
+
+      {/* TOP BAR */}
+      <View style={[styles.topbar, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
+        <View style={styles.topRow}>
+          <View>
+            <Text style={[styles.title, { color: theme.text, fontSize: 19 * fs }]}>
+              RecallRadar ASEAN
+            </Text>
+            <Text style={{ color: theme.muted, fontSize: 12 * fs, fontWeight: "600" }}>
+              Official recall checker
+            </Text>
+          </View>
+
+          <View style={styles.toolRow}>
+            <Pressable
+              onPress={() => setLargeText((v) => !v)}
+              style={[styles.smallBtn, { borderColor: theme.border, borderBottomColor: theme.borderLip, backgroundColor: theme.surfaceSub }]}
+            >
+              <Text style={{ color: theme.text, fontWeight: "800" }}>{largeText ? "A-" : "A+"}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setDarkMode((v) => !v)}
+              style={[styles.smallBtn, { borderColor: theme.border, borderBottomColor: theme.borderLip, backgroundColor: theme.surfaceSub }]}
+            >
+              <Text style={{ color: theme.text, fontWeight: "800" }}>{darkMode ? "Light" : "Dark"}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setShowServerConfig((v) => !v)}
+              style={[styles.smallBtn, { borderColor: theme.border, borderBottomColor: theme.borderLip, backgroundColor: theme.surfaceSub }]}
+            >
+              <Text style={{ color: theme.muted, fontWeight: "800" }}>URL</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.langRow}>
+          {(["en", "fil", "my", "ms", "th"] as LangCode[]).map((code) => {
+            const active = lang === code;
+            return (
+              <Pressable
+                key={code}
+                onPress={async () => {
+                  setLang(code);
+                  await AsyncStorage.setItem(LANG_STORAGE_KEY, code);
+                }}
+                style={[
+                  styles.langBtn,
+                  {
+                    backgroundColor: active ? theme.blue : theme.surfaceSub,
+                    borderColor: active ? theme.blue : theme.border,
+                    borderBottomColor: active ? theme.blueLip : theme.borderLip,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    color: active ? "#ffffff" : theme.muted,
+                    fontWeight: "800",
+                    fontSize: 13 * fs,
+                  }}
+                >
+                  {code === "my" ? "မြန်မာ" : code.toUpperCase()}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Pressable
+          onPress={() => setShowProfilePicker(true)}
+          style={[styles.profileButton, { borderColor: theme.border, backgroundColor: theme.surfaceSub }]}
+        >
+          <Text style={{ color: theme.muted, fontSize: 12 * fs, fontWeight: "700" }}>
+            {localizedCopy(lang, "profile", "Checking for")}: {localizedCopy(lang, profileRole, profileRole)}
+          </Text>
+        </Pressable>
+
+        {showServerConfig && (
+          <View style={styles.serverRow}>
+            <TextInput
+              value={serverUrl}
+              onChangeText={setServerUrl}
+              placeholder="http://localhost:8080"
+              placeholderTextColor={theme.muted}
+              style={[styles.input, { flex: 1, color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceSub }]}
+            />
+            <TactileButton
+              label="Save"
+              onPress={async () => {
+                await AsyncStorage.setItem(SERVER_STORAGE_KEY, serverUrl);
+                const items = await fetchRecalls(serverUrl);
+                setRecalls(items);
+                try { setMeta(await fetchMeta(serverUrl)); } catch { setMeta(null); }
+                setShowServerConfig(false);
+                Alert.alert("Saved", `Connected to ${serverUrl} (${items.length} records).`);
+              }}
+              bgColor={theme.green}
+              lipColor={theme.greenLip}
+              textColor="#ffffff"
+            />
+          </View>
+        )}
+      </View>
+
+      {/* CHUNKY 3D TABS */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroll}>
+      <View style={styles.tabBar}>
+        {(
+          [
+            ["check", localizedCopy(lang, "check", "Check")],
+            ["helper", localizedCopy(lang, "helper", "Helper")],
+            ["rumor", localizedCopy(lang, "rumor", "Rumor")],
+            ["cabinet", localizedCopy(lang, "cabinet", "Cabinet")],
+            ["list", localizedCopy(lang, "list", "List")],
+            ["sources", localizedCopy(lang, "sources", "Sources")],
+          ] as [TabId, string][]
+        ).map(([id, label]) => {
+          const active = tab === id;
+          return (
+            <Pressable
+              key={id}
+              onPress={() => setTab(id)}
+              style={[
+                styles.tabBtn,
+                {
+                  backgroundColor: active ? theme.blue : theme.surface,
+                  borderColor: active ? theme.blue : theme.border,
+                  borderBottomColor: active ? theme.blueLip : theme.borderLip,
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  color: active ? "#ffffff" : theme.muted,
+                  fontWeight: "800",
+                  fontSize: 14 * fs,
+                }}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      </ScrollView>
+
+      <ScrollView contentContainerStyle={styles.scroll}>
+        {tab === "check" && (
+          <View style={styles.stack}>
+            <View style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.border, borderBottomColor: theme.borderLip }]}>
+              <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs }]}>
+                {localizedCopy(lang, "scan_label", "Scan label or type name")}
+              </Text>
+              <Text style={{ color: theme.muted, fontSize: 13 * fs, fontWeight: "600", marginBottom: 14 }}>
+                Checks Myanmar, Malaysia, Philippines &amp; Singapore registries at once.
+              </Text>
+
+              <View style={styles.rowGap}>
+                <TactileButton
+                  label="Take Photo"
+                  onPress={() => pickPhoto(true)}
+                  bgColor={theme.blue}
+                  lipColor={theme.blueLip}
+                  textColor="#ffffff"
+                  fontSize={15 * fs}
+                  uppercase
+                  style={{ flex: 1 }}
+                />
+                <TactileButton
+                  label="Gallery"
+                  onPress={() => pickPhoto(false)}
+                  bgColor={theme.surfaceSub}
+                  lipColor={theme.borderLip}
+                  borderColor={theme.border}
+                  textColor={theme.text}
+                  fontSize={15 * fs}
+                  style={{ flex: 1 }}
+                />
+              </View>
+
+              {statusMsg ? (
+                <Text style={{ color: theme.blue, fontWeight: "700", marginTop: 10, fontSize: 13 * fs }}>
+                  {statusMsg}
+                </Text>
+              ) : null}
+
+              <Text style={[styles.label, { color: theme.text, fontSize: 14 * fs }]}>Product name</Text>
+              <TextInput
+                value={productName}
+                onChangeText={setProductName}
+                placeholder="Example: GlowPure Whitening Night Cream"
+                placeholderTextColor={theme.muted}
+                style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceSub, fontSize: 15 * fs }]}
+              />
+
+              <Text style={[styles.label, { color: theme.text, fontSize: 14 * fs }]}>
+                Registration number (optional)
+              </Text>
+              <TextInput
+                value={regNo}
+                onChangeText={setRegNo}
+                placeholder="Example: NOT230104567K"
+                placeholderTextColor={theme.muted}
+                style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceSub, fontSize: 15 * fs }]}
+              />
+
+              <Text style={[styles.label, { color: theme.text, fontSize: 14 * fs }]}>
+                Batch / lot number (optional)
+              </Text>
+              <TextInput
+                value={batchNo}
+                onChangeText={setBatchNo}
+                placeholder="Example: B2604A"
+                placeholderTextColor={theme.muted}
+                style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceSub, fontSize: 15 * fs }]}
+              />
+
+              <View style={[styles.rowGap, { marginTop: 14 }]}>
+                <TactileButton
+                  label={localizedCopy(lang, "check_product", "Check Product")}
+                  onPress={() => runCheck()}
+                  bgColor={theme.green}
+                  lipColor={theme.greenLip}
+                  textColor="#ffffff"
+                  fontSize={15 * fs}
+                  uppercase
+                  style={{ flex: 1 }}
+                />
+                <TactileButton
+                  label="Save"
+                  onPress={() =>
+                    saveCabinetItem({ product_name: productName, registration_no: regNo, batch_no: batchNo })
+                  }
+                  bgColor={theme.surfaceSub}
+                  lipColor={theme.borderLip}
+                  borderColor={theme.border}
+                  textColor={theme.text}
+                  fontSize={14 * fs}
+                />
+              </View>
+            </View>
+
+            {matchResult && (
+              <Animated.View
+                style={[
+                  styles.panel,
+                  {
+                    backgroundColor: verdictColors(matchResult.verdict).bg,
+                    borderColor: verdictColors(matchResult.verdict).border,
+                    borderBottomColor: verdictColors(matchResult.verdict).lip,
+                    opacity: verdictPop,
+                    transform: [{ translateY: verdictY }, { scale: verdictScale }],
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    color: verdictColors(matchResult.verdict).text,
+                    fontWeight: "900",
+                    fontSize: 12 * fs,
+                  }}
+                >
+                  {matchResult.verdict.replace("_", " ")} · SCORE {matchResult.final_score.toFixed(2)}
+                </Text>
+                <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs, marginTop: 4 }]}>
+                  {matchResult.verdict_label}
+                </Text>
+                <ScoreMeter
+                  score={matchResult.final_score}
+                  color={verdictColors(matchResult.verdict).text}
+                  trackColor={theme.surface}
+                  textColor={theme.muted}
+                  fontScale={fs}
+                />
+                <Text style={{ color: theme.text, fontSize: 15 * fs, fontWeight: "600", marginVertical: 10, lineHeight: 22 * fs }}>
+                  {matchResult.plain_language_summary}
+                  {lang === "fil" && matchResult.matched_record && !matchResult.matched_record.plain_language_summary.fil ? ` ${localizedCopy(lang, "english_fallback", "")}` : ""}
+                </Text>
+
+                <View style={styles.rowGap}>
+                  <TactileButton
+                    label={localizedCopy(lang, "read_aloud", "Read Aloud")}
+                    onPress={() =>
+                      speak(`${matchResult.verdict_label}. ${matchResult.plain_language_summary}`)
+                    }
+                    bgColor={theme.surface}
+                    lipColor={theme.borderLip}
+                    borderColor={theme.border}
+                    textColor={theme.text}
+                    fontSize={14 * fs}
+                  />
+                  {matchResult.matched_record && (
+                    <>
+                      <TactileButton
+                        label={localizedCopy(lang, "warn_family", "Warn Family")}
+                        onPress={() =>
+                          shareFamily(
+                            buildFamilyShareText(matchResult.matched_record!, lang),
+                            `Recall Alert: ${matchResult.matched_record!.product_name}`
+                          )
+                        }
+                        bgColor={theme.green}
+                        lipColor={theme.greenLip}
+                        textColor="#ffffff"
+                        fontSize={14 * fs}
+                        uppercase
+                      />
+                      <TactileButton
+                        label={localizedCopy(lang, "already_used", "Already Used?")}
+                        onPress={() => {
+                          setTab("helper");
+                          pushA2uiTurn(null, {
+                            name: "triage_used",
+                            context: { record_id: matchResult.matched_record!.id },
+                          });
+                        }}
+                        bgColor={theme.surface}
+                        lipColor={theme.borderLip}
+                        borderColor={theme.border}
+                        textColor={theme.text}
+                        fontSize={14 * fs}
+                      />
+                      <TactileButton
+                        label={localizedCopy(lang, "report_issue", "Report issue")}
+                        onPress={() => {
+                          setReportTarget(matchResult.matched_record);
+                          setReportCategory("broken_source");
+                          setReportMessage("");
+                        }}
+                        bgColor={theme.surface}
+                        lipColor={theme.borderLip}
+                        borderColor={theme.border}
+                        textColor={theme.text}
+                        fontSize={13 * fs}
+                      />
+                    </>
+                  )}
+                </View>
+              </Animated.View>
+            )}
+          </View>
+        )}
+
+        {tab === "helper" && (
+          <View style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.border, borderBottomColor: theme.borderLip }]}>
+            <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs }]}>{localizedCopy(lang, "helper", "Ask Helper")}</Text>
+            <Text style={{ color: theme.muted, fontSize: 13 * fs, fontWeight: "600", marginBottom: 12 }}>
+              Tap any card below or type a product name. Powered by A2UI v0.8.
+            </Text>
+
+            <View style={styles.stack}>
+              {chatTurns.map((t) =>
+                t.role === "user" ? (
+                  <View
+                    key={t.id}
+                    style={[styles.userBubble, { backgroundColor: theme.blue, borderBottomColor: theme.blueLip }]}
+                  >
+                    <Text style={{ color: "#ffffff", fontWeight: "700", fontSize: 15 * fs }}>{t.text}</Text>
+                  </View>
+                ) : (
+                  <A2uiRenderer
+                    key={t.id}
+                    messages={t.messages || []}
+                    theme={theme}
+                    fontScale={fs}
+                    onAction={handleA2uiAction}
+                  />
+                )
+              )}
+              {isHelperLoading && <TypingDots theme={theme} />}
+            </View>
+
+            <View style={[styles.rowGap, { marginTop: 14 }]}>
+              <TextInput
+                value={chatInput}
+                onChangeText={setChatInput}
+                placeholder={localizedCopy(lang, "chat_placeholder", "Type a product name or country…")}
+                placeholderTextColor={theme.muted}
+                style={[styles.input, { flex: 1, color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceSub, fontSize: 15 * fs }]}
+              />
+              <TactileButton
+                label={localizedCopy(lang, "ask", "Ask")}
+                onPress={() => {
+                  const msg = chatInput.trim();
+                  if (!msg) return;
+                  setChatInput("");
+                  pushA2uiTurn(msg);
+                }}
+                bgColor={theme.green}
+                lipColor={theme.greenLip}
+                textColor="#ffffff"
+                uppercase
+              />
+            </View>
+          </View>
+        )}
+
+        {tab === "rumor" && (
+          <View style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.border, borderBottomColor: theme.borderLip }]}>
+            <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs }]}>{localizedCopy(lang, "rumor_title", "Check a forwarded message")}</Text>
+            <Text style={{ color: theme.muted, fontSize: 13 * fs, marginVertical: 8 }}>{localizedCopy(lang, "rumor_hint", "Paste a warning or choose a screenshot to compare it with the synced recall list.")}</Text>
+            <TextInput
+              value={claimText}
+              onChangeText={setClaimText}
+              multiline
+              maxLength={4000}
+              placeholder="Paste a Viber or WhatsApp warning…"
+              placeholderTextColor={theme.muted}
+              style={[styles.input, styles.multilineInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceSub, fontSize: 15 * fs }]}
+            />
+            <View style={[styles.rowGap, { marginTop: 8 }]}>
+              <TactileButton
+                label={claimImageBase64 ? localizedCopy(lang, "screenshot_selected", "Screenshot selected · choose another") : localizedCopy(lang, "choose_screenshot", "Choose screenshot")}
+                onPress={pickClaimScreenshot}
+                bgColor={theme.surfaceSub}
+                lipColor={theme.borderLip}
+                borderColor={theme.border}
+                textColor={theme.text}
+                fontSize={13 * fs}
+              />
+              <TactileButton
+                label={claimBusy ? localizedCopy(lang, "checking", "Checking…") : localizedCopy(lang, "check_message", "Check message")}
+                onPress={runClaimCheck}
+                bgColor={theme.green}
+                lipColor={theme.greenLip}
+                textColor="#ffffff"
+                uppercase
+              />
+            </View>
+            {claimResult && (
+              <View style={[styles.resultCard, { borderColor: theme.border, backgroundColor: theme.surfaceSub }]}>
+                <Text style={{ color: theme.blue, fontWeight: "900", fontSize: 12 * fs }}>{claimResult.verdict.replaceAll("_", " ")} · {Math.round(claimResult.confidence * 100)}%</Text>
+                <Text style={[styles.h2, { color: theme.text, fontSize: 16 * fs, marginTop: 4 }]}>{claimResult.title}</Text>
+                <Text style={{ color: theme.muted, fontSize: 14 * fs, marginTop: 6, lineHeight: 21 * fs }}>{claimResult.explanation}</Text>
+                {claimResult.matched_record && <Pressable onPress={() => Linking.openURL(claimResult.matched_record!.official_source_url)}><Text style={{ color: theme.blue, fontWeight: "800", marginTop: 8 }}>{localizedCopy(lang, "official_notice", "Open official notice")}</Text></Pressable>}
+                <TactileButton
+                  label={localizedCopy(lang, "share_correction", "Share correction")}
+                  onPress={() => shareFamily(claimResult.share_correction || claimResult.explanation, "RecallRadar correction")}
+                  bgColor={theme.surface}
+                  lipColor={theme.borderLip}
+                  borderColor={theme.border}
+                  textColor={theme.text}
+                  fontSize={13 * fs}
+                  style={{ marginTop: 10 }}
+                />
+              </View>
+            )}
+          </View>
+        )}
+
+        {tab === "cabinet" && (
+          <View style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.border, borderBottomColor: theme.borderLip }]}>
+            <View style={styles.topRow}>
+              <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs }]}>{localizedCopy(lang, "cabinet_title", "Home Cabinet")}</Text>
+              <TactileButton
+                label={localizedCopy(lang, "check_all", "Check All")}
+                onPress={() => checkAllCabinet(false)}
+                bgColor={theme.green}
+                lipColor={theme.greenLip}
+                textColor="#ffffff"
+                uppercase
+              />
+            </View>
+            <Text style={{ color: theme.muted, fontSize: 13 * fs, fontWeight: "600", marginVertical: 10 }}>
+              {localizedCopy(lang, "saved_private", "Saved privately on this phone (no login). Works offline.")}
+            </Text>
+            <View style={styles.autoAlertRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: theme.text, fontWeight: "800", fontSize: 14 * fs }}>{localizedCopy(lang, "auto_title", "Automatic Cabinet checks")}</Text>
+                <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 2 }}>{localizedCopy(lang, "auto_description", "Requires live data and at least one successful agency sync. Checks run every 10 minutes while this app is open and online.")}</Text>
+              </View>
+              <Switch value={autoAlertsEnabled} onValueChange={toggleAutomaticAlerts} />
+            </View>
+            <Text style={{ color: theme.muted, fontSize: 11 * fs, marginTop: 3 }}>{localizedCopy(lang, "auto_privacy", "Product details are sent to your configured server for matching; the Cabinet list stays on this phone.")} Checks run only while the app is open and online.</Text>
+            {!cabinet.length ? (
+              <Text style={{ color: theme.muted, fontSize: 14 * fs, fontWeight: "600" }}>
+                {localizedCopy(lang, "no_saved_items", "No saved products yet. Save items from the Check tab to watch them for recalls.")}
+              </Text>
+            ) : (
+              cabinet.map((item) => (
+                <View
+                  key={item.id}
+                  style={[styles.listCard, { backgroundColor: theme.surfaceSub, borderColor: theme.border, borderBottomColor: theme.borderLip }]}
+                >
+                  <Text style={{ color: theme.text, fontWeight: "800", fontSize: 15 * fs }}>
+                    {item.product_name}
+                  </Text>
+                  <Text style={{ color: theme.muted, fontWeight: "700", fontSize: 13 * fs, marginTop: 2 }}>
+                    {localizedCopy(lang, "status", "Status")}: {item.last_verdict ? item.last_verdict.replace("_", " ") : localizedCopy(lang, "not_checked", "Not checked yet")}
+                  </Text>
+                </View>
+              ))
+            )}
+            <View style={[styles.alertInbox, { borderTopColor: theme.border }]}>
+              <View style={styles.topRow}>
+                <Text style={[styles.h2, { color: theme.text, fontSize: 16 * fs }]}>{localizedCopy(lang, "alert_inbox", "Recall alert inbox")} ({alerts.filter((a) => !a.read).length})</Text>
+                {!!alerts.length && <Pressable onPress={async () => {
+                  const readAlerts = alerts.map((alert) => ({ ...alert, read: true }));
+                  setAlerts(readAlerts);
+                  await AsyncStorage.setItem(ALERTS_STORAGE_KEY, JSON.stringify(readAlerts));
+                }}><Text style={{ color: theme.blue, fontWeight: "800", fontSize: 12 * fs }}>{localizedCopy(lang, "mark_read", "Mark read")}</Text></Pressable>}
+              </View>
+              {!alerts.length ? (
+                <Text style={{ color: theme.muted, fontSize: 13 * fs }}>{localizedCopy(lang, "no_alerts", "No alerts yet. Check the Cabinet to look for matches.")}</Text>
+              ) : alerts.map((alert) => (
+                <View key={alert.id} style={[styles.listCard, { backgroundColor: theme.surfaceSub, borderColor: theme.border, borderBottomColor: theme.borderLip, opacity: alert.read ? 0.72 : 1 }]}>
+                  <Text style={{ color: theme.text, fontWeight: "800", fontSize: 14 * fs }}>{alert.product_name}</Text>
+                  <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>{alert.agency} · {alert.hazard}</Text>
+                  {!!alert.source_url && <Pressable onPress={() => Linking.openURL(alert.source_url)}><Text style={{ color: theme.blue, fontWeight: "800", marginTop: 6 }}>{localizedCopy(lang, "official_notice", "Open official notice")}</Text></Pressable>}
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {tab === "list" && (
+          <View style={styles.stack}>
+            {recalls.map((r) => (
+              <View
+                key={r.id}
+                style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.border, borderBottomColor: theme.borderLip }]}
+              >
+                <Text style={{ color: theme.muted, fontWeight: "700", fontSize: 12 * fs }}>
+                  {r.agency} ({r.country_code}) · {r.category} · {r.recall_date}
+                </Text>
+                <Text style={[styles.h2, { color: theme.text, fontSize: 16 * fs, marginTop: 4 }]}>
+                  {r.product_name}
+                </Text>
+                <Text style={{ color: theme.red, fontWeight: "800", fontSize: 14 * fs }}>
+                  {r.hazard_substance}
+                </Text>
+                <Text style={{ color: theme.muted, fontSize: 12 * fs, marginVertical: 6 }}>
+                  Reg: {r.registration_no} · Batch: {r.batch_no}
+                </Text>
+                  <Pressable onPress={() => Linking.openURL(r.official_source_url)}>
+                <Text style={{ color: theme.blue, fontWeight: "800", fontSize: 13 * fs, marginBottom: 8 }}>{localizedCopy(lang, "official_notice", "Open official notice")}</Text>
+                  </Pressable>
+                <View style={styles.rowGap}>
+                  <TactileButton
+                    label="Check"
+                    onPress={() => {
+                      setProductName(r.product_name);
+                      setRegNo(r.registration_no);
+                      setBatchNo(r.batch_no);
+                      setTab("check");
+                      runCheck({
+                        product_name: r.product_name,
+                        registration_no: r.registration_no,
+                        batch_no: r.batch_no,
+                      });
+                    }}
+                    bgColor={theme.green}
+                    lipColor={theme.greenLip}
+                    textColor="#ffffff"
+                    uppercase
+                  />
+                  <TactileButton
+                    label="Warn Family"
+                    onPress={() => shareFamily(buildFamilyShareText(r, lang), `Recall Alert: ${r.product_name}`)}
+                    bgColor={theme.surfaceSub}
+                    lipColor={theme.borderLip}
+                    borderColor={theme.border}
+                    textColor={theme.text}
+                  />
+                  <TactileButton
+                    label={localizedCopy(lang, "report_issue", "Report issue")}
+                    onPress={() => {
+                      setReportTarget(r);
+                      setReportCategory("broken_source");
+                      setReportMessage("");
+                    }}
+                    bgColor={theme.surfaceSub}
+                    lipColor={theme.borderLip}
+                    borderColor={theme.border}
+                    textColor={theme.text}
+                  />
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {tab === "sources" && (
+          <View style={styles.stack}>
+            <View style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.border, borderBottomColor: theme.borderLip }]}>
+              <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs }]}>{localizedCopy(lang, "source_title", "Source coverage")}</Text>
+              <Text style={{ color: theme.muted, fontSize: 13 * fs, marginTop: 6 }}>
+                {meta ? `${meta.source_label} · ${meta.record_count} records · updated ${relativeTime(meta.last_synced_unix)}` : "Source update status is unavailable while offline."}
+              </Text>
+              <Text style={{ color: theme.muted, fontSize: 12 * fs, marginVertical: 8 }}>{localizedCopy(lang, "source_hint", "Agencies represented and last successful update.")}</Text>
+              <TactileButton label={localizedCopy(lang, "refresh_status", "Refresh source status")} onPress={refreshSourceData} bgColor={theme.surfaceSub} lipColor={theme.borderLip} borderColor={theme.border} textColor={theme.text} fontSize={13 * fs} />
+              {meta?.source_coverage?.map((source) => (
+                <View key={source.country_code} style={[styles.sourceCard, { borderColor: theme.border, backgroundColor: theme.surfaceSub }]}>
+                  <View style={styles.topRow}>
+                    <Text style={{ color: theme.text, fontWeight: "800", flex: 1, fontSize: 14 * fs }}>{source.agency} · {source.country_code}</Text>
+                    <Text style={{ color: source.status === "ok" ? theme.green : theme.amber, fontWeight: "900", fontSize: 11 * fs }}>{source.status.replaceAll("_", " ").toUpperCase()}</Text>
+                  </View>
+                  <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>{source.record_count} records loaded · last successful update {relativeTime(source.last_success_unix)}</Text>
+                  {!!source.source_url && <Pressable onPress={() => Linking.openURL(source.source_url!)}><Text style={{ color: theme.blue, fontWeight: "800", marginTop: 6 }}>Open source</Text></Pressable>}
+                  {source.errors?.map((error, index) => <Text key={`${source.country_code}-error-${index}`} style={{ color: theme.red, fontSize: 12 * fs, marginTop: 4 }}>{error}</Text>)}
+                </View>
+              ))}
+              <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 12 }}>
+                A missing match is not proof that a product is safe. Coverage depends on the sources listed here.
+              </Text>
+            </View>
+          </View>
+        )}
+      </ScrollView>
+
+      <Modal visible={showProfilePicker} transparent animationType="fade" onRequestClose={() => setShowProfilePicker(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs }]}>{localizedCopy(lang, "profile_title", "Household profile")}</Text>
+            <Text style={{ color: theme.muted, fontSize: 13 * fs, marginVertical: 8 }}>{localizedCopy(lang, "profile_hint", "Choose who you are checking for. This selection stays on this phone.")}</Text>
+            {(["general", "child", "pregnant", "elderly"] as const).map((role) => (
+              <Pressable key={role} onPress={async () => {
+                setProfileRole(role);
+                await AsyncStorage.setItem(PROFILE_STORAGE_KEY, role);
+                setShowProfilePicker(false);
+              }} style={[styles.profileOption, { borderColor: role === profileRole ? theme.blue : theme.border, backgroundColor: theme.surfaceSub }]}>
+                <Text style={{ color: theme.text, fontWeight: "800", fontSize: 15 * fs }}>{localizedCopy(lang, role, role)}</Text>
+              </Pressable>
+            ))}
+            <TactileButton label={localizedCopy(lang, "close", "Close")} onPress={() => setShowProfilePicker(false)} bgColor={theme.surfaceSub} lipColor={theme.borderLip} borderColor={theme.border} textColor={theme.text} />
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={Boolean(reportTarget)} transparent animationType="fade" onRequestClose={() => setReportTarget(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs }]}>{localizedCopy(lang, "report_issue", "Report a record issue")}</Text>
+            <Text style={{ color: theme.muted, fontSize: 12 * fs, marginVertical: 7 }}>{reportTarget?.product_name} · {reportTarget?.agency}</Text>
+            <Text style={{ color: theme.text, fontSize: 13 * fs, fontWeight: "800", marginBottom: 6 }}>{localizedCopy(lang, "issue_type", "Issue type")}</Text>
+            {([["broken_source", localizedCopy(lang, "broken_source", "Broken source link")], ["wrong_match", localizedCopy(lang, "wrong_match", "Product / batch mismatch")], ["missing_details", localizedCopy(lang, "missing_details", "Missing details")], ["other", localizedCopy(lang, "other_issue", "Other")]] as [string, string][]).map(([value, label]) => (
+              <Pressable key={value} onPress={() => setReportCategory(value)} style={[styles.profileOption, { borderColor: reportCategory === value ? theme.blue : theme.border, backgroundColor: theme.surfaceSub }]}>
+                <Text style={{ color: theme.text, fontWeight: "700" }}>{label}</Text>
+              </Pressable>
+            ))}
+            <TextInput value={reportMessage} onChangeText={setReportMessage} multiline maxLength={1200} placeholder={localizedCopy(lang, "report_placeholder", "Describe the issue. Do not include personal or health information.")} placeholderTextColor={theme.muted} style={[styles.input, styles.multilineInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceSub }]} />
+            <Text style={{ color: theme.muted, fontSize: 11 * fs, marginVertical: 5 }}>{localizedCopy(lang, "report_privacy", "Reports are sent to the review console. Do not include names, contact details, or personal health information.")}</Text>
+            <View style={styles.rowGap}>
+              <TactileButton label={localizedCopy(lang, "close", "Close")} onPress={() => setReportTarget(null)} bgColor={theme.surfaceSub} lipColor={theme.borderLip} borderColor={theme.border} textColor={theme.text} />
+              <TactileButton label={reportBusy ? localizedCopy(lang, "sending", "Sending…") : localizedCopy(lang, "send_report", "Send report")} onPress={sendRecordReport} bgColor={theme.green} lipColor={theme.greenLip} textColor="#ffffff" />
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  topbar: { padding: 14, borderBottomWidth: 2, gap: 10 },
+  topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  shieldBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    borderBottomWidth: 4,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  shieldCheck: { color: "#ffffff", fontSize: 20, fontWeight: "900" },
+  title: { fontWeight: "900", letterSpacing: -0.3 },
+  toolRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  streakPill: {
+    borderWidth: 2,
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  smallBtn: {
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+  },
+  langRow: { flexDirection: "row", gap: 6 },
+  langBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+  },
+  profileButton: {
+    alignSelf: "flex-start",
+    borderWidth: 2,
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  serverRow: { flexDirection: "row", gap: 8, alignItems: "center" },
+  tabScroll: { flexGrow: 0 },
+  tabBar: { flexDirection: "row", gap: 6, paddingHorizontal: 14, paddingTop: 12 },
+  tabBtn: {
+    minWidth: 74,
+    paddingHorizontal: 8,
+    minHeight: 46,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  scroll: { padding: 14, paddingBottom: 42 },
+  stack: { gap: 12 },
+  panel: { borderWidth: 2, borderBottomWidth: 5, borderRadius: 20, padding: 15 },
+  h2: { fontWeight: "800" },
+  label: { fontWeight: "800", marginTop: 11, marginBottom: 4 },
+  input: {
+    minHeight: 50,
+    borderWidth: 2,
+    borderRadius: 14,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    fontWeight: "600",
+  },
+  multilineInput: { minHeight: 110, textAlignVertical: "top" },
+  autoAlertRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 11,
+    borderWidth: 2,
+    borderRadius: 14,
+    borderColor: "#8b9aa3",
+    marginBottom: 4,
+  },
+  alertInbox: { marginTop: 16, paddingTop: 12, borderTopWidth: 2 },
+  sourceCard: { borderWidth: 2, borderRadius: 13, padding: 11, marginTop: 8 },
+  resultCard: { borderWidth: 2, borderRadius: 14, padding: 12, marginTop: 12 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    padding: 18,
+  },
+  modalCard: {
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderRadius: 20,
+    padding: 16,
+    maxHeight: "90%",
+  },
+  profileOption: {
+    borderWidth: 2,
+    borderRadius: 12,
+    padding: 11,
+    marginVertical: 4,
+  },
+  rowGap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  userBubble: {
+    alignSelf: "flex-end",
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 16,
+    borderBottomRightRadius: 4,
+    borderBottomWidth: 3,
+  },
+  listCard: {
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderRadius: 14,
+    padding: 13,
+    marginBottom: 8,
+  },
+});

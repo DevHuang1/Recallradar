@@ -1,0 +1,1567 @@
+mod a2ui;
+mod bots;
+mod groq;
+mod matcher;
+mod models;
+mod registry;
+
+use std::io::Write;
+use std::net::SocketAddr;
+use std::path::Path;
+use std::sync::{Arc, OnceLock};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use regex::Regex;
+
+use axum::{
+    body::Bytes,
+    extract::{DefaultBodyLimit, Multipart, Path as AxumPath, Query, State},
+    http::{HeaderMap, StatusCode},
+    routing::{get, post},
+    Json, Router,
+};
+use base64::{engine::general_purpose::STANDARD, Engine as _};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use tokio::sync::RwLock;
+use tower_http::{cors::CorsLayer, services::ServeDir};
+use tracing::{info, warn};
+
+use crate::a2ui::{A2uiChatRequest, A2uiChatResponse};
+use crate::matcher::match_against_registry;
+use crate::models::{
+    AdminState, ClaimVerificationResponse, ExplainRequest, ExplainResponse, MatchResponse,
+    RecallRecord, RecordReport, RecordReportRequest, ReportStatusRequest, ScanInput,
+    VerifyClaimRequest,
+};
+use crate::registry::RecallRegistry;
+
+const DATA_FILE: &str = "data/asean_recalls.json";
+const ADMIN_STATE_FILE: &str = "data/admin_state.json";
+const SYNC_STATUS_FILE: &str = "data/sync_status.json";
+const REPORTS_FILE: &str = "data/record_reports.json";
+
+#[derive(Clone)]
+struct AppState {
+    registry: Arc<RwLock<RecallRegistry>>,
+    admin_state: Arc<RwLock<AdminState>>,
+    report_lock: Arc<tokio::sync::Mutex<()>>,
+    http_client: reqwest::Client,
+}
+
+#[derive(Debug, Deserialize)]
+struct RecallFilterQuery {
+    agency: Option<String>,
+    category: Option<String>,
+    q: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ParseTextRequest {
+    raw_text: String,
+    lang: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ScanJsonRequest {
+    image_base64: String,
+    mime_type: Option<String>,
+    lang: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct BotPreviewRequest {
+    text: String,
+    lang: Option<String>,
+}
+
+fn env_or(key: &str, fallback: &str) -> String {
+    std::env::var(key)
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| fallback.to_string())
+}
+
+fn data_mode() -> String {
+    env_or("DATA_MODE", "demo").to_lowercase()
+}
+
+fn data_source_label() -> String {
+    env_or(
+        "DATA_SOURCE_LABEL",
+        if data_mode() == "demo" {
+            "Demo seed data"
+        } else {
+            "Official recall sources"
+        },
+    )
+}
+
+const COVERED_AGENCIES: [(&str, &str); 4] = [
+    ("Myanmar FDA", "MM"),
+    ("Malaysia NPRA", "MY"),
+    ("Philippines FDA", "PH"),
+    ("Singapore HSA", "SG"),
+];
+
+fn source_coverage_json(registry: &RecallRegistry) -> Value {
+    let sync = sync_status_json();
+    let demo_data = data_mode() == "demo";
+    let source_states = sync
+        .get("sources")
+        .or_else(|| sync.get("agencies"))
+        .and_then(Value::as_object);
+    let global_status = sync
+        .get("status")
+        .and_then(Value::as_str)
+        .unwrap_or("not_configured");
+    let global_last_run = sync.get("last_run_unix").and_then(Value::as_u64);
+    let all_records = registry.all();
+
+    Value::Array(
+        COVERED_AGENCIES
+            .iter()
+            .map(|(agency, country_code)| {
+                let source = source_states.and_then(|sources| {
+                    sources
+                        .get(*agency)
+                        .or_else(|| sources.get(*country_code))
+                        .or_else(|| {
+                            sources.values().find(|value| {
+                                value.get("agency").and_then(Value::as_str) == Some(*agency)
+                                    || value.get("country_code").and_then(Value::as_str)
+                                        == Some(*country_code)
+                            })
+                        })
+                });
+                let records: Vec<&RecallRecord> = all_records
+                    .iter()
+                    .filter(|record| record.agency == *agency)
+                    .collect();
+                let source_status = source
+                    .and_then(|value| value.get("status"))
+                    .and_then(Value::as_str);
+                let status = if demo_data {
+                    "demo"
+                } else if source_status.is_none() {
+                    "not_configured"
+                } else {
+                    source_status.unwrap_or(global_status)
+                };
+                let last_success_unix = if demo_data {
+                    None
+                } else {
+                    source
+                        .and_then(|value| {
+                            [
+                                "last_success_unix",
+                                "last_successful_sync_unix",
+                                "last_synced_unix",
+                            ]
+                            .iter()
+                            .find_map(|key| value.get(*key).and_then(Value::as_u64))
+                        })
+                        .or_else(|| (status == "ok").then_some(global_last_run).flatten())
+                };
+                let errors = source
+                    .and_then(|value| value.get("errors"))
+                    .cloned()
+                    .or_else(|| {
+                        (status == "error" || status == "failed")
+                            .then(|| sync.get("errors").cloned())
+                            .flatten()
+                    })
+                    .unwrap_or_else(|| json!([]));
+                let source_url = source
+                    .and_then(|value| value.get("source_url"))
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                json!({
+                    "agency": agency,
+                    "country_code": country_code,
+                    "record_count": records.len(),
+                    "status": status,
+                    "last_success_unix": last_success_unix,
+                    "source_url": source_url,
+                    "errors": errors,
+                })
+            })
+            .collect(),
+    )
+}
+
+fn now_unix() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0)
+}
+
+fn admin_token() -> String {
+    env_or("ADMIN_TOKEN", "dev-admin")
+}
+
+fn admin_authorized(headers: &HeaderMap) -> bool {
+    headers
+        .get("x-admin-token")
+        .and_then(|value| value.to_str().ok())
+        .map(|value| value.trim() == admin_token())
+        .unwrap_or(false)
+}
+
+fn unauthorized() -> (StatusCode, Json<Value>) {
+    (
+        StatusCode::UNAUTHORIZED,
+        Json(json!({ "error": "Invalid or missing X-Admin-Token header." })),
+    )
+}
+
+fn load_admin_state() -> AdminState {
+    std::fs::read_to_string(ADMIN_STATE_FILE)
+        .ok()
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default()
+}
+
+/// Write a file through a unique sibling temp file, then rename it into place.
+/// A crash or failed write never leaves a partially written JSON document behind.
+fn atomic_write_file(path: &str, contents: &str) -> Result<(), String> {
+    let target = Path::new(path);
+    let parent = target.parent().unwrap_or_else(|| Path::new("."));
+    let file_name = target
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| format!("Invalid file path: {}", path))?;
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_nanos())
+        .unwrap_or(0);
+    let temp_path = parent.join(format!(
+        ".{}.{}.{}.tmp",
+        file_name,
+        std::process::id(),
+        nonce
+    ));
+
+    let write_result = (|| -> std::io::Result<()> {
+        std::fs::create_dir_all(parent)?;
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp_path)?;
+        file.write_all(contents.as_bytes())?;
+        file.sync_all()?;
+        drop(file);
+        std::fs::rename(&temp_path, target)
+    })();
+
+    if write_result.is_err() {
+        let _ = std::fs::remove_file(&temp_path);
+    }
+    write_result.map_err(|error| format!("Failed to write {}: {}", path, error))
+}
+
+fn save_admin_state(state: &AdminState) -> Result<(), String> {
+    let raw = serde_json::to_string_pretty(state).map_err(|e| e.to_string())?;
+    atomic_write_file(ADMIN_STATE_FILE, &raw)
+        .map_err(|error| format!("Failed to save admin state: {}", error))
+}
+
+fn load_registry(admin: &AdminState) -> Result<RecallRegistry, String> {
+    RecallRegistry::load_filtered(DATA_FILE, &admin.delisted_ids)
+}
+
+async fn reload_registry(state: &AppState) -> Result<(), String> {
+    let admin = state.admin_state.read().await.clone();
+    let registry = load_registry(&admin)?;
+    *state.registry.write().await = registry;
+    Ok(())
+}
+
+fn data_meta_json(registry: &RecallRegistry) -> Value {
+    json!({
+        "record_count": registry.len(),
+        "last_synced_unix": registry.last_synced_unix(),
+        "data_mode": data_mode(),
+        "source_label": data_source_label(),
+        "source_path": registry.source_path(),
+        "default_lang": env_or("DEFAULT_LANG", "en"),
+        "agencies": registry.agencies(),
+        "source_coverage": source_coverage_json(registry),
+    })
+}
+
+fn sync_status_json() -> Value {
+    match std::fs::read_to_string(SYNC_STATUS_FILE) {
+        Ok(raw) => serde_json::from_str(&raw).unwrap_or_else(|error| {
+            json!({
+                "status": "error",
+                "last_run_unix": null,
+                "errors": [format!("Could not parse {}: {}", SYNC_STATUS_FILE, error)],
+            })
+        }),
+        Err(_) => json!({
+            "status": "not_configured",
+            "last_run_unix": null,
+            "errors": [],
+            "note": "No scraper run recorded yet. Add data/sync_status.json when the ingestion job runs.",
+        }),
+    }
+}
+
+fn load_record_reports() -> Vec<RecordReport> {
+    std::fs::read_to_string(REPORTS_FILE)
+        .ok()
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default()
+}
+
+fn save_record_reports(reports: &[RecordReport]) -> Result<(), String> {
+    let raw = serde_json::to_string_pretty(reports).map_err(|error| error.to_string())?;
+    atomic_write_file(REPORTS_FILE, &raw)
+        .map_err(|error| format!("Failed to save record reports: {}", error))
+}
+
+async fn health(State(state): State<AppState>) -> Json<Value> {
+    let registry = state.registry.read().await;
+    let groq_enabled = std::env::var("GROQ_API_KEY")
+        .map(|value| !value.trim().is_empty())
+        .unwrap_or(false);
+    let model = env_or("GROQ_MODEL", "openai/gpt-oss-120b");
+    Json(json!({
+        "status": "ok",
+        "service": "recallradar-asean",
+        "records_loaded": registry.len(),
+        "last_synced_unix": registry.last_synced_unix(),
+        "data_mode": data_mode(),
+        "groq_enabled": groq_enabled,
+        "groq_model": model,
+        "a2ui_protocol": "a2ui/v0.8",
+        "line_configured": !env_or("LINE_CHANNEL_ACCESS_TOKEN", "").is_empty(),
+        "viber_configured": !env_or("VIBER_AUTH_TOKEN", "").is_empty(),
+    }))
+}
+
+async fn meta(State(state): State<AppState>) -> Json<Value> {
+    let registry = state.registry.read().await;
+    Json(data_meta_json(&registry))
+}
+
+async fn list_recalls(
+    State(state): State<AppState>,
+    Query(params): Query<RecallFilterQuery>,
+) -> Json<Vec<RecallRecord>> {
+    let registry = state.registry.read().await;
+    Json(registry.filter(
+        params.agency.as_deref(),
+        params.category.as_deref(),
+        params.q.as_deref(),
+    ))
+}
+
+async fn run_match(
+    State(state): State<AppState>,
+    Json(input): Json<ScanInput>,
+) -> Json<MatchResponse> {
+    let records = state.registry.read().await.all();
+    Json(match_against_registry(&input, &records))
+}
+
+async fn parse_label_text(
+    State(state): State<AppState>,
+    Json(req): Json<ParseTextRequest>,
+) -> Json<MatchResponse> {
+    let extracted =
+        groq::extract_fields_from_text(&state.http_client, &req.raw_text, req.lang).await;
+    let records = state.registry.read().await.all();
+    Json(match_against_registry(&extracted, &records))
+}
+
+async fn scan_label_json(
+    State(state): State<AppState>,
+    Json(req): Json<ScanJsonRequest>,
+) -> Result<Json<MatchResponse>, (StatusCode, Json<Value>)> {
+    let cleaned = req
+        .image_base64
+        .split(',')
+        .next_back()
+        .unwrap_or(&req.image_base64)
+        .trim();
+    let bytes = STANDARD.decode(cleaned).map_err(|e| {
+        (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": format!("Invalid base64 image data: {}", e) })),
+        )
+    })?;
+    let mime = req.mime_type.unwrap_or_else(|| "image/jpeg".to_string());
+
+    let extracted = groq::extract_label_from_image(&state.http_client, &bytes, &mime, req.lang)
+        .await
+        .map_err(|msg| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({ "error": msg })),
+            )
+        })?;
+
+    let records = state.registry.read().await.all();
+    Ok(Json(match_against_registry(&extracted, &records)))
+}
+
+async fn scan_label_image(
+    State(state): State<AppState>,
+    mut multipart: Multipart,
+) -> Result<Json<MatchResponse>, (StatusCode, Json<Value>)> {
+    let mut image_bytes: Option<Vec<u8>> = None;
+    let mut mime_type = "image/jpeg".to_string();
+    let mut lang: Option<String> = None;
+
+    while let Ok(Some(field)) = multipart.next_field().await {
+        let name = field.name().unwrap_or_default().to_string();
+        if name == "lang" {
+            if let Ok(text) = field.text().await {
+                lang = Some(text);
+            }
+        } else if name == "image" {
+            if let Some(ct) = field.content_type() {
+                mime_type = ct.to_string();
+            }
+            match field.bytes().await {
+                Ok(bytes) => image_bytes = Some(bytes.to_vec()),
+                Err(e) => {
+                    return Err((
+                        StatusCode::BAD_REQUEST,
+                        Json(json!({ "error": format!("Failed to read uploaded image: {}", e) })),
+                    ));
+                }
+            }
+        }
+    }
+
+    let bytes = image_bytes.ok_or_else(|| {
+        (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Missing 'image' file field in multipart upload." })),
+        )
+    })?;
+
+    let extracted = groq::extract_label_from_image(&state.http_client, &bytes, &mime_type, lang)
+        .await
+        .map_err(|msg| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({ "error": msg })),
+            )
+        })?;
+
+    let records = state.registry.read().await.all();
+    Ok(Json(match_against_registry(&extracted, &records)))
+}
+
+async fn explain(
+    State(state): State<AppState>,
+    Json(req): Json<ExplainRequest>,
+) -> Json<ExplainResponse> {
+    Json(groq::explain_verdict(&state.http_client, &req).await)
+}
+
+async fn a2ui_chat(
+    State(state): State<AppState>,
+    Json(req): Json<A2uiChatRequest>,
+) -> Json<A2uiChatResponse> {
+    let registry = state.registry.read().await.clone();
+    Json(a2ui::handle_chat(&req, &registry, &state.http_client).await)
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+struct ClaimCandidates {
+    registration_numbers: Vec<String>,
+    batch_numbers: Vec<String>,
+    product_snippets: Vec<String>,
+}
+
+struct ClaimExtractors {
+    registration_token: Regex,
+    registration_label: Regex,
+    batch_label: Regex,
+    quoted: Regex,
+    product_label: Regex,
+    called_name: Regex,
+    capitalized: Regex,
+    url: Regex,
+}
+
+fn claim_extractors() -> &'static ClaimExtractors {
+    static EXTRACTORS: OnceLock<ClaimExtractors> = OnceLock::new();
+    EXTRACTORS.get_or_init(|| ClaimExtractors {
+        registration_token: Regex::new(
+            r"(?i)\b(?:NOT|NOTIF(?:ICATION)?|SIN|DRP|HRP|FR|MAL|TMR|KKM)[\s:.#-]*[A-Z0-9][A-Z0-9/-]{2,28}\b",
+        )
+        .expect("valid registration token regex"),
+        registration_label: Regex::new(
+            r"(?i)(?:registration|reg(?:istration)?|notif(?:ication)?|approval)\s*(?:no\.?|number|id|#)?\s*[:#-]?\s*([A-Z0-9][A-Z0-9/-]{3,28})",
+        )
+        .expect("valid registration label regex"),
+        batch_label: Regex::new(
+            r"(?i)\b(?:batch|lot)\s*(?:no\.?|number|code|#)?\s*[:#-]?\s*([A-Z0-9][A-Z0-9/-]{2,24})",
+        )
+        .expect("valid batch regex"),
+        quoted: Regex::new(r#"(?s)["“”'‘’]([^"“”'‘’\n]{3,140})["“”'‘’]"#)
+            .expect("valid quoted regex"),
+        product_label: Regex::new(
+            r"(?i)(?:product|brand|item)(?:\s+(?:called|named))?\s*[:\-]?\s*([^\n.!?;]{3,140})",
+        )
+        .expect("valid product label regex"),
+        called_name: Regex::new(
+            r#"(?i)(?:called|named|known as)\s+["“”']?([A-Za-z0-9][^\n.!?;"“”']{2,120})"#,
+        )
+        .expect("valid called-name regex"),
+        capitalized: Regex::new(
+            r"\b[A-Z][A-Za-z0-9&'’+.-]*(?:\s+[A-Z][A-Za-z0-9&'’+.-]*){1,7}\b",
+        )
+        .expect("valid capitalized regex"),
+        url: Regex::new(r"(?i)\b(?:https?://|www\.)\S+").expect("valid url regex"),
+    })
+}
+
+fn normalize_claim_space(value: &str) -> String {
+    value.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn trim_claim_text(value: &str) -> String {
+    value
+        .trim_matches(|ch: char| ch.is_whitespace() || "\"'“”‘’.,;:!?()[]{}<>-–—•|/\\".contains(ch))
+        .to_string()
+}
+
+fn strip_alert_prefix(value: &str) -> String {
+    let mut current = value.trim().to_string();
+    loop {
+        let lower = current.to_lowercase();
+        let mut changed = false;
+        for prefix in [
+            "urgent",
+            "warning",
+            "breaking",
+            "important",
+            "alert",
+            "attention",
+            "please note",
+            "please share",
+            "please forward",
+            "share this",
+            "forward this",
+        ] {
+            if lower.starts_with(prefix) {
+                let rest = &current[prefix.len()..];
+                current = rest
+                    .trim_start_matches(|ch: char| ch.is_whitespace() || ":!-—•|".contains(ch))
+                    .to_string();
+                changed = true;
+                break;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    current
+}
+
+fn trim_product_predicate(value: &str) -> String {
+    let lower = value.to_lowercase();
+    for marker in [
+        " contains ",
+        " has ",
+        " is ",
+        " was ",
+        " were ",
+        " recalled",
+        " due to ",
+        " because ",
+        " linked to ",
+        " linked ",
+        " may ",
+        " can ",
+        " caused ",
+        " found ",
+    ] {
+        if let Some(position) = lower.find(marker) {
+            let prefix = value[..position].trim();
+            if prefix.split_whitespace().count() >= 2 {
+                return prefix.to_string();
+            }
+        }
+    }
+    value.to_string()
+}
+
+fn has_product_keyword(value: &str) -> bool {
+    let lower = value.to_lowercase();
+    [
+        "cream",
+        "lotion",
+        "serum",
+        "toner",
+        "capsule",
+        "tablet",
+        "syrup",
+        "injection",
+        "drops",
+        "milk",
+        "formula",
+        "coffee",
+        "supplement",
+        "soap",
+        "shampoo",
+        "cosmetic",
+        "medicine",
+        "food",
+        "product",
+        "brand",
+        "sachet",
+        "powder",
+        "ခရင်မ်",
+        "ဆေး",
+        "အလှကုန်",
+        "နို့",
+        "အစားအသောက်",
+        "ထုတ်ကုန်",
+        "ครีม",
+        "ยา",
+        "เครื่องสำอาง",
+        "นม",
+        "อาหาร",
+        "ผลิตภัณฑ์",
+        "krim",
+        "ubat",
+        "kosmetik",
+        "susu",
+        "makanan",
+        "produk",
+    ]
+    .iter()
+    .any(|keyword| lower.contains(keyword))
+}
+
+fn is_generic_claim_phrase(value: &str) -> bool {
+    let lower = value.to_lowercase();
+    matches!(
+        lower.as_str(),
+        "urgent"
+            | "warning"
+            | "breaking news"
+            | "important"
+            | "alert"
+            | "please share"
+            | "share this"
+            | "forward this"
+            | "read more"
+            | "click here"
+            | "official recall"
+            | "public health warning"
+            | "stop using the product"
+            | "forwarded message"
+            | "important notice"
+    )
+}
+
+fn candidate_has_digit_and_letter(value: &str) -> bool {
+    value.chars().any(|ch| ch.is_ascii_digit()) && value.chars().any(|ch| ch.is_ascii_alphabetic())
+}
+
+fn push_unique(values: &mut Vec<String>, value: &str) {
+    let cleaned = trim_claim_text(&normalize_claim_space(value));
+    if cleaned.chars().count() < 3 || cleaned.chars().count() > 140 {
+        return;
+    }
+    let lower = cleaned.to_lowercase();
+    if is_generic_claim_phrase(&lower) {
+        return;
+    }
+    if values
+        .iter()
+        .any(|existing| existing.to_lowercase() == lower)
+    {
+        return;
+    }
+    values.push(cleaned);
+}
+
+fn add_product_candidate(values: &mut Vec<String>, raw: &str) {
+    let without_urls = claim_extractors().url.replace_all(raw, " ");
+    let mut candidate = strip_alert_prefix(without_urls.trim());
+    candidate = trim_product_predicate(&candidate);
+    candidate = normalize_claim_space(&candidate);
+    candidate = trim_claim_text(&candidate);
+    if candidate.chars().count() < 3 {
+        return;
+    }
+    let words = candidate.split_whitespace().count();
+    if words > 18 {
+        return;
+    }
+    if candidate.to_lowercase().contains("http") || candidate.contains('@') {
+        return;
+    }
+    if is_generic_claim_phrase(&candidate) {
+        return;
+    }
+    push_unique(values, &candidate);
+}
+
+fn extract_claim_candidates(text: &str) -> ClaimCandidates {
+    let extractors = claim_extractors();
+    let mut registration_numbers = Vec::new();
+    let mut batch_numbers = Vec::new();
+    let mut product_snippets = Vec::new();
+
+    for capture in extractors.registration_token.captures_iter(text) {
+        let value = capture.get(0).map(|matched| matched.as_str()).unwrap_or("");
+        let cleaned = normalize_claim_space(value);
+        let cleaned = trim_claim_text(&cleaned);
+        if candidate_has_digit_and_letter(&cleaned) {
+            push_unique(&mut registration_numbers, &cleaned);
+        }
+    }
+    for capture in extractors.registration_label.captures_iter(text) {
+        let value = capture.get(1).map(|matched| matched.as_str()).unwrap_or("");
+        let cleaned = trim_claim_text(value);
+        if candidate_has_digit_and_letter(&cleaned) {
+            push_unique(&mut registration_numbers, &cleaned);
+        }
+    }
+    for capture in extractors.batch_label.captures_iter(text) {
+        let value = capture.get(1).map(|matched| matched.as_str()).unwrap_or("");
+        let cleaned = trim_claim_text(value);
+        if candidate_has_digit_and_letter(&cleaned) {
+            push_unique(&mut batch_numbers, &cleaned);
+        }
+    }
+
+    for capture in extractors.quoted.captures_iter(text) {
+        if let Some(value) = capture.get(1) {
+            add_product_candidate(&mut product_snippets, value.as_str());
+        }
+    }
+    for capture in extractors.product_label.captures_iter(text) {
+        if let Some(value) = capture.get(1) {
+            add_product_candidate(&mut product_snippets, value.as_str());
+        }
+    }
+    for capture in extractors.called_name.captures_iter(text) {
+        if let Some(value) = capture.get(1) {
+            add_product_candidate(&mut product_snippets, value.as_str());
+        }
+    }
+
+    let without_urls = extractors.url.replace_all(text, " ");
+    for sentence in without_urls.split(|ch: char| {
+        ch == '\n' || ch == '\r' || ch == '.' || ch == '!' || ch == '?' || ch == '•'
+    }) {
+        let sentence = strip_alert_prefix(sentence.trim());
+        if sentence.chars().count() < 3 {
+            continue;
+        }
+        if has_product_keyword(&sentence) {
+            add_product_candidate(&mut product_snippets, &sentence);
+        }
+    }
+
+    for capture in extractors.capitalized.captures_iter(&without_urls) {
+        let value = capture.get(0).map(|matched| matched.as_str()).unwrap_or("");
+        if has_product_keyword(value) || value.split_whitespace().count() <= 5 {
+            add_product_candidate(&mut product_snippets, value);
+        }
+    }
+
+    if product_snippets.is_empty() {
+        for sentence in without_urls.lines() {
+            let sentence = strip_alert_prefix(sentence.trim());
+            if sentence.chars().count() >= 3
+                && sentence.chars().count() <= 120
+                && !is_generic_claim_phrase(&sentence)
+            {
+                add_product_candidate(&mut product_snippets, &sentence);
+                break;
+            }
+        }
+    }
+
+    product_snippets.truncate(14);
+    registration_numbers.truncate(8);
+    batch_numbers.truncate(8);
+
+    ClaimCandidates {
+        registration_numbers,
+        batch_numbers,
+        product_snippets,
+    }
+}
+
+fn deterministic_claim_match(
+    records: &[RecallRecord],
+    text: &str,
+    lang: &str,
+) -> (MatchResponse, ClaimCandidates) {
+    let candidates = extract_claim_candidates(text);
+    let registration = candidates.registration_numbers.first().cloned();
+    let batch = candidates.batch_numbers.first().cloned();
+    let mut attempts: Vec<ScanInput> = Vec::new();
+
+    for snippet in candidates.product_snippets.iter().take(12) {
+        attempts.push(ScanInput {
+            product_name: Some(snippet.clone()),
+            registration_no: registration.clone(),
+            batch_no: batch.clone(),
+            lang: Some(lang.to_string()),
+        });
+        attempts.push(ScanInput {
+            product_name: Some(snippet.clone()),
+            registration_no: None,
+            batch_no: None,
+            lang: Some(lang.to_string()),
+        });
+    }
+    if let Some(registration) = registration.clone() {
+        attempts.push(ScanInput {
+            product_name: None,
+            registration_no: Some(registration),
+            batch_no: batch.clone(),
+            lang: Some(lang.to_string()),
+        });
+    }
+    if let Some(batch) = batch.clone() {
+        attempts.push(ScanInput {
+            product_name: None,
+            registration_no: None,
+            batch_no: Some(batch),
+            lang: Some(lang.to_string()),
+        });
+    }
+
+    if attempts.is_empty() {
+        let short: String = text.chars().take(160).collect();
+        attempts.push(ScanInput {
+            product_name: Some(short),
+            registration_no: None,
+            batch_no: None,
+            lang: Some(lang.to_string()),
+        });
+    }
+
+    let mut best: Option<MatchResponse> = None;
+    for input in attempts {
+        let result = match_against_registry(&input, records);
+        let better = best
+            .as_ref()
+            .map(|current| {
+                (result.matched_record.is_some(), result.final_score)
+                    > (current.matched_record.is_some(), current.final_score)
+            })
+            .unwrap_or(true);
+        if better {
+            best = Some(result);
+        }
+    }
+
+    (
+        best.unwrap_or_else(|| {
+            match_against_registry(
+                &ScanInput {
+                    product_name: None,
+                    registration_no: None,
+                    batch_no: None,
+                    lang: Some(lang.to_string()),
+                },
+                records,
+            )
+        }),
+        candidates,
+    )
+}
+
+async fn verify_claim(
+    State(state): State<AppState>,
+    Json(req): Json<VerifyClaimRequest>,
+) -> Result<Json<ClaimVerificationResponse>, (StatusCode, Json<Value>)> {
+    let lang = req.lang.as_deref().unwrap_or("en").to_string();
+    let mut text = req.text.unwrap_or_default().trim().to_string();
+
+    if let Some(image) = req
+        .image_base64
+        .as_deref()
+        .filter(|value| !value.trim().is_empty())
+    {
+        let cleaned = image.split(',').next_back().unwrap_or(image).trim();
+        let bytes = STANDARD.decode(cleaned).map_err(|error| {
+            (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": format!("Invalid base64 image data: {}", error) })),
+            )
+        })?;
+        let mime = req.mime_type.unwrap_or_else(|| "image/jpeg".to_string());
+        match groq::transcribe_message_image(&state.http_client, &bytes, &mime).await {
+            Ok(transcribed) => {
+                if text.is_empty() {
+                    text = transcribed;
+                } else {
+                    text = format!("{}\n\n{}", text, transcribed);
+                }
+            }
+            Err(error) => {
+                if text.is_empty() {
+                    return Err((
+                        StatusCode::SERVICE_UNAVAILABLE,
+                        Json(json!({ "error": error })),
+                    ));
+                }
+            }
+        }
+    }
+
+    if text.trim().is_empty() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Paste a message or upload a screenshot first." })),
+        ));
+    }
+
+    let records = state.registry.read().await.all();
+
+    if let Ok(mut analysis) = groq::verify_claim(&state.http_client, &records, &text, &lang).await {
+        if matches!(analysis.verdict.as_str(), "VERIFIED" | "PARTIAL")
+            && analysis.matched_record_id.is_none()
+        {
+            analysis.verdict = "UNVERIFIED".to_string();
+        }
+        let matched_record = analysis
+            .matched_record_id
+            .as_ref()
+            .and_then(|id| records.iter().find(|record| &record.id == id).cloned());
+        let source = format!("groq:{}", env_or("GROQ_MODEL", "openai/gpt-oss-120b"));
+        return Ok(Json(ClaimVerificationResponse {
+            verdict: analysis.verdict,
+            title: analysis.title,
+            explanation: analysis.explanation,
+            matched_record,
+            extracted_text: text,
+            share_correction: analysis.share_correction,
+            source,
+            confidence: analysis.confidence,
+        }));
+    }
+
+    let (fallback, candidates) = deterministic_claim_match(&records, &text, &lang);
+    let matched_record = fallback.matched_record.clone();
+    let detail_hint = if lang != "fil"
+        && (!candidates.registration_numbers.is_empty() || !candidates.batch_numbers.is_empty())
+    {
+        " Registration and batch details from the message were used for matching."
+    } else {
+        ""
+    };
+    let (verdict, title, explanation, share_correction) = if let Some(ref record) = matched_record {
+        (
+            "PARTIAL".to_string(),
+            if lang == "fil" {
+                "May nakitang opisyal na recall — beripikahin ang detalye".to_string()
+            } else {
+                "Official recall found — verify the claim details".to_string()
+            },
+            if lang == "fil" {
+                format!(
+                    "Binabanggit ng mensaheng ito ang produktong nasa opisyal na tala ng recall ng {} ({}). Hindi awtomatikong napatunayan ang eksaktong pahayag. Tingnan ang opisyal na abiso bago ito ibahagi.",
+                    record.agency, record.hazard_substance
+                )
+            } else {
+                format!(
+                    "This message mentions a product that appears on an official {} recall list ({}). The exact wording of the forwarded claim could not be verified automatically. Check the official notice before sharing.",
+                    record.agency, record.hazard_substance
+                )
+            },
+            crate::a2ui::build_family_share_text(record, &lang),
+        )
+    } else if lang == "fil" {
+        (
+            "UNVERIFIED".to_string(),
+            "Walang nahanap na opisyal na tugma".to_string(),
+            "Walang tala sa naka-sync na listahan ng ASEAN na tumugma sa mensaheng ito. Hindi nito pinatutunayan kung totoo o mali ang mensahe. Tingnan ang orihinal na pinagmulan at ang pambansang FDA.".to_string(),
+            "Walang nahanap na opisyal na tugma sa naka-sync na listahan ng recall sa ASEAN. Huwag ibahagi bilang katotohanan ang babalang hindi pa beripikado. Tingnan ang opisyal na pinagmulan ng FDA.".to_string(),
+        )
+    } else {
+        (
+            "UNVERIFIED".to_string(),
+            "No official match found".to_string(),
+            "No record in the synced ASEAN lists matched this message. This does not prove the message is true or false. Check the original source and your national FDA."
+                .to_string(),
+            "No official match was found in the synced ASEAN recall lists. Do not share unverified warnings as fact. Check the official FDA source."
+                .to_string(),
+        )
+    };
+
+    Ok(Json(ClaimVerificationResponse {
+        verdict,
+        title,
+        explanation: format!("{}{}", explanation, detail_hint),
+        matched_record,
+        extracted_text: text,
+        share_correction,
+        source: "deterministic-fallback".to_string(),
+        confidence: fallback.final_score,
+    }))
+}
+
+async fn submit_record_report(
+    State(state): State<AppState>,
+    Json(req): Json<RecordReportRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let record_id = req.record_id.trim();
+    let category = req.category.trim().to_lowercase();
+    let message = req.message.trim();
+    if record_id.is_empty() || record_id.chars().count() > 120 {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "A valid record ID is required." })),
+        ));
+    }
+    if !["broken_source", "wrong_match", "missing_details", "other"].contains(&category.as_str()) {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Choose a valid report category." })),
+        ));
+    }
+    if message.chars().count() < 4 || message.chars().count() > 1200 {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Add a short description (4 to 1,200 characters)." })),
+        ));
+    }
+
+    let raw_records = std::fs::read_to_string(DATA_FILE).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": format!("Could not read registry: {}", error) })),
+        )
+    })?;
+    let records: Vec<RecallRecord> = serde_json::from_str(&raw_records).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": format!("Could not parse registry: {}", error) })),
+        )
+    })?;
+    if !records.iter().any(|record| record.id == record_id) {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "That recall record is no longer available." })),
+        ));
+    }
+
+    let _guard = state.report_lock.lock().await;
+    let mut reports = load_record_reports();
+    let report = RecordReport {
+        id: format!(
+            "r_{:x}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ),
+        record_id: record_id.to_string(),
+        category,
+        message: message.to_string(),
+        created_at_unix: now_unix(),
+        status: "new".to_string(),
+        reviewed_at_unix: None,
+    };
+    let report_id = report.id.clone();
+    reports.push(report);
+    save_record_reports(&reports).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    Ok(Json(json!({ "ok": true, "report_id": report_id })))
+}
+
+async fn admin_state_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let admin = state.admin_state.read().await.clone();
+    let registry = state.registry.read().await;
+    let raw_records: Vec<RecallRecord> = std::fs::read_to_string(DATA_FILE)
+        .ok()
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default();
+    let records: Vec<Value> = raw_records
+        .iter()
+        .map(|record| {
+            json!({
+                "record": record,
+                "delisted": admin.delisted_ids.iter().any(|id| id == &record.id),
+            })
+        })
+        .collect();
+    let meta = data_meta_json(&registry);
+    drop(registry);
+    let reports = {
+        let _guard = state.report_lock.lock().await;
+        load_record_reports()
+    };
+
+    Ok(Json(json!({
+        "meta": meta,
+        "records": records,
+        "reports": reports,
+        "delisted_ids": admin.delisted_ids,
+        "state_updated_unix": admin.last_updated_unix,
+        "sync": sync_status_json(),
+    })))
+}
+
+async fn admin_update_report(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+    Json(req): Json<ReportStatusRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let status = req.status.trim().to_lowercase();
+    if !["new", "reviewing", "resolved", "dismissed"].contains(&status.as_str()) {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Status must be new, reviewing, resolved, or dismissed." })),
+        ));
+    }
+    let _guard = state.report_lock.lock().await;
+    let mut reports = load_record_reports();
+    let Some(report) = reports.iter_mut().find(|report| report.id == id) else {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Record report not found." })),
+        ));
+    };
+    report.status = status.clone();
+    report.reviewed_at_unix = if status == "new" {
+        None
+    } else {
+        Some(now_unix())
+    };
+    save_record_reports(&reports).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+async fn admin_delist(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let mut admin = state.admin_state.read().await.clone();
+    if !admin.delisted_ids.contains(&id) {
+        admin.delisted_ids.push(id);
+    }
+    admin.last_updated_unix = now_unix();
+    save_admin_state(&admin).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    *state.admin_state.write().await = admin;
+    reload_registry(&state).await.map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+async fn admin_approve(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let mut admin = state.admin_state.read().await.clone();
+    admin.delisted_ids.retain(|delisted| delisted != &id);
+    admin.last_updated_unix = now_unix();
+    save_admin_state(&admin).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    *state.admin_state.write().await = admin;
+    reload_registry(&state).await.map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+async fn admin_reload(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let admin = state.admin_state.read().await.clone();
+    let registry = load_registry(&admin).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    let meta = data_meta_json(&registry);
+    *state.registry.write().await = registry;
+    Ok(Json(json!({ "ok": true, "meta": meta })))
+}
+
+async fn bots_health() -> Json<Value> {
+    Json(json!({
+        "line_configured": !env_or("LINE_CHANNEL_ACCESS_TOKEN", "").is_empty(),
+        "line_signature_required": !env_or("LINE_CHANNEL_SECRET", "").is_empty(),
+        "viber_configured": !env_or("VIBER_AUTH_TOKEN", "").is_empty(),
+        "public_base_url": env_or("PUBLIC_BASE_URL", "http://localhost:8080"),
+        "default_lang": env_or("BOT_DEFAULT_LANG", "en"),
+    }))
+}
+
+async fn bots_preview(
+    State(state): State<AppState>,
+    Json(req): Json<BotPreviewRequest>,
+) -> Json<Value> {
+    let fallback = env_or("BOT_DEFAULT_LANG", "en");
+    let lang = req
+        .lang
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| bots::detect_lang(&req.text, &fallback));
+    let registry = state.registry.read().await.clone();
+    let reply = bots::bot_reply(&registry, &state.http_client, &req.text, &lang).await;
+    Json(json!({ "reply": reply, "lang": lang }))
+}
+
+async fn line_webhook(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> StatusCode {
+    let secret = env_or("LINE_CHANNEL_SECRET", "");
+    if !secret.is_empty() {
+        let signature = headers
+            .get("x-line-signature")
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or("");
+        if !bots::verify_line_signature(&secret, &body, signature) {
+            warn!("Rejected LINE webhook with an invalid signature");
+            return StatusCode::UNAUTHORIZED;
+        }
+    }
+
+    let payload: Value = match serde_json::from_slice(&body) {
+        Ok(payload) => payload,
+        Err(_) => return StatusCode::BAD_REQUEST,
+    };
+    let access_token = env_or("LINE_CHANNEL_ACCESS_TOKEN", "");
+    let registry = state.registry.read().await.clone();
+    let fallback_lang = env_or("BOT_DEFAULT_LANG", "en");
+
+    if let Some(events) = payload["events"].as_array() {
+        for event in events {
+            if event["type"].as_str() != Some("message")
+                || event["message"]["type"].as_str() != Some("text")
+            {
+                continue;
+            }
+            let text = event["message"]["text"].as_str().unwrap_or("");
+            let lang = bots::detect_lang(text, &fallback_lang);
+            let reply = bots::bot_reply(&registry, &state.http_client, text, &lang).await;
+            if let Some(reply_token) = event["replyToken"].as_str() {
+                if !access_token.is_empty() {
+                    let reply_payload = json!({
+                        "replyToken": reply_token,
+                        "messages": [{ "type": "text", "text": reply }]
+                    });
+                    if let Err(error) = state
+                        .http_client
+                        .post("https://api.line.me/v2/bot/message/reply")
+                        .bearer_auth(&access_token)
+                        .json(&reply_payload)
+                        .timeout(std::time::Duration::from_secs(15))
+                        .send()
+                        .await
+                    {
+                        warn!("LINE reply failed: {}", error);
+                    }
+                }
+            }
+        }
+    }
+    StatusCode::OK
+}
+
+async fn viber_webhook(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(payload): Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let expected = env_or("VIBER_AUTH_TOKEN", "");
+    if !expected.is_empty() {
+        let received = headers
+            .get("x-viber-auth-token")
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or("");
+        if received != expected {
+            return Err((
+                StatusCode::UNAUTHORIZED,
+                Json(json!({ "status": 1, "status_message": "invalid auth token" })),
+            ));
+        }
+    }
+
+    if payload["event"].as_str() == Some("webhook") {
+        return Ok(Json(json!({ "status": 0 })));
+    }
+
+    if payload["event"].as_str() == Some("message")
+        && payload["message"]["type"].as_str() == Some("text")
+    {
+        let text = payload["message"]["text"].as_str().unwrap_or("");
+        let sender = payload["sender"]["id"].as_str().unwrap_or("");
+        let registry = state.registry.read().await.clone();
+        let fallback_lang = env_or("BOT_DEFAULT_LANG", "en");
+        let lang = bots::detect_lang(text, &fallback_lang);
+        let reply = bots::bot_reply(&registry, &state.http_client, text, &lang).await;
+
+        let auth_token = env_or("VIBER_AUTH_TOKEN", "");
+        if !auth_token.is_empty() && !sender.is_empty() {
+            let reply_payload = json!({
+                "receiver": sender,
+                "min_api_version": 1,
+                "type": "text",
+                "text": reply,
+            });
+            if let Err(error) = state
+                .http_client
+                .post("https://chatapi.viber.com/pa/send_message")
+                .header("X-Viber-Auth-Token", &auth_token)
+                .json(&reply_payload)
+                .timeout(std::time::Duration::from_secs(15))
+                .send()
+                .await
+            {
+                warn!("Viber reply failed: {}", error);
+            }
+        }
+    }
+
+    Ok(Json(json!({ "status": 0 })))
+}
+
+#[tokio::main]
+async fn main() {
+    dotenvy::dotenv().ok();
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
+        )
+        .init();
+
+    let admin_state = load_admin_state();
+    let registry = load_registry(&admin_state).expect("Failed to load data/asean_recalls.json");
+
+    let state = AppState {
+        registry: Arc::new(RwLock::new(registry)),
+        admin_state: Arc::new(RwLock::new(admin_state)),
+        report_lock: Arc::new(tokio::sync::Mutex::new(())),
+        http_client: reqwest::Client::new(),
+    };
+
+    let app = Router::new()
+        .route("/api/health", get(health))
+        .route("/api/meta", get(meta))
+        .route("/api/recalls", get(list_recalls))
+        .route("/api/match", post(run_match))
+        .route("/api/parse-text", post(parse_label_text))
+        .route("/api/scan-json", post(scan_label_json))
+        .route("/api/scan", post(scan_label_image))
+        .route("/api/explain", post(explain))
+        .route("/api/a2ui/chat", post(a2ui_chat))
+        .route("/api/verify-claim", post(verify_claim))
+        .route("/api/record-reports", post(submit_record_report))
+        .route("/api/admin/state", get(admin_state_handler))
+        .route("/api/admin/records/:id/delist", post(admin_delist))
+        .route("/api/admin/records/:id/approve", post(admin_approve))
+        .route("/api/admin/reload", post(admin_reload))
+        .route("/api/admin/reports/:id/status", post(admin_update_report))
+        .route("/api/bots/health", get(bots_health))
+        .route("/api/bots/preview", post(bots_preview))
+        .route("/api/bots/line", post(line_webhook))
+        .route("/api/bots/viber", post(viber_webhook))
+        .nest_service("/", ServeDir::new("frontend"))
+        .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
+        .layer(CorsLayer::permissive())
+        .with_state(state);
+
+    let port: u16 = std::env::var("PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(8080);
+    let addr = SocketAddr::from(([0, 0, 0, 0], port));
+
+    info!("RecallRadar ASEAN listening on http://localhost:{}", port);
+    let listener = tokio::net::TcpListener::bind(addr)
+        .await
+        .expect("Failed to bind TCP listener");
+    axum::serve(listener, app)
+        .await
+        .expect("Axum server exited with error");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn seed_records() -> Vec<RecallRecord> {
+        RecallRegistry::load_filtered("data/asean_recalls.json", &[])
+            .expect("seed registry should load")
+            .all()
+    }
+
+    #[test]
+    fn extracts_fields_and_snippets_from_long_forward() {
+        let text = "URGENT!!! Please forward this to 10 friends before midnight. \
+            A product called GlowPure Whitening Night Cream (Reg No: NOT230104567K, \
+            Batch B2604A) contains banned mercury and was recalled. Stop using it now. \
+            Share this message with everyone in your family groups and ask them to check \
+            their cabinets tonight. This is very important and has been confirmed by a friend.";
+
+        let candidates = extract_claim_candidates(text);
+
+        assert!(candidates
+            .registration_numbers
+            .iter()
+            .any(|value| value.replace(' ', "").eq_ignore_ascii_case("NOT230104567K")));
+        assert!(candidates
+            .batch_numbers
+            .iter()
+            .any(|value| value.eq_ignore_ascii_case("B2604A")));
+        assert!(candidates
+            .product_snippets
+            .iter()
+            .any(|value| value.to_lowercase().contains("glowpure")));
+        assert!(candidates
+            .product_snippets
+            .iter()
+            .all(|value| value.chars().count() < text.chars().count()));
+        assert!(candidates
+            .product_snippets
+            .iter()
+            .all(|value| !value.to_lowercase().contains("please forward")));
+    }
+
+    #[test]
+    fn deterministic_fallback_uses_extracted_fields() {
+        let records = seed_records();
+        let text = "URGENT WARNING! A friend sent this: GlowPure Whitening Night Cream \
+            contains mercury and was recalled. Reg No: NOT230104567K. Batch: B2604A. \
+            Please forward to every family group and ask everyone to check their skin creams. \
+            Do not use it, and share this warning before it is deleted!";
+
+        let (result, candidates) = deterministic_claim_match(&records, text, "en");
+
+        assert_eq!(
+            result
+                .matched_record
+                .as_ref()
+                .map(|record| record.id.as_str()),
+            Some("PMAS-2026-MY-001")
+        );
+        assert!(result.final_score >= 0.85);
+        assert!(candidates
+            .registration_numbers
+            .iter()
+            .any(|value| value.replace(' ', "").eq_ignore_ascii_case("NOT230104567K")));
+        assert!(candidates
+            .batch_numbers
+            .iter()
+            .any(|value| value.eq_ignore_ascii_case("B2604A")));
+        let product_name = result
+            .extracted_input
+            .product_name
+            .as_deref()
+            .unwrap_or_default();
+        assert!(!product_name.is_empty());
+        assert!(product_name.chars().count() < text.chars().count());
+    }
+
+    #[test]
+    fn unrelated_forward_does_not_match_recall_registry() {
+        let records = seed_records();
+        let text = "Doctors do not want you to know this miracle trick: bananas and warm water \
+            cure every disease in seven days. Forward this to ten friends before midnight.";
+
+        let (result, _) = deterministic_claim_match(&records, text, "en");
+
+        assert!(result.matched_record.is_none());
+        assert!(result.final_score < 0.85);
+    }
+
+    #[test]
+    fn atomic_write_replaces_existing_file_without_temp_leftovers() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|duration| duration.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!(
+            "recallradar_atomic_test_{}_{}",
+            std::process::id(),
+            nonce
+        ));
+        std::fs::create_dir_all(&dir).expect("create test directory");
+        let path = dir.join("state.json");
+        let path_text = path.to_string_lossy().to_string();
+
+        atomic_write_file(&path_text, "{\"value\":1}").expect("first atomic write");
+        assert_eq!(
+            std::fs::read_to_string(&path).expect("read first value"),
+            "{\"value\":1}"
+        );
+
+        atomic_write_file(&path_text, "{\"value\":2}").expect("second atomic write");
+        assert_eq!(
+            std::fs::read_to_string(&path).expect("read second value"),
+            "{\"value\":2}"
+        );
+
+        let leftover_temps = std::fs::read_dir(&dir)
+            .expect("list test directory")
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_name().to_string_lossy().ends_with(".tmp"))
+            .count();
+        assert_eq!(leftover_temps, 0);
+        std::fs::remove_dir_all(&dir).expect("clean test directory");
+    }
+}

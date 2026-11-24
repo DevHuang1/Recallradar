@@ -1,0 +1,389 @@
+use crate::models::{FieldScoreBreakdown, MatchResponse, RecallRecord, ScanInput, VerdictLevel};
+
+pub const WEIGHT_REG: f64 = 0.45;
+pub const WEIGHT_NAME: f64 = 0.35;
+pub const WEIGHT_BATCH: f64 = 0.20;
+
+pub const THRESHOLD_RED: f64 = 0.85;
+pub const THRESHOLD_AMBER: f64 = 0.60;
+
+fn normalize_name(input: &str) -> String {
+    input
+        .trim()
+        .to_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn normalize_id(input: &str) -> String {
+    input
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .map(|c| c.to_ascii_uppercase())
+        .collect()
+}
+
+/// Pure-Rust Jaro-Winkler similarity in [0.0, 1.0], Unicode-safe.
+pub fn jaro_winkler(a: &str, b: &str) -> f64 {
+    let a_chars: Vec<char> = a.chars().collect();
+    let b_chars: Vec<char> = b.chars().collect();
+    let len_a = a_chars.len();
+    let len_b = b_chars.len();
+
+    if len_a == 0 && len_b == 0 {
+        return 1.0;
+    }
+    if len_a == 0 || len_b == 0 {
+        return 0.0;
+    }
+
+    let match_distance = (len_a.max(len_b) / 2).saturating_sub(1);
+    let mut a_matches = vec![false; len_a];
+    let mut b_matches = vec![false; len_b];
+
+    let mut matches = 0usize;
+    for i in 0..len_a {
+        let start = i.saturating_sub(match_distance);
+        let end = (i + match_distance + 1).min(len_b);
+        for j in start..end {
+            if b_matches[j] || a_chars[i] != b_chars[j] {
+                continue;
+            }
+            a_matches[i] = true;
+            b_matches[j] = true;
+            matches += 1;
+            break;
+        }
+    }
+
+    if matches == 0 {
+        return 0.0;
+    }
+
+    let mut transpositions = 0usize;
+    let mut k = 0usize;
+    for i in 0..len_a {
+        if !a_matches[i] {
+            continue;
+        }
+        while !b_matches[k] {
+            k += 1;
+        }
+        if a_chars[i] != b_chars[k] {
+            transpositions += 1;
+        }
+        k += 1;
+    }
+
+    let m = matches as f64;
+    let jaro =
+        (m / len_a as f64 + m / len_b as f64 + (m - (transpositions as f64 / 2.0)) / m) / 3.0;
+
+    let prefix_len = a_chars
+        .iter()
+        .zip(b_chars.iter())
+        .take(4)
+        .take_while(|(ca, cb)| ca == cb)
+        .count();
+
+    if jaro >= 0.7 {
+        (jaro + (prefix_len as f64 * 0.1 * (1.0 - jaro))).min(1.0)
+    } else {
+        jaro
+    }
+}
+
+/// Pure-Rust normalized Levenshtein similarity in [0.0, 1.0], Unicode-safe.
+pub fn normalized_levenshtein(a: &str, b: &str) -> f64 {
+    let a_chars: Vec<char> = a.chars().collect();
+    let b_chars: Vec<char> = b.chars().collect();
+    let len_a = a_chars.len();
+    let len_b = b_chars.len();
+
+    if len_a == 0 && len_b == 0 {
+        return 1.0;
+    }
+    if len_a == 0 || len_b == 0 {
+        return 0.0;
+    }
+
+    let mut prev: Vec<usize> = (0..=len_b).collect();
+    let mut curr = vec![0usize; len_b + 1];
+
+    for (i, &ca) in a_chars.iter().enumerate() {
+        curr[0] = i + 1;
+        for (j, &cb) in b_chars.iter().enumerate() {
+            let cost = usize::from(ca != cb);
+            curr[j + 1] = (prev[j + 1] + 1).min(curr[j] + 1).min(prev[j] + cost);
+        }
+        std::mem::swap(&mut prev, &mut curr);
+    }
+
+    let dist = prev[len_b] as f64;
+    let max_len = len_a.max(len_b) as f64;
+    (1.0 - dist / max_len).max(0.0)
+}
+
+fn blended_similarity(a: &str, b: &str) -> (f64, f64, f64) {
+    let jw = jaro_winkler(a, b);
+    let lev = normalized_levenshtein(a, b);
+    let blended = 0.5 * jw + 0.5 * lev;
+    (jw, lev, blended)
+}
+
+fn clean_opt(opt: &Option<String>) -> Option<String> {
+    opt.as_ref()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+fn round4(val: f64) -> f64 {
+    (val * 10_000.0).round() / 10_000.0
+}
+
+fn unverified_summary(lang: &str) -> &'static str {
+    match lang {
+        "my" => "လက်ရှိချိတ်ဆက်ထားသော ASEAN FDA စာရင်းများတွင် ဤထုတ်ကုန်အတွက် ပြန်လည်သိမ်းဆည်းမှု မတွေ့ရှိရသေးပါ။ ၎င်းသည် ထုတ်ကုန်စစ်မှန်ကြောင်း သို့မဟုတ် ဘေးကင်းကြောင်း အာမခံချက် မဟုတ်ပါ။",
+        "ms" => "Tiada penarikan balik aktif ditemui dalam pendaftaran ASEAN yang disegerakkan. Ketiadaan dalam senarai ini tidak menjamin keselamatan atau ketulenan produk.",
+        "th" => "ไม่พบการเรียกคืนที่ยังใช้งานอยู่ในฐานข้อมูลอาเซียนที่เชื่อมต่อ ทั้งนี้การไม่พบในรายการไม่ได้รับประกันว่าสินค้าปลอดภัยหรือเป็นของแท้",
+        "fil" => "Walang aktibong recall na nahanap sa mga naka-sync na tala ng ASEAN. Ang kawalan sa listahan ay hindi garantiya na ligtas o tunay ang produkto.",
+        _ => "No active recall found in synced ASEAN registries. Absence from these lists does not guarantee product safety or authenticity.",
+    }
+}
+
+fn unverified_steps() -> Vec<String> {
+    vec![
+        "Verify the registration number directly on your national FDA portal.".to_string(),
+        "Inspect packaging seal, expiry date, and batch print quality before use.".to_string(),
+        "Consult a licensed pharmacist or clinic if unsure about a medicine or cosmetic."
+            .to_string(),
+    ]
+}
+
+/// Evaluates `ScanInput` against the normalized recall registry using deterministic
+/// weighted similarity with dynamic weight re-normalization and a zero-hallucination guardrail.
+pub fn match_against_registry(input: &ScanInput, records: &[RecallRecord]) -> MatchResponse {
+    let lang = input.lang.as_deref().unwrap_or("en");
+    let reg_in = clean_opt(&input.registration_no);
+    let name_in = clean_opt(&input.product_name);
+    let batch_in = clean_opt(&input.batch_no);
+
+    let mut active_weight_sum = 0.0;
+    if reg_in.is_some() {
+        active_weight_sum += WEIGHT_REG;
+    }
+    if name_in.is_some() {
+        active_weight_sum += WEIGHT_NAME;
+    }
+    if batch_in.is_some() {
+        active_weight_sum += WEIGHT_BATCH;
+    }
+
+    if active_weight_sum == 0.0 || records.is_empty() {
+        return MatchResponse {
+            verdict: VerdictLevel::SlateGray,
+            verdict_label: "No Active Recall Found in Synced Registries (Unverified)".to_string(),
+            guardrail_notice: "Zero-Hallucination Guardrail: Enter or scan at least one label field. Absence from synced lists never guarantees safety.".to_string(),
+            final_score: 0.0,
+            active_weight_sum: 0.0,
+            field_breakdown: vec![],
+            matched_record: None,
+            extracted_input: input.clone(),
+            plain_language_summary: unverified_summary(lang).to_string(),
+            reporting_steps: unverified_steps(),
+        };
+    }
+
+    let mut best_score = -1.0_f64;
+    let mut best_record: Option<RecallRecord> = None;
+    let mut best_breakdown: Vec<FieldScoreBreakdown> = Vec::new();
+
+    for record in records {
+        let mut breakdown = Vec::new();
+        let mut total = 0.0;
+
+        if let Some(ref reg_val) = reg_in {
+            let (jw, lev, blended) = blended_similarity(
+                &normalize_id(reg_val),
+                &normalize_id(&record.registration_no),
+            );
+            let eff_w = WEIGHT_REG / active_weight_sum;
+            let contrib = eff_w * blended;
+            total += contrib;
+            breakdown.push(FieldScoreBreakdown {
+                field: "registration_no".to_string(),
+                input_value: reg_val.clone(),
+                matched_value: record.registration_no.clone(),
+                jaro_winkler: round4(jw),
+                levenshtein: round4(lev),
+                blended_score: round4(blended),
+                base_weight: WEIGHT_REG,
+                effective_weight: round4(eff_w),
+                weighted_contribution: round4(contrib),
+            });
+        }
+
+        if let Some(ref name_val) = name_in {
+            let (jw, lev, blended) = blended_similarity(
+                &normalize_name(name_val),
+                &normalize_name(&record.product_name),
+            );
+            let eff_w = WEIGHT_NAME / active_weight_sum;
+            let contrib = eff_w * blended;
+            total += contrib;
+            breakdown.push(FieldScoreBreakdown {
+                field: "product_name".to_string(),
+                input_value: name_val.clone(),
+                matched_value: record.product_name.clone(),
+                jaro_winkler: round4(jw),
+                levenshtein: round4(lev),
+                blended_score: round4(blended),
+                base_weight: WEIGHT_NAME,
+                effective_weight: round4(eff_w),
+                weighted_contribution: round4(contrib),
+            });
+        }
+
+        if let Some(ref batch_val) = batch_in {
+            let (jw, lev, blended) =
+                blended_similarity(&normalize_id(batch_val), &normalize_id(&record.batch_no));
+            let eff_w = WEIGHT_BATCH / active_weight_sum;
+            let contrib = eff_w * blended;
+            total += contrib;
+            breakdown.push(FieldScoreBreakdown {
+                field: "batch_no".to_string(),
+                input_value: batch_val.clone(),
+                matched_value: record.batch_no.clone(),
+                jaro_winkler: round4(jw),
+                levenshtein: round4(lev),
+                blended_score: round4(blended),
+                base_weight: WEIGHT_BATCH,
+                effective_weight: round4(eff_w),
+                weighted_contribution: round4(contrib),
+            });
+        }
+
+        if total > best_score {
+            best_score = total;
+            best_record = Some(record.clone());
+            best_breakdown = breakdown;
+        }
+    }
+
+    let final_score = round4(best_score.max(0.0));
+
+    if final_score >= THRESHOLD_RED {
+        let rec = best_record.expect("records is non-empty");
+        let summary = rec.plain_language_summary.for_lang(lang).to_string();
+        let steps = rec.reporting_steps.clone();
+        let notice = format!(
+            "Official Recall Match verified deterministically against {} ({}).",
+            rec.agency, rec.id
+        );
+        MatchResponse {
+            verdict: VerdictLevel::Red,
+            verdict_label: "Official Recall Match".to_string(),
+            guardrail_notice: notice,
+            final_score,
+            active_weight_sum: round4(active_weight_sum),
+            field_breakdown: best_breakdown,
+            matched_record: Some(rec),
+            extracted_input: input.clone(),
+            plain_language_summary: summary,
+            reporting_steps: steps,
+        }
+    } else if final_score >= THRESHOLD_AMBER {
+        let rec = best_record.expect("records is non-empty");
+        let summary = rec.plain_language_summary.for_lang(lang).to_string();
+        let steps = rec.reporting_steps.clone();
+        let notice = format!(
+            "Possible Match (M = {:.2}) with {} record {}. Compare batch and registration ID side-by-side before using.",
+            final_score, rec.agency, rec.id
+        );
+        MatchResponse {
+            verdict: VerdictLevel::Amber,
+            verdict_label: "Possible Match — Verify Batch & Label".to_string(),
+            guardrail_notice: notice,
+            final_score,
+            active_weight_sum: round4(active_weight_sum),
+            field_breakdown: best_breakdown,
+            matched_record: Some(rec),
+            extracted_input: input.clone(),
+            plain_language_summary: summary,
+            reporting_steps: steps,
+        }
+    } else {
+        MatchResponse {
+            verdict: VerdictLevel::SlateGray,
+            verdict_label: "No Active Recall Found in Synced Registries (Unverified)".to_string(),
+            guardrail_notice: "Zero-Hallucination Guardrail: Absence from synced lists does not guarantee authenticity or safety.".to_string(),
+            final_score,
+            active_weight_sum: round4(active_weight_sum),
+            field_breakdown: best_breakdown,
+            matched_record: None,
+            extracted_input: input.clone(),
+            plain_language_summary: unverified_summary(lang).to_string(),
+            reporting_steps: unverified_steps(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::registry::RecallRegistry;
+
+    fn load_seed_records() -> Vec<RecallRecord> {
+        RecallRegistry::load_filtered("data/asean_recalls.json", &[])
+            .expect("seed file should load")
+            .all()
+    }
+
+    #[test]
+    fn exact_match_returns_red() {
+        let records = load_seed_records();
+        let input = ScanInput {
+            product_name: Some("GlowPure Whitening Night Cream".to_string()),
+            registration_no: Some("NOT230104567K".to_string()),
+            batch_no: Some("B2604A".to_string()),
+            lang: Some("en".to_string()),
+        };
+        let res = match_against_registry(&input, &records);
+        assert_eq!(res.verdict, VerdictLevel::Red);
+        assert!(res.final_score >= 0.99);
+        assert_eq!(res.matched_record.unwrap().id, "PMAS-2026-MY-001");
+    }
+
+    #[test]
+    fn partial_ocr_typo_returns_amber() {
+        let records = load_seed_records();
+        let input = ScanInput {
+            product_name: Some("Beauty Love Toner".to_string()),
+            registration_no: None,
+            batch_no: None,
+            lang: Some("en".to_string()),
+        };
+        let res = match_against_registry(&input, &records);
+        assert_eq!(res.verdict, VerdictLevel::Amber);
+        assert!(res.final_score >= THRESHOLD_AMBER && res.final_score < THRESHOLD_RED);
+        assert_eq!(res.field_breakdown.len(), 1);
+        assert!((res.field_breakdown[0].effective_weight - 1.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn unverified_product_returns_slate_gray_and_never_claims_safe() {
+        let records = load_seed_records();
+        let input = ScanInput {
+            product_name: Some("SafeVit Vitamin C 500mg".to_string()),
+            registration_no: Some("VIT-998877".to_string()),
+            batch_no: Some("ZZ9911".to_string()),
+            lang: Some("en".to_string()),
+        };
+        let res = match_against_registry(&input, &records);
+        assert_eq!(res.verdict, VerdictLevel::SlateGray);
+        assert!(res.final_score < THRESHOLD_AMBER);
+        assert!(res.matched_record.is_none());
+        assert!(res.verdict_label.contains("Unverified"));
+    }
+}

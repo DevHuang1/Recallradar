@@ -1,0 +1,32 @@
+# Optional Traefik overlay for an existing Dockerized Traefik on the VPS.
+#
+# 1. Find Traefik's network and its entrypoint/certresolver names:
+#      docker inspect <traefik-container> \
+#        --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{"\n"}}{{end}}'
+#      docker inspect <traefik-container> --format '{{json .Config.Cmd}}'
+# 2. Adjust the labels below if your entrypoint is not "websecure" or your
+#    resolver is not "letsencrypt".
+# 3. Start with:
+#      PROXY_NETWORK=<network> \
+#        docker compose -f docker-compose.prod.yml \
+#                       -f deploy/docker-compose.traefik.yml up -d --build
+#
+# The app stays on its loopback port; Traefik reaches it over the shared
+# Docker network as ai4sdg-app:8080.
+
+services:
+  app:
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ai4sdg.rule=Host(`ai4sdg.huangbuilds.tech`)"
+      - "traefik.http.routers.ai4sdg.entrypoints=websecure"
+      - "traefik.http.routers.ai4sdg.tls=true"
+      - "traefik.http.routers.ai4sdg.tls.certresolver=letsencrypt"
+      - "traefik.http.services.ai4sdg.loadbalancer.server.port=8080"
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-proxy}

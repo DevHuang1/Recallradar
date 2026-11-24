@@ -1,0 +1,398 @@
+# Deploy RecallRadar ASEAN to the z.com VPS
+
+**Target:** <https://ai4sdg.huangbuilds.tech>  
+**Server directory:** `/opt/ai4sdg`  
+**Container:** `ai4sdg-app` on `127.0.0.1:8080`  
+**TLS / ports 80 + 443:** handled by the reverse proxy that is already on the VPS.
+
+> **Do not run `docker compose up` with the repo's `docker-compose.yml` on this VPS.**
+> Its bundled Caddy service binds ports 80 and 443 and would conflict with the
+> other apps. Use `docker-compose.prod.yml` instead. It publishes the app only
+> on loopback and leaves the public ports alone.
+
+The app is a single Rust binary that serves the API and the web PWA from
+`frontend/`. `data/` is mounted as a volume so ops state and citizen reports
+survive rebuilds.
+
+---
+
+## 1. DNS
+
+At the DNS provider for `huangbuilds.tech`, add:
+
+| Type | Name    | Value            | TTL  |
+|------|---------|------------------|------|
+| A    | `ai4sdg`| `YOUR_VPS_IPV4`  | Auto |
+| AAAA | `ai4sdg`| `YOUR_VPS_IPV6`  | Auto (optional) |
+
+Verify from your Mac:
+
+```bash
+dig +short ai4sdg.huangbuilds.tech
+```
+
+It must print the VPS IP before you request a certificate.
+
+**Cloudflare users:** start with the record **DNS only** (grey cloud). Once the
+origin certificate is issued, you can turn the orange cloud back on and set
+SSL/TLS to **Full (strict)**. Do not use "Flexible" — it causes redirect loops.
+
+---
+
+## 2. Upload the project
+
+From your Mac, in this repository:
+
+```bash
+bash scripts/upload-to-vps.sh root@YOUR_VPS_IPV4
+```
+
+Replace `root@…` with your real SSH user/host. The script:
+
+- creates `/opt/ai4sdg` (with `sudo` when necessary),
+- uploads the code, excluding `.env`, `target/`, `.git/`, `node_modules/`,
+- never overwrites a server-side `.env`,
+- preserves `data/admin_state.json`, `data/record_reports.json` and
+  `data/sync_status.json`,
+- seeds `.env` from `deploy/env.production.example` on the first upload.
+
+Custom SSH port or directory:
+
+```bash
+SSH_PORT=2222 bash scripts/upload-to-vps.sh deploy@vps.example.com /opt/ai4sdg
+```
+
+Manual alternative:
+
+```bash
+ssh root@YOUR_VPS_IPV4 'mkdir -p /opt/ai4sdg'
+rsync -azh --exclude '.env' --exclude 'target/' --exclude '.git/' \
+  --exclude 'node_modules/' ./ root@YOUR_VPS_IPV4:/opt/ai4sdg/
+```
+
+---
+
+## 3. See what is already running
+
+SSH in and run the read-only preflight:
+
+```bash
+ssh root@YOUR_VPS_IPV4
+cd /opt/ai4sdg
+bash scripts/vps-preflight.sh
+```
+
+It reports Docker, listening ports, the existing proxy (Caddy / nginx / Apache /
+Traefik / Dockerized), firewalls, DNS and other apps in `/opt`. The last lines
+tell you which option in **section 6** to use.
+
+---
+
+## 4. Configure the environment
+
+```bash
+cd /opt/ai4sdg
+nano .env
+```
+
+Set at minimum:
+
+```dotenv
+PUBLIC_BASE_URL=https://ai4sdg.huangbuilds.tech
+ADMIN_TOKEN=replace-with-a-long-random-token
+DATA_MODE=demo
+APP_PORT=8080
+```
+
+Generate the admin token directly:
+
+```bash
+sed -i "s|^ADMIN_TOKEN=.*|ADMIN_TOKEN=$(openssl rand -hex 24)|" .env
+chmod 600 .env
+```
+
+Notes:
+
+- `PORT=8080` stays fixed; it is the port **inside** the container.
+- `APP_PORT` is the **host** loopback port. If 8080 is already used on the VPS,
+  set `APP_PORT=8081` (or another free port) and use the same port in the proxy.
+- `GROQ_API_KEY` is optional. Without it, deterministic matching, presets and
+  offline fallbacks still work.
+- Keep `DATA_MODE=demo` until a real scraper writes
+  `data/asean_recalls.json` and `data/sync_status.json`.
+- `.env` contains secrets. Leave it at mode `600` and never commit it.
+
+---
+
+## 5. Build and start the app
+
+If Docker is not installed:
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker "$USER"
+# log out and back in (or use sudo for the docker commands below)
+```
+
+Start the production compose file:
+
+```bash
+cd /opt/ai4sdg
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml ps
+docker logs --tail 50 ai4sdg-app
+```
+
+First build compiles Rust and can take 5–15 minutes. Verify locally on the VPS:
+
+```bash
+curl -fsS http://127.0.0.1:8080/api/health
+```
+
+Look for `"status":"ok"` and `"records_loaded"` greater than zero. Do not open
+port 8080 publicly — the reverse proxy is the only public entry point.
+
+---
+
+## 6. Point the subdomain at the app
+
+Pick **one** option based on the preflight output.
+
+### 6A. Caddy running on the host (easiest, automatic HTTPS)
+
+```bash
+cd /opt/ai4sdg
+sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak.$(date +%F)
+sudo tee -a /etc/caddy/Caddyfile < deploy/Caddyfile.ai4sdg
+sudo caddy validate --config /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+sudo journalctl -u caddy -n 30 --no-pager
+```
+
+If your Caddyfile imports a conf.d directory, copy the snippet there instead:
+
+```bash
+sudo cp deploy/Caddyfile.ai4sdg /etc/caddy/conf.d/ai4sdg.caddy
+sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+```
+
+Caddy obtains and renews the Let's Encrypt certificate automatically.
+
+### 6B. nginx running on the host
+
+```bash
+cd /opt/ai4sdg
+sudo cp deploy/nginx-ai4sdg.conf /etc/nginx/sites-available/ai4sdg.huangbuilds.tech
+sudo ln -sfn /etc/nginx/sites-available/ai4sdg.huangbuilds.tech \
+  /etc/nginx/sites-enabled/ai4sdg.huangbuilds.tech
+sudo nginx -t
+sudo systemctl reload nginx
+sudo certbot --nginx -d ai4sdg.huangbuilds.tech
+```
+
+On RHEL/AlmaLinux, copy to `/etc/nginx/conf.d/ai4sdg.conf` instead of using
+`sites-available`, then `sudo nginx -t && sudo systemctl reload nginx` and run
+certbot.
+
+The config already raises the upload limit to 16 MB (the app accepts 12 MB
+label screenshots) and sets a 120 s proxy timeout for OCR.
+
+### 6C. Reverse proxy running in Docker
+
+Find the proxy container and its network:
+
+```bash
+docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}'
+docker network ls
+docker inspect <proxy-container> \
+  --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{"\n"}}{{end}}'
+```
+
+Attach the app to that network:
+
+```bash
+docker network connect <proxy-network> ai4sdg-app
+```
+
+**Caddy container:** find its mounted Caddyfile:
+
+```bash
+docker inspect <caddy-container> \
+  --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'
+```
+
+Add this block to the host file that is mounted as its Caddyfile:
+
+```caddyfile
+ai4sdg.huangbuilds.tech {
+	encode zstd gzip
+	reverse_proxy ai4sdg-app:8080
+}
+```
+
+**nginx container:** add this `location /` to its server block:
+
+```nginx
+client_max_body_size 16m;
+
+location / {
+    proxy_pass http://ai4sdg-app:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 120s;
+}
+```
+
+Reload the proxy:
+
+```bash
+docker exec <caddy-container> caddy reload --config /etc/caddy/Caddyfile
+# or
+docker exec <nginx-container> nginx -t && docker exec <nginx-container> nginx -s reload
+```
+
+**Traefik:** use the overlay and adjust the network, entrypoint and certificate
+resolver names to match the existing Traefik:
+
+```bash
+PROXY_NETWORK=<traefik-network> \
+  docker compose -f docker-compose.prod.yml \
+                 -f deploy/docker-compose.traefik.yml up -d --build
+```
+
+After recreating `ai4sdg-app`, reload a Dockerized proxy so it re-resolves the
+container IP.
+
+### 6D. Apache running on the host
+
+```bash
+cd /opt/ai4sdg
+sudo a2enmod proxy proxy_http
+sudo cp deploy/apache-ai4sdg.conf /etc/apache2/sites-available/ai4sdg.huangbuilds.tech.conf
+sudo a2ensite ai4sdg.huangbuilds.tech
+sudo apachectl configtest
+sudo systemctl reload apache2
+sudo certbot --apache -d ai4sdg.huangbuilds.tech
+```
+
+### 6E. Control panel (CloudPanel, aaPanel, CyberPanel, Plesk)
+
+Add a site for `ai4sdg.huangbuilds.tech`, create a reverse proxy to
+`http://127.0.0.1:8080`, raise the upload limit to 16 MB, and issue a
+Let's Encrypt certificate from the panel.
+
+---
+
+## 7. Firewall
+
+Only 80 and 443 need to be public:
+
+```bash
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw status
+```
+
+Do **not** open 8080. The compose file binds it to `127.0.0.1` only. If the
+z.com control panel has its own firewall, allow 80/443 there too.
+
+---
+
+## 8. Verify the deployment
+
+From your Mac:
+
+```bash
+curl -I https://ai4sdg.huangbuilds.tech
+curl -fsS https://ai4sdg.huangbuilds.tech/api/health | python3 -m json.tool
+curl -fsS https://ai4sdg.huangbuilds.tech/api/meta | python3 -m json.tool
+```
+
+Expected: HTTP 200, `"status": "ok"`, and the record count in `meta`.
+Then open:
+
+- App: <https://ai4sdg.huangbuilds.tech>
+- Ops console: <https://ai4sdg.huangbuilds.tech/admin.html> (use `ADMIN_TOKEN`)
+- LINE webhook: `https://ai4sdg.huangbuilds.tech/api/bots/line`
+- Viber webhook: `https://ai4sdg.huangbuilds.tech/api/bots/viber`
+
+---
+
+## 9. Updates and backups
+
+Deploy a new version:
+
+```bash
+bash scripts/upload-to-vps.sh root@YOUR_VPS_IPV4
+ssh root@YOUR_VPS_IPV4 \
+  'cd /opt/ai4sdg && docker compose -f docker-compose.prod.yml up -d --build'
+```
+
+Back up data and secrets:
+
+```bash
+ssh root@YOUR_VPS_IPV4 \
+  'tar czf /root/ai4sdg-$(date +%F).tgz -C /opt/ai4sdg .env data'
+```
+
+Useful commands:
+
+```bash
+cd /opt/ai4sdg
+docker compose -f docker-compose.prod.yml logs -f
+docker compose -f docker-compose.prod.yml restart
+docker compose -f docker-compose.prod.yml down
+```
+
+---
+
+## 10. Mobile app
+
+In the Expo app, tap **Server** and enter:
+
+```
+https://ai4sdg.huangbuilds.tech
+```
+
+The default `http://localhost:8080` only works in a simulator on the same
+machine.
+
+---
+
+## 11. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `port is already allocated` | Set `APP_PORT=8081` in `.env`, re-run compose, update the proxy target |
+| `502 Bad Gateway` | `docker logs ai4sdg-app`; confirm `curl http://127.0.0.1:8080/api/health` works |
+| `413 Request Entity Too Large` | Raise proxy body limit: nginx `client_max_body_size 16m`, Apache `LimitRequestBody 16777216` |
+| Certificate not issued | DNS must point at the VPS; port 80 must be reachable; check `journalctl -u caddy` or `certbot` output; disable Cloudflare proxy until issued |
+| Docker permission denied | `sudo usermod -aG docker "$USER"` then log out/in, or prefix commands with `sudo` |
+| Build killed / out of memory | Add swap (below) or build on a larger machine |
+| `docker compose` not found | Install the Compose plugin: `sudo apt install docker-compose-plugin` (or use `docker-compose`) |
+| Wrong admin token | Read `/opt/ai4sdg/.env`, then restart the container |
+| Changes not visible | `docker compose -f docker-compose.prod.yml up -d --build`; hard-refresh the PWA |
+
+Add swap on a small VPS (only if the build is killed):
+
+```bash
+sudo fallocate -l 2G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=2048
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+---
+
+## Security checklist
+
+- [ ] `ADMIN_TOKEN` replaced with `openssl rand -hex 24`
+- [ ] `.env` is mode `600` and not in git
+- [ ] 8080 is bound to `127.0.0.1` only
+- [ ] Only 80/443 are open in the firewall
+- [ ] HTTPS works and HTTP redirects to HTTPS
+- [ ] `data/` backups are scheduled
+- [ ] `GROQ_API_KEY` (if used) has spending limits

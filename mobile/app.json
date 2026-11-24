@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "RecallRadar ASEAN",
+    "slug": "recallradar-asean",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.recallradar.asean",
+      "infoPlist": {
+        "NSCameraUsageDescription": "RecallRadar ASEAN uses the camera to read food, medicine, and cosmetic labels for recall verification.",
+        "NSPhotoLibraryUsageDescription": "RecallRadar ASEAN lets you choose a product label photo to check against official ASEAN recall lists."
+      }
+    },
+    "android": {
+      "package": "org.recallradar.asean",
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
+    }
+  }
+}

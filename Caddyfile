@@ -1,0 +1,10 @@
+# Local / all-in-one Caddy config used by docker-compose.yml.
+# On the shared z.com VPS use deploy/Caddyfile.ai4sdg instead (see DEPLOY.md).
+#
+# To serve a real domain with automatic HTTPS from this compose stack, replace
+# ":80" with your domain, e.g. "example.com { ... }", and point DNS at the VPS.
+
+:80 {
+	encode zstd gzip
+	reverse_proxy recallradar:8080
+}

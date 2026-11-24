@@ -1,0 +1,188 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+  A2uiAction,
+  A2uiChatResponse,
+  ClaimVerification,
+  LangCode,
+  MatchResponse,
+  RecallRecord,
+  RecallMeta,
+  ScanInput,
+} from "./types";
+
+const CACHE_RECALLS_KEY = "recallradar_mobile_recalls_v1";
+
+export const TTS_LOCALE: Record<LangCode, string> = {
+  en: "en-US",
+  fil: "fil-PH",
+  my: "my-MM",
+  ms: "ms-MY",
+  th: "th-TH",
+};
+
+export function buildFamilyShareText(rec: RecallRecord, lang: LangCode): string {
+  const summary = rec.plain_language_summary[lang] || rec.plain_language_summary.en;
+  const fallback = lang === "fil" && !rec.plain_language_summary.fil
+    ? "\nThe official summary has not yet been reviewed in Filipino; shown in English."
+    : "";
+  return `[OFFICIAL RECALL ALERT — ${rec.agency}]\nProduct: ${rec.product_name}\nBatch: ${rec.batch_no} | Reg: ${rec.registration_no}\nHazard: ${rec.hazard_substance}\n${summary}${fallback}\nOfficial source: ${rec.official_source_url}`;
+}
+
+export async function fetchMeta(baseUrl: string): Promise<RecallMeta> {
+  const res = await fetch(`${baseUrl}/api/meta`);
+  if (!res.ok) throw new Error("Could not load source status.");
+  return await res.json();
+}
+
+export async function fetchRecalls(baseUrl: string): Promise<RecallRecord[]> {
+  try {
+    const res = await fetch(`${baseUrl}/api/recalls`);
+    if (!res.ok) throw new Error("HTTP error");
+    const data: RecallRecord[] = await res.json();
+    await AsyncStorage.setItem(CACHE_RECALLS_KEY, JSON.stringify(data));
+    return data;
+  } catch {
+    const cached = await AsyncStorage.getItem(CACHE_RECALLS_KEY);
+    return cached ? JSON.parse(cached) : [];
+  }
+}
+
+function offlineFallbackMatch(
+  input: ScanInput,
+  records: RecallRecord[],
+  lang: LangCode
+): MatchResponse {
+  const q = (input.product_name || "").trim().toLowerCase();
+  const reg = (input.registration_no || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+  let best: RecallRecord | null = null;
+  let bestScore = 0;
+
+  for (const r of records) {
+    const rReg = r.registration_no.replace(/[^a-z0-9]/gi, "").toUpperCase();
+    const rName = r.product_name.toLowerCase();
+    let score = 0;
+    if (reg && rReg === reg) score = 1.0;
+    else if (q && rName === q) score = 0.95;
+    else if (q && (rName.includes(q) || q.includes(rName))) score = 0.72;
+    if (score > bestScore) {
+      bestScore = score;
+      best = r;
+    }
+  }
+
+  const verdict = bestScore >= 0.85 ? "RED" : bestScore >= 0.6 ? "AMBER" : "SLATE_GRAY";
+  return {
+    verdict,
+    verdict_label:
+      verdict === "RED"
+        ? "Official Recall Match (Offline Cache)"
+        : verdict === "AMBER"
+        ? "Possible Match — Verify Batch & Label (Offline)"
+        : "No Active Recall Found in Cached List (Unverified)",
+    guardrail_notice:
+      verdict === "SLATE_GRAY"
+        ? "Offline Guardrail: Absence from cached lists never guarantees safety."
+        : "Matched against locally cached ASEAN official recall list.",
+    final_score: bestScore,
+    active_weight_sum: 1.0,
+    field_breakdown: [],
+    matched_record: verdict === "SLATE_GRAY" ? null : best,
+    extracted_input: input,
+    plain_language_summary:
+      verdict === "SLATE_GRAY"
+        ? "No active recall found in your offline cache. Re-check when online."
+        : best?.plain_language_summary[lang] || best?.plain_language_summary.en || "",
+    reporting_steps: best?.reporting_steps || [],
+  };
+}
+
+export async function matchProduct(
+  baseUrl: string,
+  input: ScanInput,
+  lang: LangCode,
+  cachedRecalls: RecallRecord[],
+  allowOfflineFallback = true
+): Promise<MatchResponse> {
+  try {
+    const res = await fetch(`${baseUrl}/api/match`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...input, lang }),
+    });
+    if (!res.ok) throw new Error("Match failed");
+    return await res.json();
+  } catch {
+    if (!allowOfflineFallback) throw new Error("Automatic alerts need an online connection.");
+    return offlineFallbackMatch(input, cachedRecalls, lang);
+  }
+}
+
+export async function scanLabelPhoto(
+  baseUrl: string,
+  imageBase64: string,
+  lang: LangCode,
+  mimeType = "image/jpeg"
+): Promise<MatchResponse> {
+  const res = await fetch(`${baseUrl}/api/scan-json`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      image_base64: imageBase64,
+      mime_type: mimeType,
+      lang,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || "Could not read photo.");
+  }
+  return data;
+}
+
+export async function sendA2uiChat(
+  baseUrl: string,
+  message: string | null,
+  action: A2uiAction | null,
+  lang: LangCode,
+  profile = "general"
+): Promise<A2uiChatResponse> {
+  const res = await fetch(`${baseUrl}/api/a2ui/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, action, lang, profile }),
+  });
+  if (!res.ok) throw new Error("Helper server unreachable");
+  return await res.json();
+}
+
+export async function verifyClaim(
+  baseUrl: string,
+  text: string,
+  imageBase64: string | null,
+  lang: LangCode,
+  mimeType = "image/jpeg"
+): Promise<ClaimVerification> {
+  const res = await fetch(`${baseUrl}/api/verify-claim`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, image_base64: imageBase64, mime_type: mimeType, lang }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Could not check this message.");
+  return data;
+}
+
+export async function submitRecordReport(
+  baseUrl: string,
+  recordId: string,
+  category: string,
+  message: string
+): Promise<void> {
+  const res = await fetch(`${baseUrl}/api/record-reports`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ record_id: recordId, category, message }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not send the report.");
+}

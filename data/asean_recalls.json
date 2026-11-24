@@ -1,0 +1,202 @@
+[
+  {
+    "id": "PMAS-2026-MY-001",
+    "product_name": "GlowPure Whitening Night Cream",
+    "brand": "GlowPure",
+    "category": "Cosmetic",
+    "registration_no": "NOT230104567K",
+    "batch_no": "B2604A",
+    "agency": "Malaysia NPRA",
+    "country_code": "MY",
+    "hazard_substance": "Mercury (Banned Heavy Metal)",
+    "warning_level": "Class I - High Risk",
+    "recall_date": "2026-08-14",
+    "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+    "plain_language_summary": {
+      "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+      "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+      "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+      "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที"
+    },
+    "reporting_steps": [
+      "Stop using the product immediately and wash affected skin.",
+      "Keep the container and receipt as evidence.",
+      "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+    ]
+  },
+  {
+    "id": "PMAS-2026-MM-002",
+    "product_name": "Shwe Yee Herbal Pain Relief Capsules",
+    "brand": "Shwe Yee",
+    "category": "Medicine",
+    "registration_no": "TMR-014892",
+    "batch_no": "SY2609B",
+    "agency": "Myanmar FDA",
+    "country_code": "MM",
+    "hazard_substance": "Undeclared Dexamethasone (Potent Steroid)",
+    "warning_level": "Class I - High Risk",
+    "recall_date": "2026-09-03",
+    "official_source_url": "https://www.fda.gov.mm/",
+    "plain_language_summary": {
+      "en": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
+      "my": "တရားမဝင် စတီးရွိုက်ဆေး (Dexamethasone) ရောနှောထားသောကြောင့် သွေးတွင်းသကြားဓာတ်တက်ခြင်းနှင့် ကိုယ်ခံအားထိခိုက်စေနိုင်ပါသည်။",
+      "ms": "Kapsul herba tidak berdaftar dicampur steroid dexamethasone tanpa pengisytiharan. Rujuk doktor sebelum berhenti jika diambil lama.",
+      "th": "แคปซูลสมุนไพรที่ไม่ได้ขึ้นทะเบียนและลักลอบผสมสเตียรอยด์ Dexamethasone ควรปรึกษาแพทย์ก่อนหยุดใช้หากรับประทานต่อเนื่อง"
+    },
+    "reporting_steps": [
+      "Do not take any remaining capsules; consult a clinic if used long-term.",
+      "Photograph the label and batch number.",
+      "Report to Myanmar FDA regional office or township health department."
+    ]
+  },
+  {
+    "id": "PMAS-2026-PH-003",
+    "product_name": "VitaKids Infant Milk Formula Stage 1",
+    "brand": "VitaKids",
+    "category": "Food",
+    "registration_no": "FR-400000891234",
+    "batch_no": "VK2610C",
+    "agency": "Philippines FDA",
+    "country_code": "PH",
+    "hazard_substance": "Cronobacter sakazakii Contamination Risk",
+    "warning_level": "Class I - High Risk",
+    "recall_date": "2026-10-08",
+    "official_source_url": "https://www.fda.gov.ph/advisories/",
+    "plain_language_summary": {
+      "en": "Voluntary recall due to potential bacterial contamination hazardous to infants under 12 months. Do not feed to babies.",
+      "my": "ကလေးငယ်များအတွက် အန္တရာယ်ရှိသော ဘက်တီးရီးယား ပိုးမွှားပါဝင်နိုင်သဖြင့် ပြန်လည်သိမ်းဆည်းထားပါသည်။ ကလေးအား လုံးဝမတိုက်ပါနှင့်။",
+      "ms": "Ditarik balik kerana risiko pencemaran bakteria berbahaya kepada bayi. Jangan berikan kepada bayi.",
+      "th": "เรียกคืนเนื่องจากความเสี่ยงการปนเปื้อนแบคทีเรียที่เป็นอันตรายต่อทารก ห้ามให้ทารกรับประทาน"
+    },
+    "reporting_steps": [
+      "Stop feeding this batch to infants immediately.",
+      "Return the tin to the point of purchase for refund or safe disposal.",
+      "Report via Philippines FDA eReport portal if adverse symptoms occur."
+    ]
+  },
+  {
+    "id": "PMAS-2026-PH-004",
+    "product_name": "Beauty Love Rejuvenating Facial Toner",
+    "brand": "Beauty Love",
+    "category": "Cosmetic",
+    "registration_no": "NN-100000774120",
+    "batch_no": "BL2607D",
+    "agency": "Philippines FDA",
+    "country_code": "PH",
+    "hazard_substance": "Hydroquinone & Tretinoin (Banned in Cosmetics)",
+    "warning_level": "Class II - Moderate to High Risk",
+    "recall_date": "2026-07-22",
+    "official_source_url": "https://www.fda.gov.ph/advisories/",
+    "plain_language_summary": {
+      "en": "Contains prescription-only hydroquinone and tretinoin banned in over-the-counter cosmetics, causing severe skin irritation and ochronosis.",
+      "my": "အလှကုန်များတွင် တားမြစ်ထားသော Hydroquinone နှင့် Tretinoin ပါဝင်သဖြင့် အရေပြားလောင်ကျွမ်းခြင်းနှင့် အမည်းစက်များ ဖြစ်စေနိုင်ပါသည်။",
+      "ms": "Mengandungi hydroquinone dan tretinoin terlarang yang boleh menyebabkan kerengsaan kulit teruk.",
+      "th": "มีสารไฮโดรควิโนนและเตรติโนอินต้องห้าม อาจทำให้ผิวระคายเคืองอย่างรุนแรง"
+    },
+    "reporting_steps": [
+      "Discontinue use immediately and avoid direct sun exposure.",
+      "Check the batch code and registration ID on the bottle.",
+      "Report unauthorized sellers to Philippines FDA."
+    ]
+  },
+  {
+    "id": "PMAS-2026-SG-005",
+    "product_name": "SlimFast Plus Botanical Detox Coffee",
+    "brand": "SlimFast Plus",
+    "category": "Food",
+    "registration_no": "SG-IMP-2026-441",
+    "batch_no": "SF2606E",
+    "agency": "Singapore HSA",
+    "country_code": "SG",
+    "hazard_substance": "Sibutramine (Banned Weight-Loss Drug)",
+    "warning_level": "Class I - High Risk",
+    "recall_date": "2026-06-19",
+    "official_source_url": "https://www.hsa.gov.sg/announcements/safety-alert",
+    "plain_language_summary": {
+      "en": "Adulterated with sibutramine, a banned prescription drug linked to increased risk of heart attack and stroke.",
+      "my": "နှလုံးရောဂါနှင့် လေဖြတ်နိုင်ခြေမြင့်မားစေသော တားမြစ်ဆေး Sibutramine ရောနှောပါဝင်ပါသည်။ ချက်ချင်းရပ်တန့်ပါ။",
+      "ms": "Dicampur sibutramine terlarang yang meningkatkan risiko serangan jantung dan strok.",
+      "th": "ลักลอบผสมไซบูทรามีนซึ่งเป็นสารต้องห้าม เพิ่มความเสี่ยงหัวใจวายและโรคหลอดเลือดสมอง"
+    },
+    "reporting_steps": [
+      "Stop consuming the coffee sachets immediately.",
+      "Seek medical advice if you experience palpitations, dizziness, or chest pain.",
+      "Report online listings to Singapore HSA Enforcement Branch."
+    ]
+  },
+  {
+    "id": "PMAS-2026-MM-006",
+    "product_name": "Golden Lotus Whitening Day Cream",
+    "brand": "Golden Lotus",
+    "category": "Cosmetic",
+    "registration_no": "COS-MM-260311",
+    "batch_no": "GL2605F",
+    "agency": "Myanmar FDA",
+    "country_code": "MM",
+    "hazard_substance": "Lead & Mercury Above Safe Limits",
+    "warning_level": "Class I - High Risk",
+    "recall_date": "2026-05-29",
+    "official_source_url": "https://www.fda.gov.mm/",
+    "plain_language_summary": {
+      "en": "Lab testing detected unsafe levels of lead and mercury. Prolonged skin application risks heavy metal toxicity.",
+      "my": "ဓာတ်ခွဲစစ်ဆေးချက်အရ ခဲဓာတ်နှင့် ပြဒါးဓာတ် လွန်ကဲစွာ ပါဝင်နေပါသည်။ အသုံးပြုခြင်းမှ ရှောင်ကြဉ်ပါ။",
+      "ms": "Ujian makmal mengesan plumbum dan merkuri melebihi had selamat. Elakkan penggunaan.",
+      "th": "ตรวจพบสารตะกั่วและปรอทเกินมาตรฐานความปลอดภัย ห้ามใช้โดยเด็ดขาด"
+    },
+    "reporting_steps": [
+      "Stop applying the cream and seal the jar for disposal.",
+      "Do not resell or pass the product to others.",
+      "Notify local Myanmar FDA consumer safety desk."
+    ]
+  },
+  {
+    "id": "PMAS-2026-MY-007",
+    "product_name": "Kapsul Urut Tradisional Warisan",
+    "brand": "Warisan",
+    "category": "Medicine",
+    "registration_no": "MAL19086022T",
+    "batch_no": "WR2608G",
+    "agency": "Malaysia NPRA",
+    "country_code": "MY",
+    "hazard_substance": "Undeclared Phenylbutazone (NSAID)",
+    "warning_level": "Class I - High Risk",
+    "recall_date": "2026-08-28",
+    "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/product-recall.html",
+    "plain_language_summary": {
+      "en": "Traditional joint capsule found to contain undeclared phenylbutazone, which can cause severe stomach bleeding and bone marrow toxicity.",
+      "my": "အစာအိမ်သွေးယိုစိမ့်ခြင်း ဖြစ်စေနိုင်သော Phenylbutazone ဆေးဝါး တရားမဝင် ရောနှောထားပါသည်။",
+      "ms": "Mengandungi fenilbutazon tanpa pengisytiharan yang boleh menyebabkan pendarahan perut teruk.",
+      "th": "พบสารเฟนิลบิวทาโซนที่ไม่ได้แจ้งบนฉลาก อาจทำให้เลือดออกในกระเพาะอาหารอย่างรุนแรง"
+    },
+    "reporting_steps": [
+      "Stop taking the capsules and consult a healthcare professional.",
+      "Verify the MAL registration number on NPRA Quest3+.",
+      "Report sellers to Malaysia Pharmacy Enforcement Division."
+    ]
+  },
+  {
+    "id": "PMAS-2026-SG-008",
+    "product_name": "PureHoney Royal Energy Sachets",
+    "brand": "PureHoney",
+    "category": "Food",
+    "registration_no": "SG-FD-2026-908",
+    "batch_no": "PH2611H",
+    "agency": "Singapore HSA",
+    "country_code": "SG",
+    "hazard_substance": "Undeclared Tadalafil (Prescription Medicine)",
+    "warning_level": "Class I - High Risk",
+    "recall_date": "2026-10-15",
+    "official_source_url": "https://www.hsa.gov.sg/announcements/safety-alert",
+    "plain_language_summary": {
+      "en": "Honey supplement illegally laced with tadalafil, posing dangerous blood pressure drops especially for heart patients on nitrates.",
+      "my": "နှလုံးရောဂါရှိသူများအတွက် သွေးပေါင်ချိန် အန္တရာယ်ရှိစွာ ကျဆင်းစေနိုင်သော Tadalafil ဆေးဝါး တရားမဝင် ရောနှောထားပါသည်။",
+      "ms": "Madu tambahan dicampur tadalafil secara haram yang boleh menurunkan tekanan darah secara berbahaya.",
+      "th": "ผลิตภัณฑ์น้ำผึ้งลักลอบผสมทาดาลาฟิล อาจทำให้ความดันโลหิตลดลงอย่างอันตราย"
+    },
+    "reporting_steps": [
+      "Do not consume this product.",
+      "Seek urgent medical help if experiencing severe dizziness or chest pain.",
+      "Report to Singapore HSA or your national food safety authority."
+    ]
+  }
+]

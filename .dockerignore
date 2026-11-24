@@ -1,0 +1,7 @@
+/target
+/mobile/node_modules
+/mobile/.expo
+.env
+.git
+.DS_Store
+*.log

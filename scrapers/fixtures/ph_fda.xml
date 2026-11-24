@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Philippines FDA Advisories</title>
+    <item>
+      <title>FDA Advisory No. 2026-0782 Voluntary Product Recall of Specific Batches of Iodixanol 652 mg/mL Solution for Injection [Visipaque] 100 mL</title>
+      <link>https://www.fda.gov.ph/fda-advisory-no-2026-0782-voluntary-product-recall/</link>
+      <pubDate>Fri, 23 Oct 2026 08:00:00 +0000</pubDate>
+      <description><![CDATA[<p>Voluntary recall of specific batches of Visipaque due to a quality issue. Batch No: VIS2026A.</p>]]></description>
+    </item>
+    <item>
+      <title>FDA Advisory No. 2026-0780 Food and Drug Action Centers Additional Telephone Numbers</title>
+      <link>https://www.fda.gov.ph/fda-advisory-no-2026-0780-contact-numbers/</link>
+      <pubDate>Fri, 23 Oct 2026 07:00:00 +0000</pubDate>
+      <description>Additional contact details for regional action centers.</description>
+    </item>
+  </channel>
+</rss>

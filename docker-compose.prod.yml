@@ -1,0 +1,48 @@
+# Production compose for a shared VPS (z.com) where an existing reverse proxy
+# already owns ports 80/443 and serves the other apps.
+#
+# The app is published ONLY on the loopback interface. The host's Caddy, nginx,
+# Apache or a Dockerized proxy terminates TLS for ai4sdg.huangbuilds.tech and
+# forwards to http://127.0.0.1:8080 (or http://ai4sdg-app:8080 inside Docker).
+#
+# Start:  docker compose -f docker-compose.prod.yml up -d --build
+# Logs:   docker logs -f ai4sdg-app
+#
+# Do NOT use ./docker-compose.yml on this VPS: its caddy service binds 80/443
+# and would conflict with the apps that are already running.
+
+services:
+  app:
+    build:
+      context: .
+    image: ai4sdg-recallradar:latest
+    container_name: ai4sdg-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Always 8080 inside the container; APP_PORT only changes the host side.
+      PORT: "8080"
+    volumes:
+      # Seed data plus admin_state.json / record_reports.json survive rebuilds.
+      - ./data:/app/data
+    ports:
+      # Loopback only. Never publish this on 0.0.0.0 on a shared VPS.
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
