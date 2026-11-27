@@ -2,9 +2,39 @@
 
 ## Application summary
 
-Households need to identify official product warnings, while local planners need to see how staple prices move around a flood. A single low-bandwidth web entry point offers two tools. RecallRadar uses optional AI to extract label fields for a person to check before matching them to a registry. Food prices & floods pairs dated disaster reports with observed prices for the same staple at the same reporting premise. A planner can ask a natural-language question. A language model selects a supported flood, staple, pair of markets and calculation. The app validates that selection, shows it in the filters, and computes the answer from observed prices. Users can inspect every quote behind the comparison.
+Households need to identify official product warnings, while local planners need to see how staple prices move around a flood or regional shock. A single low-bandwidth, offline-first web entry point offers two tools aligned with the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (*Digital Public Services* and *Disaster Risk Reduction*):
 
-Malaysia is the first worked example. Myanmar loads a compact 24-month snapshot of World Bank modeled estimates for 205 markets and six staples; Cambodia, Indonesia, Lao PDR, the Philippines and Timor-Leste have links to monthly World Bank estimates. Those estimates have a different cadence from Malaysia’s daily observed prices. Planned evaluation will measure whether planners can identify a missing observation, explain the baseline and choose a market for follow-up. Field impact and adoption have yet to be measured.
+1. **RecallRadar** uses optional AI to extract label fields or check forwarded Viber/WhatsApp/LINE messages for a person to verify before matching them deterministically against four ASEAN regulators (Malaysia NPRA, Philippines FDA, Singapore HSA, Myanmar FDA).
+2. **Food prices & floods** pairs dated ADINet disaster reports with observed PriceCatcher retail prices in Malaysia, and pairs a 24-month World Bank RTFP snapshot across 205 Myanmar markets with data-coverage and confidence indicators. A planner can ask a natural-language question; a language model selects a supported flood, staple, pair of markets and calculation, and the app validates that selection before computing the answer from recorded observations.
+
+Malaysia is the primary worked flood-price example (directly matching the challenge's focus on Indonesia, Malaysia, the Philippines, Singapore and Thailand). Myanmar loads a compact 24-month snapshot of World Bank modeled estimates for 205 markets and six staples; Cambodia, Indonesia, Lao PDR, the Philippines and Timor-Leste link to monthly World Bank estimates. Those modeled estimates have a different cadence from Malaysia’s daily observed prices.
+
+## Responsible AI & data governance
+
+- **Deterministic grounding:** AI is never allowed to invent prices, recall statuses, or health advice. All recall matches and price calculations execute deterministically against official datasets (`PriceCatcher`, `ADINet`, `NPRA`, `HSA`, `FDA`, `World Bank RTFP`).
+- **Transparency & uncertainty:** Every Malaysia comparison exposes missing daily quotes (`Daily prices and gaps`); every Myanmar market exposes its `data_coverage_recent` percentage and `index_confidence_score` (`Monthly estimates and gaps`) alongside explicit non-causation caveats.
+- **Low-bandwidth & accessibility:** Zero-login PWA (`sw.js`), local-only Home Cabinet watchlist, voice input/read-aloud, `A+` text scaling, and support for English, Malay, Filipino, Burmese, and Thai.
+
+## Pilot & user-testing checklist (before Dec 31, 2026)
+
+To replace *"Field impact and adoption have yet to be measured"* with concrete MVP traction for the application form and pitch deck:
+
+1. **Household test (5–15 participants):** Have users scan or enter 2 products (including a seeded recall like *GlowPure Whitening Night Cream*), check 1 forwarded message, and generate a 1-tap family warning card. Record: % who correctly identify a recalled product and time-to-verify.
+2. **Planner test (3–5 NGO/local planners):** Have planners run the *Food prices & floods* example, inspect missing-quote gaps, and compare one Myanmar market against the national median. Record: % who can identify a missing observation, explain the 3-day baseline, and flag a market for follow-up.
+3. **Log results** in slide 7 (*Traction & Pilot Evidence*) of the 10-slide pitch deck.
+
+## 10-slide pitch deck outline (challenge limit: max 10 slides)
+
+1. **Title & Track:** ASEAN Public Tools — Digital Public Services & Disaster Risk Reduction.
+2. **Problem:** Fragmented, PDF/portal-siloed recall warnings and delayed food-price visibility during floods.
+3. **Users & Local Context:** ASEAN households/migrants (multi-language, messaging-app rumors) + local food-security planners.
+4. **Solution Overview:** Two low-bandwidth tools in one offline-first PWA + Rust/A2UI backend.
+5. **Responsible AI Architecture:** AI as bounded parameter/label extractor; deterministic registry & price math.
+6. **Live Demo Highlights:** Malaysia PriceCatcher + ADINet flood comparison & RecallRadar 2-tap triage.
+7. **Traction & Pilot Evidence:** Working MVP, 239 verified Malaysia quotes, 205 Myanmar markets, 207+ recall notices, pilot test metrics.
+8. **SDG Impact & Inclusion:** SDG 2 (Zero Hunger), SDG 3 (Good Health), SDG 11 (Resilient Cities), SDG 16 (Transparent Institutions).
+9. **Sustainability & Scaling:** Open government/World Bank feeds, zero-login privacy, municipal/NGO adoption path.
+10. **Team & Ask:** Youth founders (18–35), March 2027 learning program readiness, US$5k–$10k grant use for Malaysia/ASEAN field pilots.
 
 ## Two-minute product walkthrough
 
