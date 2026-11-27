@@ -214,6 +214,15 @@ Attach the app to that network:
 docker network connect <proxy-network> ai4sdg-app
 ```
 
+That manual connection is lost when the app container is recreated. To keep it,
+add the override to every start/update:
+
+```bash
+PROXY_NETWORK=<proxy-network> \
+  docker compose -f docker-compose.prod.yml \
+                 -f deploy/docker-compose.proxy-network.yml up -d --build
+```
+
 **Caddy container:** find its mounted Caddyfile:
 
 ```bash
@@ -332,6 +341,16 @@ Deploy a new version:
 bash scripts/upload-to-vps.sh root@YOUR_VPS_IPV4
 ssh root@YOUR_VPS_IPV4 \
   'cd /opt/ai4sdg && docker compose -f docker-compose.prod.yml up -d --build'
+```
+
+If the reverse proxy is a Docker container, include the network override so the
+recreated app stays reachable:
+
+```bash
+ssh root@YOUR_VPS_IPV4 \
+  'cd /opt/ai4sdg && PROXY_NETWORK=<proxy-network> \
+   docker compose -f docker-compose.prod.yml \
+                  -f deploy/docker-compose.proxy-network.yml up -d --build'
 ```
 
 Back up data and secrets:
