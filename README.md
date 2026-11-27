@@ -1,10 +1,20 @@
 # ASEAN public tools
 
-The web entry point is an app chooser. Open **Food prices & floods** for two documented October 2025 events, four markets in Kedah and 239 observed prices. Open **RecallRadar** for product checks. The six other country entries in the monitor link to World Bank price estimates. Malaysia has the first matched event comparison.
+The web entry point is an app chooser. Open **Food prices & floods** for two documented October 2025 events, four markets in Kedah and 239 observed prices, or load the Myanmar panel for a 24-month snapshot of modeled monthly estimates. Open **RecallRadar** for product checks. The remaining five country entries link to World Bank price estimates. Malaysia has the first matched event comparison.
 
 In the Rust web app, **Ask AI** maps a market question to a supported event, staple, market pair and metric. The chart and answer use the same recorded observations. Configure the server-side `GROQ_API_KEY` for the live AI demo. Offline users can operate the filters directly.
 
 For the reviewer walkthrough and evidence, see [the submission brief](submission/README.md). For a shared server, use [the VPS deployment guide](DEPLOY.md).
+
+### Myanmar price snapshot
+
+`frontend/monitor/myanmar.json` is a compact 24-month snapshot (301 markets in the source, 205 with estimates, six staples) generated from the World Bank Microdata Library's open `MMR_2021_RTFP_v02_M` release. Rebuild it with:
+
+```bash
+python3 scripts/build_myanmar_snapshot.py
+```
+
+The script downloads the latest open bulk file, or accepts `--csv` for a local extract. Metadata and DDI documentation are in `data/myanmar/`. These are modeled monthly estimates, not observed retail quotes.
 
 ### RecallRadar
 

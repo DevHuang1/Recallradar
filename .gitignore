@@ -8,3 +8,5 @@
 /data/sync_status.json
 __pycache__/
 *.pyc
+/data/myanmar/*.csv
+/data/myanmar/*.zip

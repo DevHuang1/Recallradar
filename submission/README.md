@@ -4,7 +4,7 @@
 
 Households need to identify official product warnings, while local planners need to see how staple prices move around a flood. A single low-bandwidth web entry point offers two tools. RecallRadar uses optional AI to extract label fields for a person to check before matching them to a registry. Food prices & floods pairs dated disaster reports with observed prices for the same staple at the same reporting premise. A planner can ask a natural-language question. A language model selects a supported flood, staple, pair of markets and calculation. The app validates that selection, shows it in the filters, and computes the answer from observed prices. Users can inspect every quote behind the comparison.
 
-Malaysia is the first worked example. Cambodia, Indonesia, Lao PDR, Myanmar, the Philippines and Timor-Leste have links to monthly World Bank estimates. Those estimates have a different cadence from Malaysia’s daily observed prices. Planned evaluation will measure whether planners can identify a missing observation, explain the baseline and choose a market for follow-up. Field impact and adoption have yet to be measured.
+Malaysia is the first worked example. Myanmar loads a compact 24-month snapshot of World Bank modeled estimates for 205 markets and six staples; Cambodia, Indonesia, Lao PDR, the Philippines and Timor-Leste have links to monthly World Bank estimates. Those estimates have a different cadence from Malaysia’s daily observed prices. Planned evaluation will measure whether planners can identify a missing observation, explain the baseline and choose a market for follow-up. Field impact and adoption have yet to be measured.
 
 ## Two-minute product walkthrough
 
