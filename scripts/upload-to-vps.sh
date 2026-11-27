@@ -55,6 +55,8 @@ rsync -azh --progress \
   --exclude '.env' \
   --exclude '*.log' \
   --exclude '.DS_Store' \
+  --exclude 'data/live_recalls.json' \
+  --exclude 'submission/' \
   --exclude 'data/admin_state.json' \
   --exclude 'data/record_reports.json' \
   --exclude 'data/sync_status.json' \

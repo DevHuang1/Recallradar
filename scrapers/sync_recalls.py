@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA_FILE = ROOT / "data" / "asean_recalls.json"
+DATA_FILE = ROOT / "data" / "live_recalls.json"
 STATUS_FILE = ROOT / "data" / "sync_status.json"
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -77,11 +77,11 @@ MONTHS = {
 }
 
 SUMMARY_TEMPLATES = {
-    "en": "Official {agency} alert: {product} is linked to {hazard}. Stop using it and check the official notice.",
-    "my": "တရားဝင် {agency} သတိပေးချက်- {product} တွင် {hazard} ပါဝင်နိုင်ပါသည်။ အသုံးပြုခြင်းရပ်ပြီး တရားဝင်ကြေညာချက်ကို စစ်ဆေးပါ။",
-    "ms": "Amaran rasmi {agency}: {product} dikaitkan dengan {hazard}. Hentikan penggunaan dan semak notis rasmi.",
-    "th": "ประกาศทางการ {agency}: {product} เกี่ยวข้องกับ {hazard} โปรดหยุดใช้และตรวจสอบประกาศทางการ",
-    "fil": "Opisyal na abiso ng {agency}: ang {product} ay nauugnay sa {hazard}. Itigil ang paggamit at tingnan ang opisyal na abiso.",
+    "en": "Check the official {agency} notice for affected products, batches, and instructions.",
+    "my": "သက်ဆိုင်သော ထုတ်ကုန်များ၊ အသုတ်နံပါတ်များနှင့် ညွှန်ကြားချက်များအတွက် {agency} ၏ တရားဝင်ကြေညာချက်ကို စစ်ဆေးပါ။",
+    "ms": "Semak notis rasmi {agency} untuk produk, kelompok dan arahan yang berkenaan.",
+    "th": "ตรวจประกาศทางการของ {agency} เพื่อดูผลิตภัณฑ์ รุ่นการผลิต และคำแนะนำที่เกี่ยวข้อง",
+    "fil": "Tingnan ang opisyal na abiso ng {agency} para sa mga apektadong produkto, batch, at tagubilin.",
 }
 
 CATEGORY_KEYWORDS = {
@@ -101,6 +101,8 @@ CATEGORY_KEYWORDS = {
         "makeup",
         "krim",
         "kosmetik",
+        "kosmetiko",
+        "pampaganda",
         "အလှကုန်",
         "ခရင်မ်",
         "ครีม",
@@ -116,19 +118,27 @@ CATEGORY_KEYWORDS = {
         "tea",
         "snack",
         "rice",
-        "oil",
-        "water",
+        "cooking oil",
+        "bottled water",
+        "drinking water",
         "supplement",
         "susu",
         "makanan",
         "နို့",
         "အစားအသောက်",
+        "အစားအရသာက်",
+        "စားသောက်ကုန်",
+        "ရသာက်ကုန်",
+        "pagkain",
+        "inumin",
+        "gatas",
         "นม",
         "อาหาร",
     ],
     "Medicine": [
         "medicine",
         "drug",
+        "vaccine",
         "capsule",
         "tablet",
         "syrup",
@@ -142,6 +152,8 @@ CATEGORY_KEYWORDS = {
         "dexamethasone",
         "phenylbutazone",
         "ubat",
+        "gamot",
+        "bakuna",
         "ဆေး",
         "ยา",
         "produk terapeutik",
@@ -161,6 +173,10 @@ HAZARD_TERMS = [
     "sildenafil",
     "phenylbutazone",
     "cronobacter",
+    "benzoic acid",
+    "benzoic",
+    "boric acid",
+    "formaldehyde",
     "lead",
     "arsenic",
     "steroid",
@@ -353,7 +369,15 @@ def parse_rss_date(value: str) -> Optional[date]:
 
 
 def infer_category(*texts: str, default: str) -> str:
-    haystack = " ".join(texts).lower()
+    haystack = " ".join(clean_text(text) for text in texts).lower()
+    # Agency boilerplate contains both "food" and "drug" and must not decide the category.
+    haystack = re.sub(
+        r"(food and drug administration|food and drug action centers?|philippines fda|"
+        r"myanmar fda|malaysia npra|singapore hsa|\bfda\b|\bnpra\b|\bhsa\b)",
+        " ",
+        haystack,
+        flags=re.I,
+    )
     for category, keywords in CATEGORY_KEYWORDS.items():
         if any(keyword in haystack for keyword in keywords):
             return category
@@ -447,9 +471,7 @@ def build_record(
         ]
     )
     summary = {
-        lang: template.format(
-            agency=source.agency, product=product, hazard=hazard_value
-        )
+        lang: template.format(agency=source.agency)
         for lang, template in SUMMARY_TEMPLATES.items()
     }
     return {
@@ -467,8 +489,8 @@ def build_record(
         "official_source_url": source_url or source.source_url,
         "plain_language_summary": summary,
         "reporting_steps": [
-            "Stop using the product immediately and keep the packaging.",
-            "Take clear photos of the label, registration number, and batch code.",
+            "Compare your product and batch with the official notice and follow its instructions.",
+            "Keep the packaging so the product, registration number, and batch can be identified.",
             f"Report to {source.agency} via {source.reporting_url}.",
         ],
     }
@@ -659,9 +681,19 @@ def is_recall_alert(title: str, description: str) -> bool:
 
 def extract_product_from_title(title: str, fallback: str = "") -> str:
     cleaned = clean_text(title)
+    cleaned = re.sub(r"^\s*(?:\|\||\||[-–—•]+\s*)+", "", cleaned)
     cleaned = re.sub(
-        r"^FDA\s+Advisory\s+No\.?\s*[0-9-]+\s*[:\-]?\s*", "", cleaned, flags=re.I
+        r"^FDA\s+Advisory\s+No\.?\s*[0-9-]+\s*(?:\|\||[:\-–—])?\s*",
+        "",
+        cleaned,
+        flags=re.I,
     )
+    cleaned = re.sub(r"^\s*(?:\|\||\||[-–—•]+\s*)+", "", cleaned)
+    quoted = re.search(r"[“\"]([^”\"]{3,200})[”\"]", cleaned)
+    if quoted:
+        candidate = clean_text(quoted.group(1))
+        if len(candidate) >= 3:
+            return candidate[:220]
     patterns = [
         r"(?i)^(?:voluntary\s+)?(?:product\s+)?recall\s+of\s+(?:specific\s+batches\s+of\s+)?(.+)$",
         r"(?i)^(?:public\s+health\s+)?warning\s+(?:against\s+)?(?:the\s+)?(?:purchase|use|consumption)?\s*(?:of\s+)?(?:the\s+)?(?:unregistered|unnotified|adulterated|counterfeit)?\s*(.+)$",
@@ -743,14 +775,21 @@ def parse_hsa_html(raw_html: str, source: Source, today: date) -> List[dict]:
         category_text = category_match.group(1) if category_match else ""
         if not title:
             continue
-        if not (
-            category_text
-            or re.search(
-                r"recall|safety alert|public health warning|adulterated|banned|contaminat",
-                f"{title} {description} {href}",
-                flags=re.I,
+        recall_title = bool(
+            re.match(
+                r"(?i)^(?:update\s+to\s+the\s+)?recall\s+of\b|"
+                r"^hsa\s+alert\b|^public\s+health\s+warning\b|^safety\s+alert\b",
+                title,
             )
-        ):
+        )
+        generic_article = bool(
+            re.match(
+                r"(?i)^(?:safeguarding|regulatory\s+updates?|made-in-singapore|"
+                r"tougher\s+measures|press\s+release)",
+                title,
+            )
+        )
+        if not recall_title and (generic_article or not category_text):
             continue
         date_match = re.search(r"\b\d{1,2}\s+[A-Za-z]+\s+\d{4}\b", clean_text(inner))
         product = extract_product_from_title(title)
@@ -773,6 +812,47 @@ def parse_hsa_html(raw_html: str, source: Source, today: date) -> List[dict]:
             seen.add(natural_key(record))
             records.append(record)
     return records
+
+
+def enrich_hsa_notice(record: dict, raw_html: str, source: Source) -> List[dict]:
+    for table in extract_tables(raw_html):
+        fields = {
+            re.sub(r"[^a-z]", "", row_value(row, 0).lower()): row_value(row, 1)
+            for row in table
+            if len(row) >= 2
+        }
+        if not fields.get("dateofrecall") or not fields.get("product"):
+            continue
+        batch_text = fields.get("batchno") or fields.get("batchnumber") or ""
+        batches = [
+            value.strip()
+            for value in re.split(r"[,;]", batch_text)
+            if re.fullmatch(r"(?=.*\d)[A-Z0-9/-]{2,30}", value.strip(), flags=re.I)
+        ]
+        if not batches:
+            batches = [record["batch_no"]]
+        recall_class = fields.get("classofrecall")
+        enriched = []
+        for batch in dict.fromkeys(batches):
+            item = build_record(
+                source=source,
+                product_name=record["product_name"],
+                hazard=fields.get("descriptionofissue") or record["hazard_substance"],
+                recall_date=parse_date_text(
+                    fields["dateofrecall"], date.fromisoformat(record["recall_date"])
+                ),
+                source_url=record["official_source_url"],
+                registration_no=extract_registration(fields.get("registrationnumber", ""))
+                or record["registration_no"],
+                batch_no=batch,
+                category=record["category"],
+                warning_level=f"Class {recall_class} - Official alert"
+                if recall_class in {"1", "2", "3"} else record["warning_level"],
+            )
+            if item:
+                enriched.append(item)
+        return enriched or [record]
+    return [record]
 
 
 def is_myanmar_recall_link(text: str, href: str) -> bool:
@@ -846,48 +926,56 @@ def parse_myanmar_alert_text(
     cleaned_flat = clean_text(raw)
     if not cleaned_flat:
         return None
-    product = ""
-    for pattern in (
-        r"(?i)(?:product\s*name|name\s*of\s*product|brand\s*name|ထုတ်ကုန်အမည်|အမည်)\s*[:\-]\s*([^\n]{1,200})",
-        r"(?i)(?:product|brand)\s*[:\-]\s*([^\n]{1,200})",
-    ):
-        match = re.search(pattern, raw)
-        if match:
-            product = clean_text(match.group(1))[:220]
-            break
-    if not product:
-        for line in raw.splitlines():
-            candidate = clean_text(line)
-            if any(
-                keyword in candidate.lower()
-                for keyword in (
-                    "cream",
-                    "capsule",
-                    "tablet",
-                    "syrup",
-                    "lotion",
-                    "serum",
-                    "milk",
-                    "formula",
-                    "food",
-                    "ခရင်မ်",
-                    "ဆေး",
-                    "นม",
-                    "ยา",
-                    "ครีม",
-                )
-            ):
-                product = candidate[:220]
-                break
-    if not product:
-        return None
-    hazard = ""
-    hazard_match = re.search(
-        r"(?i)(?:hazard|substance|contains|ပါဝင်သော|အန္တရာယ်)\s*[:\-]\s*([^\n]{1,200})",
-        raw,
+
+    def labeled_value(patterns: Iterable[str]) -> str:
+        for pattern in patterns:
+            match = re.search(
+                rf"(?im)^\s*(?:{pattern})\s*[:\-–—]\s*([^\n]{{1,240}})",
+                raw,
+            )
+            if match:
+                value = clean_text(match.group(1))
+                if value and not value.lower().startswith(("none", "nil", "မရှိ")):
+                    return value
+        return ""
+
+    explicit_product = labeled_value(
+        [
+            r"product\s*name",
+            r"name\s*of\s*product",
+            r"brand\s*name",
+            r"ထုတ်ကုန်အမည်",
+            r"ကုန်ပစ္စည်းအမည်",
+        ]
     )
-    if hazard_match:
-        hazard = clean_text(hazard_match.group(1))[:220]
+    brand = labeled_value([r"brand", r"အမှတ်တံဆိပ်"])
+    product_type = labeled_value(
+        [
+            r"food\s*type",
+            r"product\s*type",
+            r"အစားအသောက်အမျ.*",
+            r"အစားအရသာက်အမျ.*",
+        ]
+    )
+    product = explicit_product or brand or product_type
+    if not product:
+        # Do not guess from company names, addresses, or hotline lines: those produce
+        # misleading "product" records. A PDF without a product/brand label is skipped.
+        return None
+    product = product[:220]
+
+    hazard = labeled_value(
+        [
+            r"ရေးကွက်မှရုပ်သိမ်းရစသည့်အရကကာင်း",
+            r"ဈေးကွက်မှပြန်လည်ရုပ်သိမ်းစေခြင်း",
+            r"reason",
+            r"hazard",
+            r"substance",
+            r"contains",
+            r"ပါဝင်သော",
+            r"အန္တရာယ်",
+        ]
+    )[:220]
     hazard = hazard or infer_hazard(cleaned_flat)
     registration = ""
     registration_match = re.search(
@@ -898,7 +986,7 @@ def parse_myanmar_alert_text(
         registration = registration_match.group(1)
     batch = ""
     batch_match = re.search(
-        r"(?i)(?:batch|lot|လက်အမှတ်|အသုတ်အမှတ်)\s*(?:no\.?|number|code)?\s*[:\-]?\s*([A-Z0-9][A-Z0-9/-]{2,20})",
+        r"(?i)(?:batch|lot|လက်အမှတ်|အသုတ်အမှတ်|က်စွဲအမှတ်အသား)\s*(?:no\.?|number|code)?\s*[:\-]?\s*([A-Z0-9][A-Z0-9/-]{2,20})",
         raw,
     )
     if batch_match:
@@ -911,8 +999,9 @@ def parse_myanmar_alert_text(
         source_url=source_url,
         registration_no=registration,
         batch_no=batch,
+        brand=brand,
         category=infer_category(
-            product, cleaned_flat, title, default=source.default_category
+            product, product_type, cleaned_flat, title, default=source.default_category
         ),
         warning_level=extract_warning_level(title, cleaned_flat),
         extra_key=extra_key,
@@ -985,7 +1074,14 @@ def parse_source(source: Source, timeout: int, max_items: int) -> List[dict]:
     elif source.parser == "philippines":
         records = parse_philippines_rss(raw, source, today)
     elif source.parser == "hsa":
-        records = parse_hsa_html(raw, source, today)
+        records = []
+        for notice in parse_hsa_html(raw, source, today)[:max_items]:
+            detail_url = notice["official_source_url"]
+            try:
+                detail = fetch_text(detail_url, timeout=timeout)
+            except Exception as error:
+                raise ParserError(f"Could not load HSA notice {detail_url}: {error}") from error
+            records.extend(enrich_hsa_notice(notice, detail, source))
     elif source.parser == "myanmar":
         return parse_myanmar_source(source, timeout, max_items)
     else:
@@ -1165,7 +1261,7 @@ def run_sync(args: argparse.Namespace) -> dict:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Fetch official ASEAN recall notices into data/asean_recalls.json."
+        description="Fetch official ASEAN recall notices into data/live_recalls.json."
     )
     parser.add_argument(
         "--dry-run",

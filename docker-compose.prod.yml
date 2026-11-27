@@ -17,6 +17,7 @@ services:
       context: .
     image: ai4sdg-recallradar:latest
     container_name: ai4sdg-app
+    command: ["/bin/sh", "/app/deploy/start-app.sh"]
     restart: unless-stopped
     env_file:
       - .env

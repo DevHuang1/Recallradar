@@ -128,6 +128,24 @@ class MyanmarParserTests(RecordContractMixin, unittest.TestCase):
             ["https://www.fda.gov.mm/wp-content/uploads/2026/11/ShweNyarThu-1.pdf"],
         )
 
+    def test_parses_brand_and_food_type_when_product_label_is_absent(self):
+        source = source_for("Myanmar FDA")
+        text = (FIXTURES / "myanmar_alert_brand.txt").read_text(encoding="utf-8")
+        record = sync.parse_myanmar_alert_text(
+            text,
+            source=source,
+            source_url="https://www.fda.gov.mm/wp-content/uploads/2026/11/test.pdf",
+            title="ဈေးကွက်မှ ပြန်လည်ရုပ်သိမ်းစေခြင်း သတိပေးချက်",
+            recall_date="November 19, 2026",
+        )
+        self.assertIsNotNone(record)
+        self.assert_record_contract(record)
+        self.assertEqual(record["product_name"], "Golden Snack")
+        self.assertEqual(record["brand"], "Golden Snack")
+        self.assertEqual(record["category"], "Food")
+        self.assertEqual(record["batch_no"], "SN2609")
+        self.assertIn("Benzoic", record["hazard_substance"])
+
     def test_parses_alert_pdf_text_into_record(self):
         source = source_for("Myanmar FDA")
         text = (FIXTURES / "myanmar_alert.txt").read_text(encoding="utf-8")
@@ -145,6 +163,33 @@ class MyanmarParserTests(RecordContractMixin, unittest.TestCase):
         self.assertEqual(record["batch_no"], "SNT2609B")
         self.assertEqual(record["category"], "Cosmetic")
         self.assertEqual(record["recall_date"], "2026-11-19")
+
+
+class CategoryInferenceTests(unittest.TestCase):
+    def test_agency_boilerplate_and_injection_water_do_not_force_food(self):
+        title = (
+            "FDA Advisory No.2026-1786-A || Babala sa Publiko Tungkol sa Pagbili at "
+            "Paggamit ng Illegally Diverted at Hindi Rehistradong Gamot "
+            "“Rabies Vaccine ... and Sterile Water for Injections IP”"
+        )
+        description = (
+            "Pinapayuhan ng Food and Drug Administration (FDA) ang publiko laban sa "
+            "paggamit ng hindi rehistradong gamot. The post first appeared on Food and "
+            "Drug Administration."
+        )
+        self.assertEqual(
+            sync.infer_category(title, description, default="Medicine"), "Medicine"
+        )
+        self.assertEqual(
+            sync.infer_category("Test Glow Night Cream", "Merkuri", default="Medicine"),
+            "Cosmetic",
+        )
+        self.assertEqual(
+            sync.infer_category(
+                "VitaKids Infant Milk Formula", "Cronobacter", default="Medicine"
+            ),
+            "Food",
+        )
 
 
 class SyncStatusHelperTests(unittest.TestCase):

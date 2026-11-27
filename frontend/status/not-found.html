@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Page not found | RecallRadar</title>
+  <link rel="stylesheet" href="/status/status.css?v=web-11">
+  <script>
+    try {
+      const prefs = JSON.parse(localStorage.getItem("recallradar_prefs_v1") || "{}");
+      document.documentElement.dataset.theme = prefs.dark ? "dark" : "light";
+      document.documentElement.classList.toggle("large-text", Boolean(prefs.largeText));
+    } catch {}
+  </script>
+</head>
+<body class="status-page">
+  <main class="status-layout">
+    <a class="status-brand" href="/recall.html">RecallRadar</a>
+    <h1>Page not found</h1>
+    <p>This address may have changed. Go back to RecallRadar to check a product.</p>
+    <div class="status-actions"><a class="status-action" href="/recall.html">Go to RecallRadar</a></div>
+  </main>
+</body>
+</html>

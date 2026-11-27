@@ -143,7 +143,7 @@ pub async fn extract_label_from_image(
     let prompt =
         "Extract packaging label fields from this photo of a food, medicine, or cosmetic product. \
 Return ONLY valid JSON with keys: \"product_name\", \"registration_no\", \"batch_no\". \
-Use null for any field not clearly visible. Do not guess or invent numbers.";
+Copy the label literally, preserving leading zeros and letter case. +For batch_no, look for Batch, Lot, or LOT markings. Do not use an expiry date, manufacture date, or barcode as a batch or registration number. +Use null for any field that is missing, cropped, blurry, or ambiguous. Do not guess.";
 
     let payload = json!({
         "model": model,
@@ -184,10 +184,15 @@ Use null for any field not clearly visible. Do not guess or invent numbers.";
     let parsed: Value = serde_json::from_str(text)
         .map_err(|e| format!("Failed to parse extracted OCR JSON: {}", e))?;
 
+    let field = |key: &str| {
+        parsed.get(key)?.as_str().map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+    };
     Ok(ScanInput {
-        product_name: parsed["product_name"].as_str().map(|s| s.to_string()),
-        registration_no: parsed["registration_no"].as_str().map(|s| s.to_string()),
-        batch_no: parsed["batch_no"].as_str().map(|s| s.to_string()),
+        product_name: field("product_name"),
+        registration_no: field("registration_no"),
+        batch_no: field("batch_no"),
         lang,
     })
 }
@@ -648,4 +653,40 @@ fn deterministic_fallback_bullets(req: &ExplainRequest) -> Vec<String> {
             ],
         },
     }
+}
+
+/// Translate a market question into a restricted filter selection. Prices and
+/// statistics never come from the language model.
+pub async fn plan_market_query(
+    client: &reqwest::Client,
+    question: &str,
+    current: &Value,
+) -> Result<Value, &'static str> {
+    let key = groq_api_key().ok_or("AI search needs a configured server key. The market filters are available.")?;
+    let model = text_model();
+    let instructions = "Map a question to the October 2025 Kedah market comparison. Return only JSON. For supported questions use {event,item,market,compare,metric}, all STRINGS. Event codes 4 or 23 are the October flood report dates. Items: 1 standard chicken, 1440 imported Indian onions. Markets: 354 Alor Star (Alor Setar), 1164 Kuala Kedah, 1170 Pokok Sena, 2678 Jitra. Use existing filters unless explicitly changed. If the primary market requested is the current comparison, swap. Metric is change (mean price before and after), gaps (missing quotes), or duration (observed days above baseline). Choose based on intent in any language. For unsupported locations, items, dates, predictions, reasons for changes, or questions unrelated to those metrics return {unsupported:true}. Never write an answer or invent numbers.";
+    let response = client.post(GROQ_CHAT_URL).bearer_auth(key)
+        .timeout(std::time::Duration::from_secs(20))
+        .json(&json!({"model":model,"temperature":0,"max_tokens":700,"response_format":{"type":"json_object"},
+            "messages":[{"role":"system","content":instructions},{"role":"user","content":json!({"current":current,"question":question}).to_string()}]}))
+        .send().await.map_err(|_| "AI search could not reach the provider. Try again or use the filters.")?
+        .error_for_status().map_err(|_| "The AI provider is unavailable. Try again or use the filters.")?;
+    let body: Value = response.json().await.map_err(|_| "Invalid AI response.")?;
+    let plan: Value = serde_json::from_str(body["choices"][0]["message"]["content"].as_str().unwrap_or(""))
+        .map_err(|_| "AI search could not interpret the question. Try rephrasing.")?;
+    if plan["unsupported"] == true {
+        return Ok(json!({"unsupported":true}));
+    }
+    if !valid_market_filters(&plan) || !matches!(plan["metric"].as_str(), Some("change" | "gaps" | "duration")) {
+        return Err("AI search returned an unavailable comparison. Try rephrasing.");
+    }
+    Ok(json!({"event":plan["event"],"item":plan["item"],"market":plan["market"],
+        "compare":plan["compare"],"metric":plan["metric"],"model":model}))
+}
+
+pub fn valid_market_filters(plan: &Value) -> bool {
+    let market = |v: &Value| matches!(v.as_str(), Some("354" | "1164" | "1170" | "2678"));
+    matches!(plan["event"].as_str(), Some("4" | "23"))
+        && matches!(plan["item"].as_str(), Some("1" | "1440"))
+        && market(&plan["market"]) && market(&plan["compare"]) && plan["market"] != plan["compare"]
 }

@@ -1,4 +1,4 @@
-# Deploy RecallRadar ASEAN to the z.com VPS
+# Deploy ASEAN public tools to the shared VPS
 
 **Target:** <https://ai4sdg.huangbuilds.tech>  
 **Server directory:** `/opt/ai4sdg`  
@@ -67,7 +67,7 @@ Manual alternative:
 ```bash
 ssh root@YOUR_VPS_IPV4 'mkdir -p /opt/ai4sdg'
 rsync -azh --exclude '.env' --exclude 'target/' --exclude '.git/' \
-  --exclude 'node_modules/' ./ root@YOUR_VPS_IPV4:/opt/ai4sdg/
+  --exclude 'node_modules/' --include='data/asean_recalls.json' --exclude='data/*' ./ root@YOUR_VPS_IPV4:/opt/ai4sdg/
 ```
 
 ---
@@ -119,7 +119,7 @@ Notes:
 - `GROQ_API_KEY` is optional. Without it, deterministic matching, presets and
   offline fallbacks still work.
 - Keep `DATA_MODE=demo` until a real scraper writes
-  `data/asean_recalls.json` and `data/sync_status.json`.
+  `data/live_recalls.json` and `data/sync_status.json`.
 - `.env` contains secrets. Leave it at mode `600` and never commit it.
 
 ---
@@ -301,6 +301,10 @@ z.com control panel has its own firewall, allow 80/443 there too.
 ---
 
 ## 8. Verify the deployment
+
+Open the host root and follow both app choices. In the monitor select 23 October, imported onions, Pasar Besar Alor Star and Pasar Awam Jitra. The means should be 4.50 and 4.29 for Alor Star and 4.50 in both periods for Jitra. Set GROQ_API_KEY in the server environment and press Ask AI with the example question to verify the live planner workflow. The numerical calculations and manual filters use bundled observations. Confirm the RecallRadar Sources screen shows the intended registry mode. The production container refuses the example admin token.
+
+
 
 From your Mac:
 

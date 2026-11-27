@@ -15,8 +15,10 @@ use regex::Regex;
 
 use axum::{
     body::Bytes,
-    extract::{DefaultBodyLimit, Multipart, Path as AxumPath, Query, State},
-    http::{HeaderMap, StatusCode},
+    extract::{DefaultBodyLimit, Multipart, Path as AxumPath, Query, Request, State},
+    http::{header, HeaderMap, Method, StatusCode},
+    middleware::Next,
+    response::{Html, IntoResponse, Response},
     routing::{get, post},
     Json, Router,
 };
@@ -37,9 +39,41 @@ use crate::models::{
 use crate::registry::RecallRegistry;
 
 const DATA_FILE: &str = "data/asean_recalls.json";
+const LIVE_DATA_FILE: &str = "data/live_recalls.json";
 const ADMIN_STATE_FILE: &str = "data/admin_state.json";
 const SYNC_STATUS_FILE: &str = "data/sync_status.json";
 const REPORTS_FILE: &str = "data/record_reports.json";
+
+async fn browser_error_page(request: Request, next: Next) -> Response {
+    let path = request.uri().path();
+    let is_page = matches!(*request.method(), Method::GET | Method::HEAD)
+        && path != "/api"
+        && !path.starts_with("/api/")
+        && (request.headers().get("sec-fetch-dest").is_some_and(|dest| dest == "document")
+            || request.headers().get(header::ACCEPT).and_then(|value| value.to_str().ok())
+                .is_some_and(|accept| accept.contains("text/html")));
+    let is_head = request.method() == Method::HEAD;
+    let response = next.run(request).await;
+    if !is_page {
+        return response;
+    }
+    let status = response.status();
+    let template = if status == StatusCode::NOT_FOUND {
+        "frontend/status/not-found.html"
+    } else if status.is_server_error() {
+        "frontend/status/server-error.html"
+    } else {
+        return response;
+    };
+    match tokio::fs::read_to_string(template).await {
+        Ok(html) => (
+            status,
+            [(header::CACHE_CONTROL, "no-store")],
+            Html(if is_head { String::new() } else { html }),
+        ).into_response(),
+        Err(_) => response,
+    }
+}
 
 #[derive(Clone)]
 struct AppState {
@@ -84,7 +118,19 @@ fn env_or(key: &str, fallback: &str) -> String {
 }
 
 fn data_mode() -> String {
-    env_or("DATA_MODE", "demo").to_lowercase()
+    if env_or("DATA_MODE", "demo").eq_ignore_ascii_case("live") {
+        "live".to_string()
+    } else {
+        "demo".to_string()
+    }
+}
+
+fn registry_path() -> &'static str {
+    if data_mode() == "live" {
+        LIVE_DATA_FILE
+    } else {
+        DATA_FILE
+    }
 }
 
 fn data_source_label() -> String {
@@ -217,6 +263,18 @@ fn unauthorized() -> (StatusCode, Json<Value>) {
     )
 }
 
+async fn admin_no_store(
+    request: axum::http::Request<axum::body::Body>,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let mut response = next.run(request).await;
+    response.headers_mut().insert(
+        axum::http::header::CACHE_CONTROL,
+        axum::http::HeaderValue::from_static("no-store, private"),
+    );
+    response
+}
+
 fn load_admin_state() -> AdminState {
     std::fs::read_to_string(ADMIN_STATE_FILE)
         .ok()
@@ -269,7 +327,7 @@ fn save_admin_state(state: &AdminState) -> Result<(), String> {
 }
 
 fn load_registry(admin: &AdminState) -> Result<RecallRegistry, String> {
-    RecallRegistry::load_filtered(DATA_FILE, &admin.delisted_ids)
+    RecallRegistry::load_filtered(registry_path(), &admin.delisted_ids)
 }
 
 async fn reload_registry(state: &AppState) -> Result<(), String> {
@@ -368,6 +426,29 @@ async fn run_match(
     Json(match_against_registry(&input, &records))
 }
 
+#[derive(Deserialize)]
+struct MarketQuestion {
+    question: String,
+    current: Value,
+}
+
+async fn market_query(
+    State(state): State<AppState>,
+    Json(input): Json<MarketQuestion>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let question = input.question.trim();
+    if question.is_empty() || question.chars().count() > 400 || !groq::valid_market_filters(&input.current) {
+        return Err((StatusCode::BAD_REQUEST, Json(json!({"error":"Use a question of 1–400 characters and valid market filters."}))));
+    }
+    // Only send the four public filter identifiers to the provider.
+    let mut current = json!({});
+    for key in ["event", "item", "market", "compare"] {
+        current[key] = input.current[key].clone();
+    }
+    groq::plan_market_query(&state.http_client, question, &current).await.map(Json)
+        .map_err(|message| (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"error": message}))))
+}
+
 async fn parse_label_text(
     State(state): State<AppState>,
     Json(req): Json<ParseTextRequest>,
@@ -378,10 +459,10 @@ async fn parse_label_text(
     Json(match_against_registry(&extracted, &records))
 }
 
-async fn scan_label_json(
-    State(state): State<AppState>,
-    Json(req): Json<ScanJsonRequest>,
-) -> Result<Json<MatchResponse>, (StatusCode, Json<Value>)> {
+async fn extract_label_fields(
+    state: &AppState,
+    req: ScanJsonRequest,
+) -> Result<ScanInput, (StatusCode, Json<Value>)> {
     let cleaned = req
         .image_base64
         .split(',')
@@ -396,15 +477,28 @@ async fn scan_label_json(
     })?;
     let mime = req.mime_type.unwrap_or_else(|| "image/jpeg".to_string());
 
-    let extracted = groq::extract_label_from_image(&state.http_client, &bytes, &mime, req.lang)
+    groq::extract_label_from_image(&state.http_client, &bytes, &mime, req.lang)
         .await
         .map_err(|msg| {
             (
                 StatusCode::SERVICE_UNAVAILABLE,
                 Json(json!({ "error": msg })),
             )
-        })?;
+        })
+}
 
+async fn scan_label_fields(
+    State(state): State<AppState>,
+    Json(req): Json<ScanJsonRequest>,
+) -> Result<Json<ScanInput>, (StatusCode, Json<Value>)> {
+    extract_label_fields(&state, req).await.map(Json)
+}
+
+async fn scan_label_json(
+    State(state): State<AppState>,
+    Json(req): Json<ScanJsonRequest>,
+) -> Result<Json<MatchResponse>, (StatusCode, Json<Value>)> {
+    let extracted = extract_label_fields(&state, req).await?;
     let records = state.registry.read().await.all();
     Ok(Json(match_against_registry(&extracted, &records)))
 }
@@ -927,6 +1021,10 @@ async fn verify_claim(
             Json(json!({ "error": "Paste a message or upload a screenshot first." })),
         ));
     }
+    const MAX_CLAIM_TEXT_CHARS: usize = 8_000;
+    if text.chars().count() > MAX_CLAIM_TEXT_CHARS {
+        text = text.chars().take(MAX_CLAIM_TEXT_CHARS).collect();
+    }
 
     let records = state.registry.read().await.all();
 
@@ -1039,7 +1137,7 @@ async fn submit_record_report(
         ));
     }
 
-    let raw_records = std::fs::read_to_string(DATA_FILE).map_err(|error| {
+    let raw_records = std::fs::read_to_string(registry_path()).map_err(|error| {
         (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({ "error": format!("Could not read registry: {}", error) })),
@@ -1095,7 +1193,7 @@ async fn admin_state_handler(
     }
     let admin = state.admin_state.read().await.clone();
     let registry = state.registry.read().await;
-    let raw_records: Vec<RecallRecord> = std::fs::read_to_string(DATA_FILE)
+    let raw_records: Vec<RecallRecord> = std::fs::read_to_string(registry_path())
         .ok()
         .and_then(|raw| serde_json::from_str(&raw).ok())
         .unwrap_or_default();
@@ -1390,7 +1488,7 @@ async fn main() {
         .init();
 
     let admin_state = load_admin_state();
-    let registry = load_registry(&admin_state).expect("Failed to load data/asean_recalls.json");
+    let registry = load_registry(&admin_state).expect("Failed to load recall registry for DATA_MODE");
 
     let state = AppState {
         registry: Arc::new(RwLock::new(registry)),
@@ -1399,28 +1497,35 @@ async fn main() {
         http_client: reqwest::Client::new(),
     };
 
+    let admin_routes = Router::new()
+        .route("/state", get(admin_state_handler))
+        .route("/records/:id/delist", post(admin_delist))
+        .route("/records/:id/approve", post(admin_approve))
+        .route("/reload", post(admin_reload))
+        .route("/reports/:id/status", post(admin_update_report))
+        .layer(axum::middleware::from_fn(admin_no_store));
+
     let app = Router::new()
         .route("/api/health", get(health))
         .route("/api/meta", get(meta))
+        .route("/api/monitor/query", post(market_query))
         .route("/api/recalls", get(list_recalls))
         .route("/api/match", post(run_match))
         .route("/api/parse-text", post(parse_label_text))
         .route("/api/scan-json", post(scan_label_json))
+        .route("/api/label-fields", post(scan_label_fields))
         .route("/api/scan", post(scan_label_image))
         .route("/api/explain", post(explain))
         .route("/api/a2ui/chat", post(a2ui_chat))
         .route("/api/verify-claim", post(verify_claim))
         .route("/api/record-reports", post(submit_record_report))
-        .route("/api/admin/state", get(admin_state_handler))
-        .route("/api/admin/records/:id/delist", post(admin_delist))
-        .route("/api/admin/records/:id/approve", post(admin_approve))
-        .route("/api/admin/reload", post(admin_reload))
-        .route("/api/admin/reports/:id/status", post(admin_update_report))
+        .nest("/api/admin", admin_routes)
         .route("/api/bots/health", get(bots_health))
         .route("/api/bots/preview", post(bots_preview))
         .route("/api/bots/line", post(line_webhook))
         .route("/api/bots/viber", post(viber_webhook))
         .nest_service("/", ServeDir::new("frontend"))
+        .layer(axum::middleware::from_fn(browser_error_page))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
         .layer(CorsLayer::permissive())
         .with_state(state);
@@ -1429,7 +1534,10 @@ async fn main() {
         .ok()
         .and_then(|p| p.parse().ok())
         .unwrap_or(8080);
-    let addr = SocketAddr::from(([0, 0, 0, 0], port));
+    let bind_ip = env_or("BIND_IP", "0.0.0.0")
+        .parse()
+        .expect("BIND_IP must be an IP address");
+    let addr = SocketAddr::new(bind_ip, port);
 
     info!("RecallRadar ASEAN listening on http://localhost:{}", port);
     let listener = tokio::net::TcpListener::bind(addr)

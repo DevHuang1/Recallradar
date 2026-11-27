@@ -273,14 +273,22 @@ pub fn match_against_registry(input: &ScanInput, records: &[RecallRecord]) -> Ma
 
     let final_score = round4(best_score.max(0.0));
 
-    if final_score >= THRESHOLD_RED {
+    let batch_confirmed = best_record.as_ref().is_some_and(|record| {
+        record.batch_no.is_empty()
+            || batch_in
+                .as_deref()
+                .is_some_and(|batch| normalize_id(batch) == normalize_id(&record.batch_no))
+    });
+
+    if final_score >= THRESHOLD_RED && batch_confirmed {
         let rec = best_record.expect("records is non-empty");
         let summary = rec.plain_language_summary.for_lang(lang).to_string();
         let steps = rec.reporting_steps.clone();
-        let notice = format!(
-            "Official Recall Match verified deterministically against {} ({}).",
-            rec.agency, rec.id
-        );
+        let notice = if rec.batch_no.is_empty() {
+            format!("The product matches a {} record. The record has no batch number. Open the notice to check which products are affected.", rec.agency)
+        } else {
+            format!("The label matches a {} record and the batch code matches exactly.", rec.agency)
+        };
         MatchResponse {
             verdict: VerdictLevel::Red,
             verdict_label: "Official Recall Match".to_string(),
@@ -297,10 +305,13 @@ pub fn match_against_registry(input: &ScanInput, records: &[RecallRecord]) -> Ma
         let rec = best_record.expect("records is non-empty");
         let summary = rec.plain_language_summary.for_lang(lang).to_string();
         let steps = rec.reporting_steps.clone();
-        let notice = format!(
-            "Possible Match (M = {:.2}) with {} record {}. Compare batch and registration ID side-by-side before using.",
-            final_score, rec.agency, rec.id
-        );
+        let notice = if !batch_confirmed && batch_in.is_none() {
+            "This record lists a batch, but no batch was entered. Check the package and enter its batch code.".to_string()
+        } else if !batch_confirmed {
+            "The batch you entered differs from the batch in this record. Check the code on the package and open the official notice.".to_string()
+        } else {
+            "Some label details resemble this record. Compare the product and registration number with the notice before treating it as a match.".to_string()
+        };
         MatchResponse {
             verdict: VerdictLevel::Amber,
             verdict_label: "Possible Match — Verify Batch & Label".to_string(),

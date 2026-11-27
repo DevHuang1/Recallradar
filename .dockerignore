@@ -5,3 +5,10 @@
 .git
 .DS_Store
 *.log
+
+data/admin_state.json
+data/record_reports.json
+data/sync_status.json
+data/live_recalls.json
+submission/
+__pycache__/

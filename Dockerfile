@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends pkg-config ca-c
 
 COPY Cargo.toml Cargo.lock* ./
 COPY src ./src
-RUN cargo build --release
+RUN cargo build --release --locked
 
 # Stage 2: Minimal runtime image
 FROM debian:bookworm-slim
@@ -15,8 +15,9 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates python3 && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/target/release/recallradar-asean /usr/local/bin/recallradar-asean
+COPY deploy/start-app.sh ./deploy/start-app.sh
 COPY frontend ./frontend
-COPY data ./data
+COPY data/asean_recalls.json ./data/asean_recalls.json
 COPY scrapers ./scrapers
 
 ENV PORT=8080

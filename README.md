@@ -1,4 +1,12 @@
-# RecallRadar ASEAN
+# ASEAN public tools
+
+The web entry point is an app chooser. Open **Food prices & floods** for two documented October 2025 events, four markets in Kedah and 239 observed prices. Open **RecallRadar** for product checks. The six other country entries in the monitor link to World Bank price estimates. Malaysia has the first matched event comparison.
+
+In the Rust web app, **Ask AI** maps a market question to a supported event, staple, market pair and metric. The chart and answer use the same recorded observations. Configure the server-side `GROQ_API_KEY` for the live AI demo. Offline users can operate the filters directly.
+
+For the reviewer walkthrough and evidence, see [the submission brief](submission/README.md). For a shared server, use [the VPS deployment guide](DEPLOY.md).
+
+### RecallRadar
 
 Lightweight, memory-safe **Rust** backend + minimalist, all-ages **Web PWA** (`frontend/`) + cross-platform **React Native (Expo)** app (`mobile/`) for both **Android & iOS**, powered by a shared **[A2UI v0.8](https://github.com/google/A2UI/blob/main/specification/v0_8/docs/a2ui_protocol.md)** declarative server.
 
@@ -34,19 +42,41 @@ cargo run
 Open `http://localhost:8080` in your browser.
 
 ### Data freshness
-- `DATA_MODE=demo` (default) shows **Demo data** in the freshness badge. Set `DATA_MODE=live` after connecting real scrapers.
+- `DATA_MODE=demo` (default) reads `data/asean_recalls.json`. Set `DATA_MODE=live` after a successful import to read `data/live_recalls.json`. The live server requires that file at startup.
 - `DATA_SOURCE_LABEL` controls the trust label.
 - `GET /api/meta` returns the active record count, registry file update time, source label, agencies, and per-agency coverage metadata. Per-agency successful update times and errors are read from `data/sync_status.json` when supplied.
-- Admin reloads and delists do not edit `data/asean_recalls.json`; they are applied from `data/admin_state.json`.
+- Delists are stored in `data/admin_state.json`. Reloads and delists leave the registry files intact.
 - Automatic Cabinet checks require `DATA_MODE=live` and at least one agency marked `ok` in `data/sync_status.json`. They run only while the web page or native app is open and online. Browser notifications are optional; the native app saves an in-app alert. This prototype does not run background checks when closed.
 - Citizen reports are stored in `data/record_reports.json` (ignored by git) and reviewed in the ops console.
+
+### Installable offline PWA
+`frontend/sw.js` precaches the app shell and the `/api/recalls` + `/api/meta` snapshots, with a cached shell fallback for offline navigation. Local icons live in `frontend/icons/` and are referenced by `frontend/manifest.json` (192, 512, maskable, Apple touch, favicon). `/api/admin/*` is always network-only and is never written to the cache.
+
+### Live data ingestion
+The scraper pipeline fetches Myanmar FDA, Malaysia NPRA, Philippines FDA, and Singapore HSA notices into `data/live_recalls.json` and records coverage in `data/sync_status.json`. A failed source retains its last imported records. Each importer covers the notices available from its configured pages or feed, so use the Sources view to inspect coverage.
+
+```bash
+# Safe preview: fetch and parse without writing anything
+python3 scrapers/sync_recalls.py --dry-run --verbose
+
+# Full run; install optional pypdf first if Myanmar PDF text should be extracted
+python3 -m pip install -r scrapers/requirements.txt
+python3 scrapers/sync_recalls.py
+
+# Parser/unit tests
+python3 -m unittest discover -s scrapers -p "test_*.py"
+```
+
+See [`scrapers/README.md`](scrapers/README.md) for the per-source behavior, `--only`, `--dry-run`, and the sync-status contract.
+
+After an import succeeds, set `DATA_MODE=live` and `DATA_SOURCE_LABEL=Official recall sources` in `.env` and start the Rust server. After subsequent imports, use the ops console to reload the active registry.
 
 ### Ops console
 Open `http://localhost:8080/admin.html` and enter `ADMIN_TOKEN` (default: `dev-admin`).
 
 - Review all records and official source URLs.
 - Delist a record from matching, then approve it again later.
-- Reload `data/asean_recalls.json` without restarting the server.
+- Reload the active demo or live registry without restarting the server.
 - Inspect scraper status by adding `data/sync_status.json`, for example:
   ```json
   {

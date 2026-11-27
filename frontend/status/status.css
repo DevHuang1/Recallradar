@@ -1,0 +1,126 @@
+:root {
+  color-scheme: light;
+  --status-bg: #f7f6f1;
+  --status-text: #242a25;
+  --status-muted: #546157;
+  --status-action: #2e6047;
+  --status-action-text: #fff;
+  --status-link: #704d64;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --status-bg: #131f24;
+  --status-text: #f7f9fa;
+  --status-muted: #afafaf;
+  --status-action: #acd6b5;
+  --status-action-text: #122b1c;
+  --status-link: #e2b8d2;
+}
+
+html.large-text { font-size: 125%; }
+
+.status-page {
+  margin: 0;
+  background: var(--status-bg);
+  color: var(--status-text);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.status-page .status-layout, .startup .status-layout {
+  box-sizing: border-box;
+  width: min(100%, 40rem);
+  margin: 0 auto;
+  padding: clamp(2rem, 12vh, 7rem) 1.25rem 2rem;
+}
+
+.status-brand {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+  color: var(--status-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.status-layout h1 {
+  margin: 0 0 0.65rem;
+  font: 500 clamp(1.9rem, 1.2rem + 3vw, 3rem)/1.12 Georgia, serif;
+  letter-spacing: -0.025em;
+}
+
+.status-layout p {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--status-muted);
+}
+
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  margin-top: 1.25rem;
+}
+
+.status-actions a, .status-actions button {
+  color: var(--status-link);
+  font: inherit;
+}
+
+.status-actions button {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  padding: 0.5rem 0;
+  text-decoration: underline;
+}
+
+.status-actions .status-action {
+  border-radius: 6px;
+  padding: 0.55rem 0.85rem;
+  background: var(--status-action);
+  color: var(--status-action-text);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.status-layout :focus-visible {
+  outline: 2px solid var(--status-link);
+  outline-offset: 3px;
+}
+
+.startup { display: none; }
+html[data-startup] .shell,
+html[data-startup] .modal-backdrop,
+html[data-startup] .alerts-panel { display: none; }
+html[data-startup] .startup { display: block; }
+html[data-startup="loading"] #startup-failure,
+html[data-startup="failed"] #startup-loading { display: none; }
+.startup .status-brand { color: var(--text); }
+.startup .status-layout p { color: var(--muted); }
+
+.startup-progress {
+  width: min(100%, 14rem);
+  height: 3px;
+  margin-top: 1rem;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.startup-progress::before {
+  content: "";
+  display: block;
+  width: 38%;
+  height: 100%;
+  background: var(--accent);
+  animation: startup-sweep 1.25s ease-in-out infinite alternate;
+}
+
+@keyframes startup-sweep {
+  from { transform: translateX(0); }
+  to { transform: translateX(160%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startup-progress::before { animation: none; }
+}

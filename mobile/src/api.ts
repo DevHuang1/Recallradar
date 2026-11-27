@@ -54,8 +54,10 @@ function offlineFallbackMatch(
 ): MatchResponse {
   const q = (input.product_name || "").trim().toLowerCase();
   const reg = (input.registration_no || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+  const inputBatch = (input.batch_no || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
   let best: RecallRecord | null = null;
   let bestScore = 0;
+  let bestBatchMatches = false;
 
   for (const r of records) {
     const rReg = r.registration_no.replace(/[^a-z0-9]/gi, "").toUpperCase();
@@ -64,13 +66,26 @@ function offlineFallbackMatch(
     if (reg && rReg === reg) score = 1.0;
     else if (q && rName === q) score = 0.95;
     else if (q && (rName.includes(q) || q.includes(rName))) score = 0.72;
-    if (score > bestScore) {
+    const batchMatches = Boolean(inputBatch) &&
+      (r.batch_no || "").replace(/[^a-z0-9]/gi, "").toUpperCase() === inputBatch;
+    if (score > bestScore || (score > 0 && score === bestScore && batchMatches && !bestBatchMatches)) {
       bestScore = score;
+      bestBatchMatches = batchMatches;
       best = r;
     }
   }
 
-  const verdict = bestScore >= 0.85 ? "RED" : bestScore >= 0.6 ? "AMBER" : "SLATE_GRAY";
+  const expectedBatch = (best?.batch_no || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+  const batchConfirmed = !expectedBatch || expectedBatch === inputBatch;
+  const verdict = bestScore >= 0.85 && batchConfirmed ? "RED" : bestScore >= 0.6 ? "AMBER" : "SLATE_GRAY";
+  let notice = "Compared with a saved copy of the registry. Re-check online for current records.";
+  if (verdict === "SLATE_GRAY") {
+    notice = "A missing match in your offline copy does not guarantee safety.";
+  } else if (!batchConfirmed) {
+    notice = inputBatch
+      ? "Your batch differs from the batch in this cached record."
+      : "Enter the batch code to compare it with this cached record.";
+  }
   return {
     verdict,
     verdict_label:
@@ -79,10 +94,7 @@ function offlineFallbackMatch(
         : verdict === "AMBER"
         ? "Possible Match — Verify Batch & Label (Offline)"
         : "No Active Recall Found in Cached List (Unverified)",
-    guardrail_notice:
-      verdict === "SLATE_GRAY"
-        ? "Offline Guardrail: Absence from cached lists never guarantees safety."
-        : "Matched against locally cached ASEAN official recall list.",
+    guardrail_notice: notice,
     final_score: bestScore,
     active_weight_sum: 1.0,
     field_breakdown: [],
@@ -122,8 +134,8 @@ export async function scanLabelPhoto(
   imageBase64: string,
   lang: LangCode,
   mimeType = "image/jpeg"
-): Promise<MatchResponse> {
-  const res = await fetch(`${baseUrl}/api/scan-json`, {
+): Promise<ScanInput> {
+  const res = await fetch(`${baseUrl}/api/label-fields`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>You’re offline | RecallRadar</title>
+  <link rel="stylesheet" href="/status/status.css?v=web-11">
+  <script>
+    try {
+      const prefs = JSON.parse(localStorage.getItem("recallradar_prefs_v1") || "{}");
+      document.documentElement.dataset.theme = prefs.dark ? "dark" : "light";
+      document.documentElement.classList.toggle("large-text", Boolean(prefs.largeText));
+    } catch {}
+  </script>
+</head>
+<body class="status-page">
+  <main class="status-layout">
+    <a class="status-brand" href="/recall.html">RecallRadar</a>
+    <h1>You’re offline</h1>
+    <p>Connect to the internet and try again. If you’ve opened RecallRadar before, you may still be able to check saved recall records.</p>
+    <div class="status-actions"><a class="status-action" href="/recall.html">Open RecallRadar</a><button type="button" onclick="location.reload()">Try this page again</button></div>
+  </main>
+</body>
+</html>

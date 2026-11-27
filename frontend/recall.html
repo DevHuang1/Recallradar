@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RecallRadar ASEAN</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/styles.css?v=web-11" />
+  <link rel="stylesheet" href="/status/status.css?v=web-11">
+  <style>.apps-back{display:block;padding:.65rem 1.25rem;color:inherit;font-size:.875rem}</style>
+</head>
+<body>
+  <script>
+    document.documentElement.dataset.startup = "loading";
+    setTimeout(() => {
+      if (document.documentElement.dataset.startup === "loading") {
+        document.documentElement.dataset.startup = "failed";
+      }
+    }, 10000);
+    try {
+      const prefs = JSON.parse(localStorage.getItem("recallradar_prefs_v1") || "{}");
+      if (prefs.dark) document.body.classList.add("dark-mode");
+      if (prefs.largeText) document.documentElement.classList.add("large-text");
+      document.documentElement.dataset.theme = prefs.dark ? "dark" : "light";
+    } catch {}
+  </script>
+  <section class="startup" aria-label="App startup">
+    <div class="status-layout">
+      <span class="status-brand">RecallRadar</span>
+      <div id="startup-loading" role="status">
+        <h1>Loading RecallRadar</h1>
+        <p>Opening the recall registry.</p>
+        <div class="startup-progress" aria-hidden="true"></div>
+      </div>
+      <div id="startup-failure" role="alert">
+        <h1>RecallRadar couldn’t start</h1>
+        <p>Reload the page to try again.</p>
+        <div class="status-actions"><a class="status-action" href="/recall.html">Reload RecallRadar</a></div>
+      </div>
+    </div>
+  </section>
+  <div class="shell">
+    <a class="apps-back" href="/">← App chooser</a>
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand">RecallRadar</div>
+        <button id="freshness-badge" class="freshness-badge" type="button" title="Data freshness">Checking data…</button>
+      </div>
+      <div class="top-controls">
+        <select id="lang-select" class="lang-select" aria-label="Language">
+          <option value="en">EN</option>
+          <option value="fil">FIL</option>
+          <option value="my">မြန်မာ</option>
+          <option value="ms">MS</option>
+          <option value="th">TH</option>
+        </select>
+        <button id="text-size-toggle" class="icon-pill" type="button" aria-label="Larger text" aria-pressed="false" title="Larger text">A+</button>
+        <button id="theme-toggle" class="icon-pill" type="button" title="Switch theme">Dark</button>
+        <button id="alerts-toggle" class="icon-pill alerts-toggle" type="button" aria-label="Recall alerts">
+          <span data-i18n="alerts_nav">Alerts</span>
+          <span id="alerts-count" class="alert-count hidden">0</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    <p id="connection-status" class="connection-status hidden" role="status"></p>
+
+    <!-- SCREEN 1: CHECK A PRODUCT -->
+    <section id="tab-scanner" class="screen active">
+      <div id="scanner-home">
+        <header class="check-heading">
+          <h1 data-i18n="hero_title">Check a product</h1>
+          <p data-i18n="hero_sub">Scan food, medicine, or cosmetics against official ASEAN recall lists.</p>
+        </header>
+
+        <form id="match-form" class="type-card">
+          <div class="check-toolbar">
+            <h2>Label details</h2>
+            <label class="hero-scan-btn" for="camera-input">
+              <input id="camera-input" type="file" accept="image/*" capture="environment" />
+              <span data-i18n="camera_cta">Scan Label</span>
+            </label>
+          </div>
+          <p id="ocr-status" class="hero-status" role="status"></p>
+          <p id="label-review" class="label-review hidden" tabindex="-1">Check these details against your package.</p>
+          <label>
+            <span data-i18n="lbl_product">Product name</span>
+            <input id="input-name" type="text" placeholder="Name on the package" autocomplete="off" />
+            <small id="input-name-missing" class="label-missing hidden">Not read from photo</small>
+          </label>
+          <div class="two-col">
+            <label>
+              <span data-i18n="lbl_reg">Registration ID</span>
+              <input id="input-reg" type="text" placeholder="Registration code" autocomplete="off" />
+              <small id="input-reg-missing" class="label-missing hidden">Not read from photo</small>
+            </label>
+            <label>
+              <span data-i18n="lbl_batch">Batch number</span>
+              <input id="input-batch" type="text" placeholder="Batch or lot code" autocomplete="off" />
+              <small id="input-batch-missing" class="label-missing hidden">Not read from photo</small>
+            </label>
+          </div>
+          <div class="btn-row">
+            <button id="btn-match-submit" type="submit" class="btn-green" data-i18n="btn_verify">Check Product</button>
+          </div>
+        </form>
+
+        <aside class="check-context" aria-label="Product check help">
+          <div class="profile-bar">
+            <span class="profile-prefix" data-i18n="profile_checking_for">Checking for</span>
+            <button id="profile-select" class="profile-select" type="button" aria-haspopup="dialog">General</button>
+            <button id="profile-manage" class="text-action" type="button" data-i18n="profile_manage">Manage</button>
+          </div>
+          <div class="check-help">
+            <h2>Finding the batch number</h2>
+            <p>Look for “LOT” or “Batch” near the expiry date, on the bottom of the package, or along a seam.</p>
+          </div>
+          <div class="check-help">
+            <h2>Coverage</h2>
+            <p>Check which agencies have synced and when their records were last updated.</p>
+            <button id="check-sources" class="text-action" type="button" data-i18n="coverage_title">Source coverage</button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- RESULT VIEW -->
+      <div id="verdict-view" class="verdict-view hidden">
+        <div id="verdict-head" class="curved-head">
+          <button id="btn-back-scan" class="back-link" type="button">‹ Back</button>
+          <h1 id="verdict-title" tabindex="-1">Not on Synced List</h1>
+        </div>
+
+        <div class="float-card">
+          <h2 id="verdict-product" class="card-title">Product</h2>
+          <p id="verdict-summary" class="card-body"></p>
+          <p id="profile-caution" class="profile-caution hidden"></p>
+          <button id="btn-speak" class="btn-outline" type="button">
+            <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span data-i18n="btn_speak">Read aloud</span>
+          </button>
+        </div>
+
+        <div class="verdict-actions">
+          <section class="result-evidence" aria-labelledby="result-evidence-title">
+            <h2 id="result-evidence-title">What we checked</h2>
+            <div id="label-comparison"></div>
+            <p id="guardrail-notice" class="muted-note"></p>
+            <div id="matched-meta" class="meta-box hidden"></div>
+            <button id="btn-edit-fields" class="btn-outline" type="button" data-i18n="btn_edit_fields">Edit fields &amp; re-check</button>
+          </section>
+          <button id="btn-share-family" class="btn-green hidden" type="button" data-i18n="btn_share_family">Warn My Family</button>
+          <button id="btn-already-used" class="btn-outline hidden" type="button" data-i18n="btn_already_used">Already used it?</button>
+          <button id="btn-save-cabinet" class="btn-outline" type="button" data-i18n="btn_save_cabinet">Save to Cabinet</button>
+
+          <details class="quiet-details" id="field-details">
+            <summary data-i18n="details_fields">Fields used &amp; match confidence</summary>
+            <p id="field-source-note" class="muted-note"></p>
+            <div id="field-breakdown" class="field-breakdown"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: ASK HELPER (A2UI) -->
+    <section id="tab-helper" class="screen">
+      <div class="page-heading">
+        <h1 data-i18n="tab_helper">Ask Helper</h1>
+        <p class="page-description" data-i18n="helper_side_note">Ask about an ingredient, a batch number, or what to do after using a product. Answers stay grounded in official ASEAN recall notices.</p>
+      </div>
+
+      <div class="page-panel">
+        <div id="chat-feed" class="chat-feed" role="log" aria-live="polite" aria-label="Helper conversation"></div>
+
+        <form id="chat-form" class="chat-bar">
+          <button type="button" id="btn-voice-in" class="btn-outline chat-mic" data-i18n="btn_voice_in">Speak</button>
+          <input
+            id="chat-input"
+            type="text"
+            placeholder="Type a product or ask a question"
+            data-i18n-ph="chat_placeholder"
+            autocomplete="off"
+            enterkeyhint="send"
+            maxlength="400"
+            aria-label="Message the helper"
+          />
+          <button type="submit" class="btn-green chat-send" data-i18n="btn_send">Ask</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: FORWARDED MESSAGE / RUMOR CHECK -->
+    <section id="tab-rumor" class="screen">
+      <div class="page-heading">
+        <h1 data-i18n="rumor_title">Check a forwarded message</h1>
+        <p class="page-description" data-i18n="rumor_sub">
+          Paste a Viber or WhatsApp warning, or upload a screenshot. We compare it with the synced official recall list and show what can be verified.
+        </p>
+      </div>
+      <div class="page-panel">
+        <form id="claim-form" class="claim-form">
+          <label class="claim-label">
+            <span data-i18n="claim_label">Forwarded message</span>
+            <textarea id="claim-input" rows="5" maxlength="4000" placeholder="Paste the forwarded message here…" data-i18n-ph="claim_placeholder"></textarea>
+          </label>
+          <div class="claim-file-row">
+            <label class="claim-file-btn">
+              <span data-i18n="claim_upload">Upload screenshot</span>
+              <input id="claim-image" type="file" accept="image/*" />
+            </label>
+            <span id="claim-file-name" class="muted-note"></span>
+          </div>
+          <button type="submit" id="claim-submit" class="btn-green" data-i18n="claim_submit">Check message</button>
+        </form>
+        <div id="claim-result" class="claim-result hidden" tabindex="-1" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: MY CABINET & OFFICIAL LIST -->
+    <section id="tab-cabinet" class="screen">
+      <div class="pad-page">
+        <div class="head-row">
+          <h1 data-i18n="tab_cabinet">My Cabinet</h1>
+          <button id="btn-check-cabinet" class="text-action" type="button" data-i18n="btn_check_cabinet">Check All</button>
+        </div>
+
+        <div class="cabinet-column">
+          <div id="cabinet-list" class="list-stack"></div>
+
+          <details class="quiet-details alerts-section" id="alerts-section" open>
+            <summary>
+              <span data-i18n="alerts_title">Recall alerts</span>
+              <span id="alerts-inline-count" class="alerts-inline-count"></span>
+            </summary>
+            <div id="alerts-inline-list" class="list-stack"></div>
+            <button id="btn-scan-alerts" class="text-action" type="button" data-i18n="alerts_rescan">Check now</button>
+          </details>
+
+          <section class="impact-card" id="impact-card">
+            <div class="head-row">
+              <h2 data-i18n="impact_title">Your impact</h2>
+              <button id="impact-reset" class="text-action" type="button" data-i18n="impact_reset">Reset</button>
+            </div>
+            <p class="muted-note" data-i18n="impact_sub">Private counts on this device. Nothing is uploaded.</p>
+            <div id="impact-stats" class="impact-grid"></div>
+          </section>
+
+          <section class="settings-card" id="voice-card">
+            <h2 data-i18n="voice_title">Voice &amp; reading</h2>
+            <label class="switch-row">
+              <input id="voice-auto" type="checkbox" aria-label="Auto-read results and helper answers" />
+              <span data-i18n="voice_auto">Auto-read results and helper answers</span>
+            </label>
+            <label class="range-row">
+              <span data-i18n="voice_speed">Speech speed</span>
+              <input id="voice-rate" type="range" min="0.6" max="1.4" step="0.05" value="1" aria-label="Speech speed" />
+              <span id="voice-rate-label" class="rate-label">1.0×</span>
+            </label>
+            <button id="voice-test" class="btn-outline" type="button" data-i18n="voice_test">Test voice</button>
+          </section>
+
+          <section class="settings-card" id="watchlist-alert-settings">
+            <h2 data-i18n="auto_alerts_title">Automatic Cabinet checks</h2>
+            <p class="muted-note" data-i18n="auto_alerts_sub">Requires live data and at least one successful agency sync. Checks run every 10 minutes while this app is open and online.</p>
+            <label class="switch-row">
+              <input id="watchlist-auto-check" type="checkbox" />
+              <span data-i18n="auto_alerts_enable">Enable automatic checks</span>
+            </label>
+            <p class="muted-note" data-i18n="auto_alerts_note">Browser notifications are optional. Each check sends saved product fields to your configured server for matching; the Cabinet list stays on this device.</p>
+          </section>
+
+          <p class="muted-note data-note">
+            <a href="/admin.html" data-i18n="data_ops_link">Data &amp; ops console</a>
+          </p>
+        </div>
+
+        <details class="quiet-details recalls-section" open>
+          <summary data-i18n="browse_recalls">Browse official ASEAN recall list</summary>
+          <div class="filter-bar">
+            <input id="filter-q" type="search" placeholder="Search recalls" />
+            <select id="filter-agency" aria-label="Agency">
+              <option value="">All Agencies</option>
+              <option value="Myanmar FDA">Myanmar FDA</option>
+              <option value="Malaysia NPRA">Malaysia NPRA</option>
+              <option value="Philippines FDA">Philippines FDA</option>
+              <option value="Singapore HSA">Singapore HSA</option>
+            </select>
+          </div>
+          <div id="registry-list" class="list-stack"></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- SOURCE COVERAGE -->
+    <section id="tab-sources" class="screen">
+      <div class="page-heading">
+        <h1 data-i18n="coverage_title">Source coverage</h1>
+        <p class="page-description" data-i18n="coverage_sub">See which agencies are represented, how many records are loaded, and when each source last reported a successful update.</p>
+      </div>
+      <div class="page-panel">
+        <p id="coverage-summary" class="muted-note"></p>
+        <button id="refresh-source-data" class="btn-outline" type="button" data-i18n="coverage_refresh">Refresh source status</button>
+        <p id="source-refresh-status" class="hero-status" role="status"></p>
+        <div id="source-coverage-list" class="source-coverage-list" aria-live="polite"></div>
+        <p class="muted-note" data-i18n="coverage_guardrail">A missing match is not proof that a product is safe. Coverage depends on the sources shown here.</p>
+      </div>
+    </section>
+
+    <nav class="bottom-nav" role="tablist" aria-label="Main navigation">
+      <button class="bnav active" data-tab="scanner" type="button" role="tab" aria-selected="true" aria-controls="tab-scanner" data-i18n="nav_check">Check</button>
+      <button class="bnav" data-tab="helper" type="button" role="tab" aria-selected="false" aria-controls="tab-helper" data-i18n="nav_helper">Helper</button>
+      <button class="bnav" data-tab="rumor" type="button" role="tab" aria-selected="false" aria-controls="tab-rumor" data-i18n="nav_rumor">Rumor</button>
+      <button class="bnav" data-tab="cabinet" type="button" role="tab" aria-selected="false" aria-controls="tab-cabinet" data-i18n="nav_cabinet">Cabinet</button>
+      <button class="bnav" data-tab="sources" type="button" role="tab" aria-selected="false" aria-controls="tab-sources" data-i18n="nav_sources">Sources</button>
+    </nav>
+  </div>
+
+  <div id="alerts-backdrop" class="modal-backdrop hidden"></div>
+  <aside id="alerts-panel" class="alerts-panel hidden" role="dialog" aria-modal="true" aria-labelledby="alerts-panel-title">
+    <div class="alerts-head">
+      <h2 id="alerts-panel-title" data-i18n="alerts_title">Recall alerts</h2>
+      <button id="alerts-close" class="icon-pill" type="button" aria-label="Close alerts">×</button>
+    </div>
+    <p class="muted-note" data-i18n="alerts_sub">Generated when a saved Cabinet item matches an official recall.</p>
+    <div id="alerts-list" class="list-stack"></div>
+    <div class="alerts-actions">
+      <button id="alerts-mark-read" class="btn-outline" type="button" data-i18n="alerts_mark_read">Mark all read</button>
+      <button id="alerts-rescan" class="btn-green" type="button" data-i18n="alerts_rescan">Check now</button>
+    </div>
+  </aside>
+
+  <dialog id="profile-dialog" class="app-dialog">
+    <div class="dialog-head">
+      <h2 data-i18n="profiles_title">Household profiles</h2>
+      <button id="profile-close" class="icon-pill" type="button" aria-label="Close profiles">×</button>
+    </div>
+    <p class="muted-note" data-i18n="profiles_sub">Choose who you are checking for. Triage adds extra guidance for children, pregnancy, and older adults.</p>
+    <div id="profile-list" class="profile-list"></div>
+    <div class="profile-add">
+      <input id="profile-name" type="text" maxlength="40" placeholder="Name (optional)" data-i18n-ph="profile_name_ph" />
+      <select id="profile-role" aria-label="Profile type">
+        <option value="general" data-i18n="profile_general">General</option>
+        <option value="child" data-i18n="profile_child">Child</option>
+        <option value="pregnant" data-i18n="profile_pregnant">Pregnant / breastfeeding</option>
+        <option value="elderly" data-i18n="profile_elderly">Older adult</option>
+      </select>
+      <button id="profile-add-btn" class="btn-green" type="button" data-i18n="profile_add">Add profile</button>
+    </div>
+  </dialog>
+
+  <dialog id="record-report-dialog" class="app-dialog">
+    <form id="record-report-form" class="report-form">
+      <div class="dialog-head">
+        <h2 data-i18n="report_title">Report a record issue</h2>
+        <button id="record-report-close" class="icon-pill" type="button" aria-label="Close report">×</button>
+      </div>
+      <p id="report-record-label" class="muted-note"></p>
+      <label class="claim-label">
+        <span data-i18n="report_type">Issue type</span>
+        <select id="report-category" required>
+          <option value="broken_source" data-i18n="report_broken">Broken or incorrect source link</option>
+          <option value="wrong_match" data-i18n="report_match">Product or batch does not match</option>
+          <option value="missing_details" data-i18n="report_missing">Important details are missing</option>
+          <option value="other" data-i18n="report_other">Other issue</option>
+        </select>
+      </label>
+      <label class="claim-label">
+        <span data-i18n="report_details">What should we review?</span>
+        <textarea id="report-message" rows="4" maxlength="1200" required data-i18n-ph="report_placeholder" placeholder="Describe the issue. Please do not include personal or health information."></textarea>
+      </label>
+      <p class="muted-note" data-i18n="report_privacy">Your report is sent to the RecallRadar review console. Do not include names, contact details, or personal health information.</p>
+      <button id="record-report-submit" class="btn-green" type="submit" data-i18n="report_send">Send report</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="/app.js?v=web-11"></script>
+</body>
+</html>

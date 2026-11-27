@@ -159,7 +159,9 @@ def match_against_registry(scan_input: dict, records: list) -> dict:
             best_score, best_rec, best_bd = total, rec, bd
 
     final_score = round(max(0.0, best_score), 4)
-    if final_score >= THRESHOLD_RED:
+    record_batch = norm_id(best_rec["batch_no"])
+    batch_confirmed = not record_batch or norm_id(batch_in) == record_batch
+    if final_score >= THRESHOLD_RED and batch_confirmed:
         return {
             "verdict": "RED",
             "verdict_label": "Official Recall Match",
@@ -173,10 +175,15 @@ def match_against_registry(scan_input: dict, records: list) -> dict:
             "reporting_steps": best_rec["reporting_steps"],
         }
     if final_score >= THRESHOLD_AMBER:
+        if not batch_confirmed:
+            notice = ("The batch you entered differs from the batch in this record."
+                      if batch_in else "This record lists a batch. Enter the code from your package.")
+        else:
+            notice = "Some label details resemble this record. Compare them with the official notice."
         return {
             "verdict": "AMBER",
             "verdict_label": "Possible Match — Verify Batch & Label",
-            "guardrail_notice": f"Possible Match (M = {final_score:.2f}) with {best_rec['agency']} record {best_rec['id']}.",
+            "guardrail_notice": notice,
             "final_score": final_score,
             "active_weight_sum": round(active_w, 4),
             "field_breakdown": best_bd,
@@ -314,6 +321,35 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=FRONTEND_DIR, **kwargs)
 
+    def send_error(self, code, message=None, explain=None):
+        if getattr(self, "command", None) not in {"GET", "HEAD"} or not hasattr(self, "headers"):
+            return super().send_error(code, message, explain)
+        path = urllib.parse.urlsplit(self.path).path
+        is_page = (
+            path != "/api"
+            and not path.startswith("/api/")
+            and (
+                self.headers.get("Sec-Fetch-Dest") == "document"
+                or "text/html" in self.headers.get("Accept", "")
+            )
+        )
+        if is_page and (code == 404 or code >= 500):
+            template = "not-found.html" if code == 404 else "server-error.html"
+            try:
+                with open(os.path.join(FRONTEND_DIR, "status", template), "rb") as page:
+                    data = page.read()
+            except OSError:
+                return super().send_error(code, message, explain)
+            self.send_response(code)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(data)
+            return
+        super().send_error(code, message, explain)
+
     def send_json(self, code: int, payload):
         data = json.dumps(payload).encode("utf-8")
         self.send_response(code)
@@ -368,14 +404,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         length = int(self.headers.get("Content-Length", 0))
         body = json.loads(self.rfile.read(length) or b"{}")
-        if self.path == "/api/scan-json":
+        if self.path in {"/api/label-fields", "/api/scan-json"}:
             raw_b64 = (body.get("image_base64") or "").split(",")[-1].strip()
             mime = body.get("mime_type") or "image/jpeg"
             lang = body.get("lang") or "en"
             try:
                 img_bytes = base64.b64decode(raw_b64)
                 extracted = groq_vision_extract(img_bytes, mime, lang)
-                self.send_json(200, match_against_registry(extracted, records))
+                result = extracted if self.path == "/api/label-fields" else match_against_registry(extracted, records)
+                self.send_json(200, result)
             except Exception as e:
                 self.send_json(503, {"error": str(e)})
         elif self.path == "/api/match":

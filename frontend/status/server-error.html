@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>RecallRadar couldn’t load this page | RecallRadar</title>
+  <link rel="stylesheet" href="/status/status.css?v=web-11">
+  <script>
+    try {
+      const prefs = JSON.parse(localStorage.getItem("recallradar_prefs_v1") || "{}");
+      document.documentElement.dataset.theme = prefs.dark ? "dark" : "light";
+      document.documentElement.classList.toggle("large-text", Boolean(prefs.largeText));
+    } catch {}
+  </script>
+</head>
+<body class="status-page">
+  <main class="status-layout">
+    <a class="status-brand" href="/recall.html">RecallRadar</a>
+    <h1>RecallRadar couldn’t load this page</h1>
+    <p>The server returned an error. Try again in a moment.</p>
+    <div class="status-actions"><button class="status-action" type="button" onclick="location.reload()">Try again</button><a href="/recall.html">Go to RecallRadar</a></div>
+  </main>
+</body>
+</html>

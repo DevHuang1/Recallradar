@@ -6,15 +6,15 @@
   <title>RecallRadar Ops</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/styles.css" />
-  <link rel="stylesheet" href="/admin.css" />
+  <link rel="stylesheet" href="/styles.css?v=web-11" />
+  <link rel="stylesheet" href="/admin.css?v=web-11" />
 </head>
 <body class="admin-body">
   <div class="admin-shell">
     <header class="topbar">
       <div class="brand-block">
         <div class="brand">RecallRadar <span class="admin-brand-tag">Ops</span></div>
-        <a class="admin-back" href="/">← Back to citizen app</a>
+        <a class="admin-back" href="/recall.html">← Back to citizen app</a>
       </div>
       <div class="top-controls">
         <button id="admin-theme" class="icon-pill" type="button">Dark</button>
@@ -23,16 +23,15 @@
 
     <main class="admin-main">
       <section id="admin-login" class="admin-card admin-login">
-        <span class="head-eyebrow">Data operations</span>
+
         <h1>Ops console</h1>
         <p class="muted-note">
-          Review recall records, delist incorrect entries, inspect official sources, and check scraper
-          health. This console is protected by the server's <code>ADMIN_TOKEN</code>.
+          Enter your admin token to manage recall records and review reports.
         </p>
         <form id="admin-login-form">
           <label class="admin-field">
             <span>Admin token</span>
-            <input id="admin-token" type="password" autocomplete="current-password" placeholder="dev-admin" />
+            <input id="admin-token" type="password" autocomplete="current-password" />
           </label>
           <button class="btn-green" type="submit">Unlock console</button>
         </form>
@@ -42,7 +41,7 @@
       <section id="admin-dashboard" class="hidden">
         <div class="admin-headrow">
           <div>
-            <span class="head-eyebrow">Data operations</span>
+
             <h1>Recall registry</h1>
           </div>
           <div class="admin-actions">

@@ -1,27 +1,4 @@
-import { renderA2uiSurface } from "/a2ui.js";
-
-const PRESETS = {
-  my_red: {
-    product_name: "GlowPure Whitening Night Cream",
-    registration_no: "NOT230104567K",
-    batch_no: "B2604A",
-  },
-  mm_red: {
-    product_name: "Shwe Yee Herbal Pain Relief Capsules",
-    registration_no: "TMR-014892",
-    batch_no: "SY2609B",
-  },
-  amber_typo: {
-    product_name: "Beauty Love Toner",
-    registration_no: "",
-    batch_no: "",
-  },
-  gray_unverified: {
-    product_name: "SafeVit Vitamin C 500mg",
-    registration_no: "VIT-998877",
-    batch_no: "ZZ9911",
-  },
-};
+import { renderA2uiSurface } from "/a2ui.js?v=web-11";
 
 const TTS_LOCALE = {
   en: "en-US",
@@ -507,12 +484,6 @@ const ALERTS_KEY = "recallradar_alerts_v1";
 const AUTO_ALERTS_KEY = "recallradar_auto_alerts_v1";
 const STATS_KEY = "recallradar_impact_v1";
 
-const RUMOR_SAMPLES = {
-  cream: "URGENT!!! GlowPure Whitening Night Cream contains mercury and has been recalled. Stop using it and share this with everyone you know.",
-  baby: "Warning: VitaKids Infant Milk Formula Stage 1 may be contaminated with Cronobacter. Parents, please check the batch immediately.",
-  false: "Doctors don't want you to know this: SafeVit Vitamin C cures cancer in 7 days. Share before it is deleted!",
-};
-
 let currentLang = "en";
 let lastMatchResult = null;
 let lastSpeakText = "";
@@ -651,9 +622,11 @@ function applyTranslations() {
     const key = node.getAttribute("data-i18n-ph");
     if (dict[key]) node.setAttribute("placeholder", dict[key]);
   });
+  renderLabelReview();
 }
 
 function switchTab(name) {
+  guideAttention(null);
   document.querySelectorAll(".bnav").forEach((b) => {
     const isActive = b.dataset.tab === name;
     b.classList.toggle("active", isActive);
@@ -901,7 +874,7 @@ function renderAlerts() {
             alert.hazard || ""
           )}</div>
               </div>
-              <span class="status-tag RED">${alert.verdict === "RED" ? "Recall" : "Check"}</span>
+              <span class="status-tag ${alert.verdict === "RED" ? "RED" : "AMBER"}">${alert.verdict === "RED" ? "Recall" : "Possible match"}</span>
             </div>
             <div class="alert-actions">
               <button type="button" data-alert-read="${idx}">${escapeHtml(dict.alerts_read || "Read")}</button>
@@ -1121,7 +1094,13 @@ function renderCoverage() {
   const container = el("source-coverage-list");
   if (!container) return;
   const sources = dataMeta?.source_coverage || [];
-  const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
+  const statusLabels = {
+    ok: "Synced",
+    error: "Sync failed",
+    failed: "Sync failed",
+    not_configured: "No feed configured",
+    demo: "Demo data",
+  };
   const summary = el("coverage-summary");
   if (summary) {
     summary.textContent = dataMeta
@@ -1133,17 +1112,16 @@ function renderCoverage() {
     return;
   }
   container.innerHTML = sources.map((source) => {
-    const status = String(source.status || "unknown").replaceAll("_", " ");
+    const status = String(source.status || "unknown");
+    const statusLabel = Object.hasOwn(statusLabels, status) ? statusLabels[status] : status.replaceAll("_", " ");
     const url = safeExternalUrl(source.source_url || "");
-    const errors = Array.isArray(source.errors) ? source.errors : [];
     return `<article class="source-coverage-card">
       <div class="source-coverage-head">
         <strong>${escapeHtml(source.agency)} · ${escapeHtml(source.country_code)}</strong>
-        <span class="source-status ${escapeHtml(String(source.status || "unknown"))}">${escapeHtml(status)}</span>
+        <span class="source-status ${escapeHtml(status)}">${escapeHtml(statusLabel)}</span>
       </div>
-      <div class="source-coverage-meta">${escapeHtml(String(source.record_count ?? 0))} records loaded · last successful update ${escapeHtml(relativeTime(source.last_success_unix))}</div>
-      ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(dict.claim_official || "Official source")}</a>` : `<span class="source-no-link">No agency source URL recorded</span>`}
-      ${errors.length ? `<ul class="source-errors">${errors.map((error) => `<li>${escapeHtml(error)}</li>`).join("")}</ul>` : ""}
+      <div class="source-coverage-meta">${escapeHtml(String(source.record_count ?? 0))} records loaded · ${source.last_success_unix ? `last successful update ${escapeHtml(relativeTime(source.last_success_unix))}` : "no successful sync recorded"}</div>
+      ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Agency source</a>` : ""}
     </article>`;
   }).join("");
 }
@@ -1199,8 +1177,8 @@ async function submitRecordReport(event) {
 
 async function loadMeta() {
   try {
-    const res = await fetch("/api/meta");
-    if (!res.ok) throw new Error("meta failed");
+    const res = await fetch("/api/meta", { signal: AbortSignal.timeout(6000) });
+    if (!res.ok || res.headers.has("X-RecallRadar-Cache")) throw new Error("meta unavailable");
     dataMeta = await res.json();
   } catch {
     dataMeta = null;
@@ -1210,16 +1188,26 @@ async function loadMeta() {
 }
 
 async function refreshSourceData() {
-  await loadMeta();
-  await loadRegistry();
-  if (dataMeta) showToast("Source status refreshed.");
+  const button = el("refresh-source-data");
+  if (button.disabled) return;
+  button.disabled = true;
+  showWork("source-refresh-status", "Refreshing source status…", true);
+  try {
+    await Promise.all([loadMeta(), loadRegistry()]);
+    showWork("source-refresh-status", dataMeta ? "Source status updated." : "Couldn’t refresh source status.");
+    if (el("tab-sources").classList.contains("active")) guideAttention(el("source-refresh-status"));
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function offlineMatch(input, records) {
   const q = (input.product_name || "").trim().toLowerCase();
   const reg = (input.registration_no || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+  const inputBatch = (input.batch_no || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
   let best = null;
   let bestScore = 0;
+  let bestBatchMatches = false;
 
   for (const r of records) {
     const rReg = (r.registration_no || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
@@ -1228,13 +1216,26 @@ function offlineMatch(input, records) {
     if (reg && rReg === reg) score = 1.0;
     else if (q && rName === q) score = 0.95;
     else if (q && (rName.includes(q) || q.includes(rName))) score = 0.72;
-    if (score > bestScore) {
+    const batchMatches = Boolean(inputBatch) &&
+      (r.batch_no || "").replace(/[^a-z0-9]/gi, "").toUpperCase() === inputBatch;
+    if (score > bestScore || (score > 0 && score === bestScore && batchMatches && !bestBatchMatches)) {
       bestScore = score;
+      bestBatchMatches = batchMatches;
       best = r;
     }
   }
 
-  const verdict = bestScore >= 0.85 ? "RED" : bestScore >= 0.6 ? "AMBER" : "SLATE_GRAY";
+  const expectedBatch = (best?.batch_no || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+  const batchConfirmed = !expectedBatch || expectedBatch === inputBatch;
+  const verdict = bestScore >= 0.85 && batchConfirmed ? "RED" : bestScore >= 0.6 ? "AMBER" : "SLATE_GRAY";
+  let notice = "Compared with a saved copy of the registry. Re-check online for current records.";
+  if (verdict === "SLATE_GRAY") {
+    notice = "A missing match in your offline copy does not guarantee safety.";
+  } else if (!batchConfirmed) {
+    notice = inputBatch
+      ? "Your batch differs from the batch in this cached record."
+      : "Enter the batch code to compare it with this cached record.";
+  }
   return {
     verdict,
     verdict_label:
@@ -1243,16 +1244,13 @@ function offlineMatch(input, records) {
         : verdict === "AMBER"
         ? "Possible Match"
         : "Not on Synced List",
-    guardrail_notice:
-      verdict === "SLATE_GRAY"
-        ? "Not found in synced lists. Absence does not guarantee safety."
-        : "Matched against cached ASEAN official recall list.",
+    guardrail_notice: notice,
     final_score: bestScore,
     matched_record: verdict === "SLATE_GRAY" ? null : best,
     extracted_input: input,
     plain_language_summary:
       verdict === "SLATE_GRAY"
-        ? "No active recall found in synced registries. Always check packaging seals and expiry date."
+        ? "No match found in your offline copy. Re-check online for current records."
         : best?.plain_language_summary?.[currentLang] || best?.plain_language_summary?.en || "",
     reporting_steps: best?.reporting_steps || [],
   };
@@ -1264,14 +1262,80 @@ const FIELD_LABELS = {
   batch_no: "Batch number",
 };
 
-function renderFieldBreakdown(res, options = {}) {
+const LABEL_FIELDS = [
+  ["product_name", "input-name", "lbl_product"],
+  ["registration_no", "input-reg", "lbl_reg"],
+  ["batch_no", "input-batch", "lbl_batch"],
+];
+let reviewingLabel = false;
+let productCheckBusy = false;
+
+function renderLabelReview() {
+  el("label-review").classList.toggle("hidden", !reviewingLabel);
+  const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
+  el("btn-match-submit").textContent = reviewingLabel ? "Confirm and check" : dict.btn_verify;
+  for (const [, id] of LABEL_FIELDS) {
+    const input = el(id);
+    const note = el(`${id}-missing`);
+    const missing = reviewingLabel && !input.value.trim();
+    note.classList.toggle("hidden", !missing);
+    if (missing) input.setAttribute("aria-describedby", note.id);
+    else input.removeAttribute("aria-describedby");
+  }
+}
+
+let attentionTarget;
+
+function guideAttention(target) {
+  attentionTarget?.removeAttribute("data-attention");
+  attentionTarget = target;
+  if (target) {
+    requestAnimationFrame(() => {
+      if (attentionTarget === target) target.setAttribute("data-attention", "");
+    });
+  }
+}
+
+function showWork(id, message, working = false) {
+  const status = el(id);
+  status.classList.add("working-status");
+  status.toggleAttribute("data-working", working);
+  status.textContent = message;
+}
+
+function setProductCheckBusy(step) {
+  productCheckBusy = Boolean(step);
+  el("btn-match-submit").disabled = productCheckBusy;
+  el("camera-input").disabled = productCheckBusy;
+  for (const [, id] of LABEL_FIELDS) el(id).readOnly = productCheckBusy;
+  el("btn-match-submit").setAttribute("aria-busy", String(step === "check"));
+  el("camera-input").setAttribute("aria-busy", String(step === "scan"));
+  if (step === "check") el("btn-match-submit").textContent = "Checking…";
+  else if (!step) renderLabelReview();
+  if (step) guideAttention(null);
+}
+
+function renderLabelComparison(res) {
+  const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
+  const record = res.matched_record;
+  const rows = LABEL_FIELDS.map(([key, , labelKey]) => {
+    const input = res.extracted_input?.[key]?.trim();
+    const official = record?.[key]?.trim();
+    return `<tr${key === "batch_no" ? ' class="is-batch"' : ""}><th scope="row">${escapeHtml(dict[labelKey] || FIELD_LABELS[key])}</th>
+      <td>${escapeHtml(input || "Not entered")}</td>
+      ${record ? `<td>${escapeHtml(official || "Not listed")}</td>` : ""}</tr>`;
+  }).join("");
+  el("label-comparison").innerHTML = `<table class="label-comparison">
+    <thead><tr><th scope="col">Field</th><th scope="col">Your label</th>
+    ${record ? '<th scope="col">Official notice</th>' : ""}</tr></thead>
+    <tbody>${rows}</tbody></table>`;
+}
+
+function renderFieldBreakdown(res) {
   const container = el("field-breakdown");
   const note = el("field-source-note");
   if (note) {
-    note.textContent =
-      options.source === "scan"
-        ? "This result came from a label photo. If a field looks wrong, edit it and re-check."
-        : "These are the fields used for the match. Edit them if you need to re-check.";
+    note.textContent = "The percentages compare label text. They do not measure the probability of a recall.";
   }
   if (!container) return;
   const rows = res.field_breakdown || [];
@@ -1316,15 +1380,16 @@ function showVerdict(res, options = {}) {
     ? ` ${UI_STRINGS.fil.summary_english_fallback}`
     : "";
   el("verdict-summary").textContent = `${res.plain_language_summary || res.guardrail_notice}${summaryFallback}`;
-  el("guardrail-notice").textContent = `${res.guardrail_notice} (Match score: ${Math.round((res.final_score || 0) * 100)}%)`;
+  el("guardrail-notice").textContent = res.guardrail_notice;
+  renderLabelComparison(res);
 
   const hasRecord = Boolean(res.matched_record);
   el("btn-share-family")?.classList.toggle("hidden", !hasRecord);
   el("btn-already-used")?.classList.toggle("hidden", !hasRecord);
-  renderFieldBreakdown(res, options);
+  renderFieldBreakdown(res);
   updateProfileCaution();
   const fieldDetails = el("field-details");
-  if (fieldDetails) fieldDetails.open = options.source === "scan";
+  if (fieldDetails) fieldDetails.open = false;
 
   const meta = el("matched-meta");
   if (meta) {
@@ -1332,7 +1397,7 @@ function showVerdict(res, options = {}) {
       const r = res.matched_record;
       meta.classList.remove("hidden");
       const sourceUrl = safeExternalUrl(r.official_source_url);
-      meta.innerHTML = `<strong>${escapeHtml(r.agency)}</strong> (${escapeHtml(r.recall_date)})<br/>Hazard: ${escapeHtml(r.hazard_substance)}<br/>Reg: ${escapeHtml(r.registration_no)} · Batch: ${escapeHtml(r.batch_no)}<br/>${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">Open official notice</a>` : "Official source link unavailable"}<br/><button class="sample-chip report-record-btn" type="button">Report an issue</button>`;
+      meta.innerHTML = `<strong>${escapeHtml(r.agency)}</strong> (${escapeHtml(r.recall_date)})<br/>Hazard: ${escapeHtml(r.hazard_substance)}<br/>${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">Open official notice</a>` : "Official source link unavailable"}<br/><button class="sample-chip report-record-btn" type="button">Report an issue</button>`;
       meta.querySelector(".report-record-btn")?.addEventListener("click", () => openRecordReport(r));
     } else {
       meta.classList.add("hidden");
@@ -1348,9 +1413,15 @@ function showVerdict(res, options = {}) {
   if (voicePrefs.autoRead && options.speak !== false) {
     setTimeout(() => speakText(lastSpeakText), 350);
   }
+  if (options.count !== false && el("tab-scanner").classList.contains("active")) {
+    el("verdict-title").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    guideAttention(el("verdict-head"));
+  }
 }
 
 async function runDeterministicMatch(payload, options = {}) {
+  if (productCheckBusy) return;
   const hasAnyField = [payload.product_name, payload.registration_no, payload.batch_no].some(
     (value) => String(value || "").trim().length > 0
   );
@@ -1358,21 +1429,31 @@ async function runDeterministicMatch(payload, options = {}) {
     showToast("Enter a product name, registration ID, or batch number first.");
     el("match-form")?.classList.remove("hidden");
     el("input-name")?.focus();
+    guideAttention(el("input-name"));
     return;
   }
-  el("ocr-status").textContent = "Checking ASEAN lists…";
+  setProductCheckBusy("check");
+  showWork("ocr-status", "Checking recall records…", true);
   try {
     const res = await fetch("/api/match", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...payload, lang: currentLang }),
     });
+    if (!res.ok) throw new Error("Match failed");
     const data = await res.json();
-    el("ocr-status").textContent = "";
+    showWork("ocr-status", "");
     showVerdict(data, options);
   } catch {
-    el("ocr-status").textContent = "";
-    showVerdict(offlineMatch(payload, cachedRecalls), { ...options, offline: true });
+    if (cachedRecalls.length) {
+      showWork("ocr-status", "");
+      showVerdict(offlineMatch(payload, cachedRecalls), { ...options, offline: true });
+    } else {
+      showWork("ocr-status", "The recall registry is unavailable and there are no saved records to check. Try again when connected.");
+      guideAttention(el("ocr-status"));
+    }
+  } finally {
+    setProductCheckBusy(null);
   }
 }
 
@@ -1444,8 +1525,6 @@ function saveToCabinet(item) {
 
 function renderCabinet() {
   const list = getCabinet();
-  const countSub = el("cabinet-count-sub");
-  if (countSub) countSub.textContent = `${list.length} saved item${list.length === 1 ? "" : "s"}`;
 
   const container = el("cabinet-list");
   if (!container) return;
@@ -1578,9 +1657,10 @@ async function sendA2uiChat(message, action = null, options = {}) {
     if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
   }
 
-  const typing = document.createElement("div");
-  typing.className = "typing-bubble";
-  typing.innerHTML = "<span></span><span></span><span></span>";
+  const typing = document.createElement("p");
+  typing.className = "helper-pending working-status";
+  typing.setAttribute("data-working", "");
+  typing.textContent = "Checking…";
   feed.appendChild(typing);
   scrollChatToBottom(feed);
   feed.setAttribute("aria-busy", "true");
@@ -1693,7 +1773,6 @@ function renderClaimResult(result) {
   const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
   const label = CLAIM_LABELS[result.verdict] || result.verdict;
   const record = result.matched_record;
-  const confidence = Math.round((result.confidence || 0) * 100);
   container.className = `claim-result ${escapeHtml(result.verdict)}`;
   container.innerHTML = `
     <span class="claim-verdict ${escapeHtml(result.verdict)}">${escapeHtml(label)}</span>
@@ -1712,9 +1791,7 @@ function renderClaimResult(result) {
         : ""
     }
     <details class="quiet-details">
-      <summary>${escapeHtml(dict.claim_extracted || "Text checked")} · ${escapeHtml(
-    dict.claim_confidence || "Confidence"
-  )} ${confidence}%</summary>
+      <summary>${escapeHtml(dict.claim_extracted || "Text checked")}</summary>
       <div class="claim-extracted">${escapeHtml(result.extracted_text || "")}</div>
     </details>
     <div class="verdict-actions">
@@ -1758,6 +1835,7 @@ function renderClaimResult(result) {
 async function runClaimCheck() {
   const input = el("claim-input");
   const submit = el("claim-submit");
+  if (submit?.disabled) return;
   const text = (input?.value || "").trim();
   if (!text && !claimImageBase64) {
     showToast("Paste a message or upload a screenshot first.");
@@ -1767,6 +1845,9 @@ async function runClaimCheck() {
   const originalLabel = submit?.textContent || "Check message";
   if (submit) {
     submit.disabled = true;
+    submit.classList.add("working-status");
+    submit.setAttribute("data-working", "");
+    submit.setAttribute("aria-busy", "true");
     submit.textContent = (UI_STRINGS[currentLang] || UI_STRINGS.en).claim_reading || "Reading message…";
   }
   try {
@@ -1786,11 +1867,17 @@ async function runClaimCheck() {
     }
     recordStat("claims");
     renderClaimResult(data);
+    if (el("tab-rumor").classList.contains("active")) {
+      el("claim-result").focus();
+      guideAttention(el("claim-result"));
+    }
   } catch (error) {
     showToast(error.message || "Could not check this message. Try again.");
   } finally {
     if (submit) {
       submit.disabled = false;
+      submit.removeAttribute("data-working");
+      submit.setAttribute("aria-busy", "false");
       submit.textContent = originalLabel;
     }
   }
@@ -1855,6 +1942,19 @@ function toggleVoiceInput() {
 }
 
 /* --- OFFICIAL RECALL LIST --- */
+let registryConnection = "unknown";
+
+function renderConnectionStatus() {
+  const banner = el("connection-status");
+  const live = navigator.onLine && registryConnection === "live";
+  banner.classList.toggle("hidden", live);
+  if (live) return;
+  const message = navigator.onLine ? "Can’t reach the recall registry." : "You’re offline.";
+  banner.textContent = cachedRecalls.length
+    ? `${message} Product checks use saved recall records.`
+    : `${message} Product checks need a connection. Your Cabinet is still available.`;
+}
+
 async function loadRegistry() {
   const params = new URLSearchParams();
   const q = el("filter-q")?.value.trim() || "";
@@ -1864,21 +1964,36 @@ async function loadRegistry() {
 
   let items = [];
   try {
-    const res = await fetch(`/api/recalls?${params.toString()}`);
+    const query = params.size ? `?${params}` : "";
+    const res = await fetch(`/api/recalls${query}`, { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) throw new Error("Registry unavailable");
     items = await res.json();
+    if (!Array.isArray(items)) throw new Error("Invalid registry response");
+    registryConnection = res.headers.has("X-RecallRadar-Cache") ? "cached" : "live";
     if (!q && !agency) {
       cachedRecalls = items;
-      localStorage.setItem(CACHE_RECALLS_KEY, JSON.stringify(items));
+      try { localStorage.setItem(CACHE_RECALLS_KEY, JSON.stringify(items)); } catch {}
     }
   } catch {
-    items = JSON.parse(localStorage.getItem(CACHE_RECALLS_KEY) || "[]");
-    cachedRecalls = items;
+    registryConnection = "cached";
+    try {
+      const saved = JSON.parse(localStorage.getItem(CACHE_RECALLS_KEY) || "null");
+      if (Array.isArray(saved)) cachedRecalls = saved;
+    } catch {}
+    items = cachedRecalls.filter((item) =>
+      (!agency || item.agency === agency)
+      && (!q || [item.product_name, item.registration_no, item.batch_no, item.hazard_substance]
+        .some((value) => value?.toLowerCase().includes(q.toLowerCase())))
+    );
   }
+  renderConnectionStatus();
 
   const container = el("registry-list");
   if (!container) return;
   if (!items.length) {
-    container.innerHTML = `<p class="muted-note">No matching recalls found.</p>`;
+    container.textContent = registryConnection !== "live" && !cachedRecalls.length
+      ? "No saved recall records are available."
+      : "No matching recalls found.";
     return;
   }
 
@@ -1923,12 +2038,7 @@ document.querySelectorAll(".bnav").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
 
-el("tile-helper")?.addEventListener("click", () => switchTab("helper"));
-el("tile-cabinet")?.addEventListener("click", () => switchTab("cabinet"));
-
-el("toggle-type-btn")?.addEventListener("click", () => {
-  el("match-form")?.classList.toggle("hidden");
-});
+el("check-sources")?.addEventListener("click", () => switchTab("sources"));
 
 el("btn-back-scan")?.addEventListener("click", () => {
   el("verdict-view")?.classList.add("hidden");
@@ -1960,13 +2070,19 @@ el("theme-toggle")?.addEventListener("click", () => {
   savePrefs({ dark: isDark });
 });
 
+function setLargeText(enabled) {
+  document.documentElement.classList.toggle("large-text", enabled);
+  const button = el("text-size-toggle");
+  button.setAttribute("aria-pressed", String(enabled));
+  button.textContent = enabled ? "A−" : "A+";
+}
+
 el("text-size-toggle")?.addEventListener("click", () => {
-  const isLarge = document.body.classList.toggle("large-text");
-  el("text-size-toggle").textContent = isLarge ? "A-" : "A+";
-  savePrefs({ largeText: isLarge });
+  const enabled = !document.documentElement.classList.contains("large-text");
+  setLargeText(enabled);
+  savePrefs({ largeText: enabled });
 });
 
-el("link-rumor")?.addEventListener("click", () => switchTab("rumor"));
 el("freshness-badge")?.addEventListener("click", () => switchTab("sources"));
 el("refresh-source-data")?.addEventListener("click", refreshSourceData);
 el("record-report-form")?.addEventListener("submit", submitRecordReport);
@@ -1997,15 +2113,12 @@ el("impact-reset")?.addEventListener("click", () => {
 });
 
 
-document.querySelectorAll("[data-preset]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const p = PRESETS[btn.dataset.preset];
-    el("input-name").value = p.product_name;
-    el("input-reg").value = p.registration_no;
-    el("input-batch").value = p.batch_no;
-    runDeterministicMatch(p);
+for (const [, id] of LABEL_FIELDS) {
+  el(id).addEventListener("input", () => {
+    if (attentionTarget === el(id)) guideAttention(null);
+    renderLabelReview();
   });
-});
+}
 
 el("match-form")?.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -2018,40 +2131,43 @@ el("match-form")?.addEventListener("submit", (e) => {
 
 el("camera-input")?.addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
-  if (!file) return;
-  el("ocr-status").textContent = "Reading label photo…";
+  e.target.value = "";
+  if (!file || productCheckBusy) return;
+  setProductCheckBusy("scan");
+  showWork("ocr-status", "Preparing the photo…", true);
   try {
     const { dataUrl, mime } = await fileToBase64Jpeg(file);
-    const res = await fetch("/api/scan-json", {
+    showWork("ocr-status", "Reading the label…", true);
+    const res = await fetch("/api/label-fields", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ image_base64: dataUrl, mime_type: mime, lang: currentLang }),
     });
     const data = await res.json();
     if (!res.ok) {
-      el("ocr-status").textContent = data.error || "Could not read photo.";
+      showWork("ocr-status", data.error || "Could not read photo.");
+      guideAttention(el("ocr-status"));
+      el("match-form").classList.remove("hidden");
       return;
     }
-    const extracted = data.extracted_input || {};
-    const readAnyField = [extracted.product_name, extracted.registration_no, extracted.batch_no].some(
-      (value) => String(value || "").trim().length > 0
-    );
-    if (!readAnyField) {
-      el("ocr-status").textContent =
-        "Could not read a clear product name. Try a closer photo, or type the name below.";
-      el("match-form")?.classList.remove("hidden");
-      return;
+    showWork("ocr-status", "");
+    for (const [key, id] of LABEL_FIELDS) el(id).value = data[key]?.trim() || "";
+    reviewingLabel = true;
+    renderLabelReview();
+    el("match-form").classList.remove("hidden");
+    if (el("tab-scanner").classList.contains("active")) {
+      el("label-review").focus();
+      const next = !el("input-name").value && !el("input-reg").value
+        ? el("input-name")
+        : !el("input-batch").value ? el("input-batch") : el("btn-match-submit");
+      guideAttention(next);
     }
-    el("ocr-status").textContent = "";
-    el("input-name").value = extracted.product_name || "";
-    el("input-reg").value = extracted.registration_no || "";
-    el("input-batch").value = extracted.batch_no || "";
-    showVerdict(data, { source: "scan" });
-    showToast("Label read. Open “Fields used” to confirm or correct the text.");
   } catch {
-    el("ocr-status").textContent = "Could not connect to server. Tap 'or type product name'.";
+    showWork("ocr-status", "Could not read the photo. Try another photo or enter the label below.");
+    guideAttention(el("ocr-status"));
+    el("match-form").classList.remove("hidden");
   } finally {
-    e.target.value = "";
+    setProductCheckBusy(null);
   }
 });
 
@@ -2078,8 +2194,7 @@ el("btn-already-used")?.addEventListener("click", () => {
 
 el("btn-save-cabinet")?.addEventListener("click", () => {
   saveToCabinet(
-    lastMatchResult?.matched_record ||
-      lastMatchResult?.extracted_input || {
+    lastMatchResult?.extracted_input || {
         product_name: el("input-name")?.value,
         registration_no: el("input-reg")?.value,
         batch_no: el("input-batch")?.value,
@@ -2092,6 +2207,8 @@ el("btn-edit-fields")?.addEventListener("click", () => {
   if (el("input-name")) el("input-name").value = input.product_name || "";
   if (el("input-reg")) el("input-reg").value = input.registration_no || "";
   if (el("input-batch")) el("input-batch").value = input.batch_no || "";
+  reviewingLabel = false;
+  renderLabelReview();
   el("match-form")?.classList.remove("hidden");
   switchTab("scanner");
   el("input-name")?.focus();
@@ -2161,20 +2278,6 @@ el("claim-image")?.addEventListener("change", async (event) => {
   }
 });
 
-document.querySelectorAll("[data-claim-sample]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const sample = RUMOR_SAMPLES[button.dataset.claimSample];
-    if (!sample) return;
-    claimImageBase64 = null;
-    claimImageName = "";
-    if (el("claim-image")) el("claim-image").value = "";
-    if (el("claim-file-name")) el("claim-file-name").textContent = "";
-    const input = el("claim-input");
-    if (input) input.value = sample;
-    runClaimCheck();
-  });
-});
-
 el("btn-check-cabinet")?.addEventListener("click", checkCabinetAll);
 
 el("chat-form")?.addEventListener("submit", (e) => {
@@ -2192,20 +2295,17 @@ el("chat-form")?.addEventListener("submit", (e) => {
 });
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
 }
 
 // Init saved accessibility preferences
 const initialPrefs = loadPrefs();
 if (initialPrefs.lang && UI_STRINGS[initialPrefs.lang]) currentLang = initialPrefs.lang;
 if (initialPrefs.dark) document.body.classList.add("dark-mode");
-if (initialPrefs.largeText) document.body.classList.add("large-text");
+setLargeText(Boolean(initialPrefs.largeText));
 if (el("lang-select")) el("lang-select").value = currentLang;
 if (el("theme-toggle")) {
   el("theme-toggle").textContent = document.body.classList.contains("dark-mode") ? "Light" : "Dark";
-}
-if (el("text-size-toggle")) {
-  el("text-size-toggle").textContent = document.body.classList.contains("large-text") ? "A-" : "A+";
 }
 voicePrefs.autoRead = Boolean(initialPrefs.autoRead);
 voicePrefs.rate = Number(initialPrefs.speechRate) || 1;
@@ -2227,7 +2327,10 @@ renderAlerts();
 renderFreshness();
 renderCoverage();
 loadMeta();
-loadRegistry().then(() => checkWatchlistAlerts({ silent: true }));
+loadRegistry().then(() => {
+  delete document.documentElement.dataset.startup;
+  checkWatchlistAlerts({ silent: true });
+});
 sendA2uiChat("help", null, { silent: true });
 
 setInterval(runAutomaticAlertCycle, 10 * 60 * 1000);
@@ -2242,6 +2345,8 @@ window.addEventListener("online", () => {
 window.addEventListener("offline", () => {
   dataMeta = null;
   renderFreshness();
+  renderCoverage();
+  renderConnectionStatus();
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeAlertsPanel();

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "RecallRadar ASEAN",
-  "short_name": "RecallRadar",
-  "description": "Accessible ASEAN food, medicine, and cosmetic recall scanner with deterministic zero-hallucination verification.",
+  "name": "ASEAN public tools",
+  "short_name": "ASEAN tools",
+  "description": "Check recall notices and compare food prices around documented floods.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",
@@ -10,7 +10,7 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#ffffff",
-  "theme_color": "#58cc02",
+  "theme_color": "#183c36",
   "categories": ["health", "medical", "utilities"],
   "icons": [
     {

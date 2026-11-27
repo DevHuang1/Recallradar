@@ -1,12 +1,21 @@
-const CACHE_NAME = "recallradar-asean-v4";
+const CACHE_NAME = "recallradar-asean-v14";
 const SHELL_CACHE = CACHE_NAME;
 
 const CORE_ASSETS = [
   "/",
   "/index.html",
-  "/styles.css",
-  "/app.js",
-  "/a2ui.js",
+  "/recall.html",
+  "/monitor/",
+  "/suite.css",
+  "/monitor/monitor.js",
+  "/monitor/prices.json",
+  "/styles.css?v=web-11",
+  "/app.js?v=web-11",
+  "/a2ui.js?v=web-11",
+  "/status/status.css?v=web-11",
+  "/status/not-found.html",
+  "/status/server-error.html",
+  "/status/offline.html",
   "/manifest.json",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
@@ -43,7 +52,7 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+        Promise.all(keys.filter((key) => key.startsWith("recallradar-asean-") && key !== CACHE_NAME).map((key) => caches.delete(key)))
       )
       .then(() => self.clients.claim())
   );
@@ -70,9 +79,48 @@ async function networkFirst(request, cacheKey) {
     }
     return response;
   } catch (error) {
-    const cached = await cache.match(cacheKey || request);
-    if (cached) return cached;
+    const url = new URL(request.url);
+    // Module scripts send an Origin header that the precache request omits.
+    const isShellAsset = !cacheKey && CORE_ASSETS.includes(url.pathname + url.search);
+    const cached = await cache.match(cacheKey || request, { ignoreVary: isShellAsset });
+    if (cached) {
+      if (!cacheKey) return cached;
+      const headers = new Headers(cached.headers);
+      headers.set("X-RecallRadar-Cache", "1");
+      return new Response(cached.body, { status: cached.status, headers });
+    }
     throw error;
+  }
+}
+
+async function statusPage(cache, path, status, fallback) {
+  const page = await cache.match(path);
+  if (!page) return fallback;
+  return new Response(page.body, {
+    status,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
+async function navigate(request, url) {
+  const cache = await caches.open(SHELL_CACHE);
+  const pageKey = url.pathname === "/" ? "/index.html" : url.pathname;
+  const home = ["/index.html", "/recall.html", "/monitor/"].includes(pageKey);
+  try {
+    const response = await fetch(request, { cache: "no-cache" });
+    if (response.ok && home) {
+      await cache.put(pageKey, response.clone()).catch(() => {});
+    }
+    if (response.status === 404) return statusPage(cache, "/status/not-found.html", 404, response);
+    if (response.status >= 500) return statusPage(cache, "/status/server-error.html", response.status, response);
+    return response;
+  } catch {
+    const shell = home && await cache.match(pageKey);
+    if (shell) return shell;
+    return statusPage(cache, "/status/offline.html", 503, new Response(
+      "RecallRadar is offline. Reconnect to try again.",
+      { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } }
+    ));
   }
 }
 
@@ -91,18 +139,5 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  event.respondWith(
-    (async () => {
-      try {
-        return await networkFirst(request);
-      } catch (error) {
-        if (request.mode === "navigate") {
-          const cache = await caches.open(SHELL_CACHE);
-          const cachedPage = await cache.match("/index.html");
-          if (cachedPage) return cachedPage;
-        }
-        throw error;
-      }
-    })()
-  );
+  event.respondWith(request.mode === "navigate" ? navigate(request, url) : networkFirst(request));
 });

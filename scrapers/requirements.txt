@@ -1,3 +1,7 @@
 # Optional: Myanmar FDA publishes recall notices as PDFs.
 # Install this to extract their text. The other three sources use only the Python standard library.
 pypdf>=5.0,<7
+
+# Recommended on minimal Python installs whose OpenSSL trust store is outdated.
+certifi>=2024.2
+

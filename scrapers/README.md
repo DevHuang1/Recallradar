@@ -1,7 +1,7 @@
 # ASEAN Regulatory Scraper Pipeline
 
 `sync_recalls.py` fetches official recall notices, normalizes them into the
-`RecallRecord` schema in `../src/models.rs`, and writes `../data/asean_recalls.json`.
+`RecallRecord` schema in `../src/models.rs`, and writes `../data/live_recalls.json`.
 It uses only the Python standard library by default.
 
 ## Target Official Sources
@@ -9,7 +9,7 @@ It uses only the Python standard library by default.
 1. **Myanmar FDA** — recall announcements from `https://www.fda.gov.mm/`. Alerts are PDF-based, so install the optional `pypdf` dependency to extract text.
 2. **Malaysia NPRA** — cancelled notified cosmetic tables from the NPRA safety-information page.
 3. **Philippines FDA** — the official WordPress RSS feed (`https://www.fda.gov.ph/feed/`), filtered to recall and safety advisories.
-4. **Singapore HSA** — product-recall and safety-alert announcement cards from `https://www.hsa.gov.sg/announcements`.
+4. **Singapore HSA** — product recall and safety alert cards from `https://www.hsa.gov.sg/announcements`. The importer reads each notice's detail table when present, preserving recall dates and registration numbers and creating a record for each listed batch.
 
 ASEAN PMAS and WHO alerts can be added as further `Source` entries in `sync_recalls.py`.
 
@@ -27,6 +27,9 @@ python3 scrapers/sync_recalls.py --only MY,SG
 
 # Myanmar PDF extraction (optional)
 python3 -m pip install -r scrapers/requirements.txt
+
+# Only if a government site presents an incomplete certificate chain
+python3 scrapers/sync_recalls.py --dry-run --only "Myanmar FDA" --insecure
 ```
 
 Every run prints a JSON summary. The process exits `0` for `ok`/`partial` and `1` when every selected source failed.
@@ -62,7 +65,7 @@ Records are written with a temp-file + `os.replace` atomic write.
 
 - A source that fails to fetch or parse **never removes that agency's existing records**.
 - Successful agencies replace only their own agency records.
-- If every selected source fails, `data/asean_recalls.json` is left untouched.
+- If every selected source fails, `data/live_recalls.json` is left untouched.
 - `data/sync_status.json` is written even on failure, with per-source errors.
 - `last_success_unix` for a failed source is preserved from the previous status file.
 - On a partial failure, the global `last_success_unix` is not advanced.

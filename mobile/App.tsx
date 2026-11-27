@@ -57,6 +57,12 @@ const DEFAULT_SERVER_URL = "http://localhost:8080";
 
 type TabId = "check" | "helper" | "rumor" | "cabinet" | "list" | "sources";
 
+const LABEL_FIELDS = [
+  ["product_name", "Product name"],
+  ["registration_no", "Registration number"],
+  ["batch_no", "Batch / lot number"],
+] as const;
+
 const UI_STRINGS: Partial<Record<LangCode, Record<string, string>>> = {
   fil: {
     check: "Suriin",
@@ -154,6 +160,10 @@ export default function App() {
   const [batchNo, setBatchNo] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
   const [matchResult, setMatchResult] = useState<MatchResponse | null>(null);
+  const [reviewingLabel, setReviewingLabel] = useState(false);
+  const [checkingLabel, setCheckingLabel] = useState(false);
+  const labelRequestInProgress = useRef(false);
+  const checkScroll = useRef<ScrollView>(null);
 
   const [recalls, setRecalls] = useState<RecallRecord[]>([]);
   const [cabinet, setCabinet] = useState<CabinetItem[]>([]);
@@ -475,52 +485,71 @@ export default function App() {
     registration_no: string;
     batch_no: string;
   }) => {
+    if (labelRequestInProgress.current) return;
     const payload = override || {
       product_name: productName,
       registration_no: regNo,
       batch_no: batchNo,
     };
-    setStatusMsg(lang === "fil" ? "Sinusuri ang mga naka-sync na listahan ng ASEAN…" : "Checking 4 ASEAN agencies…");
-    const res = await matchProduct(serverUrl, payload, lang, recalls);
-    setMatchResult(res);
-    setStatusMsg("");
-    bumpChecks();
-    animateVerdictIn();
+    if (!Object.values(payload).some((value) => value.trim())) {
+      setStatusMsg("Enter a product name, registration number, or batch code.");
+      return;
+    }
+    labelRequestInProgress.current = true;
+    setCheckingLabel(true);
+    setStatusMsg(lang === "fil" ? "Sinusuri ang mga naka-sync na listahan ng ASEAN…" : "Checking recall records…");
+    try {
+      const res = await matchProduct(serverUrl, payload, lang, recalls);
+      setMatchResult(res);
+      setReviewingLabel(false);
+      setStatusMsg("");
+      bumpChecks();
+      animateVerdictIn();
+    } catch {
+      setStatusMsg("Could not check the product. Try again.");
+    } finally {
+      labelRequestInProgress.current = false;
+      setCheckingLabel(false);
+    }
   };
 
   const pickPhoto = async (useCamera: boolean) => {
-    const perm = useCamera
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert("Permission needed", "Allow camera or photo access to scan product labels.");
-      return;
-    }
-
-    const picked = useCamera
-      ? await ImagePicker.launchCameraAsync({ quality: 0.7, base64: true })
-      : await ImagePicker.launchImageLibraryAsync({ quality: 0.7, base64: true });
-
-    const asset = picked.assets?.[0];
-    if (picked.canceled || !asset?.base64) return;
-
-    setStatusMsg("Reading label photo…");
+    if (labelRequestInProgress.current) return;
+    labelRequestInProgress.current = true;
+    setCheckingLabel(true);
     try {
-      const res = await scanLabelPhoto(
+      const perm = useCamera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert("Permission needed", "Allow camera or photo access to scan product labels.");
+        return;
+      }
+      const picked = useCamera
+        ? await ImagePicker.launchCameraAsync({ quality: 0.7, base64: true })
+        : await ImagePicker.launchImageLibraryAsync({ quality: 0.7, base64: true });
+
+      const asset = picked.assets?.[0];
+      if (picked.canceled || !asset?.base64) return;
+
+      setMatchResult(null);
+      setStatusMsg("Reading label photo…");
+      const fields = await scanLabelPhoto(
         serverUrl,
         asset.base64,
         lang,
         asset.mimeType || "image/jpeg"
       );
-      setProductName(res.extracted_input.product_name || "");
-      setRegNo(res.extracted_input.registration_no || "");
-      setBatchNo(res.extracted_input.batch_no || "");
-      setMatchResult(res);
-      setStatusMsg("Label read and checked.");
-      bumpChecks();
-      animateVerdictIn();
+      setProductName(fields.product_name || "");
+      setRegNo(fields.registration_no || "");
+      setBatchNo(fields.batch_no || "");
+      setReviewingLabel(true);
+      setStatusMsg("");
     } catch (err: any) {
       setStatusMsg(err?.message || "Could not read photo. Enter product name below.");
+    } finally {
+      labelRequestInProgress.current = false;
+      setCheckingLabel(false);
     }
   };
 
@@ -746,17 +775,13 @@ export default function App() {
       </View>
       </ScrollView>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView ref={checkScroll} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {tab === "check" && (
           <View style={styles.stack}>
             <View style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.border, borderBottomColor: theme.borderLip }]}>
               <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs }]}>
                 {localizedCopy(lang, "scan_label", "Scan label or type name")}
               </Text>
-              <Text style={{ color: theme.muted, fontSize: 13 * fs, fontWeight: "600", marginBottom: 14 }}>
-                Checks Myanmar, Malaysia, Philippines &amp; Singapore registries at once.
-              </Text>
-
               <View style={styles.rowGap}>
                 <TactileButton
                   label="Take Photo"
@@ -786,40 +811,37 @@ export default function App() {
                 </Text>
               ) : null}
 
-              <Text style={[styles.label, { color: theme.text, fontSize: 14 * fs }]}>Product name</Text>
-              <TextInput
-                value={productName}
-                onChangeText={setProductName}
-                placeholder="Example: GlowPure Whitening Night Cream"
-                placeholderTextColor={theme.muted}
-                style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceSub, fontSize: 15 * fs }]}
-              />
-
-              <Text style={[styles.label, { color: theme.text, fontSize: 14 * fs }]}>
-                Registration number (optional)
-              </Text>
-              <TextInput
-                value={regNo}
-                onChangeText={setRegNo}
-                placeholder="Example: NOT230104567K"
-                placeholderTextColor={theme.muted}
-                style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceSub, fontSize: 15 * fs }]}
-              />
-
-              <Text style={[styles.label, { color: theme.text, fontSize: 14 * fs }]}>
-                Batch / lot number (optional)
-              </Text>
-              <TextInput
-                value={batchNo}
-                onChangeText={setBatchNo}
-                placeholder="Example: B2604A"
-                placeholderTextColor={theme.muted}
-                style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceSub, fontSize: 15 * fs }]}
-              />
+              {reviewingLabel && <Text style={[styles.label, { color: theme.text, fontSize: 14 * fs }]}>
+                Review the label fields. Enter the batch or lot code if you can find it.
+              </Text>}
+              {LABEL_FIELDS.map(([key, label], index) => {
+                const value = [productName, regNo, batchNo][index];
+                const setValue = [setProductName, setRegNo, setBatchNo][index];
+                const missing = reviewingLabel && !value.trim();
+                return <View key={key}>
+                  <Text style={[styles.label, { color: theme.text, fontSize: 14 * fs }]}>{label}</Text>
+                  <TextInput
+                    accessibilityLabel={label}
+                    accessibilityHint={missing ? "Not read from photo" : undefined}
+                    value={value}
+                    editable={!checkingLabel}
+                    onChangeText={(text) => {
+                      setValue(text);
+                      setMatchResult(null);
+                    }}
+                    placeholder={missing ? "Not read from photo" : undefined}
+                    placeholderTextColor={missing ? theme.amber : theme.muted}
+                    style={[styles.input, {
+                      color: theme.text, borderColor: missing ? theme.amber : theme.border,
+                      backgroundColor: theme.surfaceSub, fontSize: 15 * fs,
+                    }]}
+                  />
+                </View>;
+              })}
 
               <View style={[styles.rowGap, { marginTop: 14 }]}>
                 <TactileButton
-                  label={localizedCopy(lang, "check_product", "Check Product")}
+                  label={reviewingLabel ? "Confirm and check" : localizedCopy(lang, "check_product", "Check Product")}
                   onPress={() => runCheck()}
                   bgColor={theme.green}
                   lipColor={theme.greenLip}
@@ -878,6 +900,38 @@ export default function App() {
                   {matchResult.plain_language_summary}
                   {lang === "fil" && matchResult.matched_record && !matchResult.matched_record.plain_language_summary.fil ? ` ${localizedCopy(lang, "english_fallback", "")}` : ""}
                 </Text>
+
+                <View style={{ gap: 8, marginBottom: 12 }}>
+                  <Text style={[styles.h2, { color: theme.text, fontSize: 16 * fs }]}>What we checked</Text>
+                  {LABEL_FIELDS.map(([key, label]) => (
+                    <View key={key}>
+                      <Text style={{ color: theme.text, fontWeight: "800", fontSize: 13 * fs }}>{label}</Text>
+                      <View style={styles.rowGap}>
+                        <Text style={{ flex: 1, color: theme.text, fontSize: 13 * fs }}>
+                          Your label{"\n"}{matchResult.extracted_input[key]?.trim() || "Not entered"}
+                        </Text>
+                        {matchResult.matched_record && <Text style={{ flex: 1, color: theme.text, fontSize: 13 * fs }}>
+                          Official notice{"\n"}{matchResult.matched_record[key]?.trim() || "Not listed"}
+                        </Text>}
+                      </View>
+                    </View>
+                  ))}
+                  <Text style={{ color: theme.text, fontSize: 13 * fs }}>{matchResult.guardrail_notice}</Text>
+                  <View style={styles.rowGap}>
+                    {/^https?:\/\//i.test(matchResult.matched_record?.official_source_url || "") && (
+                      <Pressable accessibilityRole="link" onPress={() => {
+                        Linking.openURL(matchResult.matched_record!.official_source_url).catch(() =>
+                          Alert.alert("Could not open the official notice")
+                        );
+                      }}>
+                        <Text style={{ color: theme.blue, fontWeight: "800" }}>{localizedCopy(lang, "official_notice", "Open official notice")}</Text>
+                      </Pressable>
+                    )}
+                    <Pressable accessibilityRole="button" onPress={() => checkScroll.current?.scrollTo({ y: 0, animated: true })}>
+                      <Text style={{ color: theme.blue, fontWeight: "800" }}>Edit label fields</Text>
+                    </Pressable>
+                  </View>
+                </View>
 
                 <View style={styles.rowGap}>
                   <TactileButton
