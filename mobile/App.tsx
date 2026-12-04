@@ -53,6 +53,8 @@ const ALERTS_STORAGE_KEY = "recallradar_mobile_alerts_v1";
 const AUTO_ALERTS_STORAGE_KEY = "recallradar_mobile_auto_alerts_v1";
 const PROFILE_STORAGE_KEY = "recallradar_mobile_profile_v1";
 const LANG_STORAGE_KEY = "recallradar_mobile_language_v1";
+const DARK_MODE_STORAGE_KEY = "recallradar_mobile_dark_mode_v1";
+const LARGE_TEXT_STORAGE_KEY = "recallradar_mobile_large_text_v1";
 const DEFAULT_SERVER_URL = "http://localhost:8080";
 
 type TabId = "check" | "helper" | "rumor" | "cabinet" | "list" | "sources";
@@ -212,6 +214,10 @@ export default function App() {
       const savedAutoAlerts = await AsyncStorage.getItem(AUTO_ALERTS_STORAGE_KEY);
       const savedProfile = await AsyncStorage.getItem(PROFILE_STORAGE_KEY);
       if (savedProfile) setProfileRole(savedProfile);
+      const savedDarkMode = await AsyncStorage.getItem(DARK_MODE_STORAGE_KEY);
+      if (savedDarkMode !== null) setDarkMode(savedDarkMode === "true");
+      const savedLargeText = await AsyncStorage.getItem(LARGE_TEXT_STORAGE_KEY);
+      if (savedLargeText !== null) setLargeText(savedLargeText === "true");
       const savedLang = await AsyncStorage.getItem(LANG_STORAGE_KEY);
       const preferredLang = (["en", "fil", "my", "ms", "th"] as string[]).includes(savedLang || "")
         ? (savedLang as LangCode)
@@ -644,7 +650,11 @@ export default function App() {
 
           <View style={styles.toolRow}>
             <Pressable
-              onPress={() => setLargeText((v) => !v)}
+              onPress={async () => {
+                const next = !largeText;
+                setLargeText(next);
+                await AsyncStorage.setItem(LARGE_TEXT_STORAGE_KEY, String(next));
+              }}
               accessibilityRole="button"
               accessibilityLabel={largeText ? "Use standard text size" : "Use larger text"}
               accessibilityState={{ checked: largeText }}
@@ -653,7 +663,11 @@ export default function App() {
               <Text style={{ color: theme.text, fontWeight: "800" }}>{largeText ? "A-" : "A+"}</Text>
             </Pressable>
             <Pressable
-              onPress={() => setDarkMode((v) => !v)}
+              onPress={async () => {
+                const next = !darkMode;
+                setDarkMode(next);
+                await AsyncStorage.setItem(DARK_MODE_STORAGE_KEY, String(next));
+              }}
               accessibilityRole="button"
               accessibilityLabel={darkMode ? "Switch to light theme" : "Switch to dark theme"}
               accessibilityState={{ checked: darkMode }}
