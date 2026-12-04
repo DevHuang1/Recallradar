@@ -140,6 +140,11 @@ function parseStoredJson<T>(raw: string | null, fallback: T): T {
   }
 }
 
+function normalizeServerUrl(value: string | null | undefined): string | null {
+  const trimmed = (value || "").trim().replace(/\/+$/, "");
+  return /^https?:\/\/[^\s/]+(?:\/[^\s]*)?$/i.test(trimmed) ? trimmed : null;
+}
+
 function relativeTime(unixSeconds?: number | null): string {
   if (!unixSeconds) return "not reported";
   const seconds = Math.max(0, Math.floor(Date.now() / 1000 - unixSeconds));
@@ -209,7 +214,7 @@ export default function App() {
   useEffect(() => {
     (async () => {
       const savedUrl = await AsyncStorage.getItem(SERVER_STORAGE_KEY);
-      const url = savedUrl || DEFAULT_SERVER_URL;
+      const url = normalizeServerUrl(savedUrl) || DEFAULT_SERVER_URL;
       setServerUrl(url);
 
       const savedCab = await AsyncStorage.getItem(CABINET_STORAGE_KEY);
@@ -757,12 +762,18 @@ export default function App() {
             <TactileButton
               label="Save"
               onPress={async () => {
-                await AsyncStorage.setItem(SERVER_STORAGE_KEY, serverUrl);
-                const items = await fetchRecalls(serverUrl);
+                const normalizedUrl = normalizeServerUrl(serverUrl);
+                if (!normalizedUrl) {
+                  Alert.alert("Invalid server URL", "Use an HTTP or HTTPS address, such as https://example.org.");
+                  return;
+                }
+                setServerUrl(normalizedUrl);
+                await AsyncStorage.setItem(SERVER_STORAGE_KEY, normalizedUrl);
+                const items = await fetchRecalls(normalizedUrl);
                 setRecalls(items);
-                try { setMeta(await fetchMeta(serverUrl)); } catch { setMeta(null); }
+                try { setMeta(await fetchMeta(normalizedUrl)); } catch { setMeta(null); }
                 setShowServerConfig(false);
-                Alert.alert("Saved", `Connected to ${serverUrl} (${items.length} records).`);
+                Alert.alert("Saved", `Connected to ${normalizedUrl} (${items.length} records).`);
               }}
               bgColor={theme.green}
               lipColor={theme.greenLip}
