@@ -1695,11 +1695,8 @@ async fn admin_reload(
 
 async fn bots_health() -> Json<Value> {
     Json(json!({
-        "line_configured": !env_or("LINE_CHANNEL_ACCESS_TOKEN", "").is_empty(),
-        "line_signature_required": !env_or("LINE_CHANNEL_SECRET", "").is_empty(),
-        "viber_configured": !env_or("VIBER_AUTH_TOKEN", "").is_empty(),
-        "public_base_url": env_or("PUBLIC_BASE_URL", "http://localhost:8080"),
-        "default_lang": env_or("BOT_DEFAULT_LANG", "en"),
+        "status": "ok",
+        "service": "recallradar-bots",
     }))
 }
 
