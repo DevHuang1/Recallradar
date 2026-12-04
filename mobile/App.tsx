@@ -131,6 +131,15 @@ function localizedCopy(lang: LangCode, key: string, fallback: string): string {
   return UI_STRINGS[lang]?.[key] || fallback;
 }
 
+function parseStoredJson<T>(raw: string | null, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 function relativeTime(unixSeconds?: number | null): string {
   if (!unixSeconds) return "not reported";
   const seconds = Math.max(0, Math.floor(Date.now() / 1000 - unixSeconds));
@@ -204,13 +213,13 @@ export default function App() {
       setServerUrl(url);
 
       const savedCab = await AsyncStorage.getItem(CABINET_STORAGE_KEY);
-      if (savedCab) setCabinet(JSON.parse(savedCab));
+      setCabinet(parseStoredJson<CabinetItem[]>(savedCab, []));
 
       const savedCount = await AsyncStorage.getItem(CHECKS_STORAGE_KEY);
       if (savedCount) setChecksCount(Number(savedCount) || 0);
 
       const savedAlerts = await AsyncStorage.getItem(ALERTS_STORAGE_KEY);
-      if (savedAlerts) setAlerts(JSON.parse(savedAlerts));
+      setAlerts(parseStoredJson<MobileAlert[]>(savedAlerts, []));
       const savedAutoAlerts = await AsyncStorage.getItem(AUTO_ALERTS_STORAGE_KEY);
       const savedProfile = await AsyncStorage.getItem(PROFILE_STORAGE_KEY);
       if (savedProfile) setProfileRole(savedProfile);
