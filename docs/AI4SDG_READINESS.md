@@ -1,0 +1,61 @@
+# AI4SDG Pilot Readiness Checklist
+
+This checklist defines readiness for an explicitly tested pilot scope. Passing it does not establish national or global coverage, clinical efficacy, emergency response capability, or SDG impact.
+
+## Current bounded scope
+
+- Supported product: RecallRadar ASEAN web PWA and Expo iOS/Android client.
+- Public use: recall lookup, source inspection, label review, household Cabinet, and optional citizen issue reports.
+- Safety boundary: a missing match is not proof that a product is safe; results depend on the sources and timestamps shown in the app.
+- Out of scope: diagnosis, treatment instructions, emergency dispatch, official regulatory certification, and closed-app background monitoring promises.
+
+## Release checklist
+
+### Source and data integrity
+
+- [ ] Every pilot source has an owner, canonical HTTPS URL, agency/country metadata, coverage statement, last-success timestamp, and tested failure state.
+- [ ] Parser or schema anomalies fail closed and retain the last known-good snapshot.
+- [ ] The UI distinguishes live, demo, stale, offline, and unavailable states without calling a missing match safe.
+- [ ] Matched records preserve the official source URL and the fields used for comparison.
+
+### Safety and privacy
+
+- [ ] Safety boundary copy appears on result, share, offline, helper, and report paths.
+- [ ] A qualified safety reviewer approves hazard wording, escalation language, and translations for the pilot locales.
+- [ ] A privacy reviewer confirms data inventory, retention, deletion, redaction, and local-storage behavior.
+- [ ] No privileged secret is bundled into web or mobile assets.
+- [ ] Rate limits and abuse controls protect image, AI, report, and admin-sensitive endpoints.
+
+### Accessibility and localization
+
+- [ ] Keyboard-only web navigation reaches dialogs, tabs, forms, status messages, and result actions in a logical order.
+- [ ] VoiceOver/TalkBack labels, roles, states, and live updates are checked on representative devices.
+- [ ] Large text, reduced motion, high contrast, grayscale, and touch-target checks are recorded.
+- [ ] Released strings have reviewed status or an explicit source-language fallback.
+- [ ] Dates, numbers, TTS availability, and safety-critical terms are checked per locale.
+
+### Offline and mobile release
+
+- [ ] Offline tests cover cold start, stale cache, failed refresh, reconnect, duplicate retry, migration, deletion, and storage-quota failure.
+- [ ] Queued operations have visible pending/sent/failed states and cannot silently duplicate or disappear.
+- [ ] Mobile preview and production configurations use HTTPS and never default to localhost for a store build.
+- [ ] Camera/photo permission denial leaves a working manual-entry path.
+- [ ] iOS privacy manifest and Google Play Data Safety declarations match the actual data flows.
+- [ ] Rollback and support ownership are documented before distribution.
+
+## Risk-owner register
+
+| Area | Required owner | Evidence before pilot expansion |
+|---|---|---|
+| Source operations | Named data operator | Feed health, parser alerts, last-known-good recovery |
+| Safety wording | Qualified safety reviewer | Approved boundary, hazard, and escalation copy |
+| Privacy/security | Named security/privacy reviewer | Threat model, data inventory, redaction and deletion checks |
+| Accessibility | Named accessibility reviewer | Keyboard, screen-reader, large-text, contrast and motion results |
+| Localization | Qualified language reviewer | Reviewed strings and representative-device layout checks |
+| Mobile release | Release owner | Signed artifacts, permission tests, store disclosures, rollback |
+| Partner/regulator workflows | Local written approver | Scope, ownership, escalation and content agreement |
+| Impact claims | Evaluation owner | Baseline, denominator, missingness, subgroup coverage and harms |
+
+## Go / no-go rule
+
+Do not expand the pilot when a source integrity, safety-language, privacy/security, offline, accessibility, localization, partner, or release gate is incomplete. Record the blocker, assign an owner and date, and keep the affected workflow bounded or disabled.
