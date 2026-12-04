@@ -16,6 +16,7 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 - [ ] Every pilot source has an owner, canonical HTTPS URL, agency/country metadata, coverage statement, last-success timestamp, and tested failure state.
 - [ ] Parser or schema anomalies fail closed and retain the last known-good snapshot.
 - [ ] The versioned pilot API contract is validated as JSON and checked against representative Rust, web, and mobile payloads; undocumented endpoints are not treated as stable partner interfaces.
+- [ ] Deployment preflight checks are recorded from `/api/readiness`; a passing response is necessary but not sufficient for pilot release and never substitutes for safety, privacy, accessibility, partner, or field evidence.
 - [ ] API responses are marked `no-store` unless a narrower reviewed cache policy is explicitly introduced, so source timestamps and user-submitted states are not silently served from an intermediary cache.
 - [ ] The UI distinguishes live, demo, stale, offline, and unavailable states without calling a missing match safe.
 - [ ] Freshness labels use the documented coarse policy: fresh means under 24 hours old, aging means 24 hours to under 7 days, stale means 7 days or older, and unavailable/unknown means no usable successful-sync timestamp or a failed source. These labels describe data recency only; they are not safety, completeness, or efficacy guarantees.

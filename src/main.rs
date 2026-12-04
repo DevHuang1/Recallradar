@@ -473,6 +473,33 @@ async fn health(State(state): State<AppState>) -> Json<Value> {
     }))
 }
 
+async fn readiness(State(state): State<AppState>) -> Json<Value> {
+    let mode = data_mode();
+    let registry = state.registry.read().await;
+    let snapshot_present = Path::new(registry_path()).is_file();
+    let sync_status_present = Path::new(SYNC_STATUS_FILE).is_file();
+    let admin_token_configured =
+        admin_token_is_usable(&std::env::var("ADMIN_TOKEN").unwrap_or_default(), &mode);
+    let live_checks_pass = mode == "live"
+        && snapshot_present
+        && sync_status_present
+        && registry.len() > 0
+        && admin_token_configured;
+    Json(json!({
+        "status": if mode == "demo" { "bounded_demo" } else if live_checks_pass { "ready_for_preflight" } else { "blocked" },
+        "scope": "deployment_preflight_only",
+        "ready_for_bounded_pilot": live_checks_pass,
+        "checks": {
+            "live_mode": mode == "live",
+            "registry_snapshot_present": snapshot_present,
+            "registry_non_empty": registry.len() > 0,
+            "sync_status_present": sync_status_present,
+            "admin_token_configured": admin_token_configured,
+        },
+        "note": "Passing these checks does not establish source completeness, safety, clinical efficacy, emergency response capability, or national/global readiness."
+    }))
+}
+
 async fn meta(State(state): State<AppState>) -> Json<Value> {
     let registry = state.registry.read().await;
     Json(data_meta_json(&registry))
@@ -1842,6 +1869,7 @@ async fn main() {
 
     let app = Router::new()
         .route("/api/health", get(health))
+        .route("/api/readiness", get(readiness))
         .route("/api/meta", get(meta))
         .route("/api/monitor/query", post(market_query))
         .route("/api/recalls", get(list_recalls))

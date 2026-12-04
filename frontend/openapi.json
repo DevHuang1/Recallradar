@@ -110,6 +110,25 @@
           }
         }
       }
+    },
+    "/api/readiness": {
+      "get": {
+        "operationId": "getReadinessPreflight",
+        "summary": "Read deployment preflight checks",
+        "description": "Diagnostic configuration checks only. A passing response is not a pilot approval or a national/global readiness claim.",
+        "responses": {
+          "200": {
+            "description": "Preflight result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessPreflight"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -503,6 +522,65 @@
           },
           "weighted_contribution": {
             "type": "number"
+          }
+        }
+      },
+      "ReadinessPreflight": {
+        "type": "object",
+        "required": [
+          "status",
+          "scope",
+          "ready_for_bounded_pilot",
+          "checks",
+          "note"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "bounded_demo",
+              "ready_for_preflight",
+              "blocked"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "deployment_preflight_only"
+            ]
+          },
+          "ready_for_bounded_pilot": {
+            "type": "boolean"
+          },
+          "checks": {
+            "type": "object",
+            "required": [
+              "live_mode",
+              "registry_snapshot_present",
+              "registry_non_empty",
+              "sync_status_present",
+              "admin_token_configured"
+            ],
+            "properties": {
+              "live_mode": {
+                "type": "boolean"
+              },
+              "registry_snapshot_present": {
+                "type": "boolean"
+              },
+              "registry_non_empty": {
+                "type": "boolean"
+              },
+              "sync_status_present": {
+                "type": "boolean"
+              },
+              "admin_token_configured": {
+                "type": "boolean"
+              }
+            }
+          },
+          "note": {
+            "type": "string"
           }
         }
       }
