@@ -6,7 +6,10 @@
     "description": "A bounded pilot contract for source-attributed recall lookup. This document does not claim complete recall coverage, safety certification, clinical efficacy, emergency response, or national/global readiness.\n\nOnly the endpoints listed here are part of this initial public contract; administrative, bot, upload, AI, and report endpoints remain separately governed and are intentionally not described as stable partner APIs."
   },
   "servers": [
-    { "url": "/", "description": "Same-origin deployment" }
+    {
+      "url": "/",
+      "description": "Same-origin deployment"
+    }
   ],
   "paths": {
     "/api/health": {
@@ -14,7 +17,16 @@
         "operationId": "getHealth",
         "summary": "Check service availability",
         "responses": {
-          "200": { "description": "Service status", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } } }
+          "200": {
+            "description": "Service status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -23,7 +35,16 @@
         "operationId": "getMetadata",
         "summary": "Read data mode, count, timestamps, and source coverage",
         "responses": {
-          "200": { "description": "Source-attributed metadata", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Metadata" } } } }
+          "200": {
+            "description": "Source-attributed metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metadata"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -32,12 +53,30 @@
         "operationId": "listRecalls",
         "summary": "List the currently loaded registry records",
         "parameters": [
-          { "$ref": "#/components/parameters/Agency" },
-          { "$ref": "#/components/parameters/Category" },
-          { "$ref": "#/components/parameters/Query" }
+          {
+            "$ref": "#/components/parameters/Agency"
+          },
+          {
+            "$ref": "#/components/parameters/Category"
+          },
+          {
+            "$ref": "#/components/parameters/Query"
+          }
         ],
         "responses": {
-          "200": { "description": "Loaded records; source coverage and freshness are provided by /api/meta", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RecallRecord" } } } } }
+          "200": {
+            "description": "Loaded records; source coverage and freshness are provided by /api/meta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecallRecord"
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -45,69 +84,428 @@
       "post": {
         "operationId": "matchProduct",
         "summary": "Compare supplied product fields with the loaded registry",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MatchRequest" } } } },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchRequest"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": { "description": "Conservative match result with evidence and uncertainty", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MatchResponse" } } } },
-          "400": { "description": "Invalid request" }
+          "200": {
+            "description": "Conservative match result with evidence and uncertainty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          }
         }
       }
     }
   },
   "components": {
     "parameters": {
-      "Agency": { "name": "agency", "in": "query", "schema": { "type": "string" } },
-      "Category": { "name": "category", "in": "query", "schema": { "type": "string" } },
-      "Query": { "name": "q", "in": "query", "schema": { "type": "string" } }
+      "Agency": {
+        "name": "agency",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Category": {
+        "name": "category",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Query": {
+        "name": "q",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        }
+      }
     },
     "schemas": {
       "Health": {
         "type": "object",
-        "required": ["status", "service", "records_loaded", "data_mode"],
+        "required": [
+          "status",
+          "service",
+          "records_loaded",
+          "data_mode"
+        ],
         "properties": {
-          "status": { "type": "string", "enum": ["ok"] },
-          "service": { "type": "string" },
-          "records_loaded": { "type": "integer", "minimum": 0 },
-          "last_synced_unix": { "type": ["integer", "null"], "minimum": 0 },
-          "data_mode": { "type": "string", "enum": ["demo", "live"] }
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "service": {
+            "type": "string"
+          },
+          "records_loaded": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_synced_unix": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "data_mode": {
+            "type": "string",
+            "enum": [
+              "demo",
+              "live"
+            ]
+          }
         }
       },
       "Metadata": {
         "type": "object",
-        "required": ["record_count", "data_mode", "source_label", "source_coverage"],
+        "required": [
+          "record_count",
+          "data_mode",
+          "source_label",
+          "source_coverage"
+        ],
         "properties": {
-          "record_count": { "type": "integer", "minimum": 0 },
-          "last_synced_unix": { "type": ["integer", "null"], "minimum": 0 },
-          "data_mode": { "type": "string", "enum": ["demo", "live"] },
-          "source_label": { "type": "string" },
-          "source_coverage": { "type": "array", "items": { "$ref": "#/components/schemas/SourceCoverage" } }
+          "record_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_synced_unix": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "data_mode": {
+            "type": "string",
+            "enum": [
+              "demo",
+              "live"
+            ]
+          },
+          "source_label": {
+            "type": "string"
+          },
+          "source_coverage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceCoverage"
+            }
+          }
         }
       },
       "SourceCoverage": {
         "type": "object",
-        "required": ["agency", "country_code", "record_count", "status", "last_success_unix"],
+        "required": [
+          "agency",
+          "country_code",
+          "record_count",
+          "status",
+          "last_success_unix"
+        ],
         "properties": {
-          "agency": { "type": "string" },
-          "country_code": { "type": "string" },
-          "record_count": { "type": "integer", "minimum": 0 },
-          "status": { "type": "string" },
-          "last_success_unix": { "type": ["integer", "null"], "minimum": 0 },
-          "source_url": { "type": ["string", "null"], "format": "uri" },
-          "errors": { "type": "array", "items": { "type": "string" } }
+          "agency": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string"
+          },
+          "record_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string"
+          },
+          "last_success_unix": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       },
       "MatchRequest": {
         "type": "object",
         "properties": {
-          "product_name": { "type": "string", "maxLength": 240 },
-          "registration_no": { "type": "string", "maxLength": 120 },
-          "batch_no": { "type": "string", "maxLength": 120 },
-          "category": { "type": "string", "maxLength": 80 },
-          "lang": { "type": "string", "maxLength": 16 }
+          "product_name": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "registration_no": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "batch_no": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "lang": {
+            "type": "string",
+            "maxLength": 16
+          }
         },
         "additionalProperties": false
       },
-      "RecallRecord": { "type": "object", "description": "Registry record. Consumers must preserve its source attribution and uncertainty fields." },
-      "MatchResponse": { "type": "object", "description": "Conservative result. A missing match is not proof that a product is safe." }
+      "RecallRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "product_name",
+          "brand",
+          "category",
+          "registration_no",
+          "batch_no",
+          "agency",
+          "country_code",
+          "hazard_substance",
+          "warning_level",
+          "recall_date",
+          "official_source_url",
+          "plain_language_summary",
+          "reporting_steps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "registration_no": {
+            "type": "string"
+          },
+          "batch_no": {
+            "type": "string"
+          },
+          "agency": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string"
+          },
+          "hazard_substance": {
+            "type": "string"
+          },
+          "warning_level": {
+            "type": "string"
+          },
+          "recall_date": {
+            "type": "string"
+          },
+          "official_source_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "plain_language_summary": {
+            "$ref": "#/components/schemas/LocalizedSummary"
+          },
+          "reporting_steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MatchResponse": {
+        "type": "object",
+        "required": [
+          "verdict",
+          "verdict_label",
+          "guardrail_notice",
+          "final_score",
+          "active_weight_sum",
+          "field_breakdown",
+          "extracted_input",
+          "plain_language_summary",
+          "reporting_steps"
+        ],
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "RED",
+              "AMBER",
+              "SLATE_GRAY"
+            ]
+          },
+          "verdict_label": {
+            "type": "string"
+          },
+          "guardrail_notice": {
+            "type": "string"
+          },
+          "final_score": {
+            "type": "number"
+          },
+          "active_weight_sum": {
+            "type": "number"
+          },
+          "field_breakdown": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldScoreBreakdown"
+            }
+          },
+          "matched_record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecallRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extracted_input": {
+            "$ref": "#/components/schemas/ScanInput"
+          },
+          "plain_language_summary": {
+            "type": "string"
+          },
+          "reporting_steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "LocalizedSummary": {
+        "type": "object",
+        "required": [
+          "en",
+          "my",
+          "ms",
+          "th"
+        ],
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "my": {
+            "type": "string"
+          },
+          "ms": {
+            "type": "string"
+          },
+          "th": {
+            "type": "string"
+          },
+          "fil": {
+            "type": "string"
+          }
+        }
+      },
+      "ScanInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "product_name": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "registration_no": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "batch_no": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "lang": {
+            "type": "string",
+            "maxLength": 16
+          }
+        }
+      },
+      "FieldScoreBreakdown": {
+        "type": "object",
+        "required": [
+          "field",
+          "input_value",
+          "matched_value",
+          "jaro_winkler",
+          "levenshtein",
+          "blended_score",
+          "base_weight",
+          "effective_weight",
+          "weighted_contribution"
+        ],
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "input_value": {
+            "type": "string"
+          },
+          "matched_value": {
+            "type": "string"
+          },
+          "jaro_winkler": {
+            "type": "number"
+          },
+          "levenshtein": {
+            "type": "number"
+          },
+          "blended_score": {
+            "type": "number"
+          },
+          "base_weight": {
+            "type": "number"
+          },
+          "effective_weight": {
+            "type": "number"
+          },
+          "weighted_contribution": {
+            "type": "number"
+          }
+        }
+      }
     }
   }
 }
