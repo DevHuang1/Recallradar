@@ -2110,7 +2110,10 @@ el("lang-select")?.addEventListener("change", (e) => {
 
 el("theme-toggle")?.addEventListener("click", () => {
   const isDark = document.body.classList.toggle("dark-mode");
-  el("theme-toggle").textContent = isDark ? "Light" : "Dark";
+  const button = el("theme-toggle");
+  button.textContent = isDark ? "Light" : "Dark";
+  button.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
+  button.setAttribute("aria-pressed", String(isDark));
   savePrefs({ dark: isDark });
 });
 
@@ -2349,7 +2352,10 @@ if (initialPrefs.dark) document.body.classList.add("dark-mode");
 setLargeText(Boolean(initialPrefs.largeText));
 if (el("lang-select")) el("lang-select").value = currentLang;
 if (el("theme-toggle")) {
-  el("theme-toggle").textContent = document.body.classList.contains("dark-mode") ? "Light" : "Dark";
+  const isDark = document.body.classList.contains("dark-mode");
+  el("theme-toggle").textContent = isDark ? "Light" : "Dark";
+  el("theme-toggle").setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
+  el("theme-toggle").setAttribute("aria-pressed", String(isDark));
 }
 voicePrefs.autoRead = Boolean(initialPrefs.autoRead);
 voicePrefs.rate = Number(initialPrefs.speechRate) || 1;
