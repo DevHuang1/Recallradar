@@ -478,11 +478,14 @@ async fn readiness(State(state): State<AppState>) -> Json<Value> {
     let registry = state.registry.read().await;
     let snapshot_present = Path::new(registry_path()).is_file();
     let sync_status_present = Path::new(SYNC_STATUS_FILE).is_file();
+    let sync_status_healthy =
+        sync_status_json().get("status").and_then(Value::as_str) == Some("ok");
     let admin_token_configured =
         admin_token_is_usable(&std::env::var("ADMIN_TOKEN").unwrap_or_default(), &mode);
     let live_checks_pass = mode == "live"
         && snapshot_present
         && sync_status_present
+        && sync_status_healthy
         && registry.len() > 0
         && admin_token_configured;
     Json(json!({
@@ -494,6 +497,7 @@ async fn readiness(State(state): State<AppState>) -> Json<Value> {
             "registry_snapshot_present": snapshot_present,
             "registry_non_empty": registry.len() > 0,
             "sync_status_present": sync_status_present,
+            "sync_status_healthy": sync_status_healthy,
             "admin_token_configured": admin_token_configured,
         },
         "note": "Passing these checks does not establish source completeness, safety, clinical efficacy, emergency response capability, or national/global readiness."

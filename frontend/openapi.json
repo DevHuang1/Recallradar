@@ -559,7 +559,8 @@
               "registry_snapshot_present",
               "registry_non_empty",
               "sync_status_present",
-              "admin_token_configured"
+              "admin_token_configured",
+              "sync_status_healthy"
             ],
             "properties": {
               "live_mode": {
@@ -575,6 +576,9 @@
                 "type": "boolean"
               },
               "admin_token_configured": {
+                "type": "boolean"
+              },
+              "sync_status_healthy": {
                 "type": "boolean"
               }
             }
