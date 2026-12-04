@@ -126,6 +126,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Live deployment preflight is blocked; inspect the returned checks and resolve the recorded blockers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessPreflight"
+                }
+              }
+            }
           }
         }
       }

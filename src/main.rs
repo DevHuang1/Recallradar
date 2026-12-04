@@ -464,7 +464,7 @@ async fn health(State(state): State<AppState>) -> Json<Value> {
     }))
 }
 
-async fn readiness(State(state): State<AppState>) -> Json<Value> {
+async fn readiness(State(state): State<AppState>) -> impl IntoResponse {
     let mode = data_mode();
     let registry = state.registry.read().await;
     let snapshot_present = Path::new(registry_path()).is_file();
@@ -479,7 +479,7 @@ async fn readiness(State(state): State<AppState>) -> Json<Value> {
         && sync_status_healthy
         && registry.len() > 0
         && admin_token_configured;
-    Json(json!({
+    let payload = json!({
         "status": if mode == "demo" { "bounded_demo" } else if live_checks_pass { "ready_for_preflight" } else { "blocked" },
         "scope": "deployment_preflight_only",
         "ready_for_bounded_pilot": live_checks_pass,
@@ -492,7 +492,13 @@ async fn readiness(State(state): State<AppState>) -> Json<Value> {
             "admin_token_configured": admin_token_configured,
         },
         "note": "Passing these checks does not establish source completeness, safety, clinical efficacy, emergency response capability, or national/global readiness."
-    }))
+    });
+    let http_status = if mode == "live" && !live_checks_pass {
+        StatusCode::SERVICE_UNAVAILABLE
+    } else {
+        StatusCode::OK
+    };
+    (http_status, Json(payload))
 }
 
 async fn meta(State(state): State<AppState>) -> Json<Value> {
