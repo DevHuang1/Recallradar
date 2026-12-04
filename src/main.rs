@@ -288,6 +288,22 @@ fn admin_authorized(headers: &HeaderMap) -> bool {
         .unwrap_or(false)
 }
 
+fn cors_layer() -> CorsLayer {
+    if data_mode() != "live" {
+        return CorsLayer::permissive();
+    }
+    let origin = env_or("CORS_ORIGIN", "");
+    if origin.is_empty() {
+        CorsLayer::new()
+    } else {
+        CorsLayer::new().allow_origin(
+            origin
+                .parse::<HeaderValue>()
+                .expect("CORS_ORIGIN must be a valid origin"),
+        )
+    }
+}
+
 fn unauthorized() -> (StatusCode, Json<Value>) {
     (
         StatusCode::UNAUTHORIZED,
@@ -1837,7 +1853,7 @@ async fn main() {
         .layer(axum::middleware::from_fn(security_headers))
         .layer(axum::middleware::from_fn(browser_error_page))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
-        .layer(CorsLayer::permissive())
+        .layer(cors_layer())
         .with_state(state);
 
     let port: u16 = std::env::var("PORT")
