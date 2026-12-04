@@ -1,4 +1,4 @@
-const CACHE_NAME = "recallradar-asean-v18";
+const CACHE_NAME = "recallradar-asean-v20";
 const SHELL_CACHE = CACHE_NAME;
 
 const CORE_ASSETS = [
@@ -6,6 +6,9 @@ const CORE_ASSETS = [
   "/index.html",
   "/recall.html",
   "/monitor/",
+  "/impact.html",
+  "/outcome-reporting.js?v=web-1",
+  "/outcome-reporting.css?v=web-1",
   "/suite.css",
   "/monitor/monitor.js",
   "/monitor/prices.json",
@@ -111,7 +114,7 @@ async function statusPage(cache, path, status, fallback) {
 async function navigate(request, url) {
   const cache = await caches.open(SHELL_CACHE);
   const pageKey = url.pathname === "/" ? "/index.html" : url.pathname;
-  const home = ["/index.html", "/recall.html", "/monitor/"].includes(pageKey);
+  const home = ["/index.html", "/recall.html", "/monitor/", "/impact.html"].includes(pageKey);
   try {
     const response = await fetch(request, { cache: "no-cache" });
     if (response.ok && home) {

@@ -287,7 +287,10 @@ pub fn match_against_registry(input: &ScanInput, records: &[RecallRecord]) -> Ma
         let notice = if rec.batch_no.is_empty() {
             format!("The product matches a {} record. The record has no batch number. Open the notice to check which products are affected.", rec.agency)
         } else {
-            format!("The label matches a {} record and the batch code matches exactly.", rec.agency)
+            format!(
+                "The label matches a {} record and the batch code matches exactly.",
+                rec.agency
+            )
         };
         MatchResponse {
             verdict: VerdictLevel::Red,

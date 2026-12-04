@@ -1,4 +1,35 @@
 import { renderA2uiSurface } from "/a2ui.js?v=web-11";
+import { createOutcomeReporter, startOutcomeReportingSync } from "/outcome-reporting.js?v=web-1";
+
+startOutcomeReportingSync();
+
+const OUTCOME_LABELS = {
+  my: { title: "နောက်တစ်ဆင့် ဘာလုပ်ခဲ့သလဲ?", helpfulTitle: "ဒီရလဒ်က အသုံးဝင်ပါသလား?", send: "အမည်မဖော်ဘဲ ပို့မည်", save: "ဤစက်ပစ္စည်းတွင် သိမ်းမည်", notNow: "ယခုမလုပ်သေးပါ" },
+  ms: { title: "Apa yang anda lakukan seterusnya?", helpfulTitle: "Adakah keputusan ini berguna?", send: "Hantar laporan tanpa nama", save: "Simpan pada peranti ini", notNow: "Bukan sekarang" },
+  th: { title: "คุณทำอะไรต่อไป?", helpfulTitle: "ผลลัพธ์นี้มีประโยชน์หรือไม่?", send: "ส่งรายงานแบบไม่ระบุตัวตน", save: "บันทึกไว้ในอุปกรณ์นี้", notNow: "ไว้ก่อน" },
+  fil: { title: "Ano ang ginawa mo pagkatapos?", helpfulTitle: "Nakatulong ba ang resultang ito?", send: "Ipadala nang hindi nagpapakilala", save: "I-save sa device na ito", notNow: "Hindi muna" },
+};
+
+function outcomeStats(event) {
+  if (event?.submitted) recordStat("outcome_reports_sent");
+  else recordStat("outcome_reports_saved");
+}
+
+function showOutcomeReporter({ mountId, context, sourceRecordId, mode = "online" }) {
+  const mount = el(mountId);
+  if (!mount) return;
+  const reporter = createOutcomeReporter({
+    mount,
+    context,
+    language: currentLang,
+    mode,
+    sourceRecordId,
+    labels: OUTCOME_LABELS[currentLang],
+    onSaved: outcomeStats,
+  });
+  recordStat("outcome_prompts_shown");
+  reporter.show();
+}
 
 const TTS_LOCALE = {
   en: "en-US",
@@ -1404,6 +1435,13 @@ function showVerdict(res, options = {}) {
     }
   }
 
+  showOutcomeReporter({
+    mountId: "recall-outcome-report-slot",
+    context: "RecallCheck",
+    sourceRecordId: res.matched_record?.id,
+    mode: options.offline ? "offline" : "online",
+  });
+
   lastSpeakText = `${titleText}. ${productLabel}. ${res.plain_language_summary || res.guardrail_notice}`;
   if (options.count !== false) {
     recordStat("checks");
@@ -1809,6 +1847,12 @@ function renderClaimResult(result) {
         dict.btn_speak || "Read aloud"
       )}</button>
     </div>`;
+
+  showOutcomeReporter({
+    mountId: "claim-outcome-report-slot",
+    context: "ClaimCheck",
+    sourceRecordId: record?.id,
+  });
 
   container.querySelectorAll("[data-claim-action]").forEach((button) => {
     button.addEventListener("click", () => {

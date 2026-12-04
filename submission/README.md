@@ -60,3 +60,18 @@ The extract contains 239 of 248 possible item–market–day observations in Oct
 ## Applicant handoff
 
 Use the accompanying pitch PDF as the technical project deck. The applicant supplies organization and team information, eligibility details, personal video answers and a verified public demo URL where requested. Review the current form before sending. [Official application form](https://forms.cloud.microsoft/e/Np0Rntt5VF)
+
+## Application improvements from the AI4SDG landscape review
+
+The application should present ASEAN Public Tools as a **cross-cutting public-value and responsible-AI project**, not as two unrelated demos. The new in-app [Impact, evidence & safeguards page](../frontend/impact.html) makes this framing visible to reviewers and users.
+
+Use the following claims and evidence discipline in the form and pitch:
+
+- **Primary outcome:** help households verify official product warnings and help local planners act on food-price and shock signals through source-grounded, low-bandwidth tools.
+- **Additionality:** AI is bounded to label extraction, question routing, and language assistance. Recall matching, price calculations, source links, and uncertainty labels are deterministic and inspectable.
+- **Current evidence:** working prototype; four regulator sources; 239 verified Malaysian price observations; a 24-month Myanmar market snapshot; multilingual and offline-first workflows. These are prototype and reach indicators, not causal impact claims.
+- **Impact proof still needed:** household time-to-verify and correct identification; planner ability to interpret missing observations and compare markets; subgroup and language performance; action completion; privacy and safety incidents; and evidence that a local institution will own recurring operations.
+- **Safeguards:** source coverage is shown; modeled estimates are separated from observed prices; missingness and non-causation are disclosed; users can inspect sources, re-check extracted fields, report record issues, and use human escalation paths.
+- **Scale model:** combine public or development-partner ownership of outcomes and data governance with local implementation partners and open interfaces. Budget for maintenance, documentation, security, training, monitoring, and an exit plan—not only model development.
+
+Avoid saying that the prototype reduces illness, food insecurity, or flood losses until a comparison or field evaluation supports those claims. This evidence discipline aligns the application with the main lesson from comparable AI-for-development initiatives: a model, dashboard, or number of countries covered is not the same as verified SDG impact.

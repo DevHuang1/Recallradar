@@ -33,8 +33,8 @@ use crate::a2ui::{A2uiChatRequest, A2uiChatResponse};
 use crate::matcher::match_against_registry;
 use crate::models::{
     AdminState, ClaimVerificationResponse, ExplainRequest, ExplainResponse, MatchResponse,
-    RecallRecord, RecordReport, RecordReportRequest, ReportStatusRequest, ScanInput,
-    VerifyClaimRequest,
+    OutcomeReport, OutcomeReportRequest, OutcomeReportStatusRequest, RecallRecord, RecordReport,
+    RecordReportRequest, ReportStatusRequest, ScanInput, VerifyClaimRequest,
 };
 use crate::registry::RecallRegistry;
 
@@ -43,14 +43,21 @@ const LIVE_DATA_FILE: &str = "data/live_recalls.json";
 const ADMIN_STATE_FILE: &str = "data/admin_state.json";
 const SYNC_STATUS_FILE: &str = "data/sync_status.json";
 const REPORTS_FILE: &str = "data/record_reports.json";
+const OUTCOME_REPORTS_FILE: &str = "data/outcome_reports.json";
 
 async fn browser_error_page(request: Request, next: Next) -> Response {
     let path = request.uri().path();
     let is_page = matches!(*request.method(), Method::GET | Method::HEAD)
         && path != "/api"
         && !path.starts_with("/api/")
-        && (request.headers().get("sec-fetch-dest").is_some_and(|dest| dest == "document")
-            || request.headers().get(header::ACCEPT).and_then(|value| value.to_str().ok())
+        && (request
+            .headers()
+            .get("sec-fetch-dest")
+            .is_some_and(|dest| dest == "document")
+            || request
+                .headers()
+                .get(header::ACCEPT)
+                .and_then(|value| value.to_str().ok())
                 .is_some_and(|accept| accept.contains("text/html")));
     let is_head = request.method() == Method::HEAD;
     let response = next.run(request).await;
@@ -70,7 +77,8 @@ async fn browser_error_page(request: Request, next: Next) -> Response {
             status,
             [(header::CACHE_CONTROL, "no-store")],
             Html(if is_head { String::new() } else { html }),
-        ).into_response(),
+        )
+            .into_response(),
         Err(_) => response,
     }
 }
@@ -381,6 +389,19 @@ fn save_record_reports(reports: &[RecordReport]) -> Result<(), String> {
         .map_err(|error| format!("Failed to save record reports: {}", error))
 }
 
+fn load_outcome_reports() -> Vec<OutcomeReport> {
+    std::fs::read_to_string(OUTCOME_REPORTS_FILE)
+        .ok()
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default()
+}
+
+fn save_outcome_reports(reports: &[OutcomeReport]) -> Result<(), String> {
+    let raw = serde_json::to_string_pretty(reports).map_err(|error| error.to_string())?;
+    atomic_write_file(OUTCOME_REPORTS_FILE, &raw)
+        .map_err(|error| format!("Failed to save outcome reports: {}", error))
+}
+
 async fn health(State(state): State<AppState>) -> Json<Value> {
     let registry = state.registry.read().await;
     let groq_enabled = std::env::var("GROQ_API_KEY")
@@ -437,16 +458,29 @@ async fn market_query(
     Json(input): Json<MarketQuestion>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
     let question = input.question.trim();
-    if question.is_empty() || question.chars().count() > 400 || !groq::valid_market_filters(&input.current) {
-        return Err((StatusCode::BAD_REQUEST, Json(json!({"error":"Use a question of 1–400 characters and valid market filters."}))));
+    if question.is_empty()
+        || question.chars().count() > 400
+        || !groq::valid_market_filters(&input.current)
+    {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error":"Use a question of 1–400 characters and valid market filters."})),
+        ));
     }
     // Only send the four public filter identifiers to the provider.
     let mut current = json!({});
     for key in ["event", "item", "market", "compare"] {
         current[key] = input.current[key].clone();
     }
-    groq::plan_market_query(&state.http_client, question, &current).await.map(Json)
-        .map_err(|message| (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"error": message}))))
+    groq::plan_market_query(&state.http_client, question, &current)
+        .await
+        .map(Json)
+        .map_err(|message| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({"error": message})),
+            )
+        })
 }
 
 async fn parse_label_text(
@@ -1184,6 +1218,249 @@ async fn submit_record_report(
     Ok(Json(json!({ "ok": true, "report_id": report_id })))
 }
 
+fn valid_outcome_code(value: &str, max_chars: usize) -> bool {
+    !value.is_empty()
+        && value.chars().count() <= max_chars
+        && value
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '_' | '-'))
+}
+
+fn optional_outcome_code(value: Option<String>, max_chars: usize) -> Option<String> {
+    value
+        .map(|value| value.trim().to_string())
+        .filter(|value| valid_outcome_code(value, max_chars))
+}
+
+async fn submit_outcome_report(
+    State(state): State<AppState>,
+    Json(req): Json<OutcomeReportRequest>,
+) -> Result<
+    (
+        StatusCode,
+        [(header::HeaderName, &'static str); 1],
+        Json<Value>,
+    ),
+    (StatusCode, Json<Value>),
+> {
+    let context = req.context.trim().to_string();
+    let outcome = req.outcome.trim().to_string();
+    let action = req.action.trim().to_string();
+    let usefulness = req.usefulness.map(|value| value.trim().to_string());
+    let language = req
+        .language
+        .unwrap_or_else(|| "en".to_string())
+        .trim()
+        .to_string();
+    let mode = req
+        .mode
+        .unwrap_or_else(|| "online".to_string())
+        .trim()
+        .to_string();
+    let valid_context = ["RecallCheck", "ClaimCheck", "PriceMonitor", "PilotFeedback"];
+    let valid_outcomes = [
+        "VerifiedWarning",
+        "CorrectedMessage",
+        "PlannerFollowUp",
+        "ToolFeedback",
+    ];
+    let valid_actions = [
+        "checked_source",
+        "stopped_using",
+        "shared_warning",
+        "contacted_professional",
+        "flagged_market",
+        "investigated_market",
+        "checked_another_source",
+        "saved_for_later",
+        "could_not_act",
+        "only_checked",
+        "reported_problem",
+    ];
+    let valid_usefulness = ["helpful", "somewhat_helpful", "not_helpful", "incorrect"];
+    let has_country_code = req.country_code.is_some();
+    let has_region_code = req.region_code.is_some();
+    let has_source_record_id = req.source_record_id.is_some();
+    if !valid_context.contains(&context.as_str())
+        || !valid_outcomes.contains(&outcome.as_str())
+        || !valid_actions.contains(&action.as_str())
+        || usefulness
+            .as_deref()
+            .is_some_and(|value| !valid_usefulness.contains(&value))
+        || !valid_outcome_code(&language, 40)
+        || !valid_outcome_code(&mode, 40)
+    {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "The outcome report contains an invalid choice." })),
+        ));
+    }
+    let country_code = optional_outcome_code(req.country_code, 40);
+    let region_code = optional_outcome_code(req.region_code, 80);
+    let source_record_id = optional_outcome_code(req.source_record_id, 120);
+    if has_country_code && country_code.is_none()
+        || has_region_code && region_code.is_none()
+        || has_source_record_id && source_record_id.is_none()
+    {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "The outcome report contains an invalid identifier." })),
+        ));
+    }
+
+    let report = OutcomeReport {
+        id: format!(
+            "o_{:x}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ),
+        context,
+        outcome,
+        action,
+        usefulness,
+        language,
+        mode,
+        country_code,
+        region_code,
+        source_record_id,
+        created_at_unix: req.created_at_client.unwrap_or_else(now_unix),
+        received_at_unix: now_unix(),
+        status: "new".to_string(),
+        reviewed_at_unix: None,
+    };
+    let report_id = report.id.clone();
+    let _guard = state.report_lock.lock().await;
+    let mut reports = load_outcome_reports();
+    reports.push(report);
+    save_outcome_reports(&reports).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    Ok((
+        StatusCode::OK,
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(json!({ "ok": true, "report_id": report_id })),
+    ))
+}
+
+fn outcome_summary_json(reports: &[OutcomeReport]) -> Value {
+    fn count_by<F>(reports: &[OutcomeReport], field: F) -> Value
+    where
+        F: Fn(&OutcomeReport) -> String,
+    {
+        let mut counts = std::collections::BTreeMap::<String, usize>::new();
+        for report in reports {
+            *counts.entry(field(report)).or_default() += 1;
+        }
+        Value::Object(
+            counts
+                .into_iter()
+                .map(|(key, count)| {
+                    (
+                        key,
+                        if count < 5 {
+                            json!("suppressed")
+                        } else {
+                            json!(count)
+                        },
+                    )
+                })
+                .collect(),
+        )
+    }
+    json!({
+        "total": reports.len(),
+        "by_context": count_by(reports, |report| report.context.clone()),
+        "by_outcome": count_by(reports, |report| report.outcome.clone()),
+        "by_action": count_by(reports, |report| report.action.clone()),
+        "by_usefulness": count_by(reports, |report| report.usefulness.clone().unwrap_or_else(|| "not_rated".to_string())),
+        "by_language": count_by(reports, |report| report.language.clone()),
+        "by_mode": count_by(reports, |report| report.mode.clone()),
+        "by_country": count_by(reports, |report| report.country_code.clone().unwrap_or_else(|| "not_provided".to_string())),
+        "by_status": count_by(reports, |report| report.status.clone()),
+        "small_cell_threshold": 5,
+    })
+}
+
+async fn admin_outcome_reports(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let _guard = state.report_lock.lock().await;
+    let reports = load_outcome_reports();
+    Ok(Json(json!({
+        "reports": reports,
+        "summary": outcome_summary_json(&reports),
+    })))
+}
+
+async fn admin_outcome_summary(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let _guard = state.report_lock.lock().await;
+    let reports = load_outcome_reports();
+    Ok(Json(outcome_summary_json(&reports)))
+}
+
+async fn admin_update_outcome_status(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+    Json(req): Json<OutcomeReportStatusRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let status = req.status.trim().to_lowercase();
+    if ![
+        "new",
+        "reviewed",
+        "accepted",
+        "duplicate",
+        "needs_followup",
+        "rejected",
+    ]
+    .contains(&status.as_str())
+    {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Invalid outcome report status." })),
+        ));
+    }
+    let _guard = state.report_lock.lock().await;
+    let mut reports = load_outcome_reports();
+    let Some(report) = reports.iter_mut().find(|report| report.id == id) else {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Outcome report not found." })),
+        ));
+    };
+    report.status = status.clone();
+    report.reviewed_at_unix = if status == "new" {
+        None
+    } else {
+        Some(now_unix())
+    };
+    save_outcome_reports(&reports).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    Ok(Json(json!({ "ok": true })))
+}
+
 async fn admin_state_handler(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -1488,7 +1765,8 @@ async fn main() {
         .init();
 
     let admin_state = load_admin_state();
-    let registry = load_registry(&admin_state).expect("Failed to load recall registry for DATA_MODE");
+    let registry =
+        load_registry(&admin_state).expect("Failed to load recall registry for DATA_MODE");
 
     let state = AppState {
         registry: Arc::new(RwLock::new(registry)),
@@ -1499,6 +1777,12 @@ async fn main() {
 
     let admin_routes = Router::new()
         .route("/state", get(admin_state_handler))
+        .route("/outcome-reports", get(admin_outcome_reports))
+        .route("/outcome-summary", get(admin_outcome_summary))
+        .route(
+            "/outcome-reports/:id/status",
+            post(admin_update_outcome_status),
+        )
         .route("/records/:id/delist", post(admin_delist))
         .route("/records/:id/approve", post(admin_approve))
         .route("/reload", post(admin_reload))
@@ -1519,6 +1803,7 @@ async fn main() {
         .route("/api/a2ui/chat", post(a2ui_chat))
         .route("/api/verify-claim", post(verify_claim))
         .route("/api/record-reports", post(submit_record_report))
+        .route("/api/outcome-reports", post(submit_outcome_report))
         .nest("/api/admin", admin_routes)
         .route("/api/bots/health", get(bots_health))
         .route("/api/bots/preview", post(bots_preview))
@@ -1671,5 +1956,38 @@ mod tests {
             .count();
         assert_eq!(leftover_temps, 0);
         std::fs::remove_dir_all(&dir).expect("clean test directory");
+    }
+
+    #[test]
+    fn outcome_codes_reject_free_text_and_invalid_identifiers() {
+        assert!(valid_outcome_code("MY", 40));
+        assert!(valid_outcome_code("market_23", 40));
+        assert!(!valid_outcome_code("personal story", 40));
+        assert!(!valid_outcome_code("", 40));
+        assert!(optional_outcome_code(Some("MY-01".to_string()), 40).is_some());
+        assert!(optional_outcome_code(Some("name@example.com".to_string()), 40).is_none());
+    }
+
+    #[test]
+    fn outcome_summary_suppresses_cells_smaller_than_five() {
+        let report = OutcomeReport {
+            id: "o_test".to_string(),
+            context: "RecallCheck".to_string(),
+            outcome: "VerifiedWarning".to_string(),
+            action: "only_checked".to_string(),
+            usefulness: Some("helpful".to_string()),
+            language: "en".to_string(),
+            mode: "online".to_string(),
+            country_code: Some("MY".to_string()),
+            region_code: None,
+            source_record_id: None,
+            created_at_unix: 1,
+            received_at_unix: 1,
+            status: "new".to_string(),
+            reviewed_at_unix: None,
+        };
+        let summary = outcome_summary_json(&[report]);
+        assert_eq!(summary["total"], 1);
+        assert_eq!(summary["by_context"]["RecallCheck"], "suppressed");
     }
 }

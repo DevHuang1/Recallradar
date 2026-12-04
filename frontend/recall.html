@@ -9,6 +9,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="/styles.css?v=web-11" />
+  <link rel="stylesheet" href="/outcome-reporting.css?v=web-1" />
   <link rel="stylesheet" href="/status/status.css?v=web-11">
   <style>.apps-back{display:block;padding:.65rem 1.25rem;color:inherit;font-size:.875rem}</style>
 </head>
@@ -155,6 +156,7 @@
           <button id="btn-share-family" class="btn-green hidden" type="button" data-i18n="btn_share_family">Warn My Family</button>
           <button id="btn-already-used" class="btn-outline hidden" type="button" data-i18n="btn_already_used">Already used it?</button>
           <button id="btn-save-cabinet" class="btn-outline" type="button" data-i18n="btn_save_cabinet">Save to Cabinet</button>
+          <div id="recall-outcome-report-slot"></div>
 
           <details class="quiet-details" id="field-details">
             <summary data-i18n="details_fields">Fields used &amp; match confidence</summary>
@@ -216,6 +218,7 @@
           <button type="submit" id="claim-submit" class="btn-green" data-i18n="claim_submit">Check message</button>
         </form>
         <div id="claim-result" class="claim-result hidden" tabindex="-1" aria-live="polite"></div>
+        <div id="claim-outcome-report-slot"></div>
       </div>
     </section>
 

@@ -88,3 +88,29 @@ details:not([open])::details-content { block-size: 0; }
   .mm-table th, .mm-table td:not(:first-child) { white-space: normal; }
   .mm-table td:nth-child(3) { font-size: 1rem; }
 }
+
+/* Impact, evidence and safeguards page */
+.eyebrow { margin: 1.8rem 0 .35rem; color: var(--brick); font-size: .78rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+.impact-page h1 { max-width: 12ch; margin-top: 1.4rem; }
+.lead { max-width: 48rem; font-size: 1.15rem; color: var(--ink); }
+.impact-grid, .check-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 2rem 0; }
+.impact-card, .check-grid > div { border: 1px solid var(--line); background: #fffefa; padding: 1rem; border-radius: 6px; }
+.impact-card h2 { font-size: 1.4rem; margin: .35rem 0 .5rem; }
+.impact-card p, .check-grid p { margin: 0; font-size: .95rem; }
+.impact-number { color: var(--brick); font: 1.1rem Georgia, serif; }
+.tag { display: inline-block; margin-top: 1rem; color: var(--muted); font-size: .75rem; font-weight: 700; letter-spacing: .04em; }
+.evidence-panel, .pilot-panel { border-top: 2px solid var(--ink); }
+.evidence-list { display: grid; gap: .7rem; }
+.evidence-list > div { display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.evidence-list strong { color: var(--ink); }
+.evidence-list span { color: var(--muted); }
+.callout { margin: 1.2rem 0 0; padding: .9rem 1rem; border-inline-start: 3px solid var(--brick); background: #eef1e9; }
+.check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.check-grid h3 { margin: 0 0 .35rem; font: 650 1rem system-ui, sans-serif; }
+.timeline { display: grid; gap: 1rem; padding-left: 1.35rem; }
+.timeline li { padding-left: .35rem; }
+.timeline strong { color: var(--ink); }
+.source-links { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; margin-top: 1.2rem; }
+.source-links a { font-size: .9rem; }
+.page-footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; font-size: .85rem; color: var(--muted); }
+@media (max-width: 46rem) { .impact-grid, .check-grid { grid-template-columns: 1fr; } .evidence-list > div { grid-template-columns: 1fr; gap: .2rem; } .page-footer { display: grid; } }

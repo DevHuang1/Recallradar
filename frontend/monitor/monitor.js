@@ -1,4 +1,21 @@
+import { createOutcomeReporter, startOutcomeReportingSync } from "/outcome-reporting.js?v=web-1";
+
+startOutcomeReportingSync();
+
 const byId = id => document.getElementById(id);
+
+function showMonitorOutcome(mountId, sourceRecordId) {
+  const mount = byId(mountId);
+  if (!mount) return;
+  const reporter = createOutcomeReporter({
+    mount,
+    context: "PriceMonitor",
+    language: "en",
+    mode: "online",
+    sourceRecordId,
+  });
+  reporter.show();
+}
 const country = byId("country");
 const market = byId("market");
 const compare = byId("compare");
@@ -176,6 +193,7 @@ function render() {
     return row;
   }));
   drawChart(days,series,eventDay);
+  showMonitorOutcome("my-outcome-report-slot", `${eventDay}_${item}_${market.value}_${compare.value}`);
   return {
     change: means.map(([before, after], i) => names[i] + " averaged RM" + before.toFixed(2) +
       "/kg before and RM" + after.toFixed(2) + "/kg after the report.").join(" "),
@@ -554,6 +572,7 @@ function renderMyanmar() {
     ]) row.insertCell().textContent = cell;
     return row;
   }));
+  showMonitorOutcome("mm-outcome-report-slot", `${countryLabel}_${marketId}_${commodityKey}`);
 }
 
 async function start() {

@@ -4,7 +4,7 @@ The web entry point is an app chooser. Open **Food prices & floods** for two doc
 
 In the Rust web app, **Ask AI** maps a market question to a supported event, staple, market pair and metric. The chart and answer use the same recorded observations. Configure the server-side `GROQ_API_KEY` for the live AI demo. Offline users can operate the filters directly.
 
-For the reviewer walkthrough and evidence, see [the submission brief](submission/README.md). For a shared server, use [the VPS deployment guide](DEPLOY.md).
+For the reviewer walkthrough and evidence, see [the submission brief](submission/README.md). The live app chooser also links to an offline-friendly [Impact, evidence & safeguards page](frontend/impact.html) that makes the theory of change, evidence limits, responsible-AI controls, pilot metrics, and scale pathway visible. For a shared server, use [the VPS deployment guide](DEPLOY.md).
 
 ### Myanmar price snapshot
 

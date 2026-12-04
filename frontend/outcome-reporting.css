@@ -1,0 +1,80 @@
+.outcome-reporter {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line, #c6cec4);
+  border-top: 3px solid var(--ink, #183c36);
+  border-radius: 6px;
+  background: var(--paper, #faf8f2);
+}
+.outcome-reporter__eyebrow {
+  margin: 0 0 .3rem;
+  color: var(--brick, #90442b);
+  font-size: .75rem;
+  font-weight: 750;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.outcome-reporter h2,
+.outcome-reporter h3 {
+  margin: .25rem 0 .45rem;
+  color: var(--ink, #183c36);
+}
+.outcome-reporter h2 { font-size: 1.35rem; }
+.outcome-reporter h3 { font: 650 1rem system-ui, sans-serif; }
+.outcome-reporter__subtitle,
+.outcome-reporter__consent {
+  max-width: 56rem;
+  margin: .35rem 0;
+  color: var(--muted, #52615c);
+  font-size: .9rem;
+}
+.outcome-reporter__consent { font-size: .8rem; }
+.outcome-reporter__step { margin-top: 1rem; }
+.outcome-reporter__choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: .55rem;
+}
+.outcome-choice {
+  min-height: 2.8rem;
+  padding: .6rem .75rem;
+  border: 1px solid var(--line, #c6cec4);
+  border-radius: 5px;
+  background: #fffefa;
+  color: var(--ink, #183c36);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.outcome-choice:hover,
+.outcome-choice:focus-visible { border-color: var(--ink, #183c36); }
+.outcome-choice.is-selected {
+  border-color: var(--ink, #183c36);
+  outline: 2px solid var(--brick, #90442b);
+  outline-offset: 1px;
+  background: #eef1e9;
+  font-weight: 650;
+}
+.outcome-reporter__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+.outcome-reporter__actions button:disabled { opacity: .5; cursor: not-allowed; }
+.outcome-reporter__status {
+  min-height: 1.3rem;
+  margin: .75rem 0 0;
+  color: var(--muted, #52615c);
+  font-size: .88rem;
+}
+.outcome-reporter__status[data-status="sent"] { color: #246b42; }
+.outcome-reporter__status[data-status="failed"] { color: #8b3d28; }
+.outcome-reporter.is-complete .outcome-reporter__step,
+.outcome-reporter.is-complete .outcome-reporter__actions { display: none; }
+@media (max-width: 34rem) {
+  .outcome-reporter__choices { grid-template-columns: 1fr; }
+  .outcome-reporter__actions { align-items: stretch; flex-direction: column; }
+  .outcome-reporter__actions button { width: 100%; }
+}

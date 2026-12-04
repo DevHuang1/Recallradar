@@ -4,6 +4,7 @@
 *.log
 /data/admin_state.json
 /data/record_reports.json
+/data/outcome_reports.json
 /data/live_recalls.json
 /data/sync_status.json
 __pycache__/

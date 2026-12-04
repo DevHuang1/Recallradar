@@ -77,12 +77,17 @@ async function loadAdmin() {
     return;
   }
   try {
-    state.data = await adminFetch("/api/admin/state");
+    const [dashboard, outcomes] = await Promise.all([
+      adminFetch("/api/admin/state"),
+      adminFetch("/api/admin/outcome-reports"),
+    ]);
+    state.data = { ...dashboard, outcomes };
     sessionStorage.setItem(TOKEN_KEY, state.token);
     showDashboard();
     renderMeta();
     renderSync();
     renderReports();
+    renderOutcomeReports();
     renderRecords();
   } catch (error) {
     state.token = "";
@@ -172,6 +177,30 @@ function renderReports() {
   container.querySelectorAll("[data-report-status]").forEach((button) => {
     button.addEventListener("click", () => updateReportStatus(button.dataset.reportId, button.dataset.reportStatus));
   });
+}
+
+function renderOutcomeReports() {
+  const container = el("admin-outcome-reports");
+  const summary = el("admin-outcome-summary");
+  if (!container) return;
+  const outcomes = state.data?.outcomes || {};
+  const reports = [...(outcomes.reports || [])].sort((a, b) => Number(b.received_at_unix || 0) - Number(a.received_at_unix || 0));
+  const open = reports.filter((report) => report.status === "new" || report.status === "needs_followup").length;
+  if (el("admin-outcome-count")) el("admin-outcome-count").textContent = `${open} open · ${reports.length} total`;
+  const fields = ["total", "by_context", "by_outcome", "by_action", "by_usefulness", "by_status"];
+  if (summary) summary.innerHTML = fields.map((field) => {
+    const value = outcomes.summary?.[field];
+    const display = typeof value === "object" ? Object.entries(value || {}).map(([key, item]) => `${key}: ${item}`).join(" · ") : value ?? "–";
+    return `<div class="admin-meta-card"><div class="admin-meta-label">${escapeHtml(field.replaceAll("_", " "))}</div><div class="admin-meta-value">${escapeHtml(display)}</div></div>`;
+  }).join("");
+  if (!reports.length) { container.innerHTML = `<p class="muted-note">No community outcome reports yet.</p>`; return; }
+  const statuses = ["new", "reviewed", "accepted", "duplicate", "needs_followup", "rejected"];
+  container.innerHTML = reports.map((report) => `<article class="admin-report">
+    <div class="admin-report-head"><div><strong>${escapeHtml(report.context)} · ${escapeHtml(report.action)}</strong><div class="admin-record-sub">${escapeHtml(report.outcome)} · ${escapeHtml(report.language)} · ${escapeHtml(report.mode)} · ${escapeHtml(relativeTime(report.received_at_unix))}</div></div><span class="admin-status ${escapeHtml(report.status || "new")}">${escapeHtml(report.status || "new")}</span></div>
+    <p class="admin-report-message">Usefulness: ${escapeHtml(report.usefulness || "not rated")} · Country: ${escapeHtml(report.country_code || "not provided")}</p>
+    <div class="admin-report-actions">${statuses.map((status) => `<button type="button" data-outcome-status="${escapeHtml(status)}" data-outcome-id="${escapeHtml(report.id)}" ${report.status === status ? "disabled" : ""}>${escapeHtml(status)}</button>`).join("")}</div>
+  </article>`).join("");
+  container.querySelectorAll("[data-outcome-status]").forEach((button) => button.addEventListener("click", () => updateOutcomeStatus(button.dataset.outcomeId, button.dataset.outcomeStatus)));
 }
 
 function filteredRecords() {
@@ -289,6 +318,18 @@ async function updateReportStatus(id, status) {
   } finally {
     state.loading = false;
   }
+}
+
+async function updateOutcomeStatus(id, status) {
+  if (state.loading) return;
+  state.loading = true;
+  try {
+    await adminFetch(`/api/admin/outcome-reports/${encodeURIComponent(id)}/status`, { method: "POST", body: JSON.stringify({ status }) });
+    showToast(`Outcome report marked ${status}.`);
+    await loadAdmin();
+  } catch (error) {
+    showToast(error.message || "Could not update outcome report.");
+  } finally { state.loading = false; }
 }
 
 async function reloadData() {

@@ -131,6 +131,43 @@ pub struct ReportStatusRequest {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OutcomeReport {
+    pub id: String,
+    pub context: String,
+    pub outcome: String,
+    pub action: String,
+    pub usefulness: Option<String>,
+    pub language: String,
+    pub mode: String,
+    pub country_code: Option<String>,
+    pub region_code: Option<String>,
+    pub source_record_id: Option<String>,
+    pub created_at_unix: u64,
+    pub received_at_unix: u64,
+    pub status: String,
+    pub reviewed_at_unix: Option<u64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct OutcomeReportRequest {
+    pub context: String,
+    pub outcome: String,
+    pub action: String,
+    pub usefulness: Option<String>,
+    pub language: Option<String>,
+    pub mode: Option<String>,
+    pub country_code: Option<String>,
+    pub region_code: Option<String>,
+    pub source_record_id: Option<String>,
+    pub created_at_client: Option<u64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct OutcomeReportStatusRequest {
+    pub status: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FieldScoreBreakdown {
     pub field: String,
     pub input_value: String,
