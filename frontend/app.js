@@ -1095,6 +1095,15 @@ function relativeTime(unixSeconds) {
   return `${Math.floor(seconds / 86400)}d ago`;
 }
 
+function freshnessState(unixSeconds, status = "ok") {
+  if (["error", "failed"].includes(status)) return "unavailable";
+  if (!unixSeconds) return "unknown";
+  const age = Math.max(0, Math.floor(Date.now() / 1000 - unixSeconds));
+  if (age < 86400) return "fresh";
+  if (age < 604800) return "aging";
+  return "stale";
+}
+
 function renderFreshness() {
   const badge = el("freshness-badge");
   if (!badge) return;
@@ -1107,9 +1116,12 @@ function renderFreshness() {
   }
   const mode = dataMeta.data_mode === "demo" ? dict.fresh_demo || "Demo data" : dict.fresh_live || "Official data";
   const when = relativeTime(dataMeta.last_synced_unix);
-  badge.textContent = `${mode} · ${dataMeta.record_count} records · ${when}`;
-  badge.classList.remove("is-offline");
-  badge.title = `${dataMeta.source_label}: ${dataMeta.record_count} records. Last updated ${when}.`;
+  const state = dataMeta.data_mode === "demo" ? "demo" : freshnessState(dataMeta.last_synced_unix);
+  badge.textContent = `${mode} · ${state} · ${dataMeta.record_count} records · ${when}`;
+  badge.classList.remove("is-offline", "freshness-fresh", "freshness-aging", "freshness-stale", "freshness-demo", "freshness-unknown");
+  badge.classList.add(`freshness-${state}`);
+  badge.setAttribute("aria-label", `${mode}, ${state}, ${dataMeta.record_count} records, updated ${when}`);
+  badge.title = `${dataMeta.source_label}: ${dataMeta.record_count} records. State: ${state}. Last updated ${when}.`;
 }
 
 function safeExternalUrl(value) {
@@ -1145,13 +1157,14 @@ function renderCoverage() {
   container.innerHTML = sources.map((source) => {
     const status = String(source.status || "unknown");
     const statusLabel = Object.hasOwn(statusLabels, status) ? statusLabels[status] : status.replaceAll("_", " ");
+    const freshness = freshnessState(source.last_success_unix, status);
     const url = safeExternalUrl(source.source_url || "");
     return `<article class="source-coverage-card">
       <div class="source-coverage-head">
         <strong>${escapeHtml(source.agency)} · ${escapeHtml(source.country_code)}</strong>
         <span class="source-status ${escapeHtml(status)}">${escapeHtml(statusLabel)}</span>
       </div>
-      <div class="source-coverage-meta">${escapeHtml(String(source.record_count ?? 0))} records loaded · ${source.last_success_unix ? `last successful update ${escapeHtml(relativeTime(source.last_success_unix))}` : "no successful sync recorded"}</div>
+      <div class="source-coverage-meta">${escapeHtml(String(source.record_count ?? 0))} records loaded · <span class="freshness-state freshness-${escapeHtml(freshness)}">${escapeHtml(freshness)}</span> · ${source.last_success_unix ? `last successful update ${escapeHtml(relativeTime(source.last_success_unix))}` : "no successful sync recorded"}</div>
       ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Agency source</a>` : ""}
     </article>`;
   }).join("");

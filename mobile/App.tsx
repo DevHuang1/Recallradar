@@ -154,6 +154,15 @@ function relativeTime(unixSeconds?: number | null): string {
   return `${Math.floor(seconds / 86400)}d ago`;
 }
 
+function freshnessState(unixSeconds?: number | null, status = "ok"): "fresh" | "aging" | "stale" | "unavailable" | "unknown" {
+  if (status === "error" || status === "failed") return "unavailable";
+  if (!unixSeconds) return "unknown";
+  const age = Math.max(0, Math.floor(Date.now() / 1000 - unixSeconds));
+  if (age < 86400) return "fresh";
+  if (age < 604800) return "aging";
+  return "stale";
+}
+
 interface ChatTurn {
   id: string;
   role: "user" | "a2ui";
@@ -1294,19 +1303,24 @@ export default function App() {
             <View style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.border, borderBottomColor: theme.borderLip }]}>
               <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs }]}>{localizedCopy(lang, "source_title", "Source coverage")}</Text>
               <Text style={{ color: theme.muted, fontSize: 13 * fs, marginTop: 6 }}>
-                {meta ? `${meta.source_label} · ${meta.record_count} records · updated ${relativeTime(meta.last_synced_unix)}` : "Source update status is unavailable while offline."}
+                {meta ? `${meta.source_label} · ${meta.record_count} records · ${meta.data_mode === "demo" ? "demo" : freshnessState(meta.last_synced_unix)} · updated ${relativeTime(meta.last_synced_unix)}` : "Source update status is unavailable while offline."}
               </Text>
               <Text style={{ color: theme.muted, fontSize: 12 * fs, marginVertical: 8 }}>{localizedCopy(lang, "source_hint", "Agencies represented and last successful update.")}</Text>
               <TactileButton label={localizedCopy(lang, "refresh_status", "Refresh source status")} onPress={refreshSourceData} bgColor={theme.surfaceSub} lipColor={theme.borderLip} borderColor={theme.border} textColor={theme.text} fontSize={13 * fs} />
               {meta?.source_coverage?.map((source) => (
                 <View key={source.country_code} style={[styles.sourceCard, { borderColor: theme.border, backgroundColor: theme.surfaceSub }]}>
+                  {(() => {
+                    const freshness = freshnessState(source.last_success_unix, source.status);
+                    return <>
                   <View style={styles.topRow}>
                     <Text style={{ color: theme.text, fontWeight: "800", flex: 1, fontSize: 14 * fs }}>{source.agency} · {source.country_code}</Text>
                     <Text style={{ color: source.status === "ok" ? theme.green : theme.amber, fontWeight: "900", fontSize: 11 * fs }}>{source.status.replaceAll("_", " ").toUpperCase()}</Text>
                   </View>
-                  <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>{source.record_count} records loaded · last successful update {relativeTime(source.last_success_unix)}</Text>
+                  <Text style={{ color: freshness === "fresh" ? theme.green : freshness === "aging" ? theme.amber : theme.red, fontWeight: "800", fontSize: 12 * fs, marginTop: 3 }}>{source.record_count} records loaded · {freshness} · last successful update {relativeTime(source.last_success_unix)}</Text>
                   {!!source.source_url && <Pressable onPress={() => Linking.openURL(source.source_url!)}><Text style={{ color: theme.blue, fontWeight: "800", marginTop: 6 }}>Open source</Text></Pressable>}
                   {source.errors?.map((error, index) => <Text key={`${source.country_code}-error-${index}`} style={{ color: theme.red, fontSize: 12 * fs, marginTop: 4 }}>{error}</Text>)}
+                    </>;
+                  })()}
                 </View>
               ))}
               <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 12 }}>

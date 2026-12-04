@@ -1728,6 +1728,12 @@ select {
 .source-status.not_configured { color: var(--fox); }
 .source-status.error,
 .source-status.failed { color: var(--fire-ant); }
+.freshness-state { font-weight: 700; text-transform: lowercase; }
+.freshness-fresh { color: var(--success-text); }
+.freshness-aging { color: var(--fox); }
+.freshness-stale,
+.freshness-unavailable,
+.freshness-unknown { color: var(--fire-ant); }
 
 .registry-actions {
   display: flex;
