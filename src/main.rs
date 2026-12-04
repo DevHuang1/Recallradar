@@ -16,7 +16,7 @@ use regex::Regex;
 use axum::{
     body::Bytes,
     extract::{DefaultBodyLimit, Multipart, Path as AxumPath, Query, Request, State},
-    http::{header, HeaderMap, Method, StatusCode},
+    http::{header, HeaderMap, HeaderValue, Method, StatusCode},
     middleware::Next,
     response::{Html, IntoResponse, Response},
     routing::{get, post},
@@ -81,6 +81,24 @@ async fn browser_error_page(request: Request, next: Next) -> Response {
             .into_response(),
         Err(_) => response,
     }
+}
+
+async fn security_headers(request: Request, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("strict-origin-when-cross-origin"),
+    );
+    headers.insert(
+        header::HeaderName::from_static("permissions-policy"),
+        HeaderValue::from_static("camera=(self), microphone=(), geolocation=()"),
+    );
+    response
 }
 
 #[derive(Clone)]
@@ -1810,6 +1828,7 @@ async fn main() {
         .route("/api/bots/line", post(line_webhook))
         .route("/api/bots/viber", post(viber_webhook))
         .nest_service("/", ServeDir::new("frontend"))
+        .layer(axum::middleware::from_fn(security_headers))
         .layer(axum::middleware::from_fn(browser_error_page))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
         .layer(CorsLayer::permissive())
