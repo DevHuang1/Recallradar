@@ -455,21 +455,12 @@ fn save_outcome_reports(reports: &[OutcomeReport]) -> Result<(), String> {
 
 async fn health(State(state): State<AppState>) -> Json<Value> {
     let registry = state.registry.read().await;
-    let groq_enabled = std::env::var("GROQ_API_KEY")
-        .map(|value| !value.trim().is_empty())
-        .unwrap_or(false);
-    let model = env_or("GROQ_MODEL", "openai/gpt-oss-120b");
     Json(json!({
         "status": "ok",
         "service": "recallradar-asean",
         "records_loaded": registry.len(),
         "last_synced_unix": registry.last_synced_unix(),
         "data_mode": data_mode(),
-        "groq_enabled": groq_enabled,
-        "groq_model": model,
-        "a2ui_protocol": "a2ui/v0.8",
-        "line_configured": !env_or("LINE_CHANNEL_ACCESS_TOKEN", "").is_empty(),
-        "viber_configured": !env_or("VIBER_AUTH_TOKEN", "").is_empty(),
     }))
 }
 

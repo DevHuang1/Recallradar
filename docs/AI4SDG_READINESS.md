@@ -31,6 +31,7 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 - [ ] Live mode rejects the development admin-token placeholder and missing admin credentials; rotation and storage are handled outside web/mobile bundles.
 - [ ] Production responses include reviewed browser security headers, and deployment verification confirms they remain present after proxy/CDN changes.
 - [ ] Live cross-origin access is disabled unless an explicitly reviewed `CORS_ORIGIN` is configured; same-origin web and native mobile requests remain supported.
+- [ ] Public health responses expose only service and data-freshness metadata needed by clients; integration capability and secret-presence details remain out of the public endpoint.
 - [ ] Rate limits and abuse controls protect image, AI, report, and admin-sensitive endpoints.
 
 ### Accessibility and localization
