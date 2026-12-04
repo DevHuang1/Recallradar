@@ -540,7 +540,7 @@
         "required": [
           "status",
           "scope",
-          "ready_for_bounded_pilot",
+          "preflight_checks_pass",
           "checks",
           "note"
         ],
@@ -558,9 +558,6 @@
             "enum": [
               "deployment_preflight_only"
             ]
-          },
-          "ready_for_bounded_pilot": {
-            "type": "boolean"
           },
           "checks": {
             "type": "object",
@@ -595,6 +592,10 @@
           },
           "note": {
             "type": "string"
+          },
+          "preflight_checks_pass": {
+            "type": "boolean",
+            "description": "Only the listed deployment preflight checks passed; this is not pilot approval or a readiness claim."
           }
         }
       }

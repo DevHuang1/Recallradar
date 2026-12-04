@@ -482,7 +482,7 @@ async fn readiness(State(state): State<AppState>) -> impl IntoResponse {
     let payload = json!({
         "status": if mode == "demo" { "bounded_demo" } else if live_checks_pass { "ready_for_preflight" } else { "blocked" },
         "scope": "deployment_preflight_only",
-        "ready_for_bounded_pilot": live_checks_pass,
+        "preflight_checks_pass": live_checks_pass,
         "checks": {
             "live_mode": mode == "live",
             "registry_snapshot_present": snapshot_present,
