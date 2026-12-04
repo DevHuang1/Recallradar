@@ -645,18 +645,27 @@ export default function App() {
           <View style={styles.toolRow}>
             <Pressable
               onPress={() => setLargeText((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel={largeText ? "Use standard text size" : "Use larger text"}
+              accessibilityState={{ checked: largeText }}
               style={[styles.smallBtn, { borderColor: theme.border, borderBottomColor: theme.borderLip, backgroundColor: theme.surfaceSub }]}
             >
               <Text style={{ color: theme.text, fontWeight: "800" }}>{largeText ? "A-" : "A+"}</Text>
             </Pressable>
             <Pressable
               onPress={() => setDarkMode((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel={darkMode ? "Switch to light theme" : "Switch to dark theme"}
+              accessibilityState={{ checked: darkMode }}
               style={[styles.smallBtn, { borderColor: theme.border, borderBottomColor: theme.borderLip, backgroundColor: theme.surfaceSub }]}
             >
               <Text style={{ color: theme.text, fontWeight: "800" }}>{darkMode ? "Light" : "Dark"}</Text>
             </Pressable>
             <Pressable
               onPress={() => setShowServerConfig((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel="Configure server URL"
+              accessibilityState={{ expanded: showServerConfig }}
               style={[styles.smallBtn, { borderColor: theme.border, borderBottomColor: theme.borderLip, backgroundColor: theme.surfaceSub }]}
             >
               <Text style={{ color: theme.muted, fontWeight: "800" }}>URL</Text>
@@ -674,6 +683,9 @@ export default function App() {
                   setLang(code);
                   await AsyncStorage.setItem(LANG_STORAGE_KEY, code);
                 }}
+                accessibilityRole="radio"
+                accessibilityLabel={`Language ${code === "my" ? "Burmese" : code.toUpperCase()}`}
+                accessibilityState={{ selected: active }}
                 style={[
                   styles.langBtn,
                   {
@@ -699,6 +711,10 @@ export default function App() {
 
         <Pressable
           onPress={() => setShowProfilePicker(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Household profile: ${localizedCopy(lang, profileRole, profileRole)}`}
+          accessibilityHint="Opens household profile choices"
+          accessibilityState={{ expanded: showProfilePicker }}
           style={[styles.profileButton, { borderColor: theme.border, backgroundColor: theme.surfaceSub }]}
         >
           <Text style={{ color: theme.muted, fontSize: 12 * fs, fontWeight: "700" }}>
@@ -751,6 +767,9 @@ export default function App() {
             <Pressable
               key={id}
               onPress={() => setTab(id)}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: active }}
               style={[
                 styles.tabBtn,
                 {
