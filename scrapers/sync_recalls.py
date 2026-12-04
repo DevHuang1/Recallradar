@@ -16,6 +16,7 @@ import hashlib
 import html
 import io
 import json
+import logging
 import os
 import re
 import ssl
@@ -36,6 +37,8 @@ from typing import Dict, Iterable, List, Optional, Tuple
 ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = ROOT / "data" / "live_recalls.json"
 STATUS_FILE = ROOT / "data" / "sync_status.json"
+LOGGER = logging.getLogger("sync_recalls")
+LOGGER.addHandler(logging.NullHandler())
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 "
@@ -209,10 +212,24 @@ class SourceResult:
     source: Source
     records: List[dict] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
+    parsed_ok: bool = False
 
     @property
     def ok(self) -> bool:
-        return bool(self.records)
+        """Whether the source was fetched and parsed successfully.
+
+        A healthy source may have no currently active recall records. Record
+        count is therefore data, not a success indicator; exceptions raised by
+        the fetch/parser path are the failure signal.
+        """
+        return self.parsed_ok
+
+    @property
+    def outcome(self) -> str:
+        """Stable monitoring label for the source result."""
+        if not self.parsed_ok:
+            return "error"
+        return "zero_records" if not self.records else "success"
 
 
 SOURCES: List[Source] = [
@@ -1030,7 +1047,8 @@ def parse_myanmar_source(source: Source, timeout: int, max_items: int) -> List[d
     listing = fetch_text(source.source_url, timeout=timeout)
     announcements = parse_myanmar_listing(listing, source)[:max_items]
     if not announcements:
-        raise ParserError("No recall announcements were found on the Myanmar FDA listing page.")
+        # An empty, successfully parsed listing is a healthy zero-record run.
+        return []
     records: List[dict] = []
     errors: List[str] = []
     for announcement in announcements:
@@ -1060,7 +1078,7 @@ def parse_myanmar_source(source: Source, timeout: int, max_items: int) -> List[d
                     errors.append(f"{pdf_url}: no product fields extracted from PDF text")
             except Exception as error:  # noqa: BLE001
                 errors.append(f"{pdf_url}: {error}")
-    if not records:
+    if not records and errors:
         detail = "; ".join(errors[:4]) if errors else "no records parsed"
         raise ParserError(detail)
     return records
@@ -1086,8 +1104,8 @@ def parse_source(source: Source, timeout: int, max_items: int) -> List[dict]:
         return parse_myanmar_source(source, timeout, max_items)
     else:
         raise ParserError(f"Unknown parser: {source.parser}")
-    if not records:
-        raise ParserError("The source was reachable but no recall records could be parsed.")
+    # Empty results are valid: the source can be healthy while publishing no
+    # matching notices. Fetch/parser exceptions are handled by run_sync.
     return records[:max_items]
 
 
@@ -1171,6 +1189,7 @@ def run_sync(args: argparse.Namespace) -> dict:
     status_sources = read_existing_sources(existing_status)
     results: List[SourceResult] = []
     run_errors: List[str] = []
+    alerts: List[dict] = []
 
     for source in SOURCES:
         if source.agency not in selected_names:
@@ -1181,13 +1200,51 @@ def run_sync(args: argparse.Namespace) -> dict:
         result = SourceResult(source)
         try:
             result.records = parse_source(source, args.timeout, args.max_items)
+            result.parsed_ok = True
             merged_by_agency[source.agency] = result.records
+            if result.outcome == "zero_records":
+                LOGGER.warning(
+                    "source_outcome agency=%s country=%s outcome=zero_records records=0",
+                    source.agency,
+                    source.country_code,
+                )
+                alerts.append(
+                    {
+                        "type": "zero_record_success",
+                        "severity": "warning",
+                        "agency": source.agency,
+                        "country_code": source.country_code,
+                        "message": "Source parsed successfully but returned zero records.",
+                    }
+                )
+            else:
+                LOGGER.info(
+                    "source_outcome agency=%s country=%s outcome=success records=%d",
+                    source.agency,
+                    source.country_code,
+                    len(result.records),
+                )
             if args.verbose:
                 print(f"  parsed {len(result.records)} records", file=sys.stderr)
         except Exception as error:  # noqa: BLE001 - never let one source wipe others
             result.errors.append(str(error))
             run_errors.append(f"{source.agency}: {error}")
             merged_by_agency[source.agency] = existing_by_agency.get(source.agency, [])
+            LOGGER.error(
+                "source_outcome agency=%s country=%s outcome=error error=%s",
+                source.agency,
+                source.country_code,
+                error,
+            )
+            alerts.append(
+                {
+                    "type": "source_error",
+                    "severity": "error",
+                    "agency": source.agency,
+                    "country_code": source.country_code,
+                    "message": str(error),
+                }
+            )
             if args.verbose:
                 print(f"  failed: {error}", file=sys.stderr)
         results.append(result)
@@ -1218,6 +1275,7 @@ def run_sync(args: argparse.Namespace) -> dict:
             "agency": source.agency,
             "country_code": source.country_code,
             "status": "ok" if result.ok else "error",
+            "outcome": result.outcome,
             "last_success_unix": last_success,
             "source_url": source.source_url,
             "records": len(result.records),
@@ -1235,6 +1293,7 @@ def run_sync(args: argparse.Namespace) -> dict:
         "last_run_unix": now,
         "last_success_unix": global_last_success,
         "errors": run_errors,
+        "alerts": alerts,
         "sources": status_sources,
         "record_count": len(merged_records),
         "dry_run": bool(args.dry_run),
@@ -1287,6 +1346,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_arg_parser().parse_args(argv)
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
     global TLS_INSECURE
     TLS_INSECURE = bool(args.insecure)
     try:

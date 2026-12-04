@@ -303,7 +303,8 @@ class SyncRunFailureTests(unittest.TestCase):
         with mock.patch.object(sync, "DATA_FILE", self.data_path), mock.patch.object(
             sync, "STATUS_FILE", self.status_path
         ), mock.patch.object(sync, "parse_source", side_effect=self.parse_fake):
-            summary = sync.run_sync(self.args(only="Malaysia NPRA,Singapore HSA"))
+            with self.assertLogs(sync.LOGGER, level="ERROR") as logs:
+                summary = sync.run_sync(self.args(only="Malaysia NPRA,Singapore HSA"))
 
         self.assertTrue(summary["wrote_data"])
         self.assertEqual(summary["status"]["status"], "partial")
@@ -314,11 +315,54 @@ class SyncRunFailureTests(unittest.TestCase):
         self.assertTrue(
             any("Singapore HSA" in error for error in summary["status"]["errors"])
         )
+        self.assertEqual(
+            summary["status"]["sources"]["Singapore HSA"]["outcome"], "error"
+        )
+        self.assertEqual(summary["status"]["alerts"][0]["type"], "source_error")
+        self.assertTrue(any("outcome=error" in message for message in logs.output))
         records = json.loads(self.data_path.read_text(encoding="utf-8"))
         products = {record["product_name"] for record in records}
         self.assertIn("Fresh My Product", products)
         self.assertIn("Old SG Product", products)
         self.assertNotIn("Old My Product", products)
+
+    def test_zero_record_source_is_success_and_replaces_old_records(self):
+        def parse_zero_records(source, timeout, max_items):
+            if source.agency == "Malaysia NPRA":
+                return []
+            raise sync.ParserError("HTTP 503 from test source")
+
+        with mock.patch.object(sync, "DATA_FILE", self.data_path), mock.patch.object(
+            sync, "STATUS_FILE", self.status_path
+        ), mock.patch.object(sync, "parse_source", side_effect=parse_zero_records):
+            with self.assertLogs(sync.LOGGER, level="WARNING") as logs:
+                summary = sync.run_sync(self.args(only="Malaysia NPRA,Singapore HSA"))
+
+        self.assertTrue(summary["wrote_data"])
+        self.assertEqual(summary["status"]["status"], "partial")
+        self.assertIn("Malaysia NPRA", summary["successful"])
+        self.assertNotIn("Malaysia NPRA", summary["failed"])
+        self.assertEqual(
+            summary["status"]["sources"]["Malaysia NPRA"]["status"], "ok"
+        )
+        self.assertEqual(
+            summary["status"]["sources"]["Malaysia NPRA"]["outcome"], "zero_records"
+        )
+        self.assertEqual(
+            summary["status"]["alerts"][0]["type"], "zero_record_success"
+        )
+        self.assertTrue(any("outcome=zero_records" in message for message in logs.output))
+        self.assertEqual(
+            summary["status"]["sources"]["Malaysia NPRA"]["records"], 0
+        )
+        self.assertEqual(
+            summary["status"]["sources"]["Malaysia NPRA"]["last_success_unix"],
+            summary["status"]["last_run_unix"],
+        )
+        records = json.loads(self.data_path.read_text(encoding="utf-8"))
+        products = {record["product_name"] for record in records}
+        self.assertNotIn("Old My Product", products)
+        self.assertIn("Old SG Product", products)
 
     def test_all_failed_run_never_wipes_data_and_preserves_global_success(self):
         before = self.data_path.read_bytes()
