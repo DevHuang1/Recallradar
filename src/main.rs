@@ -274,10 +274,16 @@ fn admin_token() -> String {
     env_or("ADMIN_TOKEN", "dev-admin")
 }
 
+fn admin_token_is_usable(configured_token: &str, mode: &str) -> bool {
+    !configured_token.trim().is_empty()
+        && !(mode.eq_ignore_ascii_case("live") && configured_token.trim() == "dev-admin")
+}
+
 fn admin_authorized(headers: &HeaderMap) -> bool {
     headers
         .get("x-admin-token")
         .and_then(|value| value.to_str().ok())
+        .filter(|_| admin_token_is_usable(&admin_token(), &data_mode()))
         .map(|value| value.trim() == admin_token())
         .unwrap_or(false)
 }
@@ -1985,6 +1991,14 @@ mod tests {
         assert!(!valid_outcome_code("", 40));
         assert!(optional_outcome_code(Some("MY-01".to_string()), 40).is_some());
         assert!(optional_outcome_code(Some("name@example.com".to_string()), 40).is_none());
+    }
+
+    #[test]
+    fn live_mode_rejects_missing_or_development_admin_tokens() {
+        assert!(!admin_token_is_usable("", "live"));
+        assert!(!admin_token_is_usable("dev-admin", "live"));
+        assert!(admin_token_is_usable("rotated-secret", "live"));
+        assert!(admin_token_is_usable("dev-admin", "demo"));
     }
 
     #[test]

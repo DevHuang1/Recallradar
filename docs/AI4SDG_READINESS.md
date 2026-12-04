@@ -25,6 +25,7 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 - [ ] A qualified safety reviewer approves hazard wording, escalation language, and translations for the pilot locales.
 - [ ] A privacy reviewer confirms data inventory, retention, deletion, redaction, and local-storage behavior.
 - [ ] No privileged secret is bundled into web or mobile assets.
+- [ ] Live mode rejects the development admin-token placeholder and missing admin credentials; rotation and storage are handled outside web/mobile bundles.
 - [ ] Production responses include reviewed browser security headers, and deployment verification confirms they remain present after proxy/CDN changes.
 - [ ] Rate limits and abuse controls protect image, AI, report, and admin-sensitive endpoints.
 
