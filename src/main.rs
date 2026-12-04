@@ -101,6 +101,17 @@ async fn security_headers(request: Request, next: Next) -> Response {
     response
 }
 
+async fn api_no_store(request: Request, next: Next) -> Response {
+    let is_api = request.uri().path().starts_with("/api/");
+    let mut response = next.run(request).await;
+    if is_api && !response.headers().contains_key(header::CACHE_CONTROL) {
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    response
+}
+
 #[derive(Clone)]
 struct AppState {
     registry: Arc<RwLock<RecallRegistry>>,
@@ -1850,6 +1861,7 @@ async fn main() {
         .route("/api/bots/line", post(line_webhook))
         .route("/api/bots/viber", post(viber_webhook))
         .nest_service("/", ServeDir::new("frontend"))
+        .layer(axum::middleware::from_fn(api_no_store))
         .layer(axum::middleware::from_fn(security_headers))
         .layer(axum::middleware::from_fn(browser_error_page))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
