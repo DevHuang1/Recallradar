@@ -14,7 +14,7 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 ### Source and data integrity
 
 - [ ] Every pilot source has an owner, canonical HTTPS URL, agency/country metadata, coverage statement, last-success timestamp, and tested failure state.
-- [ ] Parser or schema anomalies fail closed and retain the last known-good snapshot.
+- [ ] Parser, schema, duplicate-ID, required-field, and non-HTTPS-source anomalies fail closed before publication and retain the last known-good snapshot.
 - [ ] The versioned pilot API contract is validated as JSON and checked against representative Rust, web, and mobile payloads; undocumented endpoints are not treated as stable partner interfaces.
 - [ ] Deployment preflight checks are recorded from `/api/readiness`; blocked live checks return HTTP 503, while `preflight_checks_pass` is necessary but not sufficient for pilot release and never substitutes for safety, privacy, accessibility, partner, or field evidence.
 - [ ] API responses are marked `no-store` unless a narrower reviewed cache policy is explicitly introduced, so source timestamps and user-submitted states are not silently served from an intermediary cache.
