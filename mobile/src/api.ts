@@ -12,6 +12,10 @@ import {
 
 const CACHE_RECALLS_KEY = "recallradar_mobile_recalls_v1";
 
+export async function clearCachedRecalls(): Promise<void> {
+  await AsyncStorage.removeItem(CACHE_RECALLS_KEY);
+}
+
 export const TTS_LOCALE: Record<LangCode, string> = {
   en: "en-US",
   fil: "fil-PH",

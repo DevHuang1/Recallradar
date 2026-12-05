@@ -33,6 +33,7 @@ import {
 } from "./src/types";
 import {
   buildFamilyShareText,
+  clearCachedRecalls,
   fetchMeta,
   fetchRecalls,
   matchProduct,
@@ -215,6 +216,37 @@ export default function App() {
   const latestCheckState = useRef({ cabinet, alerts, recalls, lang, serverUrl });
   const theme = darkMode ? DARK_THEME : LIGHT_THEME;
   const fs = largeText ? 1.16 : 1.0;
+
+  const clearOfflineData = () => {
+    Alert.alert(
+      "Delete local data?",
+      "This removes the cached recall list, Cabinet items, alerts, and check count from this phone. It does not delete anything from the configured server.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await Promise.all([
+                clearCachedRecalls(),
+                AsyncStorage.multiRemove([CABINET_STORAGE_KEY, ALERTS_STORAGE_KEY, CHECKS_STORAGE_KEY]),
+              ]);
+              setRecalls([]);
+              setCabinet([]);
+              setAlerts([]);
+              setChecksCount(0);
+              setMeta(null);
+              setMatchResult(null);
+              Alert.alert("Local data deleted", "The app will rebuild its offline copy after the next successful refresh.");
+            } catch {
+              Alert.alert("Could not delete local data", "Storage could not complete the deletion. Try again after freeing device space.");
+            }
+          },
+        },
+      ],
+    );
+  };
 
   useEffect(() => {
     latestCheckState.current = { cabinet, alerts, recalls, lang, serverUrl };
@@ -786,6 +818,13 @@ export default function App() {
               }}
               bgColor={theme.green}
               lipColor={theme.greenLip}
+              textColor="#ffffff"
+            />
+            <TactileButton
+              label="Clear offline data"
+              onPress={clearOfflineData}
+              bgColor={theme.red}
+              lipColor={theme.redLip}
               textColor="#ffffff"
             />
           </View>

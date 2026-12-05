@@ -53,6 +53,7 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 - [ ] Offline tests cover cold start, stale cache, failed refresh, reconnect, duplicate retry, migration, deletion, and storage-quota failure.
 - [ ] Queued operations have visible pending/sent/failed states and cannot silently duplicate or disappear.
 - [x] Web queued outcome retries carry a stable operation key and the server deduplicates matching persisted retries; this bounded guarantee does not promise delivery after the app is closed or provide background delivery.
+- [x] Expo provides a confirmation-gated control to delete the device's cached recall list, Cabinet items, alerts, and check count; this does not delete server reports or guarantee deletion of operating-system backups.
 - [ ] Mobile preview and production configurations use HTTPS and never default to localhost for a store build.
 - [ ] Camera/photo permission denial leaves a working manual-entry path.
 - [ ] iOS privacy manifest and Google Play Data Safety declarations match the actual data flows.
