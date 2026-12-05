@@ -592,7 +592,13 @@ export default function App() {
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
-        Alert.alert("Permission needed", "Allow camera or photo access to scan product labels.");
+        Alert.alert(
+          useCamera ? "Camera access not granted" : "Photo access not granted",
+          useCamera
+            ? "You can still type the product name, registration number, and batch or lot code below. Camera access is optional."
+            : "You can still type the product name, registration number, and batch or lot code below. Photo access is optional.",
+          [{ text: "Use manual entry", style: "default" }],
+        );
         return;
       }
       const picked = useCamera

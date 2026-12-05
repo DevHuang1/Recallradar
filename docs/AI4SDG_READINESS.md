@@ -60,7 +60,8 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 - [x] The Expo Sources screen shows the mobile recall cache's saved-at age when live source metadata is unavailable; this is a cache-age signal only and never a safety or completeness guarantee.
 - [x] Expo has explicit development, preview, and production EAS profiles; preview and production builds fail closed instead of defaulting to localhost and accept only HTTPS server URLs.
 - [ ] Mobile preview and production configurations use HTTPS and never default to localhost for a store build.
-- [ ] Camera/photo permission denial leaves a working manual-entry path.
+- [x] Native camera/photo denial explains that access is optional and offers manual product, registration, and batch entry; representative iOS/Android denial testing remains open.
+- [ ] iOS/Android device evidence confirms camera/photo denial leaves a working manual-entry path.
 - [ ] iOS privacy manifest and Google Play Data Safety declarations match the actual data flows.
 - [ ] Rollback and support ownership are documented before distribution.
 
