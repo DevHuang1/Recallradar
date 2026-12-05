@@ -54,7 +54,7 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 - [ ] Queued operations have visible pending/sent/failed states and cannot silently duplicate or disappear.
 - [x] Web queued outcome retries carry a stable operation key and the server deduplicates matching persisted retries; this bounded guarantee does not promise delivery after the app is closed or provide background delivery.
 - [x] Expo provides a confirmation-gated control to delete the device's cached recall list, Cabinet items, alerts, and check count; this does not delete server reports or guarantee deletion of operating-system backups.
-- [x] The web Cabinet provides the same confirmation-gated scoped deletion for browser cache, Cabinet items, alerts, profiles, and private counters; submitted reports remain server-side and browser backup behavior is not controlled by the app.
+- [x] The web Cabinet provides the same confirmation-gated scoped deletion for browser cache, service-worker API copies, Cabinet items, alerts, profiles, and private counters; submitted reports remain server-side and browser backup behavior is not controlled by the app.
 - [ ] Mobile preview and production configurations use HTTPS and never default to localhost for a store build.
 - [ ] Camera/photo permission denial leaves a working manual-entry path.
 - [ ] iOS privacy manifest and Google Play Data Safety declarations match the actual data flows.

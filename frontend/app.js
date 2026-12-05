@@ -1551,8 +1551,8 @@ function setCabinet(items) {
   renderCabinet();
 }
 
-function clearLocalData() {
-  if (!window.confirm("Delete this browser's cached recall list, Cabinet items, alerts, profiles, and private counters? Submitted reports will not be deleted.")) {
+async function clearLocalData() {
+  if (!window.confirm("Delete this browser's cached recall list, service-worker API copies, Cabinet items, alerts, profiles, and private counters? Submitted reports will not be deleted.")) {
     return;
   }
   try {
@@ -1565,6 +1565,17 @@ function clearLocalData() {
       AUTO_ALERTS_KEY,
       STATS_KEY,
     ].forEach((key) => localStorage.removeItem(key));
+    if ("caches" in window) {
+      const cacheNames = await caches.keys();
+      await Promise.all(
+        cacheNames
+          .filter((name) => name.startsWith("recallradar-asean-"))
+          .map(async (name) => {
+            const cache = await caches.open(name);
+            await Promise.all([cache.delete("/api/recalls"), cache.delete("/api/meta")]);
+          })
+      );
+    }
     cachedRecalls = [];
     profiles = [];
     activeProfileId = "general";
