@@ -126,6 +126,10 @@ const UI_STRINGS: Partial<Record<LangCode, Record<string, string>>> = {
     other_issue: "Iba pa",
     report_placeholder: "Ilarawan ang problema. Huwag magsama ng personal o pangkalusugang impormasyon.",
     report_privacy: "Ipapadala ang ulat sa review console. Huwag magsama ng pangalan, contact, o personal na impormasyong pangkalusugan.",
+    trusted_help: "Mapagkakatiwalaang tulong kung hindi sigurado",
+    trusted_help_body: "Hindi nagdi-diagnose o nagpapatunay ng kaligtasan ang app na ito. Kung may masamang pakiramdam o kailangan ng payong pangkalusugan, gamitin ang lokal na emergency o health service. Para sa tanong tungkol sa record, gamitin ang source ng regulator o mag-ulat ng problema para sa review.",
+    why_ai: "Bakit gumagamit ng AI",
+    why_ai_body: "Makakatulong ang AI sa pagbasa ng label o pag-route ng tanong. Hindi nito pinagpapasyahan kung ligtas ang produkto. Ang match ay kinuwenta mula sa naka-sync na opisyal na record.",
     sending: "Ipinapadala…",
     checking: "Sinusuri…",
   },
@@ -1164,6 +1168,16 @@ export default function App() {
                 <Text style={{ color: theme.text, fontSize: 12 * fs, lineHeight: 18 * fs, marginTop: 10, padding: 10, borderLeftWidth: 3, borderLeftColor: theme.amber, backgroundColor: theme.surface }}>
                   Safety note: a missing match is not proof of safety. The linked official notice is the primary source; this app summary is a convenience explanation. Follow local health guidance. RecallRadar is a bounded ASEAN pilot, not a national or global registry.
                 </Text>
+                <View style={{ marginTop: 10, padding: 10, borderLeftWidth: 3, borderLeftColor: theme.blue, backgroundColor: theme.surface }}>
+                  <Text style={{ color: theme.text, fontWeight: "900", fontSize: 13 * fs }}>{localizedCopy(lang, "trusted_help", "Trusted help if you are unsure")}</Text>
+                  <Text style={{ color: theme.muted, fontSize: 12 * fs, lineHeight: 18 * fs, marginTop: 4 }}>
+                    {localizedCopy(lang, "trusted_help_body", "This app does not diagnose or certify safety. If someone is unwell or you need health advice, use local emergency or health services. For a record question, use the regulator source or report an issue for review.")}
+                  </Text>
+                  <Text style={{ color: theme.text, fontWeight: "900", fontSize: 13 * fs, marginTop: 10 }}>{localizedCopy(lang, "why_ai", "Why AI is used")}</Text>
+                  <Text style={{ color: theme.muted, fontSize: 12 * fs, lineHeight: 18 * fs, marginTop: 4 }}>
+                    {localizedCopy(lang, "why_ai_body", "AI can help read a label or route a question. It does not decide whether a product is safe. The match is calculated from synced official records.")}
+                  </Text>
+                </View>
 
                 <View style={styles.rowGap}>
                   <TactileButton

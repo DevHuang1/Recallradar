@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#ffffff" />
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/styles.css?v=web-11" />
+  <link rel="stylesheet" href="/styles.css?v=web-12" />
   <link rel="stylesheet" href="/outcome-reporting.css?v=web-1" />
   <link rel="stylesheet" href="/status/status.css?v=web-11">
   <style>.apps-back{display:block;padding:.65rem 1.25rem;color:inherit;font-size:.875rem}</style>
@@ -77,6 +77,8 @@
         <header class="check-heading">
           <h1 data-i18n="hero_title">Check a product</h1>
           <p data-i18n="hero_sub">Scan food, medicine, or cosmetics against official ASEAN recall lists.</p>
+          <button id="btn-judge-demo" class="text-action demo-entry" type="button" data-i18n="judge_demo">Try a seeded demo</button>
+          <p class="muted-note demo-description" data-i18n="demo_description">Loads a known demo record so the full evidence-to-action path can be shown offline.</p>
         </header>
 
         <form id="match-form" class="type-card">
@@ -166,6 +168,22 @@
             </section>
             <p id="result-safety-footer" class="result-safety-footer">Safety note: a missing match is not proof of safety. Verify the official notice and follow local health guidance. RecallRadar is a bounded ASEAN pilot, not a national or global registry.</p>
             <button id="btn-edit-fields" class="btn-outline" type="button" data-i18n="btn_edit_fields">Edit fields &amp; re-check</button>
+          </section>
+          <section id="safe-action-panel" class="safe-action-panel" aria-labelledby="safe-action-title">
+            <h2 id="safe-action-title" data-i18n="next_step">What to do next</h2>
+            <p id="safe-action-summary" class="muted-note"></p>
+            <div class="safe-action-row">
+              <a id="btn-open-official" class="btn-outline hidden" href="#" target="_blank" rel="noopener noreferrer" data-i18n="open_notice">View official notice</a>
+              <button id="btn-open-sources" class="btn-outline hidden" type="button" data-i18n="coverage_title">Source coverage</button>
+            </div>
+            <details class="quiet-details" id="trusted-handoff">
+              <summary data-i18n="trusted_help">Trusted help if you are unsure</summary>
+              <p class="muted-note" data-i18n="trusted_help_body">This app does not diagnose or certify safety. If someone is unwell or you need health advice, use local emergency or health services. For a record question, use the regulator source or report an issue for review.</p>
+            </details>
+            <details class="quiet-details" id="why-ai-details">
+              <summary data-i18n="why_ai">Why AI is used</summary>
+              <p class="muted-note" data-i18n="why_ai_body">AI can help read a label or route a question. It does not decide whether a product is safe. The match below is calculated from the synced official records.</p>
+            </details>
           </section>
           <button id="btn-share-family" class="btn-green hidden" type="button" data-i18n="btn_share_family">Warn My Family</button>
           <button id="btn-already-used" class="btn-outline hidden" type="button" data-i18n="btn_already_used">Already used it?</button>
@@ -399,6 +417,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="/app.js?v=web-11"></script>
+  <script type="module" src="/app.js?v=web-12"></script>
 </body>
 </html>

@@ -15,13 +15,22 @@ Malaysia is the primary worked flood-price example (directly matching the challe
 - **Transparency & uncertainty:** Every Malaysia comparison exposes missing daily quotes (`Daily prices and gaps`); every Myanmar market exposes its `data_coverage_recent` percentage and `index_confidence_score` (`Monthly estimates and gaps`) alongside explicit non-causation caveats.
 - **Low-bandwidth & accessibility:** Zero-login PWA (`sw.js`), local-only Home Cabinet watchlist, voice input/read-aloud, `A+` text scaling, and support for English, Malay, Filipino, Burmese, and Thai.
 
+## Verify-and-act journey
+
+RecallRadar is intentionally organized around one bounded beneficiary decision rather than an open-ended AI answer. A person captures, types, forwards, or speaks a label; the app shows the extracted fields and matched-field evidence; deterministic matching against the synced official registry produces a RED, AMBER, or SLATE_GRAY outcome; and the result immediately presents the next safe action. The result keeps the official notice, source coverage, family-warning, already-used triage, and record-issue reporting paths visible together.
+
+When a person is unsure, the app gives a trusted handoff rather than a diagnosis: use local emergency or health services for illness or urgent advice, follow the regulator's official notice for a record question, or report a record issue for review. No local hotline or regulator contact is invented. The web and Expo result views also state that AI is limited to label reading or question routing; it does not decide whether a product is safe.
+
+Reviewers can select **Try a seeded demo** to run the existing official *GlowPure Whitening Night Cream* recall record through the same evidence-to-action flow. The demo reuses the saved official API cache for an offline replay and does not fabricate a product, status, or impact result. Anonymous local counters record demo starts, official-notice opens, and source-coverage opens as usability signals only.
+
 ## Pilot & user-testing checklist (before Dec 31, 2026)
 
 To replace *"Field impact and adoption have yet to be measured"* with concrete MVP traction for the application form and pitch deck:
 
-1. **Household test (5–15 participants):** Have users scan or enter 2 products (including a seeded recall like *GlowPure Whitening Night Cream*), check 1 forwarded message, and generate a 1-tap family warning card. Record: % who correctly identify a recalled product and time-to-verify.
+1. **Household test (5–15 participants):** Have users scan or enter 2 products (including a seeded recall like *GlowPure Whitening Night Cream*), check 1 forwarded message, and generate a 1-tap family warning card. Record: % who correctly identify a recalled product, time-to-verify, official-source recognition, next-action selection, and any false-confidence finding.
 2. **Planner test (3–5 NGO/local planners):** Have planners run the *Food prices & floods* example, inspect missing-quote gaps, and compare one Myanmar market against the national median. Record: % who can identify a missing observation, explain the 3-day baseline, and flag a market for follow-up.
-3. **Log results** in slide 7 (*Traction & Pilot Evidence*) of the 10-slide pitch deck.
+3. **Accessibility and language test:** Repeat the critical journey with large text, keyboard, screen reader, 320 CSS-pixel layouts, and English, Burmese, Malay, Thai, and Filipino fixtures. Record completion, terminology confusion, and translation defects by language and device class.
+4. **Log results** in slide 7 (*Traction & Pilot Evidence*) of the 10-slide pitch deck. Do not present local counters as population impact or causal health outcomes.
 
 ## 10-slide pitch deck outline (challenge limit: max 10 slides)
 

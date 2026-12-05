@@ -504,13 +504,23 @@ const EXTRA_STRINGS = {
 };
 
 const CHECK_SCREEN_STRINGS = {
-  en: { label_details: "Label details", check_details: "Check these details against your package.", name_ph: "Name on the package", reg_ph: "Registration code", batch_ph: "Batch or lot code", missing_photo: "Not read from photo", field_help: "Registration ID is the product number on the package. Batch or lot number identifies one production group. You can check with only the product name.", batch_help_title: "Finding the batch number", batch_help: "Look for “LOT” or “Batch” near the expiry date, on the bottom of the package, or along a seam.", coverage_heading: "Coverage", coverage_help: "Check which agencies have synced and when their records were last updated.", back: "Back", dark: "Dark", light: "Light", larger_text: "Larger text", switch_dark: "Switch to dark theme", switch_light: "Switch to light theme", checking_data: "Checking data…", queue_reports: "Reports", queue_pending: "pending", queue_sent: "sent", queue_failed: "failed", queue_aria: "Anonymous outcome reports", freshness_title: "Data freshness", coverage_title: "Source coverage" },
-  my: { label_details: "တံဆိပ်အသေးစိတ်", check_details: "ဤအချက်များကို သင့်ထုတ်ကုန်ထုပ်ပိုးမှုနှင့် နှိုင်းယှဉ်ပါ။", name_ph: "ထုပ်ပိုးမှုရှိ အမည်", reg_ph: "မှတ်ပုံတင်ကုဒ်", batch_ph: "Batch သို့မဟုတ် lot ကုဒ်", missing_photo: "ဓာတ်ပုံမှ မဖတ်နိုင်ပါ", field_help: "မှတ်ပုံတင်အမှတ်သည် ထုပ်ပိုးမှုရှိ ထုတ်ကုန်နံပါတ် ဖြစ်သည်။ Batch သို့မဟုတ် lot နံပါတ်သည် ထုတ်လုပ်မှုအုပ်စုတစ်ခုကို ဖော်ပြသည်။ ထုတ်ကုန်အမည်တစ်ခုတည်းဖြင့်လည်း စစ်ဆေးနိုင်သည်။", batch_help_title: "Batch နံပါတ်ကို ရှာရန်", batch_help: "သက်တမ်းကုန်ဆုံးရက်အနီး၊ ထုပ်ပိုးမှုအောက်ခြေ သို့မဟုတ် ချုပ်ရိုးအနီးရှိ “LOT” သို့မဟုတ် “Batch” ကို ရှာပါ။", coverage_heading: "လွှမ်းခြုံမှု", coverage_help: "မည်သည့်အာဏာပိုင်အဖွဲ့များက ဒေတာတင်ပြီး မည်သည့်အချိန်တွင် နောက်ဆုံးပြင်ဆင်ခဲ့သည်ကို ကြည့်ပါ။", back: "နောက်သို့", dark: "အမှောင်", light: "အလင်း", larger_text: "စာလုံးကြီး", switch_dark: "အမှောင်အပြင်အဆင်သို့ ပြောင်းရန်", switch_light: "အလင်းအပြင်အဆင်သို့ ပြောင်းရန်", checking_data: "ဒေတာ စစ်ဆေးနေသည်…", queue_reports: "အစီရင်ခံစာများ", queue_pending: "စောင့်ဆိုင်း", queue_sent: "ပို့ပြီး", queue_failed: "မအောင်မြင်", queue_aria: "အမည်မဖော် အစီရင်ခံစာများ", freshness_title: "ဒေတာ လတ်ဆတ်မှု", coverage_title: "ရင်းမြစ်လွှမ်းခြုံမှု" },
+  en: { label_details: "Label details", check_details: "Check these details against your package.", name_ph: "Name on the package", reg_ph: "Registration code", batch_ph: "Batch or lot code", missing_photo: "Not read from photo", field_help: "Registration ID is the product number on the package. Batch or lot number identifies one production group. You can check with only the product name.", batch_help_title: "Finding the batch number", batch_help: "Look for “LOT” or “Batch” near the expiry date, on the bottom of the package, or along a seam.", coverage_heading: "Coverage", coverage_help: "Check which agencies have synced and when their records were last updated.", next_step: "What to do next", open_notice: "View official notice", trusted_help: "Trusted help if you are unsure", trusted_help_body: "This app does not diagnose or certify safety. If someone is unwell or you need health advice, use local emergency or health services. For a record question, use the regulator source or report an issue for review.", why_ai: "Why AI is used", why_ai_body: "AI can help read a label or route a question. It does not decide whether a product is safe. The match below is calculated from the synced official records.", judge_demo: "Try a seeded demo", demo_description: "Loads a known demo record so the full evidence-to-action path can be shown offline.", back: "Back", dark: "Dark", light: "Light", larger_text: "Larger text", switch_dark: "Switch to dark theme", switch_light: "Switch to light theme", checking_data: "Checking data…", queue_reports: "Reports", queue_pending: "pending", queue_sent: "sent", queue_failed: "failed", queue_aria: "Anonymous outcome reports", freshness_title: "Data freshness", coverage_title: "Source coverage" },
+  my: { label_details: "တံဆိပ်အသေးစိတ်", check_details: "ဤအချက်များကို သင့်ထုတ်ကုန်ထုပ်ပိုးမှုနှင့် နှိုင်းယှဉ်ပါ။", name_ph: "ထုပ်ပိုးမှုရှိ အမည်", reg_ph: "မှတ်ပုံတင်ကုဒ်", batch_ph: "Batch သို့မဟုတ် lot ကုဒ်", missing_photo: "ဓာတ်ပုံမှ မဖတ်နိုင်ပါ", field_help: "မှတ်ပုံတင်အမှတ်သည် ထုပ်ပိုးမှုရှိ ထုတ်ကုန်နံပါတ် ဖြစ်သည်။ Batch သို့မဟုတ် lot နံပါတ်သည် ထုတ်လုပ်မှုအုပ်စုတစ်ခုကို ဖော်ပြသည်။ ထုတ်ကုန်အမည်တစ်ခုတည်းဖြင့်လည်း စစ်ဆေးနိုင်သည်။", batch_help_title: "Batch နံပါတ်ကို ရှာရန်", batch_help: "သက်တမ်းကုန်ဆုံးရက်အနီး၊ ထုပ်ပိုးမှုအောက်ခြေ သို့မဟုတ် ချုပ်ရိုးအနီးရှိ “LOT” သို့မဟုတ် “Batch” ကို ရှာပါ။", coverage_heading: "လွှမ်းခြုံမှု", coverage_help: "မည်သည့်အာဏာပိုင်အဖွဲ့များက ဒေတာတင်ပြီး မည်သည့်အချိန်တွင် နောက်ဆုံးပြင်ဆင်ခဲ့သည်ကို ကြည့်ပါ။", next_step: "နောက်တစ်ဆင့် ဘာလုပ်မလဲ", open_notice: "တရားဝင်အသိပေးချက်ကို ကြည့်ရန်", trusted_help: "မသေချာပါက ယုံကြည်ရသောအကူအညီ", trusted_help_body: "ဤအက်ပ်သည် ရောဂါရှာဖွေခြင်း သို့မဟုတ် ဘေးကင်းကြောင်း အတည်ပြုခြင်း မပြုပါ။ မကျန်းမာဖြစ်ပါက သို့မဟုတ် ကျန်းမာရေးအကြံဉာဏ်လိုပါက ဒေသခံအရေးပေါ် သို့မဟုတ် ကျန်းမာရေးဝန်ဆောင်မှုကို အသုံးပြုပါ။ မှတ်တမ်းမေးခွန်းအတွက် အာဏာပိုင်ရင်းမြစ်ကို အသုံးပြုပါ သို့မဟုတ် ပြန်လည်စစ်ဆေးရန် ပြဿနာတင်ပြပါ။", why_ai: "AI ကို ဘာကြောင့်သုံးသလဲ", why_ai_body: "AI သည် တံဆိပ်ဖတ်ရန် သို့မဟုတ် မေးခွန်းလမ်းညွှန်ရန် ကူညီနိုင်သည်။ ထုတ်ကုန်ဘေးကင်းမှုကို AI က မဆုံးဖြတ်ပါ။ အောက်ပါကိုက်ညီမှုသည် တရားဝင်မှတ်တမ်းများမှ တွက်ချက်ထားသည်။", judge_demo: "နမူနာစစ်ဆေးမှု စမ်းရန်", demo_description: "အော့ဖ်လိုင်းဖြင့် သက်သေမှ လုပ်ဆောင်ချက်အထိ လမ်းကြောင်းပြရန် သိထားသောနမူနာမှတ်တမ်းကို တင်ပါ။", back: "နောက်သို့", dark: "အမှောင်", light: "အလင်း", larger_text: "စာလုံးကြီး", switch_dark: "အမှောင်အပြင်အဆင်သို့ ပြောင်းရန်", switch_light: "အလင်းအပြင်အဆင်သို့ ပြောင်းရန်", checking_data: "ဒေတာ စစ်ဆေးနေသည်…", queue_reports: "အစီရင်ခံစာများ", queue_pending: "စောင့်ဆိုင်း", queue_sent: "ပို့ပြီး", queue_failed: "မအောင်မြင်", queue_aria: "အမည်မဖော် အစီရင်ခံစာများ", freshness_title: "ဒေတာ လတ်ဆတ်မှု", coverage_title: "ရင်းမြစ်လွှမ်းခြုံမှု" },
   ms: { label_details: "Butiran label", check_details: "Bandingkan butiran ini dengan bungkusan anda.", name_ph: "Nama pada bungkusan", reg_ph: "Kod pendaftaran", batch_ph: "Kod kelompok atau lot", missing_photo: "Tidak dibaca daripada foto", field_help: "Nombor pendaftaran ialah nombor produk pada bungkusan. Nombor kelompok atau lot mengenal pasti satu kumpulan pengeluaran. Anda boleh menyemak dengan nama produk sahaja.", batch_help_title: "Mencari nombor kelompok", batch_help: "Cari “LOT” atau “Batch” berhampiran tarikh luput, di bahagian bawah bungkusan atau sepanjang jahitan.", coverage_heading: "Liputan", coverage_help: "Lihat agensi yang telah disegerakkan dan masa rekod mereka dikemas kini.", back: "Kembali", dark: "Gelap", light: "Cerah", larger_text: "Teks lebih besar", switch_dark: "Tukar ke tema gelap", switch_light: "Tukar ke tema cerah", checking_data: "Menyemak data…", queue_reports: "Laporan", queue_pending: "menunggu", queue_sent: "dihantar", queue_failed: "gagal", queue_aria: "Laporan hasil tanpa nama", freshness_title: "Kesegaran data", coverage_title: "Liputan sumber" },
   th: { label_details: "รายละเอียดฉลาก", check_details: "ตรวจสอบรายละเอียดเหล่านี้กับบรรจุภัณฑ์ของคุณ", name_ph: "ชื่อบนบรรจุภัณฑ์", reg_ph: "รหัสทะเบียน", batch_ph: "รหัสล็อตหรือแบตช์", missing_photo: "อ่านจากภาพไม่ได้", field_help: "เลขทะเบียนคือหมายเลขสินค้าบนบรรจุภัณฑ์ หมายเลขล็อตระบุกลุ่มการผลิตหนึ่งกลุ่ม คุณสามารถตรวจสอบด้วยชื่อสินค้าเท่านั้น", batch_help_title: "ค้นหาหมายเลขล็อต", batch_help: "มองหา “LOT” หรือ “Batch” ใกล้วันหมดอายุ ด้านล่างบรรจุภัณฑ์ หรือตามรอยตะเข็บ", coverage_heading: "ความครอบคลุม", coverage_help: "ดูว่าหน่วยงานใดซิงค์แล้วและอัปเดตข้อมูลล่าสุดเมื่อใด", back: "ย้อนกลับ", dark: "มืด", light: "สว่าง", larger_text: "ตัวอักษรใหญ่ขึ้น", switch_dark: "เปลี่ยนเป็นธีมมืด", switch_light: "เปลี่ยนเป็นธีมสว่าง", checking_data: "กำลังตรวจสอบข้อมูล…", queue_reports: "รายงาน", queue_pending: "รอดำเนินการ", queue_sent: "ส่งแล้ว", queue_failed: "ล้มเหลว", queue_aria: "รายงานผลลัพธ์แบบไม่ระบุตัวตน", freshness_title: "ความใหม่ของข้อมูล", coverage_title: "ความครอบคลุมของแหล่งข้อมูล" },
   fil: { label_details: "Detalye ng label", check_details: "Ihambing ang mga detalyeng ito sa iyong pakete.", name_ph: "Pangalan sa pakete", reg_ph: "Code ng rehistro", batch_ph: "Code ng batch o lot", missing_photo: "Hindi nabasa sa larawan", field_help: "Ang registration ID ay numero ng produkto sa pakete. Tinutukoy ng batch o lot number ang isang grupo ng produksyon. Maaari kang magsuri gamit ang pangalan ng produkto lamang.", batch_help_title: "Paghahanap ng batch number", batch_help: "Hanapin ang “LOT” o “Batch” malapit sa expiry date, sa ilalim ng pakete, o sa tahi.", coverage_heading: "Saklaw", coverage_help: "Tingnan kung aling mga ahensya ang naka-sync at kailan huling na-update ang kanilang mga tala.", back: "Bumalik", dark: "Madilim", light: "Maliwanag", larger_text: "Mas malaking teksto", switch_dark: "Lumipat sa dark theme", switch_light: "Lumipat sa light theme", checking_data: "Sinusuri ang data…", queue_reports: "Mga ulat", queue_pending: "nakabinbin", queue_sent: "naipadala", queue_failed: "nabigo", queue_aria: "Mga anonymous na ulat ng resulta", freshness_title: "Pagiging bago ng data", coverage_title: "Saklaw ng mga source" },
 };
 for (const [code, dict] of Object.entries(CHECK_SCREEN_STRINGS)) Object.assign(UI_STRINGS[code], dict);
+
+Object.assign(UI_STRINGS.ms, {
+  next_step: "Apa yang perlu dilakukan seterusnya", open_notice: "Lihat notis rasmi", trusted_help: "Bantuan dipercayai jika anda tidak pasti", trusted_help_body: "Aplikasi ini tidak membuat diagnosis atau mengesahkan keselamatan. Jika seseorang tidak sihat atau memerlukan nasihat kesihatan, gunakan perkhidmatan kecemasan atau kesihatan tempatan. Untuk soalan rekod, gunakan sumber pengawal selia atau laporkan masalah untuk semakan.", why_ai: "Mengapa AI digunakan", why_ai_body: "AI boleh membantu membaca label atau mengarahkan soalan. AI tidak menentukan sama ada produk selamat. Padanan di bawah dikira daripada rekod rasmi yang disegerakkan.", judge_demo: "Cuba demo berasaskan rekod", demo_description: "Muatkan rekod demo yang diketahui supaya aliran bukti hingga tindakan boleh ditunjukkan tanpa talian."
+});
+Object.assign(UI_STRINGS.th, {
+  next_step: "สิ่งที่ควรทำต่อไป", open_notice: "ดูประกาศทางการ", trusted_help: "ความช่วยเหลือที่เชื่อถือได้เมื่อไม่แน่ใจ", trusted_help_body: "แอปนี้ไม่วินิจฉัยโรคหรือรับรองความปลอดภัย หากมีอาการป่วยหรือต้องการคำแนะนำด้านสุขภาพ ให้ใช้บริการฉุกเฉินหรือบริการสุขภาพในพื้นที่ สำหรับคำถามเกี่ยวกับข้อมูล ให้ใช้แหล่งข้อมูลของหน่วยงานกำกับดูแลหรือรายงานปัญหาเพื่อตรวจสอบ", why_ai: "เหตุผลที่ใช้ AI", why_ai_body: "AI ช่วยอ่านฉลากหรือจัดเส้นทางคำถามได้ แต่ไม่ได้ตัดสินว่าสินค้าปลอดภัยหรือไม่ ผลการจับคู่ด้านล่างคำนวณจากระเบียนทางการที่ซิงค์แล้ว", judge_demo: "ลองเดโมจากระเบียนตัวอย่าง", demo_description: "โหลดระเบียนตัวอย่างที่รู้จักเพื่อสาธิตเส้นทางจากหลักฐานไปสู่การดำเนินการแบบออฟไลน์"
+});
+Object.assign(UI_STRINGS.fil, {
+  next_step: "Ano ang susunod na gagawin", open_notice: "Tingnan ang opisyal na abiso", trusted_help: "Mapagkakatiwalaang tulong kung hindi sigurado", trusted_help_body: "Hindi nagdi-diagnose o nagpapatunay ng kaligtasan ang app na ito. Kung may masamang pakiramdam o kailangan ng payong pangkalusugan, gamitin ang lokal na emergency o health service. Para sa tanong tungkol sa record, gamitin ang source ng regulator o mag-ulat ng problema para sa review.", why_ai: "Bakit gumagamit ng AI", why_ai_body: "Makakatulong ang AI sa pagbasa ng label o pag-route ng tanong. Hindi nito pinagpapasyahan kung ligtas ang produkto. Ang match sa ibaba ay kinuwenta mula sa naka-sync na opisyal na record.", judge_demo: "Subukan ang seeded demo", demo_description: "Mag-load ng kilalang demo record para maipakita offline ang buong daloy mula ebidensya hanggang aksyon."
+});
 
 for (const [code, dict] of Object.entries(EXTRA_STRINGS)) {
   if (UI_STRINGS[code]) Object.assign(UI_STRINGS[code], dict);
@@ -670,6 +680,39 @@ async function shareFamilyWarning(text, title = "Official Recall Warning") {
       ? "Family warning copied. Paste into Viber, WhatsApp, or Messenger."
       : "Could not copy automatically. Open the official notice to share it."
   );
+}
+
+function renderSafeActionPanel(res) {
+  const panel = el("safe-action-panel");
+  if (!panel) return;
+  const record = res?.matched_record;
+  const official = el("btn-open-official");
+  const sources = el("btn-open-sources");
+  const summary = el("safe-action-summary");
+  if (summary) summary.textContent = res?.guardrail_notice || "";
+  const sourceUrl = safeExternalUrl(record?.official_source_url);
+  official?.classList.toggle("hidden", !sourceUrl);
+  if (official && sourceUrl) official.href = sourceUrl;
+  sources?.classList.toggle("hidden", Boolean(sourceUrl));
+}
+
+async function runSeededJudgeDemo() {
+  if (!cachedRecalls.length) await loadRegistry();
+  const record = cachedRecalls[0];
+  if (!record) {
+    showToast("No saved official demo record is available yet. Reconnect once, then try again.");
+    return;
+  }
+  recordStat("demo_started");
+  const input = {
+    product_name: record.product_name,
+    registration_no: record.registration_no,
+    batch_no: record.batch_no,
+  };
+  el("input-name").value = input.product_name;
+  el("input-reg").value = input.registration_no;
+  el("input-batch").value = input.batch_no;
+  runDeterministicMatch(input, { demo: true, count: false, speak: false });
 }
 
 function passportFreshness(source) {
@@ -1566,6 +1609,7 @@ function showVerdict(res, options = {}) {
     : "";
   el("verdict-summary").textContent = `${res.plain_language_summary || res.guardrail_notice}${summaryFallback}`;
   el("guardrail-notice").textContent = res.guardrail_notice;
+  renderSafeActionPanel(res);
   renderLabelComparison(res);
 
   const hasRecord = Boolean(res.matched_record);
@@ -2284,6 +2328,12 @@ document.querySelectorAll(".bnav").forEach((btn) => {
 });
 
 el("check-sources")?.addEventListener("click", () => switchTab("sources"));
+el("btn-open-sources")?.addEventListener("click", () => {
+  recordStat("source_coverage_opened");
+  switchTab("sources");
+});
+el("btn-open-official")?.addEventListener("click", () => recordStat("official_notice_opened"));
+el("btn-judge-demo")?.addEventListener("click", runSeededJudgeDemo);
 
 el("btn-back-scan")?.addEventListener("click", () => {
   el("verdict-view")?.classList.add("hidden");

@@ -1,4 +1,4 @@
-const CACHE_NAME = "recallradar-asean-v22";
+const CACHE_NAME = "recallradar-asean-v23";
 const SHELL_CACHE = CACHE_NAME;
 
 const CORE_ASSETS = [
@@ -19,8 +19,8 @@ const CORE_ASSETS = [
   "/monitor/myanmar.json",
   "/monitor/philippines.json",
   "/monitor/timor-leste.json",
-  "/styles.css?v=web-11",
-  "/app.js?v=web-11",
+  "/styles.css?v=web-12",
+  "/app.js?v=web-12",
   "/a2ui.js?v=web-11",
   "/status/status.css?v=web-11",
   "/status/not-found.html",

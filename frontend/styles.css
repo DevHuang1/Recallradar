@@ -313,6 +313,18 @@ body {
   color: var(--muted);
 }
 
+.demo-entry {
+  display: inline-flex;
+  margin-top: 10px;
+  padding: 6px 0;
+  color: var(--accent);
+}
+
+.demo-description {
+  max-width: 48ch;
+  margin-top: 2px !important;
+}
+
 #scanner-home {
   display: grid;
   gap: 22px;
@@ -453,6 +465,28 @@ body {
   font-size: 0.9rem;
   line-height: 1.5;
 }
+
+.safe-action-panel {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-sub);
+}
+
+.safe-action-panel h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.safe-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.safe-action-row > * { flex: 1 1 12rem; text-align: center; }
 
 .alerts-toggle {
   display: inline-flex;
