@@ -36,7 +36,7 @@
   gap: .55rem;
 }
 .outcome-choice {
-  min-height: 2.8rem;
+  min-height: 44px;
   padding: .6rem .75rem;
   border: 1px solid var(--line, #c6cec4);
   border-radius: 5px;
@@ -63,6 +63,7 @@
   margin-top: 1rem;
 }
 .outcome-reporter__actions button:disabled { opacity: .5; cursor: not-allowed; }
+.outcome-reporter__actions button { min-height: 44px; }
 .outcome-reporter__status {
   min-height: 1.3rem;
   margin: .75rem 0 0;
