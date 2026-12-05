@@ -34,6 +34,7 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 - [ ] Live cross-origin access is disabled unless an explicitly reviewed `CORS_ORIGIN` is configured; same-origin web and native mobile requests remain supported.
 - [ ] Public health responses expose only service and data-freshness metadata needed by clients; integration capability and secret-presence details remain out of the public endpoint.
 - [ ] Public bot health responses expose only liveness metadata; channel configuration, deployment URLs, and default-language settings remain server-side.
+- [ ] API completion logs record only method, path, status, and duration; deployment-level dashboards, alerts, retention, access control, and named on-call ownership remain separate operational gates.
 - [ ] Text, match, AI, report, and bot-preview routes have endpoint-specific request-size limits, while expensive scan, AI, report, and bot-preview routes also have bounded concurrency; these are abuse-control layers and do not replace rate-limit, authentication, or monitoring review.
 - [ ] Rate limits and abuse controls protect image, AI, report, and admin-sensitive endpoints.
 

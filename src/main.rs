@@ -10,7 +10,7 @@ use std::io::Write;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use regex::Regex;
 
@@ -114,6 +114,26 @@ async fn api_no_store(request: Request, next: Next) -> Response {
         response
             .headers_mut()
             .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    response
+}
+
+/// Emit a privacy-minimized completion record for API operations.
+///
+/// The log deliberately excludes query strings, headers, request bodies, and response bodies.
+async fn api_request_observability(request: Request, next: Next) -> Response {
+    let method = request.method().clone();
+    let path = request.uri().path().to_string();
+    let started = Instant::now();
+    let response = next.run(request).await;
+    if path.starts_with("/api/") {
+        info!(
+            method = %method,
+            path = %path,
+            status = response.status().as_u16(),
+            duration_ms = started.elapsed().as_secs_f64() * 1000.0,
+            "api request completed"
+        );
     }
     response
 }
@@ -1926,6 +1946,7 @@ async fn main() {
         .route("/api/bots/viber", post(viber_webhook))
         .nest_service("/", ServeDir::new("frontend"))
         .layer(axum::middleware::from_fn(api_no_store))
+        .layer(axum::middleware::from_fn(api_request_observability))
         .layer(axum::middleware::from_fn(security_headers))
         .layer(axum::middleware::from_fn(browser_error_page))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
