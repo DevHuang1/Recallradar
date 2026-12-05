@@ -57,7 +57,9 @@ const PROFILE_STORAGE_KEY = "recallradar_mobile_profile_v1";
 const LANG_STORAGE_KEY = "recallradar_mobile_language_v1";
 const DARK_MODE_STORAGE_KEY = "recallradar_mobile_dark_mode_v1";
 const LARGE_TEXT_STORAGE_KEY = "recallradar_mobile_large_text_v1";
-const DEFAULT_SERVER_URL = "http://localhost:8080";
+const BUILD_PROFILE = process.env.EXPO_PUBLIC_BUILD_PROFILE || "development";
+const CONFIGURED_SERVER_URL = process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || "";
+const DEFAULT_SERVER_URL = BUILD_PROFILE === "development" ? CONFIGURED_SERVER_URL || "http://localhost:8080" : CONFIGURED_SERVER_URL;
 
 type TabId = "check" | "helper" | "rumor" | "cabinet" | "list" | "sources";
 
@@ -144,7 +146,10 @@ function parseStoredJson<T>(raw: string | null, fallback: T): T {
 
 function normalizeServerUrl(value: string | null | undefined): string | null {
   const trimmed = (value || "").trim().replace(/\/+$/, "");
-  return /^https?:\/\/[^\s/]+(?:\/[^\s]*)?$/i.test(trimmed) ? trimmed : null;
+  const pattern = BUILD_PROFILE === "development"
+    ? /^https?:\/\/[^\s/]+(?:\/[^\s]*)?$/i
+    : /^https:\/\/[^\s/]+(?:\/[^\s]*)?$/i;
+  return pattern.test(trimmed) ? trimmed : null;
 }
 
 function relativeTime(unixSeconds?: number | null): string {
@@ -800,7 +805,7 @@ export default function App() {
             <TextInput
               value={serverUrl}
               onChangeText={setServerUrl}
-              placeholder="http://localhost:8080"
+              placeholder={BUILD_PROFILE === "development" ? "http://localhost:8080" : "https://api.example.org"}
               placeholderTextColor={theme.muted}
               style={[styles.input, { flex: 1, color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceSub }]}
             />
@@ -809,7 +814,7 @@ export default function App() {
               onPress={async () => {
                 const normalizedUrl = normalizeServerUrl(serverUrl);
                 if (!normalizedUrl) {
-                  Alert.alert("Invalid server URL", "Use an HTTP or HTTPS address, such as https://example.org.");
+                  Alert.alert("Invalid server URL", BUILD_PROFILE === "development" ? "Use an HTTP or HTTPS address, such as https://example.org." : "Preview and production builds require an HTTPS address, such as https://example.org.");
                   return;
                 }
                 setServerUrl(normalizedUrl);
