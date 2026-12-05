@@ -3,6 +3,8 @@ import { createOutcomeReporter, startOutcomeReportingSync } from "/outcome-repor
 startOutcomeReportingSync();
 
 const byId = id => document.getElementById(id);
+const mt = key => window.siteI18n?.t(key) || key;
+const monitorLocale = () => window.siteI18n?.locale() || "en-US";
 
 function showMonitorOutcome(mountId, sourceRecordId) {
   const mount = byId(mountId);
@@ -51,7 +53,7 @@ byId("ask-form").addEventListener("submit", async event => {
   const submit = byId("ask-submit");
   const current = Object.fromEntries(["event", "item", "market", "compare"].map(key => [key, byId(key).value]));
   submit.disabled = true;
-  answer.textContent = "Finding the matching observations…";
+  answer.textContent = mt("finding");
   try {
     const response = await fetch("/api/monitor/query", {
       method: "POST", headers: {"Content-Type":"application/json"},
@@ -62,7 +64,7 @@ byId("ask-form").addEventListener("submit", async event => {
     if (id !== requestId) return;
     if (!response.ok) throw new Error(plan.error || "AI search is unavailable.");
     if (plan.unsupported) {
-      answer.textContent = "This snapshot covers chicken and onions at four Kedah markets around the 4 and 23 October 2025 reports. Ask about changes, missing prices or days above baseline.";
+      answer.textContent = mt("unsupported");
       return;
     }
     byId("event").value = plan.event;
@@ -74,7 +76,7 @@ byId("ask-form").addEventListener("submit", async event => {
     answer.textContent = findings[plan.metric] + " · AI selection by " + plan.model;
   } catch (error) {
     if (id === requestId) answer.textContent = error instanceof TypeError || error instanceof SyntaxError || error.name === "TimeoutError"
-      ? "AI search is unavailable. Use the filters to explore the saved observations." : error.message;
+      ? mt("unavailable") : error.message;
   } finally {
     if (id === requestId) submit.disabled = false;
   }
@@ -91,8 +93,8 @@ function applyCountryState() {
   byId("malaysia").hidden = !isMalaysia;
   if (isRtfp) {
     const selectedCountry = country.value;
-    byId("mm-title").textContent = selectedCountry + " market estimates";
-    byId("mm-load").textContent = "Opening " + selectedCountry + " market estimates…";
+    byId("mm-title").textContent = selectedCountry + " " + mt("modeledMonthly");
+    byId("mm-load").textContent = selectedCountry + " " + mt("modeledMonthly") + "…";
     loadRtfp(selectedCountry).then(snapshot => {
       if (country.value !== selectedCountry) return;
       mmData = snapshot;
@@ -209,12 +211,12 @@ function lastFinite(values) {
 }
 
 function formatPrice(value) {
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: Math.abs(value) < 100 ? 2 : 0 }).format(value);
+  return new Intl.NumberFormat(monitorLocale(), { maximumFractionDigits: Math.abs(value) < 100 ? 2 : 0 }).format(value);
 }
 
 function monthDate(month, yearFormat) {
   const [year, number] = month.split("-").map(Number);
-  return new Date(Date.UTC(year, number - 1, 1)).toLocaleString("en", {
+  return new Date(Date.UTC(year, number - 1, 1)).toLocaleString(monitorLocale(), {
     month: "short", ...(yearFormat ? { year: yearFormat } : {}), timeZone: "UTC"
   });
 }
@@ -243,7 +245,7 @@ function drawMonthlyChart(values, national, months, unit) {
   }
   const all = [...values, ...national].filter(Number.isFinite);
   if (!all.length) {
-    shape("text", { x: width / 2, y: height / 2, "text-anchor": "middle" }, "No estimate in this window");
+    shape("text", { x: width / 2, y: height / 2, "text-anchor": "middle" }, mt("noEstimate"));
     return;
   }
   const low = Math.min(...all);
@@ -275,7 +277,7 @@ function drawMonthlyChart(values, national, months, unit) {
   line(national, "#90442b", "5 3", 1.8);
   line(values, "#183c36", "none", 2.4);
   const readout = byId("mm-hover");
-  if (readout) readout.textContent = "Hover or tap points on the chart to inspect monthly values.";
+  if (readout) readout.textContent = mt("inspectMonthly");
   values.forEach((value, i) => {
     if (!Number.isFinite(value)) return;
     const dot = document.createElementNS(chart.namespaceURI, "circle");
@@ -285,7 +287,7 @@ function drawMonthlyChart(values, national, months, unit) {
     dot.setAttribute("fill", "#183c36");
     dot.setAttribute("tabindex", "0");
     const med = national[i];
-    const medPart = Number.isFinite(med) ? " · National median: " + formatPrice(med) + " " + unit : "";
+    const medPart = Number.isFinite(med) ? " · " + mt("nationalMedian") + ": " + formatPrice(med) + " " + unit : "";
     const labelText = monthLabel(months[i]) + ": " + formatPrice(value) + " " + unit + medPart;
     const tip = document.createElementNS(chart.namespaceURI, "title");
     tip.textContent = labelText;
@@ -342,7 +344,7 @@ function populateMyanmar(snapshot) {
     regionCounts.set(region, (regionCounts.get(region) || 0) + 1);
   }
   const regionSelect = byId("mm-region");
-  regionSelect.replaceChildren(new Option("All regions (" + Object.keys(snapshot.markets).length + ")", ""));
+  regionSelect.replaceChildren(new Option(mt("allRegions") + " (" + Object.keys(snapshot.markets).length + ")", ""));
   for (const [region, count] of [...regionCounts].sort((a, b) => a[0].localeCompare(b[0]))) {
     regionSelect.append(new Option(region + " (" + count + ")", region));
   }
@@ -356,7 +358,7 @@ function populateMyanmar(snapshot) {
   itemSelect.onchange = renderMyanmar;
 
   byId("mm-catalog").href = meta.catalog;
-  byId("mm-catalog").textContent = "World Bank Microdata Library · " + meta.study_id;
+  byId("mm-catalog").textContent = mt("source") + ": World Bank Microdata Library · " + meta.study_id;
   byId("mm-note").textContent = "Modeled monthly estimates based on WFP and FAO market data, published as open data (version " +
     meta.version + "). They are not observed retail quotes and cannot establish flood exposure or causation. Gaps mean no estimate for that month.";
   byId("mm-load").hidden = true;
@@ -403,7 +405,7 @@ function showMyanmarError(countryName) {
   status.hidden = false;
   status.textContent = countryName + " estimates could not be loaded. ";
   const retry = document.createElement("button");
-  retry.textContent = "Try again";
+  retry.textContent = mt("tryAgain");
   retry.onclick = () => {
     rtfpPromises.delete(countryName);
     showCountry();
@@ -425,17 +427,17 @@ function renderKpis(snapshot, selected, commodity, series, national, latest, pri
   if (!container) return;
   const cards = [];
   if (latest >= 0) {
-    cards.push(["Latest estimate", formatPrice(series[latest]) + " " + commodity.unit, monthLabel(snapshot.months[latest])]);
+    cards.push([mt("latestEstimate"), formatPrice(series[latest]) + " " + commodity.unit, monthLabel(snapshot.months[latest])]);
     if (prior) {
       const chg = formatChange(series[latest], series[prior.index]);
-      const baseLabel = (prior.label === "12m" ? "12-month vs " : "Since ") + monthShort(snapshot.months[prior.index]);
-      cards.push(["Price trend", chg, baseLabel]);
+      const baseLabel = (prior.label === "12m" ? mt("twelveMonth") + " " : mt("since") + " ") + monthShort(snapshot.months[prior.index]);
+      cards.push([mt("priceTrend"), chg, baseLabel]);
     } else {
-      cards.push(["Price trend", "—", "Single observation in window"]);
+      cards.push([mt("priceTrend"), "—", mt("singleObservation")]);
     }
     const med = national[latest];
     const diff = Number.isFinite(med) ? formatChange(series[latest], med) : "—";
-    const confLabel = Number.isFinite(selected.confidence) ? "Confidence " + selected.confidence.toFixed(2) : "Model confidence n/a";
+    const confLabel = Number.isFinite(selected.confidence) ? mt("confidence") + " " + selected.confidence.toFixed(2) : mt("modelConfidence") + " n/a";
     cards.push(["vs. " + (snapshot.meta.country || "National") + " median", diff, confLabel]);
   }
   container.replaceChildren(...cards.map(([label, val, sub]) => {
@@ -504,22 +506,22 @@ function renderMyanmar() {
   const national = snapshot.national[commodityKey] || [];
   drawMonthlyChart(series, national, snapshot.months, commodity.unit);
   byId("mm-key1").textContent = "━ " + selected.name;
-  byId("mm-key2").textContent = "┄ " + countryLabel + " median";
+  byId("mm-key2").textContent = "┄ " + countryLabel + " " + mt("nationalMedian");
 
   const cov = Number.isFinite(selected.coverage) ? selected.coverage.toFixed(1) + "%" : "n/a";
   const conf = Number.isFinite(selected.confidence)
     ? selected.confidence.toFixed(2) + (selected.confidence < 0.6 ? " (low confidence)" : " (high confidence)")
     : "n/a";
   const countInWindow = series.filter(Number.isFinite).length;
-  byId("mm-trust").textContent = "Recent survey coverage: " + cov + " · Model confidence: " + conf +
-    " · " + countInWindow + "/" + snapshot.months.length + " months populated.";
+  byId("mm-trust").textContent = mt("recentCoverage") + ": " + cov + " · " + mt("modelConfidence") + ": " + conf +
+    " · " + countInWindow + "/" + snapshot.months.length + " " + mt("monthsPopulated") + ".";
 
   const latest = lastFinite(series);
   const prior = latest >= 0 ? priorEstimateIndex(series, latest) : null;
   renderKpis(snapshot, selected, commodity, series, national, latest, prior);
   if (latest < 0) {
-    byId("mm-finding").textContent = "No " + commodity.label.toLowerCase() + " estimate for " +
-      selected.name + " in this " + snapshot.months.length + "-month window. Try another market or staple.";
+    byId("mm-finding").textContent = mt("noEstimate") + ": " + commodity.label.toLowerCase() + " · " +
+      selected.name + " · " + snapshot.months.length + " " + mt("monthsPopulated") + ". " + mt("tryAnother");
   } else {
     let change = "no earlier estimate in window";
     if (prior) {
@@ -541,7 +543,7 @@ function renderMyanmar() {
 
   renderShocks(snapshot, commodityKey, byId("mm-region").value);
 
-  byId("mm-caption").textContent = "Modeled monthly estimates · " + snapshot.meta.currency + " per listed unit";
+  byId("mm-caption").textContent = mt("modeledMonthly") + " · " + snapshot.meta.currency + " per listed unit";
   const rows = Object.entries(snapshot.commodities).map(([key, item]) => {
     const values = (snapshot.series[marketId] || {})[key] || [];
     const i = lastFinite(values);
@@ -577,7 +579,7 @@ function renderMyanmar() {
 
 async function start() {
   const status = byId("load");
-  status.textContent = "Opening Malaysian market observations…";
+  status.textContent = mt("openingMalaysia");
   try {
     const response = await fetch("/monitor/prices.json");
     if (!response.ok) throw new Error("Price snapshot unavailable");
@@ -600,9 +602,9 @@ async function start() {
       }
     }).observe(byId("chart").parentElement);
   } catch {
-    status.textContent = "The price snapshot could not be loaded. ";
+    status.textContent = mt("loadFailed") + " ";
     const retry = document.createElement("button");
-    retry.textContent = "Try again";
+    retry.textContent = mt("tryAgain");
     retry.onclick = () => location.reload();
     status.append(retry);
   }
@@ -613,7 +615,7 @@ function copyBrief(button, text) {
   if (!text) return;
   const original = button.textContent;
   navigator.clipboard?.writeText(text).then(() => {
-    button.textContent = "Copied!";
+    button.textContent = mt("copied");
     setTimeout(() => { button.textContent = original; }, 1800);
   }).catch(() => {});
 }
@@ -623,7 +625,7 @@ byId("mm-copy").addEventListener("click", () => {
   const brief = [
     byId("mm-finding").textContent,
     byId("mm-trust").textContent,
-    "Source: " + mmData.meta.source + " (" + mmData.meta.study_id + ", v" + mmData.meta.version + ")",
+    mt("source") + ": " + mmData.meta.source + " (" + mmData.meta.study_id + ", v" + mmData.meta.version + ")",
     mmData.meta.catalog,
   ].filter(Boolean).join("\n");
   copyBrief(byId("mm-copy"), brief);
@@ -673,7 +675,7 @@ if (speakBtn && "speechSynthesis" in window) {
   speakBtn.addEventListener("click", () => {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(byId("mm-finding").textContent);
-    utterance.lang = "en-US";
+    utterance.lang = monitorLocale();
     window.speechSynthesis.speak(utterance);
   });
 }

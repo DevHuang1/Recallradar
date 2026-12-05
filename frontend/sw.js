@@ -1,4 +1,4 @@
-const CACHE_NAME = "recallradar-asean-v21";
+const CACHE_NAME = "recallradar-asean-v22";
 const SHELL_CACHE = CACHE_NAME;
 
 const CORE_ASSETS = [
