@@ -27,6 +27,13 @@ const MAX_QUEUE_ITEMS = 100;
 const MAX_ATTEMPTS = 8;
 const BASE_RETRY_MS = 5_000;
 
+function announceQueueStatus(extra = {}) {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
+  window.dispatchEvent(new CustomEvent("ai4sdg:outcome-queue-status", {
+    detail: { ...getOutcomeQueueStatus(), ...extra },
+  }));
+}
+
 const DEFAULT_LABELS = {
   title: "What did you do next?",
   subtitle: "This anonymous report helps us measure whether the tool was useful. Do not include personal or health information.",
@@ -123,6 +130,7 @@ function queueItem(payload, state = "pending") {
     state,
   };
   writeQueue([...readQueue(), item]);
+  announceQueueStatus();
   return item;
 }
 
@@ -178,7 +186,11 @@ async function sendQueueItem(item, fetchImpl = globalThis.fetch) {
 }
 
 export async function syncOutcomeQueue({ fetchImpl = globalThis.fetch, force = false } = {}) {
-  if (!navigator.onLine && !force) return { sent: 0, pending: readQueue().length, failed: 0 };
+  if (!navigator.onLine && !force) {
+    const offlineStatus = { sent: 0, ...getOutcomeQueueStatus() };
+    announceQueueStatus(offlineStatus);
+    return offlineStatus;
+  }
   const queue = readQueue();
   let sent = 0;
   let failed = 0;
@@ -187,7 +199,9 @@ export async function syncOutcomeQueue({ fetchImpl = globalThis.fetch, force = f
     if (result.state === "sent") sent += 1;
     if (result.state === "failed") failed += 1;
   }
-  return { sent, pending: readQueue().length, failed };
+  const status = { sent, ...getOutcomeQueueStatus() };
+  announceQueueStatus(status);
+  return status;
 }
 
 export async function submitSavedOutcomeReports({ fetchImpl = globalThis.fetch } = {}) {

@@ -140,6 +140,24 @@ body {
   line-height: 1.1;
 }
 
+.outcome-queue-status {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+.outcome-queue-status.is-attention { color: var(--warning-text); font-weight: 800; }
+.result-safety-footer {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--warning-text);
+  background: var(--bee-soft);
+  color: var(--text);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
 .freshness-badge {
   align-self: flex-start;
   border: none;

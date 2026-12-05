@@ -1,5 +1,5 @@
 import { renderA2uiSurface } from "/a2ui.js?v=web-11";
-import { createOutcomeReporter, startOutcomeReportingSync } from "/outcome-reporting.js?v=web-1";
+import { createOutcomeReporter, getOutcomeQueueStatus, startOutcomeReportingSync } from "/outcome-reporting.js?v=web-1";
 
 startOutcomeReportingSync();
 
@@ -553,6 +553,20 @@ function savePrefs(patch) {
 }
 
 const el = (id) => document.getElementById(id);
+
+function renderOutcomeQueueStatus(status = {}) {
+  const node = el("outcome-queue-status");
+  if (!node) return;
+  const pending = Number(status.pending || 0);
+  const failed = Number(status.failed || 0);
+  const sent = Number(status.sent || 0);
+  node.textContent = `Reports · pending ${pending} · sent ${sent} · failed ${failed}`;
+  node.classList.toggle("is-attention", failed > 0 || pending > 0);
+  node.setAttribute("aria-label", `Anonymous outcome reports: ${pending} pending, ${sent} sent, ${failed} failed`);
+}
+
+window.addEventListener("ai4sdg:outcome-queue-status", (event) => renderOutcomeQueueStatus(event.detail));
+renderOutcomeQueueStatus(getOutcomeQueueStatus());
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -1448,7 +1462,7 @@ function showVerdict(res, options = {}) {
       const r = res.matched_record;
       meta.classList.remove("hidden");
       const sourceUrl = safeExternalUrl(r.official_source_url);
-      meta.innerHTML = `<strong>${escapeHtml(r.agency)}</strong> (${escapeHtml(r.recall_date)})<br/>Hazard: ${escapeHtml(r.hazard_substance)}<br/>${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">Open official notice</a>` : "Official source link unavailable"}<br/><button class="sample-chip report-record-btn" type="button">Report an issue</button>`;
+      meta.innerHTML = `<strong>Source provenance</strong><br/>${escapeHtml(r.agency)} · ${escapeHtml(r.country_code || "Country not stated")} · notice date ${escapeHtml(r.recall_date || "Not stated")}<br/>Hazard: ${escapeHtml(r.hazard_substance || "Not stated")}<br/>${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">Canonical official source</a>` : "Official source link unavailable"}<br/><span class="muted-note">Matched fields are shown below; they are text comparisons, not proof of safety.</span><br/><button class="sample-chip report-record-btn" type="button">Report an issue</button>`;
       meta.querySelector(".report-record-btn")?.addEventListener("click", () => openRecordReport(r));
     } else {
       meta.classList.add("hidden");
@@ -1880,9 +1894,10 @@ function renderClaimResult(result) {
     ${
       record
         ? `<div class="meta-box">
-            <strong>${escapeHtml(record.agency)}</strong> (${escapeHtml(record.recall_date)})<br/>
-            Hazard: ${escapeHtml(record.hazard_substance)}<br/>
-            Reg: ${escapeHtml(record.registration_no)} · Batch: ${escapeHtml(record.batch_no)}<br/>
+            <strong>Source provenance</strong><br/>
+            ${escapeHtml(record.agency)} · ${escapeHtml(record.country_code || "Country not stated")} · notice date ${escapeHtml(record.recall_date || "Not stated")}<br/>
+            Hazard: ${escapeHtml(record.hazard_substance || "Not stated")}<br/>
+            Matched fields: registration ${escapeHtml(record.registration_no || "Not listed")} · batch ${escapeHtml(record.batch_no || "Not listed")}<br/>
             <a href="${escapeHtml(record.official_source_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
             dict.claim_official || "Official notice"
           )}</a>
@@ -1907,7 +1922,8 @@ function renderClaimResult(result) {
       <button class="btn-outline" type="button" data-claim-action="speak">${escapeHtml(
         dict.btn_speak || "Read aloud"
       )}</button>
-    </div>`;
+    </div>
+    <p class="result-safety-footer">Safety note: a missing match is not proof of safety. Verify the official notice and follow local health guidance. RecallRadar is a bounded ASEAN pilot, not a national or global registry.</p>`;
 
   showOutcomeReporter({
     mountId: "claim-outcome-report-slot",

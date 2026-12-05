@@ -49,6 +49,7 @@
       <div class="brand-block">
         <div class="brand">RecallRadar</div>
         <button id="freshness-badge" class="freshness-badge" type="button" title="Data freshness">Checking data…</button>
+        <span id="outcome-queue-status" class="outcome-queue-status" role="status" aria-live="polite">Reports · pending 0 · sent 0 · failed 0</span>
       </div>
       <div class="top-controls">
         <select id="lang-select" class="lang-select" aria-label="Language">
@@ -151,6 +152,7 @@
             <div id="label-comparison"></div>
             <p id="guardrail-notice" class="muted-note"></p>
             <div id="matched-meta" class="meta-box hidden"></div>
+            <p id="result-safety-footer" class="result-safety-footer">Safety note: a missing match is not proof of safety. Verify the official notice and follow local health guidance. RecallRadar is a bounded ASEAN pilot, not a national or global registry.</p>
             <button id="btn-edit-fields" class="btn-outline" type="button" data-i18n="btn_edit_fields">Edit fields &amp; re-check</button>
           </section>
           <button id="btn-share-family" class="btn-green hidden" type="button" data-i18n="btn_share_family">Warn My Family</button>

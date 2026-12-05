@@ -1033,6 +1033,15 @@ export default function App() {
                     </View>
                   ))}
                   <Text style={{ color: theme.text, fontSize: 13 * fs }}>{matchResult.guardrail_notice}</Text>
+                  {matchResult.matched_record && (
+                    <View style={{ marginTop: 8, padding: 10, borderLeftWidth: 3, borderLeftColor: theme.blue, backgroundColor: theme.surface }}>
+                      <Text style={{ color: theme.text, fontWeight: "900", fontSize: 13 * fs }}>Source provenance</Text>
+                      <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>
+                        {matchResult.matched_record.agency} · {matchResult.matched_record.country_code} · notice date {matchResult.matched_record.recall_date}
+                      </Text>
+                      <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>Matched fields are compared with the official notice above; they are not proof of safety.</Text>
+                    </View>
+                  )}
                   <View style={styles.rowGap}>
                     {/^https?:\/\//i.test(matchResult.matched_record?.official_source_url || "") && (
                       <Pressable accessibilityRole="link" onPress={() => {
@@ -1048,6 +1057,9 @@ export default function App() {
                     </Pressable>
                   </View>
                 </View>
+                <Text style={{ color: theme.text, fontSize: 12 * fs, lineHeight: 18 * fs, marginTop: 10, padding: 10, borderLeftWidth: 3, borderLeftColor: theme.amber, backgroundColor: theme.surface }}>
+                  Safety note: a missing match is not proof of safety. Verify the official notice and follow local health guidance. RecallRadar is a bounded ASEAN pilot, not a national or global registry.
+                </Text>
 
                 <View style={styles.rowGap}>
                   <TactileButton
@@ -1204,6 +1216,14 @@ export default function App() {
                 <Text style={{ color: theme.blue, fontWeight: "900", fontSize: 12 * fs }}>{claimResult.verdict.replaceAll("_", " ")} · {Math.round(claimResult.confidence * 100)}%</Text>
                 <Text style={[styles.h2, { color: theme.text, fontSize: 16 * fs, marginTop: 4 }]}>{claimResult.title}</Text>
                 <Text style={{ color: theme.muted, fontSize: 14 * fs, marginTop: 6, lineHeight: 21 * fs }}>{claimResult.explanation}</Text>
+                {claimResult.matched_record && <View style={{ marginTop: 8, padding: 10, borderLeftWidth: 3, borderLeftColor: theme.blue, backgroundColor: theme.surface }}>
+                  <Text style={{ color: theme.text, fontWeight: "900", fontSize: 13 * fs }}>Source provenance</Text>
+                  <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>{claimResult.matched_record.agency} · {claimResult.matched_record.country_code} · notice date {claimResult.matched_record.recall_date}</Text>
+                  <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>Matched fields are shown in the official notice; compare them carefully.</Text>
+                </View>}
+                <Text style={{ color: theme.text, fontSize: 12 * fs, lineHeight: 18 * fs, marginTop: 10, padding: 10, borderLeftWidth: 3, borderLeftColor: theme.amber, backgroundColor: theme.surface }}>
+                  Safety note: a missing match is not proof of safety. Verify the official notice and follow local health guidance. RecallRadar is a bounded ASEAN pilot, not a national or global registry.
+                </Text>
                 {claimResult.matched_record && <Pressable onPress={() => Linking.openURL(claimResult.matched_record!.official_source_url)}><Text style={{ color: theme.blue, fontWeight: "800", marginTop: 8 }}>{localizedCopy(lang, "official_notice", "Open official notice")}</Text></Pressable>}
                 <TactileButton
                   label={localizedCopy(lang, "share_correction", "Share correction")}
