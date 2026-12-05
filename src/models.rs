@@ -133,6 +133,8 @@ pub struct ReportStatusRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OutcomeReport {
     pub id: String,
+    #[serde(default)]
+    pub idempotency_key: Option<String>,
     pub context: String,
     pub outcome: String,
     pub action: String,

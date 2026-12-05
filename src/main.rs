@@ -1408,6 +1408,7 @@ fn optional_outcome_code(value: Option<String>, max_chars: usize) -> Option<Stri
 
 async fn submit_outcome_report(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<OutcomeReportRequest>,
 ) -> Result<
     (
@@ -1417,6 +1418,21 @@ async fn submit_outcome_report(
     ),
     (StatusCode, Json<Value>),
 > {
+    let idempotency_key = headers
+        .get("idempotency-key")
+        .and_then(|value| value.to_str().ok())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
+    if idempotency_key
+        .as_deref()
+        .is_some_and(|value| !valid_outcome_code(value, 120))
+    {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "The idempotency key is invalid." })),
+        ));
+    }
     let context = req.context.trim().to_string();
     let outcome = req.outcome.trim().to_string();
     let action = req.action.trim().to_string();
@@ -1482,6 +1498,24 @@ async fn submit_outcome_report(
         ));
     }
 
+    let _guard = state.report_lock.lock().await;
+    let mut reports = load_outcome_reports();
+    if let Some(key) = idempotency_key.as_deref() {
+        if let Some(existing) = reports
+            .iter()
+            .find(|report| report.idempotency_key.as_deref() == Some(key))
+        {
+            return Ok((
+                StatusCode::OK,
+                [(header::CACHE_CONTROL, "no-store")],
+                Json(json!({
+                    "ok": true,
+                    "report_id": existing.id,
+                    "deduplicated": true,
+                })),
+            ));
+        }
+    }
     let report = OutcomeReport {
         id: format!(
             "o_{:x}",
@@ -1490,6 +1524,7 @@ async fn submit_outcome_report(
                 .unwrap_or_default()
                 .as_nanos()
         ),
+        idempotency_key,
         context,
         outcome,
         action,
@@ -1505,8 +1540,6 @@ async fn submit_outcome_report(
         reviewed_at_unix: None,
     };
     let report_id = report.id.clone();
-    let _guard = state.report_lock.lock().await;
-    let mut reports = load_outcome_reports();
     reports.push(report);
     save_outcome_reports(&reports).map_err(|error| {
         (
@@ -2189,6 +2222,7 @@ mod tests {
     fn outcome_summary_suppresses_cells_smaller_than_five() {
         let report = OutcomeReport {
             id: "o_test".to_string(),
+            idempotency_key: None,
             context: "RecallCheck".to_string(),
             outcome: "VerifiedWarning".to_string(),
             action: "only_checked".to_string(),

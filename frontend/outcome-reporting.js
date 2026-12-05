@@ -159,7 +159,11 @@ async function sendQueueItem(item, fetchImpl = globalThis.fetch) {
   try {
     const response = await fetchImpl(ENDPOINT, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+        "Idempotency-Key": item.client_id,
+      },
       body: JSON.stringify(item.payload),
       cache: "no-store",
     });
