@@ -1307,6 +1307,7 @@ export default function App() {
               </Text>
               <Text style={{ color: theme.muted, fontSize: 12 * fs, marginVertical: 8 }}>{localizedCopy(lang, "source_hint", "Agencies represented and last successful update.")}</Text>
               <TactileButton label={localizedCopy(lang, "refresh_status", "Refresh source status")} onPress={refreshSourceData} bgColor={theme.surfaceSub} lipColor={theme.borderLip} borderColor={theme.border} textColor={theme.text} fontSize={13 * fs} />
+              <TactileButton label="View reviewed change log" onPress={() => Linking.openURL(`${serverUrl.replace(/\/+$/, "")}/changelog.html`)} bgColor={theme.surfaceSub} lipColor={theme.borderLip} borderColor={theme.border} textColor={theme.text} fontSize={13 * fs} />
               {meta?.source_coverage?.map((source) => (
                 <View key={source.country_code} style={[styles.sourceCard, { borderColor: theme.border, backgroundColor: theme.surfaceSub }]}>
                   {(() => {

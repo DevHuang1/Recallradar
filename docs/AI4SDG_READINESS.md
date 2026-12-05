@@ -19,6 +19,7 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 - [ ] Deployment preflight checks are recorded from `/api/readiness`; blocked live checks return HTTP 503, while `preflight_checks_pass` is necessary but not sufficient for pilot release and never substitutes for safety, privacy, accessibility, partner, or field evidence.
 - [ ] API responses are marked `no-store` unless a narrower reviewed cache policy is explicitly introduced, so source timestamps and user-submitted states are not silently served from an intermediary cache.
 - [ ] The UI distinguishes live, demo, stale, offline, and unavailable states without calling a missing match safe.
+- [ ] The reviewed [change log](../frontend/changelog.html) is reachable from the web chooser and mobile source screen, and separates app changes from source freshness and safety evidence.
 - [ ] Freshness labels use the documented coarse policy: fresh means under 24 hours old, aging means 24 hours to under 7 days, stale means 7 days or older, and unavailable/unknown means no usable successful-sync timestamp or a failed source. These labels describe data recency only; they are not safety, completeness, or efficacy guarantees.
 - [ ] Matched records preserve the official source URL and the fields used for comparison.
 
