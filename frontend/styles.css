@@ -1676,9 +1676,11 @@ select {
   }
 
   #scanner-home {
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 0.4fr);
+    width: min(100%, 980px);
+    margin-inline: auto;
+    grid-template-columns: minmax(0, 1.18fr) minmax(260px, 0.82fr);
     grid-template-areas: "heading heading" "form context";
-    column-gap: 36px;
+    column-gap: 32px;
     row-gap: 26px;
     align-items: start;
   }

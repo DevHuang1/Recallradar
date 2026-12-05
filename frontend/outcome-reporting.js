@@ -35,6 +35,7 @@ function announceQueueStatus(extra = {}) {
 }
 
 const DEFAULT_LABELS = {
+  eyebrow: "Community outcome",
   title: "What did you do next?",
   subtitle: "This anonymous report helps us measure whether the tool was useful. Do not include personal or health information.",
   consent: "Your report is not medical advice and does not prove that the tool caused an outcome.",
@@ -269,7 +270,7 @@ export function createOutcomeReporter({
   root.setAttribute("aria-labelledby", "outcome-reporter-title");
   root.innerHTML = `
     <div class="outcome-reporter__header">
-      <p class="outcome-reporter__eyebrow">Community outcome</p>
+      <p class="outcome-reporter__eyebrow"></p>
       <h2 id="outcome-reporter-title"></h2>
       <p class="outcome-reporter__subtitle"></p>
       <p class="outcome-reporter__consent"></p>
@@ -290,6 +291,7 @@ export function createOutcomeReporter({
   `;
   mount.replaceChildren(root);
 
+  const eyebrow = root.querySelector(".outcome-reporter__eyebrow");
   const title = root.querySelector("h2");
   const subtitle = root.querySelector(".outcome-reporter__subtitle");
   const consent = root.querySelector(".outcome-reporter__consent");
@@ -302,6 +304,7 @@ export function createOutcomeReporter({
   const dismissButton = root.querySelector("[data-outcome-dismiss]");
   const status = root.querySelector(".outcome-reporter__status");
 
+  eyebrow.textContent = labels.eyebrow || DEFAULT_LABELS.eyebrow;
   title.textContent = labels.title;
   subtitle.textContent = labels.subtitle;
   consent.textContent = labels.consent;

@@ -48,7 +48,7 @@
     <header class="topbar">
       <div class="brand-block">
         <div class="brand">RecallRadar</div>
-        <button id="freshness-badge" class="freshness-badge" type="button" title="Data freshness">Checking data…</button>
+        <button id="freshness-badge" class="freshness-badge" type="button" title="Data freshness" data-i18n-title="freshness_title" data-i18n="checking_data">Checking data…</button>
         <span id="outcome-queue-status" class="outcome-queue-status" role="status" aria-live="polite">Reports · pending 0 · sent 0 · failed 0</span>
       </div>
       <div class="top-controls">
@@ -59,8 +59,8 @@
           <option value="ms">MS</option>
           <option value="th">TH</option>
         </select>
-        <button id="text-size-toggle" class="icon-pill" type="button" aria-label="Larger text" aria-pressed="false" title="Larger text">A+</button>
-        <button id="theme-toggle" class="icon-pill" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch theme">Dark</button>
+        <button id="text-size-toggle" class="icon-pill" type="button" aria-label="Larger text" aria-pressed="false" title="Larger text" data-i18n-title="larger_text" data-i18n-aria="larger_text">A+</button>
+        <button id="theme-toggle" class="icon-pill" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch theme" data-i18n="dark" data-i18n-title="switch_dark" data-i18n-aria="switch_dark">Dark</button>
         <button id="alerts-toggle" class="icon-pill alerts-toggle" type="button" aria-label="Recall alerts">
           <span data-i18n="alerts_nav">Alerts</span>
           <span id="alerts-count" class="alert-count hidden">0</span>
@@ -81,32 +81,32 @@
 
         <form id="match-form" class="type-card">
           <div class="check-toolbar">
-            <h2>Label details</h2>
+            <h2 data-i18n="label_details">Label details</h2>
             <label class="hero-scan-btn" for="camera-input">
               <input id="camera-input" type="file" accept="image/*" capture="environment" />
               <span data-i18n="camera_cta">Scan Label</span>
             </label>
           </div>
           <p id="ocr-status" class="hero-status" role="status"></p>
-          <p id="label-review" class="label-review hidden" tabindex="-1">Check these details against your package.</p>
+          <p id="label-review" class="label-review hidden" tabindex="-1" data-i18n="check_details">Check these details against your package.</p>
           <label>
             <span data-i18n="lbl_product">Product name</span>
-            <input id="input-name" type="text" placeholder="Name on the package" autocomplete="off" />
-            <small id="input-name-missing" class="label-missing hidden">Not read from photo</small>
+            <input id="input-name" type="text" placeholder="Name on the package" data-i18n-ph="name_ph" autocomplete="off" />
+            <small id="input-name-missing" class="label-missing hidden" data-i18n="missing_photo">Not read from photo</small>
           </label>
           <div class="two-col">
             <label>
               <span data-i18n="lbl_reg">Registration ID</span>
-              <input id="input-reg" type="text" placeholder="Registration code" autocomplete="off" />
-              <small id="input-reg-missing" class="label-missing hidden">Not read from photo</small>
+              <input id="input-reg" type="text" placeholder="Registration code" data-i18n-ph="reg_ph" autocomplete="off" />
+              <small id="input-reg-missing" class="label-missing hidden" data-i18n="missing_photo">Not read from photo</small>
             </label>
             <label>
               <span data-i18n="lbl_batch">Batch number</span>
-              <input id="input-batch" type="text" placeholder="Batch or lot code" autocomplete="off" />
-              <small id="input-batch-missing" class="label-missing hidden">Not read from photo</small>
+              <input id="input-batch" type="text" placeholder="Batch or lot code" data-i18n-ph="batch_ph" autocomplete="off" />
+              <small id="input-batch-missing" class="label-missing hidden" data-i18n="missing_photo">Not read from photo</small>
             </label>
           </div>
-          <p class="muted-note">Registration ID is the product number on the package. Batch or lot number identifies one production group. You can check with only the product name.</p>
+          <p class="muted-note" data-i18n="field_help">Registration ID is the product number on the package. Batch or lot number identifies one production group. You can check with only the product name.</p>
           <div class="btn-row">
             <button id="btn-match-submit" type="submit" class="btn-green" data-i18n="btn_verify">Check Product</button>
           </div>
@@ -115,16 +115,16 @@
         <aside class="check-context" aria-label="Product check help">
           <div class="profile-bar">
             <span class="profile-prefix" data-i18n="profile_checking_for">Checking for</span>
-            <button id="profile-select" class="profile-select" type="button" aria-haspopup="dialog">General</button>
+            <button id="profile-select" class="profile-select" type="button" aria-haspopup="dialog" data-i18n="profile_general">General</button>
             <button id="profile-manage" class="text-action" type="button" data-i18n="profile_manage">Manage</button>
           </div>
           <div class="check-help">
-            <h2>Finding the batch number</h2>
-            <p>Look for “LOT” or “Batch” near the expiry date, on the bottom of the package, or along a seam.</p>
+            <h2 data-i18n="batch_help_title">Finding the batch number</h2>
+            <p data-i18n="batch_help">Look for “LOT” or “Batch” near the expiry date, on the bottom of the package, or along a seam.</p>
           </div>
           <div class="check-help">
-            <h2>Coverage</h2>
-            <p>Check which agencies have synced and when their records were last updated.</p>
+            <h2 data-i18n="coverage_heading">Coverage</h2>
+            <p data-i18n="coverage_help">Check which agencies have synced and when their records were last updated.</p>
             <button id="check-sources" class="text-action" type="button" data-i18n="coverage_title">Source coverage</button>
           </div>
         </aside>
@@ -133,7 +133,7 @@
       <!-- RESULT VIEW -->
       <div id="verdict-view" class="verdict-view hidden">
         <div id="verdict-head" class="curved-head">
-          <button id="btn-back-scan" class="back-link" type="button">‹ Back</button>
+          <button id="btn-back-scan" class="back-link" type="button" data-i18n="back">‹ Back</button>
           <h1 id="verdict-title" tabindex="-1">Not on Synced List</h1>
         </div>
 
