@@ -10,6 +10,7 @@ interface Props {
   borderColor?: string;
   fontSize?: number;
   uppercase?: boolean;
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -25,6 +26,7 @@ export const TactileButton: React.FC<Props> = ({
   borderColor,
   fontSize = 15,
   uppercase = false,
+  accessibilityLabel,
   style,
 }) => {
   const pressAnim = useRef(new Animated.Value(0)).current;
@@ -58,7 +60,15 @@ export const TactileButton: React.FC<Props> = ({
   });
 
   return (
-    <Pressable onPress={onPress} onPressIn={handlePressIn} onPressOut={handlePressOut} style={style}>
+    <Pressable
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || label}
+      onPress={onPress}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      style={style}
+    >
       <Animated.View
         style={{
           backgroundColor: bgColor,
