@@ -11,9 +11,16 @@ import {
 } from "./types";
 
 const CACHE_RECALLS_KEY = "recallradar_mobile_recalls_v1";
+const CACHE_RECALLS_META_KEY = "recallradar_mobile_recalls_meta_v1";
 
 export async function clearCachedRecalls(): Promise<void> {
-  await AsyncStorage.removeItem(CACHE_RECALLS_KEY);
+  await AsyncStorage.multiRemove([CACHE_RECALLS_KEY, CACHE_RECALLS_META_KEY]);
+}
+
+export async function getCachedRecallsSavedAt(): Promise<number | null> {
+  const value = await AsyncStorage.getItem(CACHE_RECALLS_META_KEY);
+  const savedAt = Number(value);
+  return Number.isFinite(savedAt) && savedAt > 0 ? savedAt : null;
 }
 
 export const TTS_LOCALE: Record<LangCode, string> = {
@@ -44,6 +51,7 @@ export async function fetchRecalls(baseUrl: string): Promise<RecallRecord[]> {
     if (!res.ok) throw new Error("HTTP error");
     const data: RecallRecord[] = await res.json();
     await AsyncStorage.setItem(CACHE_RECALLS_KEY, JSON.stringify(data));
+    await AsyncStorage.setItem(CACHE_RECALLS_META_KEY, String(Date.now()));
     return data;
   } catch {
     const cached = await AsyncStorage.getItem(CACHE_RECALLS_KEY);

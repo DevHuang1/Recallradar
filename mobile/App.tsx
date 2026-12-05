@@ -36,6 +36,7 @@ import {
   clearCachedRecalls,
   fetchMeta,
   fetchRecalls,
+  getCachedRecallsSavedAt,
   matchProduct,
   scanLabelPhoto,
   sendA2uiChat,
@@ -192,6 +193,7 @@ export default function App() {
   const checkScroll = useRef<ScrollView>(null);
 
   const [recalls, setRecalls] = useState<RecallRecord[]>([]);
+  const [cachedRecallsSavedAt, setCachedRecallsSavedAt] = useState<number | null>(null);
   const [cabinet, setCabinet] = useState<CabinetItem[]>([]);
   const [meta, setMeta] = useState<RecallMeta | null>(null);
   const [alerts, setAlerts] = useState<MobileAlert[]>([]);
@@ -233,6 +235,7 @@ export default function App() {
                 AsyncStorage.multiRemove([CABINET_STORAGE_KEY, ALERTS_STORAGE_KEY, CHECKS_STORAGE_KEY]),
               ]);
               setRecalls([]);
+              setCachedRecallsSavedAt(null);
               setCabinet([]);
               setAlerts([]);
               setChecksCount(0);
@@ -281,6 +284,7 @@ export default function App() {
 
       const items = await fetchRecalls(url);
       setRecalls(items);
+      setCachedRecallsSavedAt(await getCachedRecallsSavedAt());
       try {
         const loadedMeta = await fetchMeta(url);
         setMeta(loadedMeta);
@@ -1342,7 +1346,7 @@ export default function App() {
             <View style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.border, borderBottomColor: theme.borderLip }]}>
               <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs }]}>{localizedCopy(lang, "source_title", "Source coverage")}</Text>
               <Text style={{ color: theme.muted, fontSize: 13 * fs, marginTop: 6 }}>
-                {meta ? `${meta.source_label} · ${meta.record_count} records · ${meta.data_mode === "demo" ? "demo" : freshnessState(meta.last_synced_unix)} · updated ${relativeTime(meta.last_synced_unix)}` : "Source update status is unavailable while offline."}
+                {meta ? `${meta.source_label} · ${meta.record_count} records · ${meta.data_mode === "demo" ? "demo" : freshnessState(meta.last_synced_unix)} · updated ${relativeTime(meta.last_synced_unix)}` : cachedRecallsSavedAt ? `Offline cache · saved ${relativeTime(Math.floor(cachedRecallsSavedAt / 1000))} ago` : "Source update status is unavailable while offline."}
               </Text>
               <Text style={{ color: theme.muted, fontSize: 12 * fs, marginVertical: 8 }}>{localizedCopy(lang, "source_hint", "Agencies represented and last successful update.")}</Text>
               <TactileButton label={localizedCopy(lang, "refresh_status", "Refresh source status")} onPress={refreshSourceData} bgColor={theme.surfaceSub} lipColor={theme.borderLip} borderColor={theme.border} textColor={theme.text} fontSize={13 * fs} />
