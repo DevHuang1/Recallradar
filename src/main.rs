@@ -1,5 +1,6 @@
 mod a2ui;
 mod bots;
+mod db;
 mod evidence_passport;
 mod groq;
 mod matcher;
@@ -144,6 +145,7 @@ struct AppState {
     registry: Arc<RwLock<RecallRegistry>>,
     admin_state: Arc<RwLock<AdminState>>,
     report_lock: Arc<tokio::sync::Mutex<()>>,
+    report_db: Option<db::ReportRepository>,
     http_client: reqwest::Client,
 }
 
@@ -1383,6 +1385,15 @@ async fn submit_record_report(
         reviewed_at_unix: None,
     };
     let report_id = report.id.clone();
+    if let Some(database) = &state.report_db {
+        database.insert_record(&report).await.map_err(|error| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": format!("Could not save report: {error}") })),
+            )
+        })?;
+        return Ok(Json(json!({ "ok": true, "report_id": report_id })));
+    }
     reports.push(report);
     save_record_reports(&reports).map_err(|error| {
         (
@@ -1501,20 +1512,22 @@ async fn submit_outcome_report(
 
     let _guard = state.report_lock.lock().await;
     let mut reports = load_outcome_reports();
-    if let Some(key) = idempotency_key.as_deref() {
-        if let Some(existing) = reports
-            .iter()
-            .find(|report| report.idempotency_key.as_deref() == Some(key))
-        {
-            return Ok((
-                StatusCode::OK,
-                [(header::CACHE_CONTROL, "no-store")],
-                Json(json!({
-                    "ok": true,
-                    "report_id": existing.id,
-                    "deduplicated": true,
-                })),
-            ));
+    if state.report_db.is_none() {
+        if let Some(key) = idempotency_key.as_deref() {
+            if let Some(existing) = reports
+                .iter()
+                .find(|report| report.idempotency_key.as_deref() == Some(key))
+            {
+                return Ok((
+                    StatusCode::OK,
+                    [(header::CACHE_CONTROL, "no-store")],
+                    Json(json!({
+                        "ok": true,
+                        "report_id": existing.id,
+                        "deduplicated": true,
+                    })),
+                ));
+            }
         }
     }
     let report = OutcomeReport {
@@ -1525,7 +1538,7 @@ async fn submit_outcome_report(
                 .unwrap_or_default()
                 .as_nanos()
         ),
-        idempotency_key,
+        idempotency_key: idempotency_key.clone(),
         context,
         outcome,
         action,
@@ -1541,6 +1554,37 @@ async fn submit_outcome_report(
         reviewed_at_unix: None,
     };
     let report_id = report.id.clone();
+    if let Some(database) = &state.report_db {
+        let inserted = database.insert_outcome(&report).await.map_err(|error| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": format!("Could not save outcome report: {error}") })),
+            )
+        })?;
+        if !inserted {
+            let existing_id = if let Some(key) = idempotency_key.as_deref() {
+                database
+                    .outcome_by_idempotency(key)
+                    .await
+                    .ok()
+                    .flatten()
+                    .map(|existing| existing.id)
+                    .unwrap_or_else(|| report_id.clone())
+            } else {
+                report_id.clone()
+            };
+            return Ok((
+                StatusCode::OK,
+                [(header::CACHE_CONTROL, "no-store")],
+                Json(json!({ "ok": true, "report_id": existing_id, "deduplicated": true })),
+            ));
+        }
+        return Ok((
+            StatusCode::OK,
+            [(header::CACHE_CONTROL, "no-store")],
+            Json(json!({ "ok": true, "report_id": report_id })),
+        ));
+    }
     reports.push(report);
     save_outcome_reports(&reports).map_err(|error| {
         (
@@ -1602,7 +1646,16 @@ async fn admin_outcome_reports(
         return Err(unauthorized());
     }
     let _guard = state.report_lock.lock().await;
-    let reports = load_outcome_reports();
+    let reports = if let Some(database) = &state.report_db {
+        database.all_outcomes().await.map_err(|error| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({"error": error.to_string()})),
+            )
+        })?
+    } else {
+        load_outcome_reports()
+    };
     Ok(Json(json!({
         "reports": reports,
         "summary": outcome_summary_json(&reports),
@@ -1617,7 +1670,16 @@ async fn admin_outcome_summary(
         return Err(unauthorized());
     }
     let _guard = state.report_lock.lock().await;
-    let reports = load_outcome_reports();
+    let reports = if let Some(database) = &state.report_db {
+        database.all_outcomes().await.map_err(|error| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({"error": error.to_string()})),
+            )
+        })?
+    } else {
+        load_outcome_reports()
+    };
     Ok(Json(outcome_summary_json(&reports)))
 }
 
@@ -1647,6 +1709,24 @@ async fn admin_update_outcome_status(
         ));
     }
     let _guard = state.report_lock.lock().await;
+    if let Some(database) = &state.report_db {
+        let updated = database
+            .update_outcome_status(&id, &status, (status != "new").then_some(now_unix() as i64))
+            .await
+            .map_err(|error| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({"error": error.to_string()})),
+                )
+            })?;
+        if !updated {
+            return Err((
+                StatusCode::NOT_FOUND,
+                Json(json!({ "error": "Outcome report not found." })),
+            ));
+        }
+        return Ok(Json(json!({ "ok": true })));
+    }
     let mut reports = load_outcome_reports();
     let Some(report) = reports.iter_mut().find(|report| report.id == id) else {
         return Err((
@@ -1696,7 +1776,16 @@ async fn admin_state_handler(
     drop(registry);
     let reports = {
         let _guard = state.report_lock.lock().await;
-        load_record_reports()
+        if let Some(database) = &state.report_db {
+            database.all_records().await.map_err(|error| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "error": error.to_string() })),
+                )
+            })?
+        } else {
+            load_record_reports()
+        }
     };
 
     Ok(Json(json!({
@@ -1727,6 +1816,24 @@ async fn admin_update_report(
         ));
     }
     let _guard = state.report_lock.lock().await;
+    if let Some(database) = &state.report_db {
+        let updated = database
+            .update_record_status(&id, &status, (status != "new").then_some(now_unix() as i64))
+            .await
+            .map_err(|error| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({"error": error.to_string()})),
+                )
+            })?;
+        if !updated {
+            return Err((
+                StatusCode::NOT_FOUND,
+                Json(json!({ "error": "Record report not found." })),
+            ));
+        }
+        return Ok(Json(json!({ "ok": true })));
+    }
     let mut reports = load_record_reports();
     let Some(report) = reports.iter_mut().find(|report| report.id == id) else {
         return Err((
@@ -1974,11 +2081,20 @@ async fn main() {
     let admin_state = load_admin_state();
     let registry =
         load_registry(&admin_state).expect("Failed to load recall registry for DATA_MODE");
+    let report_db = match std::env::var("DATABASE_URL") {
+        Ok(url) if !url.trim().is_empty() => Some(
+            db::connect_and_migrate(&url)
+                .await
+                .expect("DATABASE_URL is set but PostgreSQL migrations could not complete"),
+        ),
+        _ => None,
+    };
 
     let state = AppState {
         registry: Arc::new(RwLock::new(registry)),
         admin_state: Arc::new(RwLock::new(admin_state)),
         report_lock: Arc::new(tokio::sync::Mutex::new(())),
+        report_db,
         http_client: reqwest::Client::new(),
     };
 

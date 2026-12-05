@@ -12,6 +12,25 @@
 # and would conflict with the apps that are already running.
 
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: ai4sdg-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ai4sdg}
+      POSTGRES_USER: ${POSTGRES_USER:-ai4sdg_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ai4sdg_postgres_data:/var/lib/postgresql/data
+    networks:
+      - private
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
   app:
     build:
       context: .
@@ -24,9 +43,16 @@ services:
     environment:
       # Always 8080 inside the container; APP_PORT only changes the host side.
       PORT: "8080"
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
     volumes:
       # Seed data plus admin_state.json / record_reports.json survive rebuilds.
       - ./data:/app/data
+    networks:
+      - private
+      - default
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       # Loopback only. Never publish this on 0.0.0.0 on a shared VPS.
       - "127.0.0.1:${APP_PORT:-8080}:8080"
@@ -47,3 +73,13 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+networks:
+  private:
+    driver: bridge
+    internal: true
+  default:
+    driver: bridge
+
+volumes:
+  ai4sdg_postgres_data:

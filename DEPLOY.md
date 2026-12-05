@@ -12,7 +12,8 @@
 
 The app is a single Rust binary that serves the API and the web PWA from
 `frontend/`. `data/` is mounted as a volume so ops state and citizen reports
-survive rebuilds.
+survive rebuilds. Production Compose also runs a private PostgreSQL container
+for report and audit persistence; PostgreSQL is not published on a host port.
 
 ---
 
@@ -102,7 +103,16 @@ PUBLIC_BASE_URL=https://ai4sdg.huangbuilds.tech
 ADMIN_TOKEN=replace-with-a-long-random-token
 DATA_MODE=demo
 APP_PORT=8080
+POSTGRES_DB=ai4sdg
+POSTGRES_USER=ai4sdg_app
+POSTGRES_PASSWORD=replace-with-output-of-openssl-rand-hex-32
+DATABASE_URL=postgres://ai4sdg_app:replace-with-output-of-openssl-rand-hex-32@db:5432/ai4sdg
 ```
+
+Use the same value for `POSTGRES_PASSWORD` and the password in
+`DATABASE_URL`. The app runs SQLx migrations automatically when
+`DATABASE_URL` is present. Without `DATABASE_URL`, local development retains
+the JSON report fallback.
 
 Generate the admin token directly:
 
@@ -141,6 +151,7 @@ cd /opt/ai4sdg
 docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml ps
 docker logs --tail 50 ai4sdg-app
+docker logs --tail 50 ai4sdg-db
 ```
 
 First build compiles Rust and can take 5–15 minutes. Verify locally on the VPS:
@@ -151,6 +162,33 @@ curl -fsS http://127.0.0.1:8080/api/health
 
 Look for `"status":"ok"` and `"records_loaded"` greater than zero. Do not open
 port 8080 publicly — the reverse proxy is the only public entry point.
+
+Back up PostgreSQL and the JSON data volume from the VPS host:
+
+```bash
+chmod 700 scripts/backup-vps-data.sh scripts/restore-postgres-backup.sh
+scripts/backup-vps-data.sh
+```
+
+After the first PostgreSQL start, import any reports collected by the pilot
+before this migration:
+
+```bash
+chmod 700 scripts/import-json-reports.sh
+scripts/import-json-reports.sh
+```
+
+The importer is idempotent and preserves existing database rows.
+
+The helper retains 14 days locally. Copy at least one backup off the VPS and
+test a restore before relying on it. Restore a selected PostgreSQL dump with:
+
+```bash
+scripts/restore-postgres-backup.sh /opt/backups/ai4sdg/postgres-YYYYMMDDTHHMMSSZ.dump
+```
+
+The restore helper requires an explicit `RESTORE` confirmation because it
+replaces database contents.
 
 ---
 

@@ -9,6 +9,7 @@ axum = { version = "0.7", features = ["multipart"] }
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "postgres", "migrate", "macros", "json"] }
 tower-http = { version = "0.6", features = ["fs", "cors", "trace"] }
 tower = { version = "0.5", features = ["limit"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
