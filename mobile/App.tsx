@@ -344,6 +344,43 @@ export default function App() {
     }
   };
 
+  const shareEvidencePassport = async (result: MatchResponse) => {
+    const record = result.matched_record;
+    const sourceUrl = record?.official_source_url || "";
+    if (!record || !/^https:\/\//i.test(sourceUrl)) {
+      Alert.alert("Passport unavailable", "A matched official record with an HTTPS source is required.");
+      return;
+    }
+    const comparedFields = result.field_breakdown.filter(
+      (field) => field.input_value.trim() && field.matched_value.trim(),
+    ).length;
+    const passport = {
+      schema: "evidence-passport.v1",
+      scope: "local-only",
+      source: {
+        authority: record.agency,
+        jurisdiction: record.country_code,
+        snapshot_id: record.id,
+        official_url: sourceUrl,
+      },
+      evidence: {
+        matched_field_count: comparedFields,
+        verdict: result.verdict,
+        score: result.final_score,
+      },
+      snapshot_integrity: null,
+      signature_status: "not_attached",
+    };
+    try {
+      await Share.share({
+        title: "Evidence Passport (unsigned local preview)",
+        message: JSON.stringify(passport, null, 2),
+      });
+    } catch {
+      Alert.alert("Share failed", "Could not open the device share menu.");
+    }
+  };
+
   const saveCabinetItem = async (item: {
     product_name: string;
     registration_no?: string;
@@ -1040,6 +1077,30 @@ export default function App() {
                         {matchResult.matched_record.agency} · {matchResult.matched_record.country_code} · notice date {matchResult.matched_record.recall_date}
                       </Text>
                       <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>Matched fields are compared with the official notice above; they are not proof of safety.</Text>
+                    </View>
+                  )}
+                  {matchResult.matched_record && (
+                    <View
+                      accessibilityRole="summary"
+                      style={{ marginTop: 8, padding: 10, borderLeftWidth: 3, borderLeftColor: theme.green, backgroundColor: theme.surface }}
+                    >
+                      <Text style={{ color: theme.text, fontWeight: "900", fontSize: 13 * fs }}>Evidence Passport preview</Text>
+                      <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>
+                        Local-only record · {matchResult.matched_record.agency} · {matchResult.matched_record.country_code}
+                      </Text>
+                      <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>
+                        Browser/device signature: not attached. This preview does not authenticate the notice and contains no patient or clinical-history fields.
+                      </Text>
+                      <TactileButton
+                        label="Share unsigned JSON preview"
+                        onPress={() => shareEvidencePassport(matchResult)}
+                        bgColor={theme.surfaceSub}
+                        lipColor={theme.borderLip}
+                        borderColor={theme.border}
+                        textColor={theme.text}
+                        fontSize={13 * fs}
+                        style={{ marginTop: 8, alignSelf: "flex-start" }}
+                      />
                     </View>
                   )}
                   <View style={styles.rowGap}>

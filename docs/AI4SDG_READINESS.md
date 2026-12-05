@@ -58,6 +58,7 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 - [x] The web Cabinet provides the same confirmation-gated scoped deletion for browser cache, service-worker API copies, Cabinet items, alerts, profiles, and private counters; submitted reports remain server-side and browser backup behavior is not controlled by the app.
 - [x] When the web app falls back to its local recall copy, the UI shows the copy's saved-at age when available; this is a cache-age signal only and never a safety or completeness guarantee.
 - [x] The Expo Sources screen shows the mobile recall cache's saved-at age when live source metadata is unavailable; this is a cache-age signal only and never a safety or completeness guarantee.
+- [x] Expo matched-result screens provide a local-only Evidence Passport preview/share action gated on an HTTPS official source; exports are explicitly unsigned and contain no patient or clinical-history fields.
 - [x] Expo has explicit development, preview, and production EAS profiles; preview and production builds fail closed instead of defaulting to localhost and accept only HTTPS server URLs.
 - [ ] Mobile preview and production configurations use HTTPS and never default to localhost for a store build.
 - [x] Native camera/photo denial explains that access is optional and offers manual product, registration, and batch entry; representative iOS/Android denial testing remains open.
