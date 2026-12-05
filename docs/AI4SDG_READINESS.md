@@ -51,6 +51,7 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 ### Offline and mobile release
 
 - [ ] Offline tests cover cold start, stale cache, failed refresh, reconnect, duplicate retry, migration, deletion, and storage-quota failure.
+- [x] `node scripts/offline-service-worker-smoke.mjs` deterministically checks same-origin routing, POST/admin/query-cache exclusions, live API fetches, and cached API fallback; device/browser matrix coverage and storage-quota testing remain open.
 - [ ] Queued operations have visible pending/sent/failed states and cannot silently duplicate or disappear.
 - [x] Web queued outcome retries carry a stable operation key and the server deduplicates matching persisted retries; this bounded guarantee does not promise delivery after the app is closed or provide background delivery.
 - [x] Expo provides a confirmation-gated control to delete the device's cached recall list, Cabinet items, alerts, and check count; this does not delete server reports or guarantee deletion of operating-system backups.
