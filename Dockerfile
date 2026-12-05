@@ -6,6 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends pkg-config ca-c
 
 COPY Cargo.toml Cargo.lock* ./
 COPY src ./src
+COPY migrations ./migrations
 RUN cargo build --release --locked
 
 # Stage 2: Minimal runtime image
