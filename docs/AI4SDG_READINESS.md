@@ -27,6 +27,7 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 - [ ] Safety boundary copy appears on result, share, offline, helper, and report paths.
 - [ ] A qualified safety reviewer approves hazard wording, escalation language, and translations for the pilot locales.
 - [ ] A privacy reviewer confirms data inventory, retention, deletion, redaction, and local-storage behavior.
+- [ ] The current threat model in [AI4SDG_THREAT_MODEL.md](AI4SDG_THREAT_MODEL.md) is reviewed against the deployed topology, with findings assigned owners, severity, mitigations, and due dates; unresolved high-severity findings block expansion.
 - [ ] No privileged secret is bundled into web or mobile assets.
 - [ ] Live mode rejects the development admin-token placeholder and missing admin credentials; rotation and storage are handled outside web/mobile bundles.
 - [ ] Production responses include reviewed browser security headers, and deployment verification confirms they remain present after proxy/CDN changes.
