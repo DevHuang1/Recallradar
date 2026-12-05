@@ -42,6 +42,8 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 
 ### Accessibility and localization
 
+- [x] Expo keeps Check, Helper, and Rumor visible and groups Cabinet, recall list, and Sources under an accessible More menu; key product terms have plain-language explanations and official-source authority is stated explicitly.
+- [x] Expo Helper/Rumor inputs, automatic Cabinet checks, profile choices, issue categories, report input, and Evidence Passport share action expose explicit labels, hints, roles, and/or selected state; this is static evidence only.
 - [ ] Keyboard-only web navigation reaches dialogs, tabs, forms, status messages, and result actions in a logical order.
 - [ ] VoiceOver/TalkBack labels, roles, states, and live updates are checked on representative devices.
 - [ ] Large text, reduced motion, high contrast, grayscale, and touch-target checks are recorded.

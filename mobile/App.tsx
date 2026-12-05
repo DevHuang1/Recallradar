@@ -182,6 +182,7 @@ export default function App() {
   const [largeText, setLargeText] = useState(false);
   const [lang, setLang] = useState<LangCode>("en");
   const [tab, setTab] = useState<TabId>("check");
+  const [showMoreTabs, setShowMoreTabs] = useState(false);
   const [checksCount, setChecksCount] = useState(0);
 
   const [serverUrl, setServerUrl] = useState(DEFAULT_SERVER_URL);
@@ -891,9 +892,6 @@ export default function App() {
             ["check", localizedCopy(lang, "check", "Check")],
             ["helper", localizedCopy(lang, "helper", "Helper")],
             ["rumor", localizedCopy(lang, "rumor", "Rumor")],
-            ["cabinet", localizedCopy(lang, "cabinet", "Cabinet")],
-            ["list", localizedCopy(lang, "list", "List")],
-            ["sources", localizedCopy(lang, "sources", "Sources")],
           ] as [TabId, string][]
         ).map(([id, label]) => {
           const active = tab === id;
@@ -925,8 +923,48 @@ export default function App() {
             </Pressable>
           );
         })}
+        <Pressable
+          onPress={() => setShowMoreTabs((visible) => !visible)}
+          accessibilityRole="tab"
+          accessibilityLabel="More sections"
+          accessibilityHint="Shows Cabinet, recall list, and source coverage"
+          accessibilityState={{ selected: showMoreTabs || ["cabinet", "list", "sources"].includes(tab), expanded: showMoreTabs }}
+          style={[
+            styles.tabBtn,
+            {
+              backgroundColor: showMoreTabs || ["cabinet", "list", "sources"].includes(tab) ? theme.blue : theme.surface,
+              borderColor: showMoreTabs || ["cabinet", "list", "sources"].includes(tab) ? theme.blue : theme.border,
+              borderBottomColor: showMoreTabs || ["cabinet", "list", "sources"].includes(tab) ? theme.blueLip : theme.borderLip,
+            },
+          ]}
+        >
+          <Text style={{ color: showMoreTabs || ["cabinet", "list", "sources"].includes(tab) ? "#ffffff" : theme.muted, fontWeight: "800", fontSize: 14 * fs }}>
+            More
+          </Text>
+        </Pressable>
       </View>
       </ScrollView>
+
+      {showMoreTabs && (
+        <View style={[styles.moreTabs, { backgroundColor: theme.surface, borderColor: theme.border }]} accessibilityRole="tablist" accessibilityLabel="More sections">
+          {([
+            ["cabinet", localizedCopy(lang, "cabinet", "Cabinet")],
+            ["list", localizedCopy(lang, "list", "Recall list")],
+            ["sources", localizedCopy(lang, "sources", "Sources")],
+          ] as [TabId, string][]).map(([id, label]) => (
+            <Pressable
+              key={id}
+              onPress={() => { setTab(id); setShowMoreTabs(false); }}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: tab === id }}
+              style={[styles.moreTabBtn, { backgroundColor: tab === id ? theme.blue : theme.surfaceSub, borderColor: tab === id ? theme.blue : theme.border }]}
+            >
+              <Text style={{ color: tab === id ? "#ffffff" : theme.text, fontWeight: "800", fontSize: 14 * fs }}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
 
       <ScrollView ref={checkScroll} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {tab === "check" && (
@@ -967,6 +1005,9 @@ export default function App() {
               {reviewingLabel && <Text style={[styles.label, { color: theme.text, fontSize: 14 * fs }]}>
                 Review the label fields. Enter the batch or lot code if you can find it.
               </Text>}
+              <Text style={{ color: theme.muted, fontSize: 12 * fs, lineHeight: 18 * fs, marginTop: 8 }}>
+                Registration ID is the product number from the package. Batch or lot number identifies one production group. You can check with only the product name.
+              </Text>
               {LABEL_FIELDS.map(([key, label], index) => {
                 const value = [productName, regNo, batchNo][index];
                 const setValue = [setProductName, setRegNo, setBatchNo][index];
@@ -975,7 +1016,7 @@ export default function App() {
                   <Text style={[styles.label, { color: theme.text, fontSize: 14 * fs }]}>{label}</Text>
                   <TextInput
                     accessibilityLabel={label}
-                    accessibilityHint={missing ? "Not read from photo" : undefined}
+                    accessibilityHint={missing ? "Not read from photo" : key === "registration_no" ? "The product number printed on the package" : key === "batch_no" ? "The batch or lot code printed on the package" : "The name printed on the package"}
                     value={value}
                     editable={!checkingLabel}
                     onChangeText={(text) => {
@@ -1121,7 +1162,7 @@ export default function App() {
                   </View>
                 </View>
                 <Text style={{ color: theme.text, fontSize: 12 * fs, lineHeight: 18 * fs, marginTop: 10, padding: 10, borderLeftWidth: 3, borderLeftColor: theme.amber, backgroundColor: theme.surface }}>
-                  Safety note: a missing match is not proof of safety. Verify the official notice and follow local health guidance. RecallRadar is a bounded ASEAN pilot, not a national or global registry.
+                  Safety note: a missing match is not proof of safety. The linked official notice is the primary source; this app summary is a convenience explanation. Follow local health guidance. RecallRadar is a bounded ASEAN pilot, not a national or global registry.
                 </Text>
 
                 <View style={styles.rowGap}>
@@ -1214,11 +1255,13 @@ export default function App() {
                   />
                 )
               )}
-              {isHelperLoading && <TypingDots theme={theme} />}
+              {isHelperLoading && <View accessibilityRole="progressbar" accessibilityLabel="Helper is preparing an answer" accessibilityLiveRegion="polite"><TypingDots theme={theme} /></View>}
             </View>
 
             <View style={[styles.rowGap, { marginTop: 14 }]}>
               <TextInput
+                accessibilityLabel="Message the helper"
+                accessibilityHint="Ask about a product, ingredient, batch number, or next step"
                 value={chatInput}
                 onChangeText={setChatInput}
                 placeholder={localizedCopy(lang, "chat_placeholder", "Type a product name or country…")}
@@ -1247,6 +1290,8 @@ export default function App() {
             <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs }]}>{localizedCopy(lang, "rumor_title", "Check a forwarded message")}</Text>
             <Text style={{ color: theme.muted, fontSize: 13 * fs, marginVertical: 8 }}>{localizedCopy(lang, "rumor_hint", "Paste a warning or choose a screenshot to compare it with the synced recall list.")}</Text>
             <TextInput
+              accessibilityLabel="Forwarded warning message"
+              accessibilityHint="Paste a message from Viber or WhatsApp, or leave blank if you choose a screenshot"
               value={claimText}
               onChangeText={setClaimText}
               multiline
@@ -1274,6 +1319,7 @@ export default function App() {
                 uppercase
               />
             </View>
+            {claimBusy && <Text accessibilityRole="progressbar" accessibilityLiveRegion="polite" style={{ color: theme.blue, fontWeight: "700", marginTop: 10 }}>{localizedCopy(lang, "checking", "Checking…")}</Text>}
             {claimResult && (
               <View style={[styles.resultCard, { borderColor: theme.border, backgroundColor: theme.surfaceSub }]}>
                 <Text style={{ color: theme.blue, fontWeight: "900", fontSize: 12 * fs }}>{claimResult.verdict.replaceAll("_", " ")} · {Math.round(claimResult.confidence * 100)}%</Text>
@@ -1285,7 +1331,7 @@ export default function App() {
                   <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>Matched fields are shown in the official notice; compare them carefully.</Text>
                 </View>}
                 <Text style={{ color: theme.text, fontSize: 12 * fs, lineHeight: 18 * fs, marginTop: 10, padding: 10, borderLeftWidth: 3, borderLeftColor: theme.amber, backgroundColor: theme.surface }}>
-                  Safety note: a missing match is not proof of safety. Verify the official notice and follow local health guidance. RecallRadar is a bounded ASEAN pilot, not a national or global registry.
+                  Safety note: a missing match is not proof of safety. The linked official notice is the primary source; this app summary is a convenience explanation. Follow local health guidance. RecallRadar is a bounded ASEAN pilot, not a national or global registry.
                 </Text>
                 {claimResult.matched_record && <Pressable onPress={() => Linking.openURL(claimResult.matched_record!.official_source_url)}><Text style={{ color: theme.blue, fontWeight: "800", marginTop: 8 }}>{localizedCopy(lang, "official_notice", "Open official notice")}</Text></Pressable>}
                 <TactileButton
@@ -1324,7 +1370,14 @@ export default function App() {
                 <Text style={{ color: theme.text, fontWeight: "800", fontSize: 14 * fs }}>{localizedCopy(lang, "auto_title", "Automatic Cabinet checks")}</Text>
                 <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 2 }}>{localizedCopy(lang, "auto_description", "Requires live data and at least one successful agency sync. Checks run every 10 minutes while this app is open and online.")}</Text>
               </View>
-              <Switch value={autoAlertsEnabled} onValueChange={toggleAutomaticAlerts} />
+              <Switch
+                value={autoAlertsEnabled}
+                onValueChange={toggleAutomaticAlerts}
+                accessibilityRole="switch"
+                accessibilityLabel="Automatic Cabinet checks"
+                accessibilityHint="Checks saved products while the app is open and online"
+                accessibilityState={{ checked: autoAlertsEnabled }}
+              />
             </View>
             <Text style={{ color: theme.muted, fontSize: 11 * fs, marginTop: 3 }}>{localizedCopy(lang, "auto_privacy", "Product details are sent to your configured server for matching; the Cabinet list stays on this phone.")} Checks run only while the app is open and online.</Text>
             {!cabinet.length ? (
@@ -1471,7 +1524,7 @@ export default function App() {
 
       <Modal visible={showProfilePicker} transparent animationType="fade" onRequestClose={() => setShowProfilePicker(false)}>
         <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View accessible accessibilityViewIsModal accessibilityLabel="Household profile choices" style={[styles.modalCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs }]}>{localizedCopy(lang, "profile_title", "Household profile")}</Text>
             <Text style={{ color: theme.muted, fontSize: 13 * fs, marginVertical: 8 }}>{localizedCopy(lang, "profile_hint", "Choose who you are checking for. This selection stays on this phone.")}</Text>
             {(["general", "child", "pregnant", "elderly"] as const).map((role) => (
@@ -1479,7 +1532,7 @@ export default function App() {
                 setProfileRole(role);
                 await AsyncStorage.setItem(PROFILE_STORAGE_KEY, role);
                 setShowProfilePicker(false);
-              }} style={[styles.profileOption, { borderColor: role === profileRole ? theme.blue : theme.border, backgroundColor: theme.surfaceSub }]}>
+              }} accessibilityRole="radio" accessibilityLabel={localizedCopy(lang, role, role)} accessibilityState={{ selected: role === profileRole }} style={[styles.profileOption, { borderColor: role === profileRole ? theme.blue : theme.border, backgroundColor: theme.surfaceSub }]}>
                 <Text style={{ color: theme.text, fontWeight: "800", fontSize: 15 * fs }}>{localizedCopy(lang, role, role)}</Text>
               </Pressable>
             ))}
@@ -1490,16 +1543,16 @@ export default function App() {
 
       <Modal visible={Boolean(reportTarget)} transparent animationType="fade" onRequestClose={() => setReportTarget(null)}>
         <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View accessible accessibilityViewIsModal accessibilityLabel="Report a record issue" style={[styles.modalCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <Text style={[styles.h2, { color: theme.text, fontSize: 18 * fs }]}>{localizedCopy(lang, "report_issue", "Report a record issue")}</Text>
             <Text style={{ color: theme.muted, fontSize: 12 * fs, marginVertical: 7 }}>{reportTarget?.product_name} · {reportTarget?.agency}</Text>
             <Text style={{ color: theme.text, fontSize: 13 * fs, fontWeight: "800", marginBottom: 6 }}>{localizedCopy(lang, "issue_type", "Issue type")}</Text>
             {([["broken_source", localizedCopy(lang, "broken_source", "Broken source link")], ["wrong_match", localizedCopy(lang, "wrong_match", "Product / batch mismatch")], ["missing_details", localizedCopy(lang, "missing_details", "Missing details")], ["other", localizedCopy(lang, "other_issue", "Other")]] as [string, string][]).map(([value, label]) => (
-              <Pressable key={value} onPress={() => setReportCategory(value)} style={[styles.profileOption, { borderColor: reportCategory === value ? theme.blue : theme.border, backgroundColor: theme.surfaceSub }]}>
+              <Pressable key={value} onPress={() => setReportCategory(value)} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ selected: reportCategory === value }} style={[styles.profileOption, { borderColor: reportCategory === value ? theme.blue : theme.border, backgroundColor: theme.surfaceSub }]}>
                 <Text style={{ color: theme.text, fontWeight: "700" }}>{label}</Text>
               </Pressable>
             ))}
-            <TextInput value={reportMessage} onChangeText={setReportMessage} multiline maxLength={1200} placeholder={localizedCopy(lang, "report_placeholder", "Describe the issue. Do not include personal or health information.")} placeholderTextColor={theme.muted} style={[styles.input, styles.multilineInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceSub }]} />
+            <TextInput accessibilityLabel="Issue description" accessibilityHint="Do not include names, contact details, or personal health information" value={reportMessage} onChangeText={setReportMessage} multiline maxLength={1200} placeholder={localizedCopy(lang, "report_placeholder", "Describe the issue. Do not include personal or health information.")} placeholderTextColor={theme.muted} style={[styles.input, styles.multilineInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceSub }]} />
             <Text style={{ color: theme.muted, fontSize: 11 * fs, marginVertical: 5 }}>{localizedCopy(lang, "report_privacy", "Reports are sent to the review console. Do not include names, contact details, or personal health information.")}</Text>
             <View style={styles.rowGap}>
               <TactileButton label={localizedCopy(lang, "close", "Close")} onPress={() => setReportTarget(null)} bgColor={theme.surfaceSub} lipColor={theme.borderLip} borderColor={theme.border} textColor={theme.text} />
@@ -1562,6 +1615,8 @@ const styles = StyleSheet.create({
   serverRow: { flexDirection: "row", gap: 8, alignItems: "center" },
   tabScroll: { flexGrow: 0 },
   tabBar: { flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 14 },
+  moreTabs: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginHorizontal: 16, marginTop: 8, padding: 10, borderWidth: 2, borderRadius: 18 },
+  moreTabBtn: { minHeight: 48, paddingHorizontal: 14, borderWidth: 2, borderRadius: 16, justifyContent: "center" },
   tabBtn: {
     minWidth: 82,
     paddingHorizontal: 12,
