@@ -152,6 +152,17 @@
             <div id="label-comparison"></div>
             <p id="guardrail-notice" class="muted-note"></p>
             <div id="matched-meta" class="meta-box hidden"></div>
+            <section id="evidence-passport-panel" class="passport-panel hidden" aria-labelledby="evidence-passport-title">
+              <h2 id="evidence-passport-title">Evidence Passport</h2>
+              <p class="muted-note">Local-only source handoff. No patient or clinical-history fields are included.</p>
+              <div id="passport-summary" class="passport-summary"></div>
+              <dl class="passport-status" aria-label="Evidence Passport integrity status">
+                <div><dt>Snapshot hash</dt><dd id="passport-hash-status">Not calculated</dd></div>
+                <div><dt>Local signature</dt><dd id="passport-signature-status">Not attached</dd></div>
+              </dl>
+              <button id="btn-export-passport" class="btn-outline" type="button">Export local-only passport</button>
+              <p id="passport-export-status" class="muted-note" role="status" aria-live="polite"></p>
+            </section>
             <p id="result-safety-footer" class="result-safety-footer">Safety note: a missing match is not proof of safety. Verify the official notice and follow local health guidance. RecallRadar is a bounded ASEAN pilot, not a national or global registry.</p>
             <button id="btn-edit-fields" class="btn-outline" type="button" data-i18n="btn_edit_fields">Edit fields &amp; re-check</button>
           </section>

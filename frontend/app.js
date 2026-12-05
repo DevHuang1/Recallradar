@@ -518,6 +518,7 @@ const STATS_KEY = "recallradar_impact_v1";
 
 let currentLang = "en";
 let lastMatchResult = null;
+let lastEvidencePassport = null;
 let lastSpeakText = "";
 let cachedRecalls = [];
 let activeRecognition = null;
@@ -655,6 +656,102 @@ async function shareFamilyWarning(text, title = "Official Recall Warning") {
       ? "Family warning copied. Paste into Viber, WhatsApp, or Messenger."
       : "Could not copy automatically. Open the official notice to share it."
   );
+}
+
+function passportFreshness(source) {
+  if (!dataMeta) return "unavailable";
+  const state = freshnessState(source?.last_success_unix, source?.status || "ok");
+  return { fresh: "current", aging: "current", stale: "stale", unavailable: "unavailable", unknown: "not_configured" }[state] || "not_configured";
+}
+
+function buildLocalEvidencePassport(res) {
+  const record = res?.matched_record;
+  if (!record) return null;
+  const sourceMeta = dataMeta?.source_coverage?.find((source) => source.agency === record.agency);
+  const sourceUrl = safeExternalUrl(record.official_source_url);
+  const input = res.extracted_input || {};
+  const productFields = LABEL_FIELDS
+    .map(([name]) => ({ name, value: String(input[name] || "").trim(), evidence_class: "user_observation" }))
+    .filter((field) => field.value);
+  const matchedFields = (res.field_breakdown || []).map((row) => ({
+    field: row.field,
+    input_value: row.input_value,
+    source_value: row.matched_value,
+    evidence_class: "deterministic_match",
+  }));
+  const now = new Date().toISOString();
+  return {
+    schema_version: "evidence-passport.v1",
+    passport_id: `web-${Date.now().toString(36)}`,
+    purpose: "product_recall_information_handoff",
+    source: {
+      authority: record.agency || "Unavailable",
+      jurisdiction: record.country_code || "Unavailable",
+      source_url: sourceUrl,
+      source_category: record.category || "Unavailable",
+      published_at: record.recall_date || null,
+      updated_at: null,
+      retrieved_at: sourceMeta?.last_success_unix
+        ? new Date(sourceMeta.last_success_unix * 1000).toISOString()
+        : "unavailable",
+      snapshot_id: sourceMeta?.last_success_unix
+        ? `${record.agency}-${sourceMeta.last_success_unix}`
+        : "unavailable",
+      freshness: passportFreshness(sourceMeta),
+    },
+    product_fields: productFields,
+    matched_fields: matchedFields,
+    result_state: res.verdict === "RED" ? "confirmed_match" : "possible_match",
+    limitations: [
+      "This local packet is not a diagnosis, treatment instruction, or safety certification.",
+      "A copied local packet is non-revocable after export.",
+    ],
+    safety_notice: "Verify the official source and follow local clinical escalation procedures.",
+    translation: { original_language: currentLang, displayed_language: currentLang, assisted_by_ai: false },
+    sharing_mode: "local_only",
+    created_at: now,
+    human_reviewed: false,
+    snapshot_integrity: null,
+  };
+}
+
+async function sha256Json(value) {
+  if (!window.crypto?.subtle) return "";
+  const bytes = new TextEncoder().encode(JSON.stringify(value));
+  const digest = await window.crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function renderEvidencePassport(res) {
+  const panel = el("evidence-passport-panel");
+  if (!panel) return;
+  lastEvidencePassport = buildLocalEvidencePassport(res);
+  panel.classList.toggle("hidden", !lastEvidencePassport);
+  if (!lastEvidencePassport) return;
+  const source = lastEvidencePassport.source;
+  el("passport-summary").innerHTML = `<div><strong>Authority:</strong> ${escapeHtml(source.authority)} · ${escapeHtml(source.jurisdiction)}</div>
+    <div><strong>Snapshot:</strong> ${escapeHtml(source.snapshot_id)}</div>
+    <div><strong>Matched fields:</strong> ${lastEvidencePassport.matched_fields.length}</div>`;
+  el("passport-hash-status").textContent = "Calculating locally…";
+  el("passport-signature-status").textContent = "Not attached — no browser key configured";
+  const hash = await sha256Json(source);
+  el("passport-hash-status").textContent = hash ? `SHA-256 ${hash.slice(0, 12)}…` : "Unavailable in this browser";
+  el("passport-hash-status").title = hash || "Web Crypto is unavailable";
+}
+
+function exportLocalEvidencePassport() {
+  if (!lastEvidencePassport) return;
+  if (!lastEvidencePassport.source.source_url.startsWith("https://")) {
+    el("passport-export-status").textContent = "Export blocked: the official HTTPS source URL is unavailable.";
+    return;
+  }
+  const blob = new Blob([JSON.stringify(lastEvidencePassport, null, 2)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `${lastEvidencePassport.passport_id}.json`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+  el("passport-export-status").textContent = "Exported locally. No patient or clinical-history fields were included.";
 }
 
 function applyTranslations() {
@@ -1468,6 +1565,7 @@ function showVerdict(res, options = {}) {
       meta.classList.add("hidden");
     }
   }
+  renderEvidencePassport(res);
 
   showOutcomeReporter({
     mountId: "recall-outcome-report-slot",
@@ -2308,6 +2406,8 @@ el("btn-share-family")?.addEventListener("click", () => {
     );
   }
 });
+
+el("btn-export-passport")?.addEventListener("click", exportLocalEvidencePassport);
 
 el("btn-already-used")?.addEventListener("click", () => {
   if (lastMatchResult?.matched_record) {

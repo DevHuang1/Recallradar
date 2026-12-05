@@ -77,6 +77,12 @@ A sealed export has this shape, abbreviated here for readability:
 
 The complete export also contains product fields, matched fields, limitations, safety notice, translation metadata when present, creation time, and human-review status. It does not contain a patient ID, diagnosis, symptoms, medication history, or the HMAC key.
 
+## Web preview and export
+
+The RecallRadar web result view now exposes an Evidence Passport panel when an official matched record is available. It shows the authority, jurisdiction, source snapshot identifier, matched-field count, a browser-calculated SHA-256 preview, and the signature state. The panel's **Export local-only passport** action downloads JSON in the browser and does not call an EHR or upload the packet.
+
+Browser export is intentionally unsigned because no local HMAC key is provisioned to the web client. The exported contract carries `snapshot_integrity: null`; the UI says **Not attached — no browser key configured** rather than implying that the packet is authenticated. If source freshness or the server's successful-sync timestamp is unavailable, the export shows that limitation instead of inventing a retrieval time. A future signed-browser workflow requires a separately reviewed key-provisioning design.
+
 ## Import and verification example
 
 Import is intentionally strict. All contract structs reject unknown JSON fields, including fields such as `patient_id`, `diagnosis`, `symptoms`, or `medication_history`. After deserialization, validate the contract and verify the integrity object before presenting the source metadata as unchanged.
