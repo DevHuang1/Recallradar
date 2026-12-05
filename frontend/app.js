@@ -1551,6 +1551,35 @@ function setCabinet(items) {
   renderCabinet();
 }
 
+function clearLocalData() {
+  if (!window.confirm("Delete this browser's cached recall list, Cabinet items, alerts, profiles, and private counters? Submitted reports will not be deleted.")) {
+    return;
+  }
+  try {
+    [
+      CABINET_KEY,
+      CACHE_RECALLS_KEY,
+      PROFILES_KEY,
+      ACTIVE_PROFILE_KEY,
+      ALERTS_KEY,
+      AUTO_ALERTS_KEY,
+      STATS_KEY,
+    ].forEach((key) => localStorage.removeItem(key));
+    cachedRecalls = [];
+    profiles = [];
+    activeProfileId = "general";
+    alerts = [];
+    autoAlertsEnabled = false;
+    lastMatchResult = null;
+    renderCabinet();
+    renderAlerts();
+    renderImpact();
+    showToast("Local data deleted. The offline copy will rebuild after the next refresh.");
+  } catch {
+    showToast("Could not delete all local data. Try again after freeing browser storage.");
+  }
+}
+
 function saveToCabinet(item) {
   const name = (item?.product_name || "").trim();
   if (!name) {
@@ -2261,6 +2290,8 @@ el("btn-save-cabinet")?.addEventListener("click", () => {
       }
   );
 });
+
+el("btn-clear-local-data")?.addEventListener("click", clearLocalData);
 
 el("btn-edit-fields")?.addEventListener("click", () => {
   const input = lastMatchResult?.extracted_input || {};
