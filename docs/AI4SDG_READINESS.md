@@ -61,7 +61,8 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 - [x] Expo matched-result screens provide a local-only Evidence Passport preview/share action gated on an HTTPS official source; exports are explicitly unsigned and contain no patient or clinical-history fields.
 - [x] Expo has explicit development, preview, and production EAS profiles; preview and production builds fail closed instead of defaulting to localhost and accept only HTTPS server URLs.
 - [x] The Expo TypeScript project check passes after aligning the shared ThemePalette contract with the properties used by the checked result UI; this is a static gate only and does not replace device or store testing.
-- [ ] Mobile preview and production configurations use HTTPS and never default to localhost for a store build.
+- [x] `scripts/validate-mobile-release.mjs` checks release identifiers, permission purpose strings, EAS distribution profiles, Expo-compatible dependency versions, obvious secret absence, and the production HTTPS URL guard; signed builds and external environment review remain open.
+- [x] Static app logic requires HTTPS for preview/production API URLs and has no production localhost fallback; actual EAS build and device evidence remain open.
 - [x] Native camera/photo denial explains that access is optional and offers manual product, registration, and batch entry; representative iOS/Android denial testing remains open.
 - [ ] iOS/Android device evidence confirms camera/photo denial leaves a working manual-entry path.
 - [ ] iOS privacy manifest and Google Play Data Safety declarations match the actual data flows.
