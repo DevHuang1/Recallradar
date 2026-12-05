@@ -1,5 +1,6 @@
 mod a2ui;
 mod bots;
+mod evidence_passport;
 mod groq;
 mod matcher;
 mod models;
