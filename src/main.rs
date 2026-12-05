@@ -435,6 +435,75 @@ fn data_meta_json(registry: &RecallRegistry) -> Value {
     })
 }
 
+fn data_quality_json(registry: &RecallRegistry) -> Value {
+    let records = registry.all();
+    let complete_records = records
+        .iter()
+        .filter(|record| {
+            [
+                &record.id,
+                &record.product_name,
+                &record.category,
+                &record.agency,
+                &record.country_code,
+                &record.hazard_substance,
+                &record.warning_level,
+                &record.recall_date,
+                &record.official_source_url,
+            ]
+            .iter()
+            .all(|value| !value.trim().is_empty())
+        })
+        .count();
+    let https_source_records = records
+        .iter()
+        .filter(|record| record.official_source_url.starts_with("https://"))
+        .count();
+    let sources = source_coverage_json(registry);
+    let source_items = sources.as_array().cloned().unwrap_or_default();
+    let source_status_counts =
+        source_items
+            .iter()
+            .fold(serde_json::Map::new(), |mut counts, source| {
+                let status = source
+                    .get("status")
+                    .and_then(Value::as_str)
+                    .unwrap_or("unknown");
+                let count = counts.get(status).and_then(Value::as_u64).unwrap_or(0) + 1;
+                counts.insert(status.to_string(), json!(count));
+                counts
+            });
+    let timestamped_sources = source_items
+        .iter()
+        .filter(|source| {
+            source
+                .get("last_success_unix")
+                .and_then(Value::as_u64)
+                .is_some()
+        })
+        .count();
+
+    json!({
+        "generated_at_unix": now_unix(),
+        "dimensions": {
+            "freshness": {
+                "sources_total": source_items.len(),
+                "sources_with_success_timestamp": timestamped_sources,
+                "source_status_counts": source_status_counts,
+            },
+            "completeness": {
+                "records_total": records.len(),
+                "records_with_required_fields": complete_records,
+            },
+            "validity": {
+                "records_total": records.len(),
+                "records_with_https_source_url": https_source_records,
+            },
+        },
+        "note": "Dimensions are separate operational signals; they are not a composite quality score or a safety/completeness guarantee."
+    })
+}
+
 fn sync_status_json() -> Value {
     match std::fs::read_to_string(SYNC_STATUS_FILE) {
         Ok(raw) => serde_json::from_str(&raw).unwrap_or_else(|error| {
@@ -1589,6 +1658,7 @@ async fn admin_state_handler(
         })
         .collect();
     let meta = data_meta_json(&registry);
+    let quality = data_quality_json(&registry);
     drop(registry);
     let reports = {
         let _guard = state.report_lock.lock().await;
@@ -1597,6 +1667,7 @@ async fn admin_state_handler(
 
     Ok(Json(json!({
         "meta": meta,
+        "quality": quality,
         "records": records,
         "reports": reports,
         "delisted_ids": admin.delisted_ids,

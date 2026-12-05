@@ -86,6 +86,7 @@ async function loadAdmin() {
     showDashboard();
     renderMeta();
     renderSync();
+    renderQuality();
     renderReports();
     renderOutcomeReports();
     renderRecords();
@@ -148,6 +149,23 @@ function renderSync() {
         </article>`).join("")}</div>`
     : "";
   container.innerHTML = globalBox + sourceCards;
+}
+
+function renderQuality() {
+  const container = el("admin-quality");
+  if (!container) return;
+  const dimensions = state.data?.quality?.dimensions || {};
+  const freshness = dimensions.freshness || {};
+  const completeness = dimensions.completeness || {};
+  const validity = dimensions.validity || {};
+  const cards = [
+    ["Freshness", `${freshness.sources_with_success_timestamp ?? 0}/${freshness.sources_total ?? 0} sources have a success timestamp`],
+    ["Completeness", `${completeness.records_with_required_fields ?? 0}/${completeness.records_total ?? 0} records have required fields`],
+    ["Validity", `${validity.records_with_https_source_url ?? 0}/${validity.records_total ?? 0} records have HTTPS source URLs`],
+  ];
+  container.innerHTML = cards
+    .map(([label, value]) => `<div class="admin-meta-card"><div class="admin-meta-label">${escapeHtml(label)}</div><div class="admin-meta-value">${escapeHtml(value)}</div></div>`)
+    .join("") + `<p class="muted-note admin-quality-note">Separate operational signals only; not a composite quality score or a safety/completeness guarantee.</p>`;
 }
 
 function renderReports() {

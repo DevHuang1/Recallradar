@@ -22,6 +22,7 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 - [ ] The reviewed [change log](../frontend/changelog.html) is reachable from the web chooser and mobile source screen, and separates app changes from source freshness and safety evidence.
 - [ ] Freshness labels use the documented coarse policy: fresh means under 24 hours old, aging means 24 hours to under 7 days, stale means 7 days or older, and unavailable/unknown means no usable successful-sync timestamp or a failed source. These labels describe data recency only; they are not safety, completeness, or efficacy guarantees.
 - [ ] Matched records preserve the official source URL and the fields used for comparison.
+- [ ] The authenticated admin console exposes separate freshness, completeness, and HTTPS source-link validity dimensions; no composite quality score is presented as a safety or completeness guarantee.
 
 ### Safety and privacy
 
