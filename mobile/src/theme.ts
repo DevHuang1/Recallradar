@@ -3,8 +3,11 @@ export type ThemePalette = {
   surface: string;
   surfaceSub: string;
   border: string;
+  borderLip: string;
   text: string;
   muted: string;
+  blue: string;
+  blueLip: string;
   green: string;
   greenLip: string;
   greenDark: string;
@@ -12,12 +15,17 @@ export type ThemePalette = {
   macawLip: string;
   red: string;
   redLip: string;
+  redBg: string;
   redSoft: string;
   redBorder: string;
   amber: string;
   amberLip: string;
+  amberBg: string;
   amberSoft: string;
   amberBorder: string;
+  gray: string;
+  grayLip: string;
+  grayBg: string;
   skyTile: string;
   roseTile: string;
 };
@@ -27,8 +35,11 @@ export const LIGHT_THEME: ThemePalette = {
   surface: "#ffffff",
   surfaceSub: "#f7f7f7",
   border: "#e5e5e5",
+  borderLip: "#c8c8c8",
   text: "#4b4b4b",
   muted: "#777777",
+  blue: "#006eaa",
+  blueLip: "#00527f",
   green: "#287a00",
   greenLip: "#1e5c00",
   greenDark: "#1e5c00",
@@ -36,12 +47,17 @@ export const LIGHT_THEME: ThemePalette = {
   macawLip: "#00527f",
   red: "#b4232d",
   redLip: "#8e1c25",
+  redBg: "#ffdfe0",
   redSoft: "#ffdfe0",
   redBorder: "#b4232d",
   amber: "#ffc800",
   amberLip: "#e5a400",
+  amberBg: "#fff5cc",
   amberSoft: "#fff5cc",
   amberBorder: "#ffc800",
+  gray: "#4b4b4b",
+  grayLip: "#333333",
+  grayBg: "#f7f7f7",
   skyTile: "#edf7fe",
   roseTile: "#fef1f4",
 };
@@ -51,8 +67,11 @@ export const DARK_THEME: ThemePalette = {
   surface: "#1b2b34",
   surfaceSub: "#20333e",
   border: "#37464f",
+  borderLip: "#263942",
   text: "#f7f9fa",
   muted: "#afafaf",
+  blue: "#006eaa",
+  blueLip: "#00527f",
   green: "#287a00",
   greenLip: "#1e5c00",
   greenDark: "#1e5c00",
@@ -60,12 +79,17 @@ export const DARK_THEME: ThemePalette = {
   macawLip: "#00527f",
   red: "#b4232d",
   redLip: "#8e1c25",
+  redBg: "#2b1a1d",
   redSoft: "#2b1a1d",
   redBorder: "#b4232d",
   amber: "#ffc800",
   amberLip: "#e5a400",
+  amberBg: "#292214",
   amberSoft: "#292214",
   amberBorder: "#ffc800",
+  gray: "#afafaf",
+  grayLip: "#7d8b92",
+  grayBg: "#20333e",
   skyTile: "#1a2e3b",
   roseTile: "#2b1f27",
 };
