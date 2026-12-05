@@ -3,7 +3,7 @@
   "info": {
     "title": "RecallRadar ASEAN API",
     "version": "0.1.0-pilot",
-    "description": "A bounded pilot contract for source-attributed recall lookup. This document does not claim complete recall coverage, safety certification, clinical efficacy, emergency response, or national/global readiness.\n\nOnly the endpoints listed here are part of this initial public contract; administrative, bot, upload, AI, and report endpoints remain separately governed and are intentionally not described as stable partner APIs."
+    "description": "A bounded pilot contract for source-attributed recall lookup and anonymous outcome reporting. This document does not claim complete recall coverage, safety certification, clinical efficacy, emergency response, or national/global readiness.\n\nOnly the endpoints listed here are part of this initial public contract; administrative, bot, upload, AI, and record-report endpoints remain separately governed and are intentionally not described as stable partner APIs."
   },
   "servers": [
     {
@@ -139,10 +139,61 @@
           }
         }
       }
+    },
+    "/api/outcome-reports": {
+      "post": {
+        "operationId": "submitOutcomeReport",
+        "summary": "Submit an anonymous bounded outcome signal",
+        "description": "Stores only the validated closed-choice outcome fields. A repeated Idempotency-Key returns the original report ID instead of appending another report. This does not promise delivery after the app is closed or provide background delivery.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutcomeReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted or deduplicated outcome report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutcomeReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid closed-choice field or idempotency key"
+          },
+          "500": {
+            "description": "The report could not be persisted"
+          }
+        }
+      }
     }
   },
   "components": {
     "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "description": "Stable client operation ID, maximum 120 characters. Matching persisted keys are deduplicated.",
+        "schema": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9_.-]+$"
+        }
+      },
       "Agency": {
         "name": "agency",
         "in": "query",
@@ -532,6 +583,75 @@
           },
           "weighted_contribution": {
             "type": "number"
+          }
+        }
+      },
+      "OutcomeReportRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "context",
+          "outcome",
+          "action"
+        ],
+        "properties": {
+          "context": {
+            "type": "string",
+            "enum": ["RecallCheck", "ClaimCheck", "PriceMonitor", "PilotFeedback"]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": ["VerifiedWarning", "CorrectedMessage", "PlannerFollowUp", "ToolFeedback"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["checked_source", "stopped_using", "shared_warning", "contacted_professional", "flagged_market", "investigated_market", "checked_another_source", "saved_for_later", "could_not_act", "only_checked", "reported_problem"]
+          },
+          "usefulness": {
+            "type": ["string", "null"],
+            "enum": ["helpful", "somewhat_helpful", "not_helpful", "incorrect", null]
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 40,
+            "default": "en"
+          },
+          "mode": {
+            "type": "string",
+            "maxLength": 40,
+            "default": "online"
+          },
+          "country_code": {
+            "type": ["string", "null"],
+            "maxLength": 40
+          },
+          "region_code": {
+            "type": ["string", "null"],
+            "maxLength": 80
+          },
+          "source_record_id": {
+            "type": ["string", "null"],
+            "maxLength": 120
+          },
+          "created_at_client": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          }
+        }
+      },
+      "OutcomeReportResponse": {
+        "type": "object",
+        "required": ["ok", "report_id"],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "report_id": {
+            "type": "string"
+          },
+          "deduplicated": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
