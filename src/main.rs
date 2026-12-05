@@ -44,6 +44,8 @@ const ADMIN_STATE_FILE: &str = "data/admin_state.json";
 const SYNC_STATUS_FILE: &str = "data/sync_status.json";
 const REPORTS_FILE: &str = "data/record_reports.json";
 const OUTCOME_REPORTS_FILE: &str = "data/outcome_reports.json";
+const SMALL_JSON_BODY_LIMIT: usize = 64 * 1024;
+const TEXT_BODY_LIMIT: usize = 128 * 1024;
 
 async fn browser_error_page(request: Request, next: Next) -> Response {
     let path = request.uri().path();
@@ -1871,19 +1873,37 @@ async fn main() {
         .route("/api/meta", get(meta))
         .route("/api/monitor/query", post(market_query))
         .route("/api/recalls", get(list_recalls))
-        .route("/api/match", post(run_match))
-        .route("/api/parse-text", post(parse_label_text))
+        .route(
+            "/api/match",
+            post(run_match).layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
+        )
+        .route(
+            "/api/parse-text",
+            post(parse_label_text).layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+        )
         .route("/api/scan-json", post(scan_label_json))
         .route("/api/label-fields", post(scan_label_fields))
         .route("/api/scan", post(scan_label_image))
         .route("/api/explain", post(explain))
-        .route("/api/a2ui/chat", post(a2ui_chat))
+        .route(
+            "/api/a2ui/chat",
+            post(a2ui_chat).layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+        )
         .route("/api/verify-claim", post(verify_claim))
-        .route("/api/record-reports", post(submit_record_report))
-        .route("/api/outcome-reports", post(submit_outcome_report))
+        .route(
+            "/api/record-reports",
+            post(submit_record_report).layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
+        )
+        .route(
+            "/api/outcome-reports",
+            post(submit_outcome_report).layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
+        )
         .nest("/api/admin", admin_routes)
         .route("/api/bots/health", get(bots_health))
-        .route("/api/bots/preview", post(bots_preview))
+        .route(
+            "/api/bots/preview",
+            post(bots_preview).layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+        )
         .route("/api/bots/line", post(line_webhook))
         .route("/api/bots/viber", post(viber_webhook))
         .nest_service("/", ServeDir::new("frontend"))
