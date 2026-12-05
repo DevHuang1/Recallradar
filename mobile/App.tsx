@@ -1094,6 +1094,8 @@ export default function App() {
                       <TactileButton
                         label="Share unsigned JSON preview"
                         onPress={() => shareEvidencePassport(matchResult)}
+                        accessibilityLabel="Share unsigned Evidence Passport JSON preview"
+                        accessibilityHint="Opens the device share sheet. The preview is local-only and not authenticated."
                         bgColor={theme.surfaceSub}
                         lipColor={theme.borderLip}
                         borderColor={theme.border}

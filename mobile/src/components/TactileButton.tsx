@@ -11,6 +11,7 @@ interface Props {
   fontSize?: number;
   uppercase?: boolean;
   accessibilityLabel?: string;
+  accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -27,6 +28,7 @@ export const TactileButton: React.FC<Props> = ({
   fontSize = 15,
   uppercase = false,
   accessibilityLabel,
+  accessibilityHint,
   style,
 }) => {
   const pressAnim = useRef(new Animated.Value(0)).current;
@@ -64,6 +66,7 @@ export const TactileButton: React.FC<Props> = ({
       accessible
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || label}
+      accessibilityHint={accessibilityHint}
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}

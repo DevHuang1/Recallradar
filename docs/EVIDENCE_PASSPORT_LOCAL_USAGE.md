@@ -89,6 +89,8 @@ The Expo result screen provides the same bounded local-only preview for a matche
 
 The mobile action is an unsigned convenience export, not a verified passport. It does not provision or expose an HMAC key, connect to an EHR, add patient identifiers, or provide clinical decision support. The share sheet may hand the JSON to another app; users should treat it as local preview metadata and verify the official notice independently.
 
+The share control exposes a native button role, an explicit “Share unsigned Evidence Passport JSON preview” label, and a hint that the device share sheet will open and the preview is not authenticated. This improves screen-reader context but is not a substitute for VoiceOver/TalkBack testing on representative iOS and Android devices.
+
 ## Import and verification example
 
 Import is intentionally strict. All contract structs reject unknown JSON fields, including fields such as `patient_id`, `diagnosis`, `symptoms`, or `medication_history`. After deserialization, validate the contract and verify the integrity object before presenting the source metadata as unchanged.
