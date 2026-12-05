@@ -5,6 +5,7 @@ mod matcher;
 mod models;
 mod registry;
 
+use std::convert::Infallible;
 use std::io::Write;
 use std::net::SocketAddr;
 use std::path::Path;
@@ -26,6 +27,7 @@ use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::sync::RwLock;
+use tower::limit::ConcurrencyLimitLayer;
 use tower_http::{cors::CorsLayer, services::ServeDir};
 use tracing::{info, warn};
 
@@ -46,6 +48,8 @@ const REPORTS_FILE: &str = "data/record_reports.json";
 const OUTCOME_REPORTS_FILE: &str = "data/outcome_reports.json";
 const SMALL_JSON_BODY_LIMIT: usize = 64 * 1024;
 const TEXT_BODY_LIMIT: usize = 128 * 1024;
+const EXPENSIVE_CONCURRENCY_LIMIT: usize = 4;
+const REPORT_CONCURRENCY_LIMIT: usize = 16;
 
 async fn browser_error_page(request: Request, next: Next) -> Response {
     let path = request.uri().path();
@@ -1881,28 +1885,42 @@ async fn main() {
             "/api/parse-text",
             post(parse_label_text).layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
         )
-        .route("/api/scan-json", post(scan_label_json))
+        .route(
+            "/api/scan-json",
+            post(scan_label_json).layer(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT)),
+        )
         .route("/api/label-fields", post(scan_label_fields))
-        .route("/api/scan", post(scan_label_image))
+        .route(
+            "/api/scan",
+            post(scan_label_image).layer(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT)),
+        )
         .route("/api/explain", post(explain))
         .route(
             "/api/a2ui/chat",
-            post(a2ui_chat).layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+            post(a2ui_chat)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
         )
         .route("/api/verify-claim", post(verify_claim))
         .route(
             "/api/record-reports",
-            post(submit_record_report).layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
+            post(submit_record_report)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(REPORT_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
         )
         .route(
             "/api/outcome-reports",
-            post(submit_outcome_report).layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
+            post(submit_outcome_report)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(REPORT_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
         )
         .nest("/api/admin", admin_routes)
         .route("/api/bots/health", get(bots_health))
         .route(
             "/api/bots/preview",
-            post(bots_preview).layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+            post(bots_preview)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
         )
         .route("/api/bots/line", post(line_webhook))
         .route("/api/bots/viber", post(viber_webhook))
