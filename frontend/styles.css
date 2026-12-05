@@ -39,6 +39,8 @@
   --danger-text: #a22d3c;
   --warning-text: #754e08;
   --success-text: #2b5f43;
+  --radius-card: 22px;
+  --radius-control: 14px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1922,4 +1924,31 @@ a:focus-visible, button:focus-visible, summary:focus-visible,
   border-radius: 8px;
   background: var(--secondary-soft);
   color: var(--text);
+}
+
+
+/* Rounded, age-friendly interaction layer: generous targets, clear grouping, and calm focus. */
+button, input, select, textarea { font-size: max(1rem, 16px); }
+button, select, input[type="text"], input[type="number"], textarea { border-radius: var(--radius-control); }
+.btn-green, .btn-outline, .sample-chip, .text-action, .icon-pill, .lang-select {
+  min-height: 44px;
+  border-radius: var(--radius-control);
+}
+.btn-green, .btn-outline { padding-inline: 16px; }
+.page-panel, .page-heading, .result-evidence, .meta-box, .impact-card, .settings-card,
+.source-status, .source-coverage-card, .quiet-details, .outcome-reporter, .claim-result {
+  border-radius: var(--radius-card);
+}
+input[type="text"], input[type="number"], textarea, .claim-file-btn, .profile-select {
+  min-height: 48px;
+}
+:focus-visible {
+  outline: 3px solid var(--macaw);
+  outline-offset: 3px;
+  border-radius: var(--radius-control);
+}
+@media (pointer: coarse) {
+  .top-controls { gap: 8px; }
+  .top-controls .icon-pill, .top-controls .lang-select { min-height: 44px; }
+  .text-action { padding: 8px 10px; }
 }
