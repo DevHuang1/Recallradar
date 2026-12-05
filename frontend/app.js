@@ -508,6 +508,7 @@ for (const [code, dict] of Object.entries(EXTRA_STRINGS)) {
 
 const CABINET_KEY = "recallradar_home_cabinet_v1";
 const CACHE_RECALLS_KEY = "recallradar_cached_recalls_v1";
+const CACHE_RECALLS_META_KEY = "recallradar_cached_recalls_meta_v1";
 const PREFS_KEY = "recallradar_prefs_v1";
 const PROFILES_KEY = "recallradar_profiles_v1";
 const ACTIVE_PROFILE_KEY = "recallradar_active_profile_v1";
@@ -1109,9 +1110,15 @@ function renderFreshness() {
   if (!badge) return;
   const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
   if (!dataMeta) {
-    badge.textContent = dict.fresh_offline || "Offline cache";
+    let cachedAt = null;
+    try {
+      cachedAt = Number(localStorage.getItem(CACHE_RECALLS_META_KEY)) || null;
+    } catch {}
+    const savedAt = cachedAt ? ` · saved ${relativeTime(Math.floor(cachedAt / 1000))} ago` : "";
+    badge.textContent = `${dict.fresh_offline || "Offline cache"}${savedAt}`;
     badge.classList.add("is-offline");
-    badge.title = "Showing the last cached recall list. Reconnect to refresh.";
+    badge.title = `Showing the last cached recall list${savedAt}. Reconnect to refresh.`;
+    badge.setAttribute("aria-label", badge.title);
     return;
   }
   const mode = dataMeta.data_mode === "demo" ? dict.fresh_demo || "Demo data" : dict.fresh_live || "Official data";
@@ -1559,6 +1566,7 @@ async function clearLocalData() {
     [
       CABINET_KEY,
       CACHE_RECALLS_KEY,
+      CACHE_RECALLS_META_KEY,
       PROFILES_KEY,
       ACTIVE_PROFILE_KEY,
       ALERTS_KEY,
@@ -2069,7 +2077,10 @@ async function loadRegistry() {
     registryConnection = res.headers.has("X-RecallRadar-Cache") ? "cached" : "live";
     if (!q && !agency) {
       cachedRecalls = items;
-      try { localStorage.setItem(CACHE_RECALLS_KEY, JSON.stringify(items)); } catch {}
+      try {
+        localStorage.setItem(CACHE_RECALLS_KEY, JSON.stringify(items));
+        if (registryConnection === "live") localStorage.setItem(CACHE_RECALLS_META_KEY, String(Date.now()));
+      } catch {}
     }
   } catch {
     registryConnection = "cached";
