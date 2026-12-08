@@ -4,64 +4,69 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf8f2">
-  <title>Impact, evidence &amp; safeguards · ASEAN public tools</title>
+  <title data-site-i18n="impact_title">Impact, evidence &amp; safeguards · ASEAN public tools</title>
   <link rel="stylesheet" href="/suite.css">
 </head>
 <body>
+<script>try{if(JSON.parse(localStorage.getItem("recallradar_prefs_v1")||"{}").dark)document.body.classList.add("dark-mode")}catch{}</script>
   <main class="container impact-page">
-    <header class="mast"><span>ASEAN public tools</span><a href="/">← App chooser</a></header>
-    <p class="eyebrow">AI4SDG project brief</p>
-    <h1>Impact, evidence &amp; safeguards</h1>
-    <p class="lead">This page explains what the tools are designed to improve, what the current evidence can and cannot show, and how a field pilot should test whether the systems create safe, equitable public value.</p>
+    <header class="mast"><span data-site-i18n="brand">ASEAN public tools</span><div class="mast-actions"><label class="site-language"><span data-site-i18n="language">Language</span><select data-site-lang data-site-i18n-aria="language"></select></label><a href="/" data-site-i18n="chooser">← App chooser</a><button class="theme-toggle" data-theme-toggle type="button" aria-pressed="false">Dark</button></div></header>
+    <p class="eyebrow" data-site-i18n="impact_eyebrow">AI4SDG project brief</p>
+    <h1 data-site-i18n="impact_heading">Impact, evidence &amp; safeguards</h1>
+    <p class="lead" data-site-i18n="impact_lead">This page explains what the tools are designed to improve, what the current evidence can and cannot show, and how a field pilot should test whether the systems create safe, equitable public value.</p>
 
-    <section class="impact-grid" aria-label="Project outcomes">
-      <article class="impact-card"><span class="impact-number">01</span><h2>Household safety</h2><p>Help people verify food, medicine, and cosmetic warnings before sharing or using a product, even with low bandwidth and limited literacy.</p><span class="tag">SDG 3 · SDG 16</span></article>
-      <article class="impact-card"><span class="impact-number">02</span><h2>Faster local action</h2><p>Help planners inspect food-price changes, missing observations, and possible shocks through a shared evidence trail rather than an unexplained prediction.</p><span class="tag">SDG 2 · SDG 11</span></article>
-      <article class="impact-card"><span class="impact-number">03</span><h2>Trustworthy data use</h2><p>Keep AI bounded: use it to extract or route questions, while deterministic checks, source links, uncertainty labels, and human review control the result.</p><span class="tag">SDG 16 · Responsible AI</span></article>
+    <section class="impact-grid" data-site-i18n-aria="impact_outcomes_aria" aria-label="Project outcomes">
+      <article class="impact-card"><span class="impact-number">01</span><h2 data-site-i18n="impact_card1_title">Household safety</h2><p data-site-i18n="impact_card1_text">Help people verify food, medicine, and cosmetic warnings before sharing or using a product, even with low bandwidth and limited literacy.</p><span class="tag" data-site-i18n="impact_card1_tag">SDG 3 · SDG 16</span></article>
+      <article class="impact-card"><span class="impact-number">02</span><h2 data-site-i18n="impact_card2_title">Faster local action</h2><p data-site-i18n="impact_card2_text">Help planners inspect food-price changes, missing observations, and possible shocks through a shared evidence trail rather than an unexplained prediction.</p><span class="tag" data-site-i18n="impact_card2_tag">SDG 2 · SDG 11</span></article>
+      <article class="impact-card"><span class="impact-number">03</span><h2 data-site-i18n="impact_card3_title">Trustworthy data use</h2><p data-site-i18n="impact_card3_text">Keep AI bounded: use it to extract or route questions, while deterministic checks, source links, uncertainty labels, and human review control the result.</p><span class="tag" data-site-i18n="impact_card3_tag">SDG 16 · Responsible AI</span></article>
     </section>
 
     <section class="section evidence-panel">
-      <p class="eyebrow">Evidence status</p>
-      <h2>What is demonstrated now</h2>
+      <p class="eyebrow" data-site-i18n="impact_evidence_eyebrow">Evidence status</p>
+      <h2 data-site-i18n="impact_evidence_heading">What is demonstrated now</h2>
       <div class="evidence-list">
-        <div><strong>Working prototype</strong><span>RecallRadar checks records against four ASEAN regulator sources; Food prices &amp; floods connects dated incident reports with observed or modeled price data.</span></div>
-        <div><strong>Technical evidence</strong><span>Recall matches and price calculations are deterministic and source-grounded. AI cannot invent a recall status or price value.</span></div>
-        <div><strong>Not yet proven</strong><span>The current prototype does not establish reduced illness, lower food insecurity, flood causation, or population-level impact. Those require field evaluation against a non-AI baseline.</span></div>
+        <div><strong data-site-i18n="impact_evidence1_label">Working prototype</strong><span data-site-i18n="impact_evidence1_text">RecallRadar checks records against four ASEAN regulator sources; Food prices &amp; floods connects dated incident reports with observed or modeled price data.</span></div>
+        <div><strong data-site-i18n="impact_evidence2_label">Technical evidence</strong><span data-site-i18n="impact_evidence2_text">Recall matches and price calculations are deterministic and source-grounded. AI cannot invent a recall status or price value.</span></div>
+        <div><strong data-site-i18n="impact_evidence3_label">Not yet proven</strong><span data-site-i18n="impact_evidence3_text">The current prototype does not establish reduced illness, lower food insecurity, flood causation, or population-level impact. Those require field evaluation against a non-AI baseline.</span></div>
       </div>
-      <p class="callout"><strong>Interpretation rule:</strong> coverage, model accuracy, number of users, and forecast availability are reach or technical indicators—not proof of improved SDG outcomes.</p>
+      <p class="callout"><strong data-site-i18n="impact_rule_label">Interpretation rule:</strong> <span data-site-i18n="impact_rule_text">coverage, model accuracy, number of users, and forecast availability are reach or technical indicators—not proof of improved SDG outcomes.</span></p>
     </section>
 
     <section class="section">
-      <p class="eyebrow">Responsible AI release gates</p>
-      <h2>Controls built into the product direction</h2>
+      <p class="eyebrow" data-site-i18n="impact_gates_eyebrow">Responsible AI release gates</p>
+      <h2 data-site-i18n="impact_gates_heading">Controls built into the product direction</h2>
       <div class="check-grid">
-        <div><h3>Grounded outputs</h3><p>Official records and saved observations remain the source of truth. AI is a bounded interface layer, not the database of record.</p></div>
-        <div><h3>Visible uncertainty</h3><p>Missing quotes, modeled estimates, data coverage, confidence indicators, and non-causation notes are shown beside the result.</p></div>
-        <div><h3>Human control</h3><p>Users can inspect source notices, edit extracted fields, re-check, report record problems, and choose safer next steps.</p></div>
-        <div><h3>Inclusion by design</h3><p>Offline-first flows, local storage, voice support, larger text, multilingual labels, and low-connectivity workflows are treated as requirements.</p></div>
-        <div><h3>Privacy by default</h3><p>Household cabinet and impact counts stay on the device. Reports ask users not to submit contact or health information.</p></div>
-        <div><h3>Operational accountability</h3><p>Source coverage, sync status, record reports, delisting, and reload controls support a reviewable operations workflow.</p></div>
+        <div><h3 data-site-i18n="impact_gate1_title">Grounded outputs</h3><p data-site-i18n="impact_gate1_text">Official records and saved observations remain the source of truth. AI is a bounded interface layer, not the database of record.</p></div>
+        <div><h3 data-site-i18n="impact_gate2_title">Visible uncertainty</h3><p data-site-i18n="impact_gate2_text">Missing quotes, modeled estimates, data coverage, confidence indicators, and non-causation notes are shown beside the result.</p></div>
+        <div><h3 data-site-i18n="impact_gate3_title">Human control</h3><p data-site-i18n="impact_gate3_text">Users can inspect source notices, edit extracted fields, re-check, report record problems, and choose safer next steps.</p></div>
+        <div><h3 data-site-i18n="impact_gate4_title">Inclusion by design</h3><p data-site-i18n="impact_gate4_text">Offline-first flows, local storage, voice support, larger text, multilingual labels, and low-connectivity workflows are treated as requirements.</p></div>
+        <div><h3 data-site-i18n="impact_gate5_title">Privacy by default</h3><p data-site-i18n="impact_gate5_text">Household cabinet and impact counts stay on the device. Reports ask users not to submit contact or health information.</p></div>
+        <div><h3 data-site-i18n="impact_gate6_title">Operational accountability</h3><p data-site-i18n="impact_gate6_text">Source coverage, sync status, record reports, delisting, and reload controls support a reviewable operations workflow.</p></div>
       </div>
     </section>
 
     <section class="section pilot-panel">
-      <p class="eyebrow">Validation plan</p>
-      <h2>30 / 60 / 90 days</h2>
+      <p class="eyebrow" data-site-i18n="impact_plan_eyebrow">Validation plan</p>
+      <h2 data-site-i18n="impact_plan_heading">30 / 60 / 90 days</h2>
       <ol class="timeline">
-        <li><strong>Days 0–30 · Define and de-risk.</strong> Choose one beneficiary outcome, one geography, one accountable decision-maker, and one non-AI baseline. Map data ownership, missing groups, consent, harms, and the action that follows each result.</li>
-        <li><strong>Days 31–60 · Test feasibility.</strong> Run household and planner usability sessions. Measure subgroup, language, connectivity, calibration, abstention, privacy exposure, and human-review burden. Compare AI with simpler rules or existing workflows.</li>
-        <li><strong>Days 61–90 · Test value and adoption.</strong> Run a bounded pilot or retrospective comparison. Track time-to-verify, correct recall identification, action completion, missing-data interpretation, equity, harms, appeals, cost, and whether a local institution will own recurring operations.</li>
+        <li><strong data-site-i18n="impact_timeline1_lead">Days 0–30 · Define and de-risk.</strong> <span data-site-i18n="impact_timeline1_text">Choose one beneficiary outcome, one geography, one accountable decision-maker, and one non-AI baseline. Map data ownership, missing groups, consent, harms, and the action that follows each result.</span></li>
+        <li><strong data-site-i18n="impact_timeline2_lead">Days 31–60 · Test feasibility.</strong> <span data-site-i18n="impact_timeline2_text">Run household and planner usability sessions. Measure subgroup, language, connectivity, calibration, abstention, privacy exposure, and human-review burden. Compare AI with simpler rules or existing workflows.</span></li>
+        <li><strong data-site-i18n="impact_timeline3_lead">Days 61–90 · Test value and adoption.</strong> <span data-site-i18n="impact_timeline3_text">Run a bounded pilot or retrospective comparison. Track time-to-verify, correct recall identification, action completion, missing-data interpretation, equity, harms, appeals, cost, and whether a local institution will own recurring operations.</span></li>
       </ol>
     </section>
 
     <section class="section sustainability-panel">
-      <p class="eyebrow">Scale pathway</p>
-      <h2>From prototype to public capability</h2>
-      <p>The likely route is hybrid: public or development partners define outcomes, safeguards, and data governance; local NGOs, agencies, researchers, or service providers support implementation; and open interfaces reduce vendor lock-in. Pilot finance must include maintenance, documentation, security, local training, monitoring, and a clear exit plan—not only model development.</p>
-      <div class="source-links"><a href="https://unsdg.un.org/latest/announcements/harnessing-artificial-intelligence-sustainable-development-goals-sdgs">UN AI and SDGs</a><a href="https://www.unesco.org/en/artificial-intelligence/recommendation-ethics">UNESCO AI ethics</a><a href="https://unstats.un.org/sdgs/report/2024/unlocking/">UN SDG data gaps</a><a href="https://www.nist.gov/itl/ai-risk-management-framework">NIST AI RMF</a><a href="https://www.digitalpublicgoods.net/dpg-sustainability-report">Digital public goods sustainability</a></div>
+      <p class="eyebrow" data-site-i18n="impact_scale_eyebrow">Scale pathway</p>
+      <h2 data-site-i18n="impact_scale_heading">From prototype to public capability</h2>
+      <p data-site-i18n="impact_scale_text">The likely route is hybrid: public or development partners define outcomes, safeguards, and data governance; local NGOs, agencies, researchers, or service providers support implementation; and open interfaces reduce vendor lock-in. Pilot finance must include maintenance, documentation, security, local training, monitoring, and a clear exit plan—not only model development.</p>
+      <div class="source-links"><a href="https://unsdg.un.org/latest/announcements/harnessing-artificial-intelligence-sustainable-development-goals-sdgs" data-site-i18n="impact_source1">UN AI and SDGs</a><a href="https://www.unesco.org/en/artificial-intelligence/recommendation-ethics" data-site-i18n="impact_source2">UNESCO AI ethics</a><a href="https://unstats.un.org/sdgs/report/2024/unlocking/" data-site-i18n="impact_source3">UN SDG data gaps</a><a href="https://www.nist.gov/itl/ai-risk-management-framework" data-site-i18n="impact_source4">NIST AI RMF</a><a href="https://www.digitalpublicgoods.net/dpg-sustainability-report" data-site-i18n="impact_source5">Digital public goods sustainability</a></div>
     </section>
 
-    <footer class="page-footer"><a href="/">Back to the app chooser</a><span>Landscape review updated for application readiness</span></footer>
+    <footer class="page-footer"><a href="/" data-site-i18n="impact_footer_back">Back to the app chooser</a><span data-site-i18n="impact_footer_note">Landscape review updated for application readiness</span></footer>
   </main>
+  <script src="/i18n/common.js"></script>
+  <script src="/i18n/impact.js"></script>
+  <script src="/site-i18n.js"></script>
+  <script src="/theme.js"></script>
 </body>
 </html>

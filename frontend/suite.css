@@ -125,3 +125,62 @@ details:not([open])::details-content { block-size: 0; }
 .source-links a { font-size: .9rem; }
 .page-footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; font-size: .85rem; color: var(--muted); }
 @media (max-width: 46rem) { .impact-grid, .check-grid { grid-template-columns: 1fr; } .evidence-list > div { grid-template-columns: 1fr; gap: .2rem; } .page-footer { display: grid; } }
+
+/* Shared theme toggle */
+.theme-toggle {
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 700;
+  min-height: 40px;
+  padding: .35rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.theme-toggle:hover { border-color: var(--ink); }
+.theme-toggle:focus-visible { outline: 3px solid var(--brick); outline-offset: 3px; }
+
+/* Manual dark mode for suite pages (home, heat, monitor, impact, changelog) */
+body.dark-mode {
+  color-scheme: dark;
+  --paper: #131f24;
+  --ink: #f7f9fa;
+  --muted: #afafaf;
+  --line: #37464f;
+  --brick: #ffb199;
+  background: var(--paper);
+  color: var(--ink);
+}
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3 { color: var(--ink); }
+body.dark-mode .mast { border-color: var(--line); }
+body.dark-mode p a,
+body.dark-mode li a,
+body.dark-mode td a,
+body.dark-mode .source-links a { color: #9fe0c0; }
+body.dark-mode .apps a:last-child { color: #ffb199; }
+body.dark-mode .site-language select,
+body.dark-mode .filters select,
+body.dark-mode .official-country select,
+body.dark-mode #ask-form input,
+body.dark-mode .demo-bar button,
+body.dark-mode .btn-secondary,
+body.dark-mode .shock-list button,
+body.dark-mode .impact-card,
+body.dark-mode .check-grid > div,
+body.dark-mode .kpi-card,
+body.dark-mode .chart,
+body.dark-mode .pop-panel {
+  background: #1b2b34;
+  color: var(--ink);
+  border-color: var(--line);
+}
+body.dark-mode .workspace aside,
+body.dark-mode .shocks-box,
+body.dark-mode .callout { background: #20333e; }
+body.dark-mode .demo-bar button:hover,
+body.dark-mode .btn-secondary:hover { background: #263f4c; }
+body.dark-mode .pop-panel::backdrop { background: rgba(0, 0, 0, .5); }

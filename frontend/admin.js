@@ -1,5 +1,4 @@
 const TOKEN_KEY = "recallradar_admin_token";
-const THEME_KEY = "recallradar_admin_dark";
 
 const state = {
   token: sessionStorage.getItem(TOKEN_KEY) || "",
@@ -682,16 +681,5 @@ el("admin-lock")?.addEventListener("click", () => {
   sessionStorage.removeItem(TOKEN_KEY);
   showLogin("Console locked.");
 });
-
-el("admin-theme")?.addEventListener("click", () => {
-  const dark = document.body.classList.toggle("dark-mode");
-  localStorage.setItem(THEME_KEY, String(dark));
-  el("admin-theme").textContent = dark ? "Light" : "Dark";
-});
-
-if (localStorage.getItem(THEME_KEY) === "true") {
-  document.body.classList.add("dark-mode");
-  if (el("admin-theme")) el("admin-theme").textContent = "Light";
-}
 
 loadAdmin();

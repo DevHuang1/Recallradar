@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>You’re offline | RecallRadar</title>
-  <link rel="stylesheet" href="/status/status.css?v=web-23">
+  <title data-site-i18n="offline_page_title">You’re offline | RecallRadar</title>
+  <link rel="stylesheet" href="/status/status.css?v=web-27">
   <script>
     try {
       const prefs = JSON.parse(localStorage.getItem("recallradar_prefs_v1") || "{}");
@@ -16,10 +16,16 @@
 </head>
 <body class="status-page">
   <main class="status-layout">
+    <label class="site-language"><span data-site-i18n="language">Language</span><select data-site-lang data-site-i18n-aria="language"></select></label>
     <a class="status-brand" href="/recall.html">RecallRadar</a>
-    <h1>You’re offline</h1>
-    <p>Connect to the internet and try again. If you’ve opened RecallRadar before, you may still be able to check saved recall records.</p>
-    <div class="status-actions"><a class="status-action" href="/recall.html">Open RecallRadar</a><button type="button" onclick="location.reload()">Try this page again</button></div>
+    <button class="status-theme" data-theme-toggle type="button" aria-pressed="false">Dark</button>
+    <h1 data-site-i18n="offline_title">You’re offline</h1>
+    <p data-site-i18n="offline_body">Connect to the internet and try again. If you’ve opened RecallRadar before, you may still be able to check saved recall records.</p>
+    <div class="status-actions"><a class="status-action" href="/recall.html" data-site-i18n="offline_open_app">Open RecallRadar</a><button type="button" onclick="location.reload()" data-site-i18n="offline_retry">Try this page again</button></div>
   </main>
+  <script src="/theme.js"></script>
+  <script src="/i18n/common.js"></script>
+  <script src="/i18n/status.js"></script>
+  <script src="/site-i18n.js"></script>
 </body>
 </html>

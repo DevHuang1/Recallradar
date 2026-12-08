@@ -4,33 +4,38 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#faf8f2">
-  <title>Change log · ASEAN public tools</title>
+  <title data-site-i18n="changelog_title">Change log · ASEAN public tools</title>
   <link rel="stylesheet" href="/suite.css">
 </head>
 <body>
+<script>try{if(JSON.parse(localStorage.getItem("recallradar_prefs_v1")||"{}").dark)document.body.classList.add("dark-mode")}catch{}</script>
   <main class="container">
-    <header class="mast"><span>ASEAN public tools</span><a href="/">← App chooser</a></header>
+    <header class="mast"><span data-site-i18n="brand">ASEAN public tools</span><div class="mast-actions"><label class="site-language"><span data-site-i18n="language">Language</span><select data-site-lang data-site-i18n-aria="language"></select></label><a href="/" data-site-i18n="chooser">← App chooser</a><button class="theme-toggle" data-theme-toggle type="button" aria-pressed="false">Dark</button></div></header>
     <article class="panel">
-      <p class="eyebrow">Reviewed pilot updates</p>
-      <h1>Change log</h1>
-      <p class="page-description">A short record of material product and safety-control changes. Data freshness is shown separately in each app; an app update does not mean that source coverage is complete or that a product is safe.</p>
+      <p class="eyebrow" data-site-i18n="changelog_eyebrow">Reviewed pilot updates</p>
+      <h1 data-site-i18n="changelog_heading">Change log</h1>
+      <p class="page-description" data-site-i18n="changelog_intro">A short record of material product and safety-control changes. Data freshness is shown separately in each app; an app update does not mean that source coverage is complete or that a product is safe.</p>
 
       <section aria-labelledby="dec-2026">
-        <h2 id="dec-2026">December 2026</h2>
+        <h2 id="dec-2026" data-site-i18n="changelog_month">December 2026</h2>
         <ul>
-          <li><strong>5 December</strong> — Added privacy-minimized API completion signals containing only method, path, status, and duration. Deployment dashboards, alerting, retention, access control, and on-call ownership remain separate operational gates.</li>
-          <li><strong>5 December</strong> — Added a bounded pilot threat model covering web, Expo mobile, API, persistence, source synchronization, and optional integrations. It records current controls and evidence still required before expansion.</li>
-          <li><strong>5 December</strong> — Added endpoint-specific request-size limits and bounded concurrency for selected expensive public routes. These controls do not replace authentication, distributed rate limiting, or abuse monitoring.</li>
-          <li><strong>5 December</strong> — Clarified deployment preflight, source freshness, live-mode, CORS, public-health, and cache-control behavior. These checks do not establish national or global readiness.</li>
+          <li><strong data-site-i18n="changelog_entry1_date">5 December</strong> — <span data-site-i18n="changelog_entry1_text">Added privacy-minimized API completion signals containing only method, path, status, and duration. Deployment dashboards, alerting, retention, access control, and on-call ownership remain separate operational gates.</span></li>
+          <li><strong data-site-i18n="changelog_entry2_date">5 December</strong> — <span data-site-i18n="changelog_entry2_text">Added a bounded pilot threat model covering web, Expo mobile, API, persistence, source synchronization, and optional integrations. It records current controls and evidence still required before expansion.</span></li>
+          <li><strong data-site-i18n="changelog_entry3_date">5 December</strong> — <span data-site-i18n="changelog_entry3_text">Added endpoint-specific request-size limits and bounded concurrency for selected expensive public routes. These controls do not replace authentication, distributed rate limiting, or abuse monitoring.</span></li>
+          <li><strong data-site-i18n="changelog_entry4_date">5 December</strong> — <span data-site-i18n="changelog_entry4_text">Clarified deployment preflight, source freshness, live-mode, CORS, public-health, and cache-control behavior. These checks do not establish national or global readiness.</span></li>
         </ul>
       </section>
 
       <aside class="notice" role="note">
-        <strong>Safety boundary</strong>
-        <p>A missing match is not proof that a product is safe. Verify the official source, timestamp, coverage, and local guidance before acting. This pilot is not an emergency dispatch, diagnosis, treatment, or official certification service.</p>
+        <strong data-site-i18n="changelog_notice_title">Safety boundary</strong>
+        <p data-site-i18n="changelog_notice_text">A missing match is not proof that a product is safe. Verify the official source, timestamp, coverage, and local guidance before acting. This pilot is not an emergency dispatch, diagnosis, treatment, or official certification service.</p>
       </aside>
     </article>
-    <footer class="page-footer"><a href="/">Back to the app chooser</a><span>Changes are reviewed before release; unresolved safety, privacy, accessibility, localization, partner, or field gates block expansion.</span></footer>
+    <footer class="page-footer"><a href="/" data-site-i18n="changelog_footer_back">Back to the app chooser</a><span data-site-i18n="changelog_footer_note">Changes are reviewed before release; unresolved safety, privacy, accessibility, localization, partner, or field gates block expansion.</span></footer>
   </main>
+  <script src="/i18n/common.js"></script>
+  <script src="/i18n/changelog.js"></script>
+  <script src="/site-i18n.js"></script>
+  <script src="/theme.js"></script>
 </body>
 </html>

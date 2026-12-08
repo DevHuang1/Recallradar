@@ -5,21 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#2e6047" />
-    <title>Evidence Passport · ASEAN Public Tools</title>
+    <title data-site-i18n="passport_doc_title">Evidence Passport · ASEAN Public Tools</title>
     <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" />
     <link rel="stylesheet" href="/passport.css" />
     <script src="/passport.js" defer></script>
   </head>
   <body>
+<script>try{if(JSON.parse(localStorage.getItem("recallradar_prefs_v1")||"{}").dark)document.body.classList.add("dark-mode")}catch{}</script>
     <main class="passport-shell">
-      <p class="eyebrow">ASEAN Public Tools</p>
-      <h1>Evidence Passport</h1>
-      <p class="intro">
+      <div class="page-tools">
+        <label class="site-language"><span data-site-i18n="language">Language</span><select data-site-lang data-site-i18n-aria="language"></select></label>
+        <button class="theme-toggle" data-theme-toggle type="button" aria-pressed="false">Dark</button>
+      </div>
+      <p class="eyebrow" data-site-i18n="passport_eyebrow">ASEAN Public Tools</p>
+      <h1 data-site-i18n="passport_title">Evidence Passport</h1>
+      <p class="intro" data-site-i18n="passport_intro">
         This page replays the recorded evidence behind one product check. It is a hash-backed
         record of what the active registry said at that moment, not a guarantee that a product is
         safe or unsafe.
       </p>
-      <p id="passport-status" class="status" role="status">Loading passport…</p>
+      <p id="passport-status" class="status" role="status" data-site-i18n="passport_status_loading">Loading passport…</p>
       <article id="passport-content" class="passport-card" hidden>
         <div class="verdict-row">
           <span id="passport-verdict" class="verdict"></span>
@@ -28,27 +33,31 @@
         <h2 id="passport-title">—</h2>
         <p id="passport-uncertainty" class="uncertainty"></p>
         <dl class="facts">
-          <div><dt>Created</dt><dd id="passport-created">—</dd></div>
-          <div><dt>Manifest</dt><dd id="passport-manifest">—</dd></div>
-          <div><dt>Manifest status</dt><dd id="passport-manifest-status">—</dd></div>
-          <div><dt>Input hash</dt><dd id="passport-input-hash">—</dd></div>
-          <div><dt>Result hash</dt><dd id="passport-output-hash">—</dd></div>
-          <div><dt>Evidence records</dt><dd id="passport-records">—</dd></div>
-          <div><dt>Source agency</dt><dd id="passport-agency">—</dd></div>
-          <div><dt>Rule version</dt><dd id="passport-rule">—</dd></div>
-          <div><dt>Regulator review</dt><dd id="passport-review">—</dd></div>
+          <div><dt data-site-i18n="passport_created">Created</dt><dd id="passport-created">—</dd></div>
+          <div><dt data-site-i18n="passport_manifest">Manifest</dt><dd id="passport-manifest">—</dd></div>
+          <div><dt data-site-i18n="passport_manifest_status">Manifest status</dt><dd id="passport-manifest-status">—</dd></div>
+          <div><dt data-site-i18n="passport_input_hash">Input hash</dt><dd id="passport-input-hash">—</dd></div>
+          <div><dt data-site-i18n="passport_output_hash">Result hash</dt><dd id="passport-output-hash">—</dd></div>
+          <div><dt data-site-i18n="passport_records">Evidence records</dt><dd id="passport-records">—</dd></div>
+          <div><dt data-site-i18n="passport_agency">Source agency</dt><dd id="passport-agency">—</dd></div>
+          <div><dt data-site-i18n="passport_rule">Rule version</dt><dd id="passport-rule">—</dd></div>
+          <div><dt data-site-i18n="passport_review">Regulator review</dt><dd id="passport-review">—</dd></div>
         </dl>
         <section id="passport-record" class="record" hidden>
-          <h2 id="passport-record-title">Matched record</h2>
+          <h2 id="passport-record-title" data-site-i18n="passport_matched_record">Matched record</h2>
           <p id="passport-record-summary"></p>
           <div id="passport-links" class="links"></div>
         </section>
-        <p class="footnote">
+        <p class="footnote" data-site-i18n="passport_footnote">
           Hash integrity is not a digital signature. Verify the full snapshot with the repository
           audit tools before treating this page as evidence of an official decision.
         </p>
       </article>
-      <p><a class="back" href="/recall.html">← Open RecallRadar</a></p>
+      <p><a class="back" href="/recall.html" data-site-i18n="openRecallRadar">← Open RecallRadar</a></p>
     </main>
-  </body>
+    <script src="/i18n/common.js"></script>
+    <script src="/i18n/passport.js"></script>
+    <script src="/site-i18n.js"></script>
+    <script src="/theme.js"></script>
+</body>
 </html>

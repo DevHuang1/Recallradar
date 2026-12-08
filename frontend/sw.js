@@ -1,4 +1,4 @@
-const CACHE_NAME = "recallradar-asean-v41";
+const CACHE_NAME = "recallradar-asean-v44";
 const SHELL_CACHE = CACHE_NAME;
 
 const CORE_ASSETS = [
@@ -28,6 +28,15 @@ const CORE_ASSETS = [
   "/ui.css",
   "/monitor/monitor.js",
   "/site-i18n.js",
+  "/i18n/common.js",
+  "/i18n/home.js",
+  "/i18n/monitor.js",
+  "/i18n/heat.js",
+  "/i18n/sources.js",
+  "/i18n/passport.js",
+  "/i18n/impact.js",
+  "/i18n/changelog.js",
+  "/i18n/status.js",
   "/monitor/prices.json",
   "/monitor/cambodia.json",
   "/monitor/indonesia.json",
@@ -35,10 +44,10 @@ const CORE_ASSETS = [
   "/monitor/myanmar.json",
   "/monitor/philippines.json",
   "/monitor/timor-leste.json",
-  "/styles.css?v=web-25",
-  "/app.js?v=web-25",
-  "/a2ui.js?v=web-25",
-  "/status/status.css?v=web-25",
+  "/styles.css?v=web-27",
+  "/app.js?v=web-27",
+  "/a2ui.js?v=web-27",
+  "/status/status.css?v=web-27",
   "/status/not-found.html",
   "/status/server-error.html",
   "/status/offline.html",
@@ -48,6 +57,7 @@ const CORE_ASSETS = [
   "/icons/icon-maskable-512.png",
   "/icons/apple-touch-icon.png",
   "/icons/favicon-32.png",
+  "/theme.js",
   "/api/recalls",
   "/api/meta",
 ];

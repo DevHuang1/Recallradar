@@ -113,7 +113,7 @@ body {
   min-height: 100vh;
   margin: 0 auto;
   background: var(--bg);
-  padding-bottom: 84px;
+  padding-bottom: 24px;
   position: relative;
 }
 
@@ -1156,26 +1156,27 @@ select {
   margin: 10px 0;
 }
 
-/* BOTTOM NAV */
+/* TAB NAV (top of the screen, not a floating bottom bar) */
 .bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
   width: 100%;
-  max-width: 480px;
-  height: 66px;
-  background: var(--surface);
-  border-top: 2px solid var(--border);
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  padding: 0 20px;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
 }
 
 .bnav {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding-inline: 6px;
   background: transparent;
   border: none;
+  border-radius: 0;
   font-family: inherit;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   font-weight: 650;
   color: var(--muted);
   cursor: pointer;
@@ -1183,7 +1184,7 @@ select {
 
 .bnav.active {
   color: var(--accent);
-  box-shadow: inset 0 3px 0 var(--accent);
+  font-weight: 800;
 }
 
 .eq-bars {
@@ -1626,7 +1627,6 @@ select {
 /* TABLET: give the phone layout a little more breathing room */
 @media (min-width: 600px) and (max-width: 759.98px) {
   .shell { max-width: 600px; }
-  .bottom-nav { max-width: 600px; }
 }
 
 /* DESKTOP / LAPTOP: real wide layout instead of a phone-width column */
@@ -1669,38 +1669,23 @@ select {
 
   .bottom-nav {
     order: 1;
-    position: static;
-    left: auto;
-    bottom: auto;
-    transform: none;
-    width: 100%;
-    max-width: none;
-    height: auto;
-    padding: 0 36px;
-    border-top: 0;
-    border-bottom: 1px solid var(--border);
-    display: flex;
     justify-content: flex-start;
     gap: 24px;
+    padding: 0 36px;
   }
 
   .bnav {
-    flex: 0 0 auto;
-    min-height: 44px;
-    border-bottom: 2px solid transparent;
     padding-inline: 2px;
     font-size: 0.9rem;
   }
 
   .bnav:hover {
     color: var(--text);
-    border-color: var(--hare);
   }
 
   .bnav.active {
     color: var(--accent);
-    border-bottom-color: var(--accent);
-    box-shadow: none;
+    font-weight: 800;
   }
 
   .screen {
@@ -2072,3 +2057,21 @@ input[type="text"], input[type="number"], textarea, .claim-file-btn, .profile-se
 .translation-status.is-machine_translated { color: var(--warning-text); }
 .translation-status.is-fallback { color: var(--warning-text); }
 .translation-status.is-not_available { color: var(--danger-text); }
+
+/* RecallRadar uses the available width on desktop. */
+@media (min-width: 760px) {
+  .shell {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  #scanner-home {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+  }
+  .verdict-view,
+  #tab-rumor .page-panel {
+    max-width: none;
+  }
+}

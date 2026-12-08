@@ -11,25 +11,35 @@
     <script src="/sources/sources.js" defer></script>
   </head>
   <body>
+<script>try{if(JSON.parse(localStorage.getItem("recallradar_prefs_v1")||"{}").dark)document.body.classList.add("dark-mode")}catch{}</script>
     <main class="sources-shell">
-      <p class="eyebrow">ASEAN Public Tools</p>
-      <h1>Source health observatory</h1>
-      <p class="intro">
+      <div class="top-bar">
+        <span class="brand" data-site-i18n="brand">ASEAN public tools</span>
+        <a class="back" href="/recall.html" data-site-i18n="openRecallRadar">← Open RecallRadar</a>
+        <label class="site-language"><span data-site-i18n="language">Language</span><select data-site-lang data-site-i18n-aria="language"></select></label>
+      </div>
+      <div class="page-tools"><button class="theme-toggle" data-theme-toggle type="button" aria-pressed="false">Dark</button></div>
+      <p class="eyebrow" data-site-i18n="sources_eyebrow">ASEAN Public Tools</p>
+      <h1 data-site-i18n="sources_title">Source health observatory</h1>
+      <p class="intro" data-site-i18n="sources_intro">
         Generated from the reviewed source registry, the active snapshot manifest, and recorded
         sync status. A stale or missing source is shown as a limitation, not hidden.
       </p>
-      <p id="sources-status" class="status" role="status">Loading source health…</p>
+      <p id="sources-status" class="status" role="status" data-site-i18n="sources_pending">Loading source health…</p>
       <section id="sources-meta" class="meta-row" hidden>
         <span id="sources-manifest" class="pill"></span>
         <span id="sources-mode" class="pill"></span>
         <span id="sources-generated" class="pill"></span>
       </section>
       <div id="sources-list" class="source-grid"></div>
-      <p class="footnote">
+      <p class="footnote" data-site-i18n="sources_footnote">
         Hash integrity proves which bytes were used. It does not prove that an upstream agency
         notice is correct, complete, or current.
       </p>
-      <p><a class="back" href="/recall.html">← Open RecallRadar</a></p>
     </main>
+    <script src="/i18n/common.js"></script>
+    <script src="/i18n/sources.js"></script>
+    <script src="/site-i18n.js"></script>
+    <script src="/theme.js"></script>
   </body>
 </html>

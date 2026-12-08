@@ -58,11 +58,20 @@ body.home {
 
 .home-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid var(--ui-line);
+}
+
+.home-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem 1rem;
 }
 
 .home-brand {
@@ -751,3 +760,18 @@ body.monitor-page .workspace aside select {
     grid-template-columns: 1fr;
   }
 }
+
+.home-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+
+/* Manual dark mode for monitor controls (loaded after suite.css). */
+body.dark-mode.monitor-page .workspace aside { background: #20333e; border-color: var(--line); }
+body.dark-mode .filters select { background: #1b2b34; color: var(--ink); border-color: var(--line); }
+
+body.dark-mode .home-primary { color: var(--ui-accent-ink); }
+body.dark-mode .home-secondary { color: var(--ui-ink); }

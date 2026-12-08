@@ -1,10 +1,16 @@
 import {
   actionCardText,
   buildActionPlan,
+  heatBandLabel,
   heatCategory,
   heatIndexCelsius,
+  pm25BandLabel,
   pm25Category,
+  profileLabel,
 } from "./heat-model.mjs";
+
+const t = (key, vars) => window.siteI18n?.t(key, vars) ?? "";
+const currentLang = () => window.siteI18n?.lang || "en";
 
 const form = document.getElementById("heat-form");
 const temperature = document.getElementById("temperature");
@@ -37,8 +43,7 @@ function renderOfficialLinks() {
   const country = officialRegistry?.countries?.find((item) => item.code === code);
   officialLinks.replaceChildren();
   if (!country) {
-    officialLinks.textContent =
-      "Official agency links are unavailable. Reconnect to load the national alert routes.";
+    officialLinks.textContent = t("heat_official_unavailable");
     return;
   }
   for (const link of country.links || []) {
@@ -52,7 +57,7 @@ function renderOfficialLinks() {
     const agency = document.createElement("strong");
     agency.textContent = link.agency || country.name;
     const label = document.createElement("span");
-    label.textContent = link.label || "Official alert";
+    label.textContent = link.label || t("heat_official_link");
     anchor.append(agency, label);
     officialLinks.append(anchor);
   }
@@ -65,8 +70,7 @@ async function loadOfficialLinks() {
     officialRegistry = await response.json();
     renderOfficialLinks();
   } catch {
-    officialLinks.textContent =
-      "Official agency links are unavailable offline. Reconnect to load the national alert routes.";
+    officialLinks.textContent = t("heat_official_offline");
   }
 }
 
@@ -94,29 +98,32 @@ function currentInputs() {
 
 function render() {
   const inputs = currentInputs();
+  const lang = currentLang();
   const heatIndex = heatIndexCelsius(inputs.temperatureC, inputs.humidity);
   const heat = heatCategory(heatIndex);
   const haze = pm25Category(inputs.pm25);
 
   summary.replaceChildren();
   if (heatIndex == null) {
-    summary.append(metric("Heat index", "Check inputs", "Temperature 10–55°C; humidity 10–100%.", "danger"));
-    headline.textContent = "Enter a temperature and humidity to estimate heat stress.";
+    summary.append(metric(t("heat_explain_hi_title"), t("heat_check_inputs"), t("heat_input_hint"), "danger"));
+    headline.textContent = t("heat_enter_inputs");
     plan.replaceChildren();
     return;
   }
 
   summary.append(
-    metric("Estimated heat index", `${heatIndex.toFixed(1)}°C`, `${heat?.label || "Unknown"} heat band`, heat?.tone),
-    metric("Heat category", heat?.label || "Unknown", "Based on estimated heat index", heat?.tone),
-    metric("PM2.5 screening", `${Number.isFinite(inputs.pm25) ? inputs.pm25 : "—"} µg/m³`, haze?.label || "Unknown", haze?.tone)
+    metric(t("heat_explain_hi_title"), `${heatIndex.toFixed(1)}°C`, heatBandLabel(heat, lang), heat?.tone),
+    metric(t("heat_metric_category"), heatBandLabel(heat, lang), t("heat_explain_hi_title"), heat?.tone),
+    metric(t("heat_explain_pm_title"), `${Number.isFinite(inputs.pm25) ? inputs.pm25 : "—"} µg/m³`, pm25BandLabel(haze, lang), haze?.tone)
   );
 
-  const profileLabel =
-    profile.options[profile.selectedIndex]?.textContent || "General adult";
-  headline.textContent = `${profileLabel}: ${heat?.label || "heat unknown"} heat and ${haze?.label || "unknown"} PM2.5. Check the official alert before acting.`;
+  headline.textContent = t("heat_headline", {
+    profile: profileLabel(inputs.profile, lang),
+    heat: heatBandLabel(heat, lang) || t("heat_headline_heat"),
+    haze: pm25BandLabel(haze, lang) || t("heat_headline_haze"),
+  });
 
-  const actions = buildActionPlan({ profile: inputs.profile, heat, haze });
+  const actions = buildActionPlan({ profile: inputs.profile, heat, haze, lang });
   plan.replaceChildren(
     ...actions.map((action) => {
       const item = document.createElement("li");
@@ -128,7 +135,7 @@ function render() {
 
 async function copyActionCard() {
   const inputs = currentInputs();
-  const text = actionCardText(inputs);
+  const text = actionCardText({ ...inputs, lang: currentLang() });
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
@@ -143,9 +150,9 @@ async function copyActionCard() {
       document.execCommand("copy");
       area.remove();
     }
-    copyStatus.textContent = "Action card copied.";
+    copyStatus.textContent = t("heat_copied");
   } catch {
-    copyStatus.textContent = "Could not copy automatically. Select the action list and copy it manually.";
+    copyStatus.textContent = t("heat_copy_failed");
   }
   clearTimeout(copyActionCard.timer);
   copyActionCard.timer = setTimeout(() => {
@@ -175,5 +182,9 @@ resetButton?.addEventListener("click", () => {
   render();
 });
 
+document.addEventListener("sitelangchange", () => {
+  render();
+  renderOfficialLinks();
+});
 loadOfficialLinks();
 render();

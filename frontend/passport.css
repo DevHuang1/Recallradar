@@ -179,3 +179,25 @@ dd {
     gap: 2px;
   }
 }
+
+
+/* Manual dark mode */
+body.dark-mode {
+  --bg: #131f24;
+  --surface: #1b2b34;
+  --border: #37464f;
+  --text: #f7f9fa;
+  --muted: #afafaf;
+  --accent: #acd6b5;
+  --accent-ink: #122b1c;
+  --danger: #ffadb7;
+  --warning: #f4cf89;
+  background: var(--bg);
+  color: var(--text);
+}
+.page-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .6rem 1rem; margin-bottom: .5rem; }
+.site-language { display: inline-flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .82rem; font-weight: 650; }
+.site-language select { min-height: 40px; border: 1px solid var(--border); border-radius: 6px; padding: .35rem .55rem; color: var(--text); background: var(--surface); font: inherit; }
+.theme-toggle { font: inherit; font-size: .85rem; font-weight: 700; min-height: 40px; padding: .35rem .75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
+.theme-toggle:hover { border-color: var(--accent); }
+.theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }

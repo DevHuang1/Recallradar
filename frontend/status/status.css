@@ -34,6 +34,29 @@ html.large-text { font-size: 125%; }
   padding: clamp(2rem, 12vh, 7rem) 1.25rem 2rem;
 }
 
+.status-layout > .site-language {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  align-items: center;
+  gap: .45rem;
+  margin-bottom: 1.25rem;
+  color: var(--status-muted);
+  font-size: .82rem;
+  font-weight: 650;
+}
+
+.status-layout > .site-language select {
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid var(--status-muted);
+  border-radius: 6px;
+  padding: .35rem .55rem;
+  color: var(--status-text);
+  background: var(--status-bg);
+  font: inherit;
+}
+
 .status-brand {
   display: inline-block;
   margin-bottom: 1.25rem;
@@ -46,6 +69,7 @@ html.large-text { font-size: 125%; }
   margin: 0 0 0.65rem;
   font: 500 clamp(1.9rem, 1.2rem + 3vw, 3rem)/1.12 Georgia, serif;
   letter-spacing: -0.025em;
+  overflow-wrap: break-word;
 }
 
 .status-layout p {
@@ -124,3 +148,20 @@ html[data-startup="failed"] #startup-loading { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .startup-progress::before { animation: none; }
 }
+
+.status-theme {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  min-height: 38px;
+  padding: .3rem .7rem;
+  border: 1px solid var(--status-muted);
+  border-radius: 999px;
+  background: var(--status-bg);
+  color: var(--status-text);
+  cursor: pointer;
+}
+.status-theme:focus-visible { outline: 3px solid var(--status-action); outline-offset: 3px; }

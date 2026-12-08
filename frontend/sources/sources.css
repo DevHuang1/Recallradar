@@ -186,3 +186,22 @@ a {
   margin-top: 24px;
   text-decoration: none;
 }
+
+/* Manual dark mode */
+body.dark-mode {
+  --bg: #131f24;
+  --surface: #1b2b34;
+  --border: #37464f;
+  --text: #f7f9fa;
+  --muted: #afafaf;
+  --accent: #acd6b5;
+  --accent-ink: #122b1c;
+  --danger: #ffadb7;
+  --warning: #f4cf89;
+  background: var(--bg);
+  color: var(--text);
+}
+.page-tools { display: flex; justify-content: flex-end; margin-bottom: .5rem; }
+.theme-toggle { font: inherit; font-size: .85rem; font-weight: 700; min-height: 40px; padding: .35rem .75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
+.theme-toggle:hover { border-color: var(--accent); }
+.theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }

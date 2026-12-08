@@ -6,10 +6,11 @@
   <title>RecallRadar Ops</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/styles.css?v=web-23" />
-  <link rel="stylesheet" href="/admin.css?v=web-23" />
+  <link rel="stylesheet" href="/styles.css?v=web-27" />
+  <link rel="stylesheet" href="/admin.css?v=web-27" />
 </head>
 <body class="admin-body">
+  <script>try{if(JSON.parse(localStorage.getItem("recallradar_prefs_v1")||"{}").dark)document.body.classList.add("dark-mode")}catch{}</script>
   <div class="admin-shell">
     <header class="topbar">
       <div class="brand-block">
@@ -17,7 +18,7 @@
         <a class="admin-back" href="/recall.html">← Back to citizen app</a>
       </div>
       <div class="top-controls">
-        <button id="admin-theme" class="icon-pill" type="button">Dark</button>
+        <button id="admin-theme" class="icon-pill" data-theme-toggle type="button" aria-pressed="false">Dark</button>
       </div>
     </header>
 
@@ -167,6 +168,7 @@
     </form>
   </dialog>
 
+  <script src="/theme.js"></script>
   <script type="module" src="/admin.js"></script>
 </body>
 </html>
