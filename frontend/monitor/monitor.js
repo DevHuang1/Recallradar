@@ -1,9 +1,9 @@
-import { createOutcomeReporter, startOutcomeReportingSync } from "/outcome-reporting.js?v=web-1";
+import { createOutcomeReporter, startOutcomeReportingSync } from "/outcome-reporting.js?v=web-2";
 
 startOutcomeReportingSync();
 
 const byId = id => document.getElementById(id);
-const mt = key => window.siteI18n?.t(key) || key;
+const mt = (key, vars) => window.siteI18n?.t(key, vars) || key;
 const monitorLocale = () => window.siteI18n?.locale() || "en-US";
 
 function showMonitorOutcome(mountId, sourceRecordId) {
@@ -12,7 +12,7 @@ function showMonitorOutcome(mountId, sourceRecordId) {
   const reporter = createOutcomeReporter({
     mount,
     context: "PriceMonitor",
-    language: "en",
+    language: window.siteI18n?.lang || "en",
     mode: "online",
     sourceRecordId,
   });
@@ -51,25 +51,25 @@ function clearAnswer() {
 function renderPlanChips(plan) {
   const box = byId("ai-plan");
   if (!box) return;
-  const eventLabel = plan.event === "23" ? "23 Oct 2025 report" : "4 Oct 2025 report";
+  const eventLabel = plan.event === "23" ? mt("plan_event_23") : mt("plan_event_4");
   const itemLabel = plan.item === "1440" ? "Imported onions" : "Chicken";
   const metricLabels = {
-    change: "Before/after change",
-    gaps: "Missing quotes",
-    duration: "Days above baseline",
+    change: mt("plan_metric_change"),
+    gaps: mt("plan_metric_gaps"),
+    duration: mt("plan_metric_duration"),
   };
   const marketText = market.options[market.selectedIndex]?.text || plan.market;
   const compareText = compare.options[compare.selectedIndex]?.text || plan.compare;
   const label = document.createElement("span");
   label.className = "plan-label";
-  label.textContent = "Selected filters";
+  label.textContent = mt("plan_selected_filters");
   box.replaceChildren(
     label,
     ...[
       eventLabel,
       itemLabel,
       marketText,
-      `vs ${compareText}`,
+      mt("plan_vs", { market: compareText }),
       metricLabels[plan.metric] || plan.metric,
     ].map((text) => {
       const chip = document.createElement("span");
@@ -174,8 +174,8 @@ function drawChart(days, series, eventDay) {
   }
   const reportX = x(days.indexOf(eventDay));
   shape("line", {x1:reportX,x2:reportX,y1:26,y2:174,stroke:"#65756e","stroke-dasharray":"4 4"});
-  shape("text", {x:reportX,y:19,"text-anchor":"middle"}, "Flood report");
-  for (const i of [0,3,7,10]) shape("text",{x:x(i),y:195,"text-anchor":"middle"}, days[i] + " Oct");
+  shape("text", {x:reportX,y:19,"text-anchor":"middle"}, mt("floodReport"));
+  for (const i of [0,3,7,10]) shape("text",{x:x(i),y:195,"text-anchor":"middle"}, mt("day_oct", {day: days[i]}));
   series.forEach((quotes, index) => {
     const color = index ? "#90442b" : "#183c36";
     quotes.forEach((value, i) => {
@@ -216,8 +216,7 @@ function render() {
   }));
   const post = series[0].slice(4).filter(Number.isFinite);
   const above = post.filter(value => value - means[0][0] > 0.00001).length;
-  byId("duration").textContent = names[0] + " reported prices above its baseline on " + above + " of " + post.length +
-    " observed days in the following week (" + (7 - post.length) + " missing).";
+  byId("duration").textContent = mt("duration_line", { market: names[0], above, observed: post.length, missing: 7 - post.length });
   byId("key1").textContent = "━ " + names[0];
   byId("key2").textContent = "┄ " + names[1];
   byId("col1").textContent = names[0];
@@ -225,7 +224,7 @@ function render() {
   byId("report").href = "https://adinet.ahacentre.org/report/" + reports[eventDay];
   byId("days").replaceChildren(...days.map((day,i) => {
     const row = document.createElement("tr");
-    for (const value of [day + " Oct", ...series.map(quotes => quotes[i]?.toFixed(2) ?? "Missing")]) {
+    for (const value of [mt("day_oct", {day}), ...series.map(quotes => quotes[i]?.toFixed(2) ?? mt("missing_value"))]) {
       row.insertCell().textContent = value;
     }
     return row;
@@ -233,10 +232,8 @@ function render() {
   drawChart(days,series,eventDay);
   showMonitorOutcome("my-outcome-report-slot", `${eventDay}_${item}_${market.value}_${compare.value}`);
   return {
-    change: means.map(([before, after], i) => names[i] + " averaged RM" + before.toFixed(2) +
-      "/kg before and RM" + after.toFixed(2) + "/kg after the report.").join(" "),
-    gaps: series.map((quotes,i) => names[i] + " has " + quotes.filter(value => !Number.isFinite(value)).length +
-      " missing daily quotes in the 11-day window.").join(" "),
+    change: means.map(([before, after], i) => mt("change_line", { market: names[i], before: before.toFixed(2), after: after.toFixed(2) })).join(" "),
+    gaps: series.map((quotes,i) => mt("gaps_line", { market: names[i], count: quotes.filter(value => !Number.isFinite(value)).length })).join(" "),
     duration: byId("duration").textContent
   };
 }
@@ -395,8 +392,7 @@ function populateMyanmar(snapshot) {
 
   byId("mm-catalog").href = meta.catalog;
   byId("mm-catalog").textContent = mt("source") + ": World Bank Microdata Library · " + meta.study_id;
-  byId("mm-note").textContent = "Modeled monthly estimates based on WFP and FAO market data, published as open data (version " +
-    meta.version + "). They are not observed retail quotes and cannot establish flood exposure or causation. Gaps mean no estimate for that month.";
+  byId("mm-note").textContent = mt("mm_note", { version: meta.version });
   byId("mm-load").hidden = true;
   byId("mm-work").hidden = false;
 
@@ -618,7 +614,7 @@ async function start() {
   status.textContent = mt("openingMalaysia");
   try {
     const response = await fetch("/monitor/prices.json");
-    if (!response.ok) throw new Error("Price snapshot unavailable");
+    if (!response.ok) throw new Error(mt("price_snapshot_unavailable"));
     data = await response.json();
     for (const [id, item] of Object.entries(data.items)) byId("item").add(new Option(item.label + " · " + item.unit,id));
     const onion = [...byId("item").options].find(option => option.text.toLowerCase().includes("onion"));
@@ -673,10 +669,10 @@ byId("my-copy").addEventListener("click", () => {
   if (!data) return;
   const rows = [...byId("averages").rows].map(r => r.cells[0].textContent + ": before RM" + r.cells[1].textContent + ", after RM" + r.cells[2].textContent);
   const brief = [
-    "Malaysia Flood-Market Brief · " + byId("event").selectedOptions[0].text + " · " + byId("item").selectedOptions[0].text,
+    mt("brief_title", { event: byId("event").selectedOptions[0].text, item: byId("item").selectedOptions[0].text }),
     ...rows,
     byId("duration").textContent,
-    "Sources: PriceCatcher (data.gov.my) & ADINet (" + byId("report").href + ")",
+    mt("brief_sources", { url: byId("report").href }),
   ].join("\n");
   copyBrief(byId("my-copy"), brief);
 });
@@ -719,3 +715,12 @@ if (speakBtn && "speechSynthesis" in window) {
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+document.addEventListener("sitelangchange", () => {
+  try {
+    if (data) render();
+  } catch {}
+  try {
+    if (mmData) renderMyanmar();
+  } catch {}
+});

@@ -9,6 +9,10 @@ const state = {
 };
 
 const el = (id) => document.getElementById(id);
+const at = (key, fallback, vars) => {
+  const text = window.siteI18n?.t(key, vars) || fallback;
+  return text.replace(/\{(\w+)\}/g, (match, name) => (vars && name in vars ? String(vars[name]) : match));
+};
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -38,12 +42,12 @@ function showToast(message) {
 }
 
 function relativeTime(unixSeconds) {
-  if (!unixSeconds) return "unknown";
+  if (!unixSeconds) return at("ad_unknown", "unknown");
   const seconds = Math.max(0, Math.floor(Date.now() / 1000 - unixSeconds));
-  if (seconds < 60) return "just now";
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  return `${Math.floor(seconds / 86400)}d ago`;
+  if (seconds < 60) return at("ad_just_now", "just now");
+  if (seconds < 3600) return at("ad_minutes_ago", "{n}m ago", { n: Math.floor(seconds / 60) });
+  if (seconds < 86400) return at("ad_hours_ago", "{n}h ago", { n: Math.floor(seconds / 3600) });
+  return at("ad_days_ago", "{n}d ago", { n: Math.floor(seconds / 86400) });
 }
 
 function showLogin(message = "") {
@@ -71,11 +75,11 @@ async function adminFetch(path, options = {}) {
     },
   });
   if (response.status === 401) {
-    throw new Error("Invalid admin token.");
+    throw new Error(at("ad_invalid_token", "Invalid admin token."));
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data.error || `Request failed (${response.status})`);
+    throw new Error(data.error || at("ad_request_failed", "Request failed ({status})", { status: response.status }));
   }
   return data;
 }
@@ -104,7 +108,7 @@ async function loadAdmin() {
   } catch (error) {
     state.token = "";
     sessionStorage.removeItem(TOKEN_KEY);
-    showLogin(error.message || "Could not load the console.");
+    showLogin(error.message || at("ad_load_failed", "Could not load the console."));
   }
 }
 
@@ -112,16 +116,16 @@ function renderMeta() {
   const meta = state.data?.meta || {};
   const stateUpdated = state.data?.state_updated_unix;
   const cards = [
-    ["Records active", meta.record_count ?? "–"],
-    ["Active manifest", meta.manifest_id || "Legacy registry"],
-    ["Manifest status", meta.manifest_status || "legacy"],
-    ["Data mode", meta.data_mode || "unknown"],
-    ["Source label", meta.source_label || "–"],
-    ["Source file", meta.source_path || "–"],
-    ["Audit log", meta.audit_events_path || "–"],
-    ["Last file sync", relativeTime(meta.last_synced_unix)],
-    ["Delisted", (state.data?.delisted_ids || []).length],
-    ["Ops state updated", stateUpdated ? relativeTime(stateUpdated) : "never"],
+    [at("ad_records_active", "Records active"), meta.record_count ?? "–"],
+    [at("ad_active_manifest", "Active manifest"), meta.manifest_id || at("ad_legacy", "Legacy registry")],
+    [at("ad_manifest_status", "Manifest status"), meta.manifest_status || "legacy"],
+    [at("ad_data_mode", "Data mode"), meta.data_mode || at("ad_unknown", "unknown")],
+    [at("ad_source_label", "Source label"), meta.source_label || "–"],
+    [at("ad_source_file", "Source file"), meta.source_path || "–"],
+    [at("ad_audit_log", "Audit log"), meta.audit_events_path || "–"],
+    [at("ad_last_file_sync", "Last file sync"), relativeTime(meta.last_synced_unix)],
+    [at("ad_delisted", "Delisted"), (state.data?.delisted_ids || []).length],
+    [at("ad_ops_updated", "Ops state updated"), stateUpdated ? relativeTime(stateUpdated) : at("ad_never", "never")],
   ];
   const container = el("admin-meta");
   if (!container) return;
@@ -141,14 +145,14 @@ function renderSync() {
   const container = el("admin-sync");
   if (!container) return;
   const status = sync.status || "not_configured";
-  const lastRun = sync.last_run_unix ? relativeTime(sync.last_run_unix) : "never";
+  const lastRun = sync.last_run_unix ? relativeTime(sync.last_run_unix) : at("ad_never", "never");
   const globalBox = `<div class="admin-sync-box ${errors.length ? "has-errors" : ""}">
-    <strong>Scraper sync:</strong> ${escapeHtml(status)} · last run ${escapeHtml(lastRun)}
+    <strong>${escapeHtml(at("ad_scraper_sync", "Scraper sync:"))}</strong> ${escapeHtml(status)} · ${escapeHtml(at("ad_last_run", "last run"))} ${escapeHtml(lastRun)}
     ${
       errors.length
         ? `<ul>${errors.map((error) => `<li>${escapeHtml(error)}</li>`).join("")}</ul>`
         : `<div>${escapeHtml(
-            sync.note || "No scraper errors recorded. Add data/sync_status.json to report jobs."
+                         sync.note || at("ad_no_scraper_errors", "No scraper errors recorded. Add data/sync_status.json to report jobs.")
           )}</div>`
     }
   </div>`;
@@ -157,13 +161,16 @@ function renderSync() {
     ? `<div class="admin-source-grid">${sources.map((source) => `
         <article class="admin-source-card ${escapeHtml(source.status || "unknown")}">
           <strong>${escapeHtml(source.agency)} · ${escapeHtml(source.country_code)}</strong>
-          <span>${escapeHtml(String(source.record_count ?? 0))} loaded · ${escapeHtml(source.status || "unknown")}</span>
-          <small>Last successful update: ${escapeHtml(relativeTime(source.last_success_unix))}</small>
+          <span>${escapeHtml(String(source.record_count ?? 0))} ${escapeHtml(at("ad_loaded", "loaded"))} · ${escapeHtml(source.status || at("ad_unknown", "unknown"))}</span>
+          <small>${escapeHtml(at("ad_last_success", "Last successful update:"))} ${escapeHtml(relativeTime(source.last_success_unix))}</small>
           ${Array.isArray(source.errors) && source.errors.length ? `<ul>${source.errors.map((error) => `<li>${escapeHtml(error)}</li>`).join("")}</ul>` : ""}
         </article>`).join("")}</div>`
     : "";
   container.innerHTML = globalBox + sourceCards;
 }
+
+function records_with_required(dimension) { return dimension.records_with_required_fields ?? 0; }
+function https_records(dimension) { return dimension.records_with_https_source_url ?? 0; }
 
 function renderQuality() {
   const container = el("admin-quality");
@@ -173,13 +180,13 @@ function renderQuality() {
   const completeness = dimensions.completeness || {};
   const validity = dimensions.validity || {};
   const cards = [
-    ["Freshness", `${freshness.sources_with_success_timestamp ?? 0}/${freshness.sources_total ?? 0} sources have a success timestamp`],
-    ["Completeness", `${completeness.records_with_required_fields ?? 0}/${completeness.records_total ?? 0} records have required fields`],
-    ["Validity", `${validity.records_with_https_source_url ?? 0}/${validity.records_total ?? 0} records have HTTPS source URLs`],
+    [at("ad_freshness", "Freshness"), at("ad_freshness_value", "{a}/{b} sources have a success timestamp", { a: freshness.sources_with_success_timestamp ?? 0, b: freshness.sources_total ?? 0 })],
+    [at("ad_completeness", "Completeness"), at("ad_completeness_value", "{a}/{b} records have required fields", { a: records_with_required(completeness), b: completeness.records_total ?? 0 })],
+    [at("ad_validity", "Validity"), at("ad_validity_value", "{a}/{b} records have HTTPS source URLs", { a: https_records(validity), b: validity.records_total ?? 0 })],
   ];
   container.innerHTML = cards
     .map(([label, value]) => `<div class="admin-meta-card"><div class="admin-meta-label">${escapeHtml(label)}</div><div class="admin-meta-value">${escapeHtml(value)}</div></div>`)
-    .join("") + `<p class="muted-note admin-quality-note">Separate operational signals only; not a composite quality score or a safety/completeness guarantee.</p>`;
+    .join("") + `<p class="muted-note admin-quality-note">${escapeHtml(at("ad_quality_note", "Separate operational signals only; not a composite quality score or a safety/completeness guarantee."))}</p>`;
 }
 
 function renderReports() {
@@ -189,9 +196,9 @@ function renderReports() {
     (a, b) => Number(b.created_at_unix || 0) - Number(a.created_at_unix || 0)
   );
   const openCount = reports.filter((report) => !["resolved", "dismissed"].includes(report.status)).length;
-  if (el("admin-report-count")) el("admin-report-count").textContent = `${openCount} open · ${reports.length} total`;
+  if (el("admin-report-count")) el("admin-report-count").textContent = at("ad_open_total", "{open} open · {total} total", { open: openCount, total: reports.length });
   if (!reports.length) {
-    container.innerHTML = `<p class="muted-note">No citizen reports yet.</p>`;
+    container.innerHTML = `<p class="muted-note">${escapeHtml(at("ad_no_reports", "No citizen reports yet."))}</p>`;
     return;
   }
   container.innerHTML = reports.map((report) => {
@@ -199,7 +206,7 @@ function renderReports() {
     const statuses = ["new", "reviewing", "resolved", "dismissed"];
     return `<article class="admin-report">
       <div class="admin-report-head">
-        <div><strong>${escapeHtml(category)}</strong><div class="admin-record-sub">Record ${escapeHtml(report.record_id)} · ${escapeHtml(relativeTime(report.created_at_unix))}</div></div>
+        <div><strong>${escapeHtml(category)}</strong><div class="admin-record-sub">${escapeHtml(at("ad_record_id", "Record ID"))} ${escapeHtml(report.record_id)} · ${escapeHtml(relativeTime(report.created_at_unix))}</div></div>
         <span class="admin-status ${escapeHtml(report.status || "new")}">${escapeHtml(report.status || "new")}</span>
       </div>
       <p class="admin-report-message">${escapeHtml(report.message)}</p>
@@ -218,18 +225,18 @@ function renderOutcomeReports() {
   const outcomes = state.data?.outcomes || {};
   const reports = [...(outcomes.reports || [])].sort((a, b) => Number(b.received_at_unix || 0) - Number(a.received_at_unix || 0));
   const open = reports.filter((report) => report.status === "new" || report.status === "needs_followup").length;
-  if (el("admin-outcome-count")) el("admin-outcome-count").textContent = `${open} open · ${reports.length} total`;
+  if (el("admin-outcome-count")) el("admin-outcome-count").textContent = at("ad_open_total", "{open} open · {total} total", { open, total: reports.length });
   const fields = ["total", "by_context", "by_outcome", "by_action", "by_usefulness", "by_status"];
   if (summary) summary.innerHTML = fields.map((field) => {
     const value = outcomes.summary?.[field];
     const display = typeof value === "object" ? Object.entries(value || {}).map(([key, item]) => `${key}: ${item}`).join(" · ") : value ?? "–";
     return `<div class="admin-meta-card"><div class="admin-meta-label">${escapeHtml(field.replaceAll("_", " "))}</div><div class="admin-meta-value">${escapeHtml(display)}</div></div>`;
   }).join("");
-  if (!reports.length) { container.innerHTML = `<p class="muted-note">No community outcome reports yet.</p>`; return; }
+  if (!reports.length) { container.innerHTML = `<p class="muted-note">${escapeHtml(at("ad_no_outcomes", "No community outcome reports yet."))}</p>`; return; }
   const statuses = ["new", "reviewed", "accepted", "duplicate", "needs_followup", "rejected"];
   container.innerHTML = reports.map((report) => `<article class="admin-report">
     <div class="admin-report-head"><div><strong>${escapeHtml(report.context)} · ${escapeHtml(report.action)}</strong><div class="admin-record-sub">${escapeHtml(report.outcome)} · ${escapeHtml(report.language)} · ${escapeHtml(report.mode)} · ${escapeHtml(relativeTime(report.received_at_unix))}</div></div><span class="admin-status ${escapeHtml(report.status || "new")}">${escapeHtml(report.status || "new")}</span></div>
-    <p class="admin-report-message">Usefulness: ${escapeHtml(report.usefulness || "not rated")} · Country: ${escapeHtml(report.country_code || "not provided")}</p>
+    <p class="admin-report-message">${escapeHtml(at("ad_usefulness", "Usefulness:"))} ${escapeHtml(report.usefulness || at("ad_not_rated", "not rated"))} · ${escapeHtml(at("ad_country", "Country:"))} ${escapeHtml(report.country_code || at("ad_not_provided", "not provided"))}</p>
     <div class="admin-report-actions">${statuses.map((status) => `<button type="button" data-outcome-status="${escapeHtml(status)}" data-outcome-id="${escapeHtml(report.id)}" ${report.status === status ? "disabled" : ""}>${escapeHtml(status)}</button>`).join("")}</div>
   </article>`).join("");
   container.querySelectorAll("[data-outcome-status]").forEach((button) => button.addEventListener("click", () => updateOutcomeStatus(button.dataset.outcomeId, button.dataset.outcomeStatus)));
@@ -244,10 +251,10 @@ function renderCorrections() {
     (a, b) => Number(b.created_at_unix || 0) - Number(a.created_at_unix || 0)
   );
   if (el("admin-correction-count")) {
-    el("admin-correction-count").textContent = `${corrections.length} total`;
+    el("admin-correction-count").textContent = `${corrections.length} ${at("ad_total", "total")}`;
   }
   if (!corrections.length) {
-    container.innerHTML = `<p class="muted-note">No correction proposals yet.</p>`;
+    container.innerHTML = `<p class="muted-note">${escapeHtml(at("ad_no_corrections", "No correction proposals yet."))}</p>`;
     return;
   }
   const actionsFor = (correction) => {
@@ -255,7 +262,7 @@ function renderCorrections() {
     if (status === "approved") {
       return `<button type="button" data-correction-publish="${escapeHtml(
         correction.id
-      )}">Publish correction</button>`;
+      )}">${escapeHtml(at("ad_publish_correction", "Publish correction"))}</button>`;
     }
     if (status === "rejected" || status === "published") return "";
     return ["under_review", "needs_changes", "approved", "rejected"]
@@ -301,19 +308,19 @@ function renderCorrections() {
           </div>
           <span class="admin-status">${escapeHtml(correction.status)}</span>
         </div>
-        <ul class="muted-note">${changes || "<li>No field changes recorded.</li>"}</ul>
+        <ul class="muted-note">${changes || `<li>${escapeHtml(at("ad_no_field_changes", "No field changes recorded."))}</li>`}</ul>
         <p class="admin-report-message">${escapeHtml(correction.reason)}</p>
-        ${url ? `<p><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Supporting official source</a></p>` : ""}
+        ${url ? `<p><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(at("ad_supporting_source", "Supporting official source"))}</a></p>` : ""}
         ${
           correction.resulting_manifest_id
-            ? `<p class="admin-record-sub">Published manifest: ${escapeHtml(
+            ? `<p class="admin-record-sub">${escapeHtml(at("ad_published_manifest", "Published manifest:"))} ${escapeHtml(
                 correction.resulting_manifest_id
               )}</p>`
             : ""
         }
         <details class="quiet-details">
-          <summary>Resolution history</summary>
-          <ul class="muted-note">${history || "<li>No resolutions recorded.</li>"}</ul>
+          <summary>${escapeHtml(at("ad_resolution_history", "Resolution history"))}</summary>
+          <ul class="muted-note">${history || `<li>${escapeHtml(at("ad_no_resolutions", "No resolutions recorded."))}</li>`}</ul>
         </details>
         <div class="admin-report-actions">${actionsFor(correction)}</div>
       </article>`;
@@ -358,7 +365,7 @@ async function submitCorrection(event) {
   const submittedBy = (el("correction-submitted-by")?.value || "").trim();
   if (!proposedValue || reason.length < 10 || !supportingUrl || submittedBy.length < 2) {
     if (error) {
-      error.textContent = "Fill the proposed value, a reason of at least 10 characters, an official URL, and the submitting reviewer.";
+      error.textContent = at("ad_fill_correction", "Fill the proposed value, a reason of at least 10 characters, an official URL, and the submitting reviewer.");
       error.classList.remove("hidden");
     }
     return;
@@ -382,11 +389,11 @@ async function submitCorrection(event) {
       }
     );
     el("correction-dialog")?.close();
-    showToast("Correction proposal recorded; the active snapshot is unchanged.");
+    showToast(at("ad_correction_recorded", "Correction proposal recorded; the active snapshot is unchanged."));
     await loadAdmin();
   } catch (requestError) {
     if (error) {
-      error.textContent = requestError.message || "Could not record the proposal.";
+      error.textContent = requestError.message || at("ad_correction_record_failed", "Could not record the proposal.");
       error.classList.remove("hidden");
     }
   }
@@ -394,11 +401,11 @@ async function submitCorrection(event) {
 
 async function resolveCorrection(id, status) {
   if (state.loading) return;
-  const reviewer = window.prompt("Reviewer identity:", "ASEAN regulator")?.trim();
+  const reviewer = window.prompt(at("ad_reviewer_identity", "Reviewer identity:"), at("ad_reviewer_default", "ASEAN regulator"))?.trim();
   if (!reviewer) return;
-  const note = window.prompt("Resolution note:", "Evidence reviewed.")?.trim();
+  const note = window.prompt(at("ad_resolution_note", "Resolution note:"), at("ad_resolution_default", "Evidence reviewed."))?.trim();
   if (!note || note.length < 4) {
-    showToast("Add a resolution note first.");
+    showToast(at("ad_add_resolution_note", "Add a resolution note first."));
     return;
   }
   state.loading = true;
@@ -407,10 +414,10 @@ async function resolveCorrection(id, status) {
       method: "POST",
       body: JSON.stringify({ status, note, reviewer }),
     });
-    showToast(`Correction marked ${status.replaceAll("_", " ")}; still not published.`);
+    showToast(at("ad_correction_marked", "Correction marked {status}; still not published.", { status: status.replaceAll("_", " ") }));
     await loadAdmin();
   } catch (requestError) {
-    showToast(requestError.message || "Could not resolve the correction.");
+    showToast(requestError.message || at("ad_correction_resolve_failed", "Could not resolve the correction."));
   } finally {
     state.loading = false;
   }
@@ -419,17 +426,17 @@ async function resolveCorrection(id, status) {
 async function publishCorrection(id) {
   if (state.loading) return;
   const confirmed = window.confirm(
-    "Publish this approved correction as a new immutable snapshot? The previous record, snapshot, and manifests will remain replayable."
+    at("ad_publish_confirm", "Publish this approved correction as a new immutable snapshot? The previous record, snapshot, and manifests will remain replayable.")
   );
   if (!confirmed) return;
-  const reviewer = window.prompt("Reviewer identity:", "ASEAN regulator")?.trim();
+  const reviewer = window.prompt(at("ad_reviewer_identity", "Reviewer identity:"), at("ad_reviewer_default", "ASEAN regulator"))?.trim();
   if (!reviewer) return;
   const note = window.prompt(
-    "Publication note (confirm the official source was checked):",
-    "Official source checked; publication approved."
+    at("ad_publication_note", "Publication note (confirm the official source was checked):"),
+    at("ad_publication_default", "Official source checked; publication approved.")
   )?.trim();
   if (!note || note.length < 4) {
-    showToast("Add a publication note first.");
+    showToast(at("ad_add_publication_note", "Add a publication note first."));
     return;
   }
   state.loading = true;
@@ -439,11 +446,11 @@ async function publishCorrection(id) {
       body: JSON.stringify({ reviewer, note, official_source_checked: true }),
     });
     showToast(
-      `Correction published as ${result.publication?.manifest_id || "a new manifest"}.`
+      at("ad_published_as", "Correction published as {manifest}.", { manifest: result.publication?.manifest_id || "a new manifest" })
     );
     await loadAdmin();
   } catch (requestError) {
-    showToast(requestError.message || "Could not publish the correction.");
+    showToast(requestError.message || at("ad_publish_failed", "Could not publish the correction."));
   } finally {
     state.loading = false;
   }
@@ -478,9 +485,9 @@ function renderSignoffs() {
   const signoffs = [...(state.data?.signoffs || [])].sort(
     (a, b) => Number(b.created_at_unix || 0) - Number(a.created_at_unix || 0)
   );
-  if (el("admin-signoff-count")) el("admin-signoff-count").textContent = `${signoffs.length} total`;
+  if (el("admin-signoff-count")) el("admin-signoff-count").textContent = `${signoffs.length} ${at("ad_total", "total")}`;
   if (!signoffs.length) {
-    container.innerHTML = `<p class="muted-note">No regulator sign-offs recorded yet.</p>`;
+    container.innerHTML = `<p class="muted-note">${escapeHtml(at("ad_no_signoffs", "No regulator sign-offs recorded yet."))}</p>`;
     return;
   }
   container.innerHTML = signoffs.map((signoff) => `<article class="admin-report">
@@ -498,11 +505,11 @@ function renderRecords() {
   const records = filteredRecords();
   const total = state.data?.records?.length || 0;
   if (!records.length) {
-    container.innerHTML = `<p class="muted-note">No records match this filter.</p>`;
+    container.innerHTML = `<p class="muted-note">${escapeHtml(at("ad_no_records_match", "No records match this filter."))}</p>`;
     return;
   }
   container.innerHTML =
-    `<p class="admin-count">Showing ${records.length} of ${total} records</p>` +
+    `<p class="admin-count">${escapeHtml(at("ad_showing", "Showing {shown} of {total} records", { shown: records.length, total }))}</p>` +
     records
       .map((item) => {
         const record = item.record;
@@ -517,35 +524,35 @@ function renderRecords() {
         )} · ${escapeHtml(record.recall_date)}</div>
             </div>
             <span class="admin-status ${delisted ? "delisted" : ""}">${
-          delisted ? "Delisted" : "Active"
+          delisted ? escapeHtml(at("ad_delisted", "Delisted")) : escapeHtml(at("ad_active", "Active"))
         }</span>
           </div>
           <div class="admin-record-grid">
-            <div><strong>Hazard</strong>${escapeHtml(record.hazard_substance)}</div>
-            <div><strong>Registration</strong>${escapeHtml(record.registration_no)}</div>
-            <div><strong>Batch</strong>${escapeHtml(record.batch_no)}</div>
-            <div><strong>Record ID</strong>${escapeHtml(record.id)}</div>
-            <div><strong>Country</strong>${escapeHtml(record.country_code)}</div>
-            <div><strong>Warning</strong>${escapeHtml(record.warning_level)}</div>
+            <div><strong>${escapeHtml(at("ad_hazard", "Hazard"))}</strong>${escapeHtml(record.hazard_substance)}</div>
+            <div><strong>${escapeHtml(at("ad_registration", "Registration"))}</strong>${escapeHtml(record.registration_no)}</div>
+            <div><strong>${escapeHtml(at("ad_batch", "Batch"))}</strong>${escapeHtml(record.batch_no)}</div>
+            <div><strong>${escapeHtml(at("ad_record_id", "Record ID"))}</strong>${escapeHtml(record.id)}</div>
+            <div><strong>${escapeHtml(at("ad_country", "Country:"))}</strong>${escapeHtml(record.country_code)}</div>
+            <div><strong>${escapeHtml(at("ad_warning", "Warning"))}</strong>${escapeHtml(record.warning_level)}</div>
           </div>
           <div class="admin-record-actions">
             ${
               sourceUrl
                 ? `<a href="${escapeHtml(
                     sourceUrl
-                  )}" target="_blank" rel="noopener noreferrer">Open source</a>`
+                  )}" target="_blank" rel="noopener noreferrer">${escapeHtml(at("ad_open_source", "Open source"))}</a>`
                 : ""
             }
             ${
               delisted
-                ? `<button class="approve" type="button" data-approve="${escapeHtml(record.id)}">Approve again</button>`
-                : `<button class="danger" type="button" data-delist="${escapeHtml(record.id)}">Delist record</button>`
+                ? `<button class="approve" type="button" data-approve="${escapeHtml(record.id)}">${escapeHtml(at("ad_approve_again", "Approve again"))}</button>`
+                : `<button class="danger" type="button" data-delist="${escapeHtml(record.id)}">${escapeHtml(at("ad_delist_record", "Delist record"))}</button>`
             }
-            <button type="button" data-signoff="${escapeHtml(record.id)}">Regulator sign-off</button>
+            <button type="button" data-signoff="${escapeHtml(record.id)}">${escapeHtml(at("ad_signoff", "Regulator sign-off"))}</button>
             ${
               delisted
                 ? ""
-                : `<button type="button" data-correction="${escapeHtml(record.id)}">Propose correction</button>`
+                : `<button type="button" data-correction="${escapeHtml(record.id)}">${escapeHtml(at("ad_propose_correction", "Propose correction"))}</button>`
             }
           </div>
         </article>`;
@@ -572,21 +579,21 @@ function renderRecords() {
 }
 
 async function createSignoff(id) {
-  const reviewer = window.prompt("Reviewer identity:", "ASEAN regulator")?.trim();
+  const reviewer = window.prompt(at("ad_reviewer_identity", "Reviewer identity:"), at("ad_reviewer_default", "ASEAN regulator"))?.trim();
   if (!reviewer) return;
-  const decision = window.prompt("Decision: verified, needs_correction, or rejected", "verified")?.trim();
+  const decision = window.prompt(at("ad_signoff_decision", "Decision: verified, needs_correction, or rejected"), "verified")?.trim();
   if (!decision) return;
-  const note = window.prompt("Evidence note:", "Active manifest and official source evidence reviewed.")?.trim();
+  const note = window.prompt(at("ad_evidence_note", "Evidence note:"), at("ad_signoff_note_default", "Active manifest and official source evidence reviewed."))?.trim();
   if (!note) return;
   try {
     await adminFetch(`/api/admin/records/${encodeURIComponent(id)}/signoff`, {
       method: "POST",
       body: JSON.stringify({ reviewer, decision, note }),
     });
-    showToast("Regulator sign-off recorded against the active manifest.");
+    showToast(at("ad_signoff_recorded", "Regulator sign-off recorded against the active manifest."));
     await loadAdmin();
   } catch (error) {
-    showToast(error.message || "Could not record regulator sign-off.");
+    showToast(error.message || at("ad_signoff_failed", "Could not record regulator sign-off."));
   }
 }
 
@@ -597,10 +604,10 @@ async function changeDelisted(id, delist) {
     await adminFetch(`/api/admin/records/${encodeURIComponent(id)}/${delist ? "delist" : "approve"}`, {
       method: "POST",
     });
-    showToast(delist ? "Record delisted from matching." : "Record approved and active again.");
+    showToast(delist ? at("ad_delisted_toast", "Record delisted from matching.") : at("ad_approved_toast", "Record approved and active again."));
     await loadAdmin();
   } catch (error) {
-    showToast(error.message || "Could not update the record.");
+    showToast(error.message || at("ad_record_update_failed", "Could not update the record."));
   } finally {
     state.loading = false;
   }
@@ -614,10 +621,10 @@ async function updateReportStatus(id, status) {
       method: "POST",
       body: JSON.stringify({ status }),
     });
-    showToast(`Report marked ${status}.`);
+    showToast(at("ad_report_marked", "Report marked {status}.", { status }));
     await loadAdmin();
   } catch (error) {
-    showToast(error.message || "Could not update report.");
+    showToast(error.message || at("ad_report_update_failed", "Could not update report."));
   } finally {
     state.loading = false;
   }
@@ -628,10 +635,10 @@ async function updateOutcomeStatus(id, status) {
   state.loading = true;
   try {
     await adminFetch(`/api/admin/outcome-reports/${encodeURIComponent(id)}/status`, { method: "POST", body: JSON.stringify({ status }) });
-    showToast(`Outcome report marked ${status}.`);
+    showToast(at("ad_outcome_marked", "Outcome report marked {status}.", { status }));
     await loadAdmin();
   } catch (error) {
-    showToast(error.message || "Could not update outcome report.");
+    showToast(error.message || at("ad_outcome_update_failed", "Could not update outcome report."));
   } finally { state.loading = false; }
 }
 
@@ -640,10 +647,10 @@ async function reloadData() {
   state.loading = true;
   try {
     await adminFetch("/api/admin/reload", { method: "POST" });
-    showToast("Registry reloaded from the active manifest or legacy file.");
+    showToast(at("ad_reloaded", "Registry reloaded from the active manifest or legacy file."));
     await loadAdmin();
   } catch (error) {
-    showToast(error.message || "Could not reload the registry.");
+    showToast(error.message || at("ad_reload_failed", "Could not reload the registry."));
   } finally {
     state.loading = false;
   }
@@ -653,7 +660,7 @@ el("admin-login-form")?.addEventListener("submit", (event) => {
   event.preventDefault();
   const token = (el("admin-token")?.value || "").trim();
   if (!token) {
-    showToast("Enter the admin token.");
+    showToast(at("ad_enter_token", "Enter the admin token."));
     return;
   }
   state.token = token;
@@ -679,7 +686,7 @@ el("admin-lock")?.addEventListener("click", () => {
   state.token = "";
   state.data = null;
   sessionStorage.removeItem(TOKEN_KEY);
-  showLogin("Console locked.");
+  showLogin(at("ad_locked", "Console locked."));
 });
 
 loadAdmin();

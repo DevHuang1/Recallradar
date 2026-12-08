@@ -34,7 +34,7 @@
   },
   fil: {
     passport_eyebrow: "Mga pampublikong tool ng ASEAN",
-    passport_title: "Evidence Passport",
+    passport_title: "Pasaporte ng Ebidensya",
     passport_intro: "Ipinapakita ng pahinang ito ang naitalang ebidensya sa likod ng isang pagsusuri ng produkto. Isa itong talaang may hash ng sinabi ng aktibong registry sa sandaling iyon, hindi garantiya na ligtas o hindi ligtas ang produkto.",
     passport_status_loading: "Naglo-load ng Evidence Passport…",
     passport_code_missing: "Walang ibinigay na passport code.",
@@ -67,7 +67,7 @@
   },
   my: {
     passport_eyebrow: "ASEAN အများပြည်သူ ကိရိယာများ",
-    passport_title: "Evidence Passport",
+    passport_title: "သက်သေပတ်စ်ပို့",
     passport_intro: "ဤစာမျက်နှာသည် ထုတ်ကုန်စစ်ဆေးချက်တစ်ခု၏ နောက်ကွယ်ရှိ မှတ်တမ်းတင်ထားသော သက်သေများကို ပြန်ဖော်ပြသည်။ ၎င်းသည် ထိုအချိန်တွင် လက်ရှိ registry က ပြောခဲ့သည်များ၏ hash-အခြေခံ မှတ်တမ်းဖြစ်ပြီး ထုတ်ကုန် ဘေးကင်းသည် သို့မဟုတ် မဘေးကင်းဟူသော အာမခံချက် မဟုတ်ပါ။",
     passport_status_loading: "Evidence Passport တင်နေသည်…",
     passport_code_missing: "Passport ကုဒ် မပေးထားပါ။",
@@ -100,7 +100,7 @@
   },
   ms: {
     passport_eyebrow: "Alat awam ASEAN",
-    passport_title: "Evidence Passport",
+    passport_title: "Pasport Bukti",
     passport_intro: "Halaman ini memainkan semula bukti yang direkodkan di sebalik satu semakan produk. Ia ialah rekod berasaskan hash tentang apa yang dinyatakan oleh pendaftaran aktif pada masa itu, bukan jaminan bahawa produk itu selamat atau tidak selamat.",
     passport_status_loading: "Memuatkan Evidence Passport…",
     passport_code_missing: "Tiada kod passport diberikan.",
@@ -133,7 +133,7 @@
   },
   th: {
     passport_eyebrow: "เครื่องมือสาธารณะอาเซียน",
-    passport_title: "Evidence Passport",
+    passport_title: "พาสปอร์ตหลักฐาน",
     passport_intro: "หน้านี้แสดงหลักฐานที่บันทึกไว้เบื้องหลังการตรวจสอบสินค้าหนึ่งรายการ เป็นบันทึกที่อิงค่า hash ของสิ่งที่ทะเบียนที่ใช้งานอยู่ระบุในขณะนั้น ไม่ใช่การรับประกันว่าสินค้าปลอดภัยหรือไม่ปลอดภัย",
     passport_status_loading: "กำลังโหลด Evidence Passport…",
     passport_code_missing: "ไม่ได้ระบุรหัส passport",
@@ -166,7 +166,7 @@
   },
 });
 Object.assign(window.SITE_I18N_DICTIONARIES[0].en, { passport_doc_title: "Evidence Passport · ASEAN Public Tools" });
-Object.assign(window.SITE_I18N_DICTIONARIES[0].fil, { passport_doc_title: "Evidence Passport · Mga pampublikong tool ng ASEAN" });
-Object.assign(window.SITE_I18N_DICTIONARIES[0].my, { passport_doc_title: "Evidence Passport · ASEAN အများပြည်သူ ကိရိယာများ" });
-Object.assign(window.SITE_I18N_DICTIONARIES[0].ms, { passport_doc_title: "Evidence Passport · Alat awam ASEAN" });
-Object.assign(window.SITE_I18N_DICTIONARIES[0].th, { passport_doc_title: "Evidence Passport · เครื่องมือสาธารณะอาเซียน" });
+Object.assign(window.SITE_I18N_DICTIONARIES[0].fil, { passport_doc_title: "Pasaporte ng Ebidensya · Mga pampublikong tool ng ASEAN" });
+Object.assign(window.SITE_I18N_DICTIONARIES[0].my, { passport_doc_title: "သက်သေပတ်စ်ပို့ · ASEAN အများပြည်သူ ကိရိယာများ" });
+Object.assign(window.SITE_I18N_DICTIONARIES[0].ms, { passport_doc_title: "Pasport Bukti · Alat awam ASEAN" });
+Object.assign(window.SITE_I18N_DICTIONARIES[0].th, { passport_doc_title: "พาสปอร์ตหลักฐาน · เครื่องมือสาธารณะอาเซียน" });

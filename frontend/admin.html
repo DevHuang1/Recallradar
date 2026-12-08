@@ -15,9 +15,10 @@
     <header class="topbar">
       <div class="brand-block">
         <div class="brand">RecallRadar <span class="admin-brand-tag">Ops</span></div>
-        <a class="admin-back" href="/recall.html">← Back to citizen app</a>
+        <a class="admin-back" href="/recall.html" data-site-i18n="admin_back">← Back to citizen app</a>
       </div>
       <div class="top-controls">
+        <label class="site-language"><span data-site-i18n="language">Language</span><select data-site-lang data-site-i18n-aria="language"></select></label>
         <button id="admin-theme" class="icon-pill" data-theme-toggle type="button" aria-pressed="false">Dark</button>
       </div>
     </header>
@@ -25,16 +26,16 @@
     <main class="admin-main">
       <section id="admin-login" class="admin-card admin-login">
 
-        <h1>Ops console</h1>
-        <p class="muted-note">
+        <h1 data-site-i18n="admin_login_title">Ops console</h1>
+        <p class="muted-note" data-site-i18n="admin_login_note">
           Enter your admin token to manage recall records and review reports.
         </p>
         <form id="admin-login-form">
           <label class="admin-field">
-            <span>Admin token</span>
+            <span data-site-i18n="admin_token">Admin token</span>
             <input id="admin-token" type="password" autocomplete="current-password" />
           </label>
-          <button class="btn-green" type="submit">Unlock console</button>
+          <button class="btn-green" type="submit" data-site-i18n="admin_unlock">Unlock console</button>
         </form>
         <p id="admin-login-error" class="admin-error hidden"></p>
       </section>
@@ -43,11 +44,11 @@
         <div class="admin-headrow">
           <div>
 
-            <h1>Recall registry</h1>
+            <h1 data-site-i18n="admin_registry">Recall registry</h1>
           </div>
           <div class="admin-actions">
-            <button id="admin-reload" class="btn-green" type="button">Reload from disk</button>
-            <button id="admin-lock" class="btn-outline" type="button">Lock</button>
+            <button id="admin-reload" class="btn-green" type="button" data-site-i18n="admin_reload">Reload from disk</button>
+            <button id="admin-lock" class="btn-outline" type="button" data-site-i18n="admin_lock">Lock</button>
           </div>
         </div>
 
@@ -56,8 +57,8 @@
         <section class="admin-report-panel" aria-labelledby="admin-quality-title">
           <div class="admin-section-head">
             <div>
-              <h2 id="admin-quality-title">Data quality signals</h2>
-              <p class="muted-note">Freshness, completeness, and source-link validity are shown separately; no composite quality score is used.</p>
+              <h2 id="admin-quality-title" data-site-i18n="admin_quality_title">Data quality signals</h2>
+              <p class="muted-note" data-site-i18n="admin_quality_note">Freshness, completeness, and source-link validity are shown separately; no composite quality score is used.</p>
             </div>
           </div>
           <div id="admin-quality" class="admin-meta"></div>
@@ -66,8 +67,8 @@
         <section class="admin-report-panel">
           <div class="admin-section-head">
             <div>
-              <h2>Citizen record reports</h2>
-              <p class="muted-note">Review reports about broken sources, mismatches, or missing details.</p>
+              <h2 data-site-i18n="admin_reports_title">Citizen record reports</h2>
+              <p class="muted-note" data-site-i18n="admin_reports_note">Review reports about broken sources, mismatches, or missing details.</p>
             </div>
             <span id="admin-report-count" class="admin-count"></span>
           </div>
@@ -77,8 +78,8 @@
         <section class="admin-report-panel">
           <div class="admin-section-head">
             <div>
-              <h2>Community outcome reports</h2>
-              <p class="muted-note">Anonymous closed-choice signals only. Small aggregate cells are suppressed and reports are not causal impact evidence.</p>
+              <h2 data-site-i18n="admin_outcomes_title">Community outcome reports</h2>
+              <p class="muted-note" data-site-i18n="admin_outcomes_note">Anonymous closed-choice signals only. Small aggregate cells are suppressed and reports are not causal impact evidence.</p>
             </div>
             <span id="admin-outcome-count" class="admin-count"></span>
           </div>
@@ -89,8 +90,8 @@
         <section class="admin-report-panel">
           <div class="admin-section-head">
             <div>
-              <h2>Regulator corrections</h2>
-              <p class="muted-note">Proposals never overwrite the active record. Publishing an approved correction creates a new immutable snapshot and manifest; the previous snapshot remains replayable.</p>
+              <h2 data-site-i18n="admin_corrections_title">Regulator corrections</h2>
+              <p class="muted-note" data-site-i18n="admin_corrections_note">Proposals never overwrite the active record. Publishing an approved correction creates a new immutable snapshot and manifest; the previous snapshot remains replayable.</p>
             </div>
             <span id="admin-correction-count" class="admin-count"></span>
           </div>
@@ -100,8 +101,8 @@
         <section class="admin-report-panel">
           <div class="admin-section-head">
             <div>
-              <h2>Regulator review console</h2>
-              <p class="muted-note">Record a manifest-bound verification decision with reviewer identity and evidence notes.</p>
+              <h2 data-site-i18n="admin_signoffs_title">Regulator review console</h2>
+              <p class="muted-note" data-site-i18n="admin_signoffs_note">Record a manifest-bound verification decision with reviewer identity and evidence notes.</p>
             </div>
             <span id="admin-signoff-count" class="admin-count"></span>
           </div>
@@ -109,11 +110,11 @@
         </section>
 
         <div class="admin-toolbar">
-          <input id="admin-search" type="search" placeholder="Search product, agency, hazard, or registration…" />
+          <input id="admin-search" type="search" data-site-i18n-ph="admin_search_ph" placeholder="Search product, agency, hazard, or registration…" />
           <select id="admin-filter">
-            <option value="all">All records</option>
-            <option value="active">Active only</option>
-            <option value="delisted">Delisted only</option>
+            <option value="all" data-site-i18n="admin_filter_all">All records</option>
+            <option value="active" data-site-i18n="admin_filter_active">Active only</option>
+            <option value="delisted" data-site-i18n="admin_filter_delisted">Delisted only</option>
           </select>
         </div>
 
@@ -126,49 +127,53 @@
 
   <dialog id="correction-dialog" class="admin-dialog">
     <form id="correction-form" method="dialog">
-      <h2>Propose correction</h2>
+      <h2 data-site-i18n="admin_correction_title">Propose correction</h2>
       <p id="correction-record-label" class="muted-note"></p>
       <label class="admin-field">
-        <span>Field</span>
+        <span data-site-i18n="admin_field">Field</span>
         <select id="correction-field">
-          <option value="product_name">Product name</option>
-          <option value="brand">Brand</option>
-          <option value="category">Category</option>
-          <option value="registration_no">Registration number</option>
-          <option value="batch_no">Batch number</option>
-          <option value="agency">Agency</option>
-          <option value="country_code">Country code</option>
-          <option value="hazard_substance">Hazard</option>
-          <option value="warning_level">Warning level</option>
-          <option value="recall_date">Recall date</option>
-          <option value="official_source_url">Official source URL</option>
+          <option value="product_name" data-site-i18n="admin_field_product_name">Product name</option>
+          <option value="brand" data-site-i18n="admin_field_brand">Brand</option>
+          <option value="category" data-site-i18n="admin_field_category">Category</option>
+          <option value="registration_no" data-site-i18n="admin_field_registration_no">Registration number</option>
+          <option value="batch_no" data-site-i18n="admin_field_batch_no">Batch number</option>
+          <option value="agency" data-site-i18n="admin_field_agency">Agency</option>
+          <option value="country_code" data-site-i18n="admin_field_country_code">Country code</option>
+          <option value="hazard_substance" data-site-i18n="admin_field_hazard_substance">Hazard</option>
+          <option value="warning_level" data-site-i18n="admin_field_warning_level">Warning level</option>
+          <option value="recall_date" data-site-i18n="admin_field_recall_date">Recall date</option>
+          <option value="official_source_url" data-site-i18n="admin_field_official_source_url">Official source URL</option>
         </select>
       </label>
       <label class="admin-field">
-        <span>Proposed value</span>
+        <span data-site-i18n="admin_proposed_value">Proposed value</span>
         <input id="correction-value" type="text" maxlength="500" required />
       </label>
       <label class="admin-field">
-        <span>Reason</span>
+        <span data-site-i18n="admin_reason">Reason</span>
         <textarea id="correction-reason" minlength="10" maxlength="2000" required></textarea>
       </label>
       <label class="admin-field">
-        <span>Official supporting URL</span>
+        <span data-site-i18n="admin_supporting_url">Official supporting URL</span>
         <input id="correction-url" type="url" maxlength="500" required />
       </label>
       <label class="admin-field">
-        <span>Submitted by</span>
+        <span data-site-i18n="admin_submitted_by">Submitted by</span>
         <input id="correction-submitted-by" type="text" maxlength="160" required />
       </label>
       <div class="admin-actions">
-        <button class="btn-green" type="submit">Submit proposal</button>
-        <button id="correction-cancel" class="btn-outline" type="button">Cancel</button>
+        <button class="btn-green" type="submit" data-site-i18n="admin_submit_proposal">Submit proposal</button>
+        <button id="correction-cancel" class="btn-outline" type="button" data-site-i18n="admin_cancel">Cancel</button>
       </div>
       <p id="correction-form-error" class="admin-error hidden" role="alert"></p>
     </form>
   </dialog>
 
-  <script src="/theme.js"></script>
+  <script src="/i18n/common.js"></script>
+  <script src="/i18n/admin.js"></script>
+  <script src="/i18n/admin-dynamic.js"></script>
+  <script src="/site-i18n.js"></script>
   <script type="module" src="/admin.js"></script>
+  <script src="/theme.js"></script>
 </body>
 </html>

@@ -34,6 +34,36 @@ function announceQueueStatus(extra = {}) {
   }));
 }
 
+// Anonymous outcome-report copy. Callers may override any of these, but the
+// defaults keep the form translated on every page that mounts it.
+export const OUTCOME_TEXT = {
+  en: {
+    eyebrow: "Community outcome", title: "What did you do next?", subtitle: "This anonymous report helps us measure whether the tool was useful. Do not include personal or health information.", consent: "Your report is not medical advice and does not prove that the tool caused an outcome.", helpfulTitle: "Was this result useful?", send: "Send anonymous report", save: "Save on this device", notNow: "Not now", saved: "Saved. Thank you.", queued: "Saved on this device. It will be sent when you choose to submit.", sent: "Anonymous report sent.", pending: "Waiting to sync.", failed: "Could not send yet. It remains saved on this device.", retry: "Try sending pending reports",
+    actions: { checked_source: "I checked the official notice", stopped_using: "I stopped using the product", shared_warning: "I shared the official warning", contacted_professional: "I contacted a professional", flagged_market: "I flagged this market for follow-up", investigated_market: "I investigated the market", checked_another_source: "I checked another data source", saved_for_later: "I saved it for later", could_not_act: "I could not act yet", only_checked: "I only wanted to check the result" },
+    usefulness: { helpful: "Helpful", somewhat_helpful: "Somewhat helpful", not_helpful: "Not helpful", incorrect: "Incorrect" },
+  },
+  my: {
+    eyebrow: "ရလဒ်အစီရင်ခံခြင်း", title: "နောက်တစ်ဆင့် ဘာလုပ်ခဲ့သလဲ?", subtitle: "ဤအမည်မဖော် အစီရင်ခံစာက ကိရိယာအသုံးဝင်မှုကို တိုင်းတာရန် ကူညီသည်။ ကိုယ်ရေးကိုယ်တာ သို့မဟုတ် ကျန်းမာရေးအချက်အလက် မထည့်ပါနှင့်။", consent: "ဤအစီရင်ခံစာသည် ဆေးဘက်ဆိုင်ရာအကြံပြုချက် မဟုတ်သလို ရလဒ်ကို ကိရိယာက ဖြစ်စေသည်ဟု သက်သေမပြပါ။", helpfulTitle: "ဤရလဒ်က အသုံးဝင်ပါသလား?", send: "အမည်မဖော်ဘဲ ပို့မည်", save: "ဤစက်ပစ္စည်းတွင် သိမ်းမည်", notNow: "ယခုမလုပ်သေးပါ", saved: "သိမ်းပြီးပါပြီ။ ကျေးဇူးတင်ပါသည်။", queued: "စက်ပစ္စည်းတွင် သိမ်းပြီးပါပြီ။ ပို့ရန်ရွေးချယ်သည့်အခါ ပို့ပါမည်။", sent: "အမည်မဖော် အစီရင်ခံစာ ပို့ပြီးပါပြီ။", pending: "ထပ်တူပြုရန် စောင့်ဆိုင်းနေသည်။", failed: "ယခု မပို့နိုင်သေးပါ။ စက်ပစ္စည်းတွင် သိမ်းထားပါသည်။", retry: "ကျန်ရှိသောအစီရင်ခံစာများ ထပ်ပို့ရန် ကြိုးစားပါ",
+    actions: { checked_source: "တရားဝင်အသိပေးချက်ကို စစ်ဆေးခဲ့သည်", stopped_using: "ထုတ်ကုန်အသုံးပြုမှု ရပ်လိုက်သည်", shared_warning: "တရားဝင်သတိပေးချက်ကို မျှဝေခဲ့သည်", contacted_professional: "ကျွမ်းကျင်သူထံ ဆက်သွယ်ခဲ့သည်", flagged_market: "ဈေးကွက်ကို နောက်ဆုံးစစ်ဆေးရန် အမှတ်အသားပြုခဲ့သည်", investigated_market: "ဈေးကွက်ကို စစ်ဆေးခဲ့သည်", checked_another_source: "အခြားဒေတာရင်းမြစ်ကို စစ်ဆေးခဲ့သည်", saved_for_later: "နောက်မှကြည့်ရန် သိမ်းထားသည်", could_not_act: "ယခု မလုပ်ဆောင်နိုင်သေးပါ", only_checked: "ရလဒ်ကို စစ်ဆေးလိုရုံသာ ဖြစ်သည်" },
+    usefulness: { helpful: "အသုံးဝင်သည်", somewhat_helpful: "အနည်းငယ် အသုံးဝင်သည်", not_helpful: "အသုံးမဝင်ပါ", incorrect: "မမှန်ကန်ပါ" },
+  },
+  ms: {
+    eyebrow: "Hasil komuniti", title: "Apa yang anda lakukan seterusnya?", subtitle: "Laporan tanpa nama ini membantu kami mengukur kegunaan alat. Jangan sertakan maklumat peribadi atau kesihatan.", consent: "Laporan ini bukan nasihat perubatan dan tidak membuktikan alat ini menyebabkan sesuatu hasil.", helpfulTitle: "Adakah keputusan ini berguna?", send: "Hantar laporan tanpa nama", save: "Simpan pada peranti ini", notNow: "Bukan sekarang", saved: "Disimpan. Terima kasih.", queued: "Disimpan pada peranti ini. Ia akan dihantar apabila anda memilih untuk menghantar.", sent: "Laporan tanpa nama dihantar.", pending: "Menunggu untuk disegerakkan.", failed: "Belum dapat dihantar. Ia kekal disimpan pada peranti ini.", retry: "Cuba hantar laporan yang tertangguh",
+    actions: { checked_source: "Saya menyemak notis rasmi", stopped_using: "Saya berhenti menggunakan produk", shared_warning: "Saya berkongsi amaran rasmi", contacted_professional: "Saya menghubungi profesional", flagged_market: "Saya menandakan pasaran ini untuk susulan", investigated_market: "Saya menyiasat pasaran itu", checked_another_source: "Saya menyemak sumber data lain", saved_for_later: "Saya simpan untuk kemudian", could_not_act: "Saya belum dapat bertindak", only_checked: "Saya hanya mahu menyemak keputusan" },
+    usefulness: { helpful: "Berguna", somewhat_helpful: "Agak berguna", not_helpful: "Tidak berguna", incorrect: "Tidak tepat" },
+  },
+  th: {
+    eyebrow: "ผลลัพธ์ของชุมชน", title: "คุณทำอะไรต่อไป?", subtitle: "รายงานแบบไม่ระบุตัวตนนี้ช่วยวัดว่าเครื่องมือนี้มีประโยชน์หรือไม่ อย่าใส่ข้อมูลส่วนตัวหรือข้อมูลสุขภาพ", consent: "รายงานนี้ไม่ใช่คำแนะนำทางการแพทย์ และไม่ได้พิสูจน์ว่าเครื่องมือทำให้เกิดผลลัพธ์", helpfulTitle: "ผลลัพธ์นี้มีประโยชน์หรือไม่?", send: "ส่งรายงานแบบไม่ระบุตัวตน", save: "บันทึกไว้ในอุปกรณ์นี้", notNow: "ไว้ก่อน", saved: "บันทึกแล้ว ขอบคุณ", queued: "บันทึกไว้ในอุปกรณ์แล้ว จะส่งเมื่อคุณเลือกส่ง", sent: "ส่งรายงานแบบไม่ระบุตัวตนแล้ว", pending: "กำลังรอการซิงก์", failed: "ยังส่งไม่ได้ รายงานยังเก็บไว้ในอุปกรณ์นี้", retry: "ลองส่งรายงานที่ค้างอยู่",
+    actions: { checked_source: "ฉันตรวจสอบประกาศทางการแล้ว", stopped_using: "ฉันหยุดใช้ผลิตภัณฑ์แล้ว", shared_warning: "ฉันแชร์คำเตือนทางการแล้ว", contacted_professional: "ฉันติดต่อผู้เชี่ยวชาญแล้ว", flagged_market: "ฉันทำเครื่องหมายตลาดนี้เพื่อติดตามผล", investigated_market: "ฉันตรวจสอบตลาดแล้ว", checked_another_source: "ฉันตรวจสอบแหล่งข้อมูลอื่นแล้ว", saved_for_later: "ฉันบันทึกไว้ดูภายหลัง", could_not_act: "ฉันยังดำเนินการไม่ได้", only_checked: "ฉันต้องการตรวจสอบผลลัพธ์เท่านั้น" },
+    usefulness: { helpful: "มีประโยชน์", somewhat_helpful: "ค่อนข้างมีประโยชน์", not_helpful: "ไม่มีประโยชน์", incorrect: "ไม่ถูกต้อง" },
+  },
+  fil: {
+    eyebrow: "Resulta para sa komunidad", title: "Ano ang ginawa mo pagkatapos?", subtitle: "Tumutulong ang anonymous na ulat na ito para masukat kung kapaki-pakinabang ang tool. Huwag maglagay ng personal o impormasyong pangkalusugan.", consent: "Hindi medikal na payo ang ulat na ito at hindi nito pinatutunayang ang tool ang sanhi ng resulta.", helpfulTitle: "Nakatulong ba ang resultang ito?", send: "Ipadala nang hindi nagpapakilala", save: "I-save sa device na ito", notNow: "Hindi muna", saved: "Na-save. Salamat.", queued: "Naka-save sa device. Ipapadala kapag pinili mong isumite.", sent: "Naipadala ang anonymous na ulat.", pending: "Naghihintay ng sync.", failed: "Hindi pa maipadala. Naka-save pa rin ito sa device.", retry: "Subukang ipadala ang mga nakabinbing ulat",
+    actions: { checked_source: "Sinuri ko ang opisyal na abiso", stopped_using: "Itinigil ko ang paggamit ng produkto", shared_warning: "Ibinahagi ko ang opisyal na babala", contacted_professional: "Kumonsulta ako sa propesyonal", flagged_market: "Minarkahan ko ang palengke para sa follow-up", investigated_market: "Siniyasat ko ang palengke", checked_another_source: "Sinuri ko ang ibang source ng data", saved_for_later: "Itinabi ko ito para pagkatapos", could_not_act: "Hindi pa ako makakilos", only_checked: "Sinuri ko lang ang resulta" },
+    usefulness: { helpful: "Nakatulong", somewhat_helpful: "Medyo nakatulong", not_helpful: "Hindi nakatulong", incorrect: "Mali" },
+  },
+};
+
 const DEFAULT_LABELS = {
   eyebrow: "Community outcome",
   title: "What did you do next?",
@@ -76,12 +106,14 @@ const ACTIONS = {
   PilotFeedback: ["only_checked", "could_not_act"],
 };
 
-function labelsWith(overrides = {}) {
+function labelsWith(overrides = {}, language = "en") {
+  const defaults = OUTCOME_TEXT[language] || OUTCOME_TEXT.en;
   return {
     ...DEFAULT_LABELS,
+    ...defaults,
     ...overrides,
-    actions: { ...DEFAULT_LABELS.actions, ...(overrides.actions || {}) },
-    usefulness: { ...DEFAULT_LABELS.usefulness, ...(overrides.usefulness || {}) },
+    actions: { ...defaults.actions, ...(overrides.actions || {}) },
+    usefulness: { ...defaults.usefulness, ...(overrides.usefulness || {}) },
   };
 }
 
@@ -260,7 +292,7 @@ export function createOutcomeReporter({
   onStatus,
 } = {}) {
   if (!mount) throw new Error("createOutcomeReporter requires a mount element");
-  const labels = labelsWith(labelOverrides);
+  const labels = labelsWith(labelOverrides, language);
   let action;
   let usefulness;
   let currentItem;

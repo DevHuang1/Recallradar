@@ -15,14 +15,15 @@
     }
   };
   const isDark = () => document.body.classList.contains("dark-mode");
+  const t = (key, fallback) => window.siteI18n?.t(key) || fallback;
   const apply = (dark) => {
     document.body.classList.toggle("dark-mode", dark);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     document.documentElement.style.colorScheme = dark ? "dark" : "light";
     document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
-      button.textContent = dark ? "Light" : "Dark";
+      button.textContent = dark ? t("light", "Light") : t("dark", "Dark");
       button.setAttribute("aria-pressed", String(dark));
-      const label = dark ? "Switch to light theme" : "Switch to dark theme";
+      const label = dark ? t("switch_light", "Switch to light theme") : t("switch_dark", "Switch to dark theme");
       button.setAttribute("aria-label", label);
       button.setAttribute("title", label);
     });
@@ -39,6 +40,7 @@
       });
     });
   };
+  document.addEventListener("sitelangchange", () => apply(isDark()));
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", wire, { once: true });
   } else {

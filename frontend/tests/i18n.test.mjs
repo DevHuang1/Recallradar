@@ -49,18 +49,18 @@ test("every i18n dictionary covers all five languages with the same keys", () =>
   }
 });
 
-test("every page that uses the shared i18n runtime has a language switch", () => {
+test("every public page has the language switch and loads the shared runtime", () => {
   const pages = walk(frontend, (file) => file.endsWith(".html"));
   assert.ok(pages.length >= 10, "expected the full set of public pages");
   for (const page of pages) {
     const html = fs.readFileSync(page, "utf8");
-    // RecallRadar keeps its own switch; heat has its own HEAT_TEXT model; the
-    // admin console is internal and token-gated.
-    if (/id="lang-select"/.test(html)) continue;
-    if (!/data-site-i18n(?:-aria|-title|-ph)?="/.test(html)) continue;
-    assert.match(html, /data-site-lang\b/, `${rel(page)} uses data-site-i18n but has no data-site-lang switch`);
-    assert.match(html, /<script src="\/i18n\/common\.js"><\/script>/, `${rel(page)} must load /i18n/common.js`);
-    assert.match(html, /<script src="\/site-i18n\.js"><\/script>/, `${rel(page)} must load /site-i18n.js`);
+    const usesRecallSwitch = /id="lang-select"/.test(html);
+    const usesSiteSwitch = /data-site-lang\b/.test(html);
+    assert.ok(usesRecallSwitch || usesSiteSwitch, `${rel(page)} has no language switch`);
+    if (usesSiteSwitch) {
+      assert.match(html, /<script src="\/i18n\/common\.js"><\/script>/, `${rel(page)} must load /i18n/common.js`);
+      assert.match(html, /<script src="\/site-i18n\.js"><\/script>/, `${rel(page)} must load /site-i18n.js`);
+    }
   }
 });
 

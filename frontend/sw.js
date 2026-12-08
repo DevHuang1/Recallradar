@@ -1,4 +1,4 @@
-const CACHE_NAME = "recallradar-asean-v44";
+const CACHE_NAME = "recallradar-asean-v50";
 const SHELL_CACHE = CACHE_NAME;
 
 const CORE_ASSETS = [
@@ -7,7 +7,7 @@ const CORE_ASSETS = [
   "/recall.html",
   "/monitor/",
   "/impact.html",
-  "/outcome-reporting.js?v=web-1",
+  "/outcome-reporting.js?v=web-2",
   "/outcome-reporting.css?v=web-1",
   "/heat/",
   "/heat/heat.css",
@@ -36,6 +36,8 @@ const CORE_ASSETS = [
   "/i18n/passport.js",
   "/i18n/impact.js",
   "/i18n/changelog.js",
+  "/i18n/admin.js",
+  "/i18n/admin-dynamic.js",
   "/i18n/status.js",
   "/monitor/prices.json",
   "/monitor/cambodia.json",
@@ -45,7 +47,9 @@ const CORE_ASSETS = [
   "/monitor/philippines.json",
   "/monitor/timor-leste.json",
   "/styles.css?v=web-27",
-  "/app.js?v=web-27",
+  "/app.js?v=web-29",
+  "/recall-i18n.js",
+  "/recall-suite.css",
   "/a2ui.js?v=web-27",
   "/status/status.css?v=web-27",
   "/status/not-found.html",
