@@ -1,12 +1,18 @@
 mod a2ui;
+mod audit;
 mod bots;
+mod corrections;
 mod db;
 mod evidence_passport;
 mod groq;
 mod matcher;
 mod models;
+mod passport;
+mod publish;
 mod registry;
+mod sources;
 
+use std::collections::BTreeMap;
 use std::convert::Infallible;
 use std::io::Write;
 use std::net::SocketAddr;
@@ -34,12 +40,20 @@ use tower_http::{cors::CorsLayer, services::ServeDir};
 use tracing::{info, warn};
 
 use crate::a2ui::{A2uiChatRequest, A2uiChatResponse};
+use crate::audit::{append_event, hash_json, new_event_id, new_unique_id, AuditEvent};
+use crate::corrections::{
+    can_transition, validate_proposal, validate_resolution, CorrectionHistoryEntry,
+    CorrectionProposal, CorrectionProposalRequest, CorrectionResolutionRequest,
+};
 use crate::matcher::match_against_registry;
 use crate::models::{
     AdminState, ClaimVerificationResponse, ExplainRequest, ExplainResponse, MatchResponse,
     OutcomeReport, OutcomeReportRequest, OutcomeReportStatusRequest, RecallRecord, RecordReport,
-    RecordReportRequest, ReportStatusRequest, ScanInput, VerifyClaimRequest,
+    RecordReportRequest, RegulatorSignoff, RegulatorSignoffRequest, ReportStatusRequest, ScanInput,
+    VerifyClaimRequest,
 };
+use crate::passport::EvidencePassport;
+use crate::publish::{activate_publication, build_publication, restore_active_manifest};
 use crate::registry::RecallRegistry;
 
 const DATA_FILE: &str = "data/asean_recalls.json";
@@ -48,6 +62,13 @@ const ADMIN_STATE_FILE: &str = "data/admin_state.json";
 const SYNC_STATUS_FILE: &str = "data/sync_status.json";
 const REPORTS_FILE: &str = "data/record_reports.json";
 const OUTCOME_REPORTS_FILE: &str = "data/outcome_reports.json";
+const SIGNOFFS_FILE: &str = "data/regulator_signoffs.json";
+const AUDIT_EVENTS_FILE: &str = "data/audit_events.jsonl";
+const PASSPORTS_FILE: &str = "data/passports.json";
+const CORRECTIONS_FILE: &str = "data/correction_proposals.json";
+const SOURCE_REGISTRY_FILE: &str = "sources/registry.json";
+const SOURCE_HEALTH_PAGE: &str = "frontend/sources/index.html";
+const PASSPORT_PAGE: &str = "frontend/passport.html";
 const SMALL_JSON_BODY_LIMIT: usize = 64 * 1024;
 const TEXT_BODY_LIMIT: usize = 128 * 1024;
 const EXPENSIVE_CONCURRENCY_LIMIT: usize = 4;
@@ -146,6 +167,10 @@ struct AppState {
     admin_state: Arc<RwLock<AdminState>>,
     report_lock: Arc<tokio::sync::Mutex<()>>,
     report_db: Option<db::ReportRepository>,
+    audit_lock: Arc<tokio::sync::Mutex<()>>,
+    passport_lock: Arc<tokio::sync::Mutex<()>>,
+    correction_lock: Arc<tokio::sync::Mutex<()>>,
+    publication_lock: Arc<tokio::sync::Mutex<()>>,
     http_client: reqwest::Client,
 }
 
@@ -173,6 +198,14 @@ struct ScanJsonRequest {
 struct BotPreviewRequest {
     text: String,
     lang: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PublishCorrectionRequest {
+    reviewer: String,
+    note: String,
+    #[serde(default)]
+    official_source_checked: bool,
 }
 
 fn env_or(key: &str, fallback: &str) -> String {
@@ -415,7 +448,7 @@ fn save_admin_state(state: &AdminState) -> Result<(), String> {
 }
 
 fn load_registry(admin: &AdminState) -> Result<RecallRegistry, String> {
-    RecallRegistry::load_filtered(registry_path(), &admin.delisted_ids)
+    RecallRegistry::load_active_or_fallback("data", registry_path(), &admin.delisted_ids)
 }
 
 async fn reload_registry(state: &AppState) -> Result<(), String> {
@@ -432,6 +465,9 @@ fn data_meta_json(registry: &RecallRegistry) -> Value {
         "data_mode": data_mode(),
         "source_label": data_source_label(),
         "source_path": registry.source_path(),
+        "manifest_id": registry.manifest_id(),
+        "manifest_status": registry.manifest_status(),
+        "audit_events_path": AUDIT_EVENTS_FILE,
         "default_lang": env_or("DEFAULT_LANG", "en"),
         "agencies": registry.agencies(),
         "source_coverage": source_coverage_json(registry),
@@ -551,6 +587,216 @@ fn save_outcome_reports(reports: &[OutcomeReport]) -> Result<(), String> {
         .map_err(|error| format!("Failed to save outcome reports: {}", error))
 }
 
+fn load_regulator_signoffs() -> Result<Vec<RegulatorSignoff>, String> {
+    match std::fs::read_to_string(SIGNOFFS_FILE) {
+        Ok(raw) => serde_json::from_str(&raw)
+            .map_err(|error| format!("Could not parse {}: {}", SIGNOFFS_FILE, error)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(format!("Could not read {}: {}", SIGNOFFS_FILE, error)),
+    }
+}
+
+fn save_regulator_signoffs(signoffs: &[RegulatorSignoff]) -> Result<(), String> {
+    let raw = serde_json::to_string_pretty(signoffs).map_err(|error| error.to_string())?;
+    atomic_write_file(SIGNOFFS_FILE, &raw)
+        .map_err(|error| format!("Failed to save regulator sign-offs: {}", error))
+}
+
+fn load_passports() -> Result<BTreeMap<String, EvidencePassport>, String> {
+    match std::fs::read_to_string(PASSPORTS_FILE) {
+        Ok(raw) => serde_json::from_str(&raw)
+            .map_err(|error| format!("Could not parse {}: {}", PASSPORTS_FILE, error)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
+        Err(error) => Err(format!("Could not read {}: {}", PASSPORTS_FILE, error)),
+    }
+}
+
+fn save_passports(passports: &BTreeMap<String, EvidencePassport>) -> Result<(), String> {
+    let raw = serde_json::to_string_pretty(passports).map_err(|error| error.to_string())?;
+    atomic_write_file(PASSPORTS_FILE, &raw)
+        .map_err(|error| format!("Failed to save evidence passports: {}", error))
+}
+
+fn load_corrections() -> Result<Vec<CorrectionProposal>, String> {
+    match std::fs::read_to_string(CORRECTIONS_FILE) {
+        Ok(raw) => serde_json::from_str(&raw)
+            .map_err(|error| format!("Could not parse {}: {}", CORRECTIONS_FILE, error)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(format!("Could not read {}: {}", CORRECTIONS_FILE, error)),
+    }
+}
+
+fn save_corrections(proposals: &[CorrectionProposal]) -> Result<(), String> {
+    let raw = serde_json::to_string_pretty(proposals).map_err(|error| error.to_string())?;
+    atomic_write_file(CORRECTIONS_FILE, &raw)
+        .map_err(|error| format!("Failed to save correction proposals: {}", error))
+}
+
+fn load_source_registry() -> Result<Value, String> {
+    let raw = std::fs::read_to_string(SOURCE_REGISTRY_FILE)
+        .map_err(|error| format!("Could not read {}: {}", SOURCE_REGISTRY_FILE, error))?;
+    serde_json::from_str(&raw)
+        .map_err(|error| format!("Could not parse {}: {}", SOURCE_REGISTRY_FILE, error))
+}
+
+fn signoff_status_for(record_id: Option<&str>, manifest_id: Option<&str>) -> String {
+    let Some(record_id) = record_id else {
+        return "not_applicable".to_string();
+    };
+    let signoffs = match load_regulator_signoffs() {
+        Ok(signoffs) => signoffs,
+        Err(_) => return "unavailable".to_string(),
+    };
+    let latest = signoffs.iter().rev().find(|signoff| {
+        signoff.record_id == record_id && signoff.manifest_id.as_deref() == manifest_id
+    });
+    match latest.map(|signoff| signoff.decision.as_str()) {
+        Some("approved" | "verified") => "verified".to_string(),
+        Some("needs_changes" | "needs_correction") => "needs_changes".to_string(),
+        Some("rejected") => "rejected".to_string(),
+        Some(_) => "reviewed".to_string(),
+        None => "not_reviewed".to_string(),
+    }
+}
+
+async fn match_with_manifest(
+    state: &AppState,
+    input: &ScanInput,
+) -> (MatchResponse, Option<String>, String) {
+    let registry = state.registry.read().await;
+    let records = registry.all();
+    let manifest_id = registry.manifest_id();
+    let manifest_status = registry.manifest_status().to_string();
+    let mut response = match_against_registry(input, &records);
+    response.manifest_id = manifest_id.clone();
+    response.evidence_record_ids = response
+        .matched_record
+        .as_ref()
+        .map(|record| vec![record.id.clone()])
+        .unwrap_or_default();
+    (response, manifest_id, manifest_status)
+}
+
+async fn audit_match_event(
+    state: &AppState,
+    event_type: &str,
+    input: &ScanInput,
+    response: &mut MatchResponse,
+    manifest_id: Option<String>,
+) {
+    let output_hash = hash_json(response).unwrap_or_default();
+    let input_hash = hash_json(input).unwrap_or_default();
+    let event = AuditEvent {
+        event_id: new_event_id(),
+        event_type: event_type.to_string(),
+        actor_type: "citizen".to_string(),
+        input_hash,
+        output_hash,
+        dataset_manifest: manifest_id,
+        record_ids: response.evidence_record_ids.clone(),
+        rule_version: "match-rules@1.0.0".to_string(),
+        model_version: None,
+        human_review: "not_required".to_string(),
+        created_at_unix: now_unix(),
+        verdict: serde_json::to_value(&response.verdict)
+            .ok()
+            .and_then(|value| value.as_str().map(str::to_string)),
+        passport_code: None,
+    };
+    let _guard = state.audit_lock.lock().await;
+    if let Err(error) = append_event(AUDIT_EVENTS_FILE, &event) {
+        warn!("Could not append audit event: {}", error);
+    }
+}
+
+async fn append_best_effort_audit(state: &AppState, event: AuditEvent) {
+    let _guard = state.audit_lock.lock().await;
+    if let Err(error) = append_event(AUDIT_EVENTS_FILE, &event) {
+        warn!("Could not append audit event: {}", error);
+    }
+}
+
+fn admin_audit_event(
+    event_type: &str,
+    input: &Value,
+    record_ids: Vec<String>,
+    manifest_id: Option<String>,
+) -> AuditEvent {
+    AuditEvent {
+        event_id: new_event_id(),
+        event_type: event_type.to_string(),
+        actor_type: "operator".to_string(),
+        input_hash: hash_json(input).unwrap_or_default(),
+        output_hash: hash_json(&record_ids).unwrap_or_default(),
+        dataset_manifest: manifest_id,
+        record_ids,
+        rule_version: "admin-state@1.0.0".to_string(),
+        model_version: None,
+        human_review: "completed".to_string(),
+        created_at_unix: now_unix(),
+        verdict: None,
+        passport_code: None,
+    }
+}
+
+async fn audit_exchange_event(
+    state: &AppState,
+    event_type: &str,
+    input: &Value,
+    output: &Value,
+    manifest_id: Option<String>,
+    record_ids: Vec<String>,
+    rule_version: &str,
+    model_version: Option<String>,
+    verdict: Option<String>,
+    human_review: &str,
+) {
+    let event = AuditEvent {
+        event_id: new_event_id(),
+        event_type: event_type.to_string(),
+        actor_type: "citizen".to_string(),
+        input_hash: hash_json(input).unwrap_or_default(),
+        output_hash: hash_json(output).unwrap_or_default(),
+        dataset_manifest: manifest_id,
+        record_ids,
+        rule_version: rule_version.to_string(),
+        model_version,
+        human_review: human_review.to_string(),
+        created_at_unix: now_unix(),
+        verdict,
+        passport_code: None,
+    };
+    append_best_effort_audit(state, event).await;
+}
+
+fn collect_record_ids(value: &Value, found: &mut Vec<String>) {
+    match value {
+        Value::Object(map) => {
+            if let Some(id) = map.get("record_id").and_then(Value::as_str) {
+                if !found.iter().any(|existing| existing == id) {
+                    found.push(id.to_string());
+                }
+            }
+            if let Some(ids) = map.get("record_ids").and_then(Value::as_array) {
+                for id in ids.iter().filter_map(Value::as_str) {
+                    if !found.iter().any(|existing| existing == id) {
+                        found.push(id.to_string());
+                    }
+                }
+            }
+            for child in map.values() {
+                collect_record_ids(child, found);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                collect_record_ids(item, found);
+            }
+        }
+        _ => {}
+    }
+}
+
 async fn health(State(state): State<AppState>) -> Json<Value> {
     let registry = state.registry.read().await;
     Json(json!({
@@ -620,8 +866,160 @@ async fn run_match(
     State(state): State<AppState>,
     Json(input): Json<ScanInput>,
 ) -> Json<MatchResponse> {
-    let records = state.registry.read().await.all();
-    Json(match_against_registry(&input, &records))
+    let (mut response, manifest_id, _) = match_with_manifest(&state, &input).await;
+    audit_match_event(
+        &state,
+        "recall_match_completed",
+        &input,
+        &mut response,
+        manifest_id,
+    )
+    .await;
+    Json(response)
+}
+
+async fn create_passport(
+    State(state): State<AppState>,
+    Json(input): Json<ScanInput>,
+) -> Result<Json<EvidencePassport>, (StatusCode, Json<Value>)> {
+    let (mut response, manifest_id, manifest_status) = match_with_manifest(&state, &input).await;
+    let input_hash = hash_json(&input).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    audit_match_event(
+        &state,
+        "passport_match_completed",
+        &input,
+        &mut response,
+        manifest_id,
+    )
+    .await;
+    let signoff_status = signoff_status_for(
+        response
+            .matched_record
+            .as_ref()
+            .map(|record| record.id.as_str()),
+        response.manifest_id.as_deref(),
+    );
+    let passport = passport::build_passport(
+        input_hash,
+        &response,
+        Some(manifest_status),
+        signoff_status,
+        now_unix(),
+    )
+    .map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+
+    let _guard = state.passport_lock.lock().await;
+    let mut passports = load_passports().map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    if let Some(existing) = passports.get(&passport.code) {
+        return Ok(Json(existing.clone()));
+    }
+    passports.insert(passport.code.clone(), passport.clone());
+    save_passports(&passports).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+
+    let event = AuditEvent {
+        event_id: new_event_id(),
+        event_type: "evidence_passport_created".to_string(),
+        actor_type: "citizen".to_string(),
+        input_hash: passport.input_hash.clone(),
+        output_hash: hash_json(&passport).unwrap_or_default(),
+        dataset_manifest: passport.manifest_id.clone(),
+        record_ids: passport.evidence_record_ids.clone(),
+        rule_version: passport.rule_version.clone(),
+        model_version: passport.model_version.clone(),
+        human_review: "not_required".to_string(),
+        created_at_unix: now_unix(),
+        verdict: Some(passport.verdict.clone()),
+        passport_code: Some(passport.code.clone()),
+    };
+    let _audit_guard = state.audit_lock.lock().await;
+    if let Err(error) = append_event(AUDIT_EVENTS_FILE, &event) {
+        warn!("Could not append passport audit event: {}", error);
+    }
+    Ok(Json(passport))
+}
+
+async fn get_passport(
+    AxumPath(code): AxumPath<String>,
+) -> Result<Json<EvidencePassport>, (StatusCode, Json<Value>)> {
+    let passports = load_passports().map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    passports.get(&code).cloned().map(Json).ok_or_else(|| {
+        (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Evidence passport not found." })),
+        )
+    })
+}
+
+async fn passport_page() -> Result<Html<String>, (StatusCode, Json<Value>)> {
+    tokio::fs::read_to_string(PASSPORT_PAGE)
+        .await
+        .map(Html)
+        .map_err(|error| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": format!("Could not load passport page: {}", error) })),
+            )
+        })
+}
+
+async fn source_health(
+    State(state): State<AppState>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let source_registry = load_source_registry().map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    let registry = state.registry.read().await;
+    let sync = sync_status_json();
+    let demo = data_mode() == "demo" && registry.manifest_id().is_none();
+    let health = sources::build_source_health(&registry, &source_registry, &sync, now_unix(), demo);
+    Ok(Json(json!({
+        "generated_at_unix": now_unix(),
+        "manifest_id": registry.manifest_id(),
+        "manifest_status": registry.manifest_status(),
+        "data_mode": data_mode(),
+        "mode": if demo { "demo" } else { "manifest_or_live" },
+        "sources": health,
+    })))
+}
+
+async fn source_health_page() -> Result<Html<String>, (StatusCode, Json<Value>)> {
+    tokio::fs::read_to_string(SOURCE_HEALTH_PAGE)
+        .await
+        .map(Html)
+        .map_err(|error| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": format!("Could not load source health page: {}", error) })),
+            )
+        })
 }
 
 #[derive(Deserialize)]
@@ -666,8 +1064,16 @@ async fn parse_label_text(
 ) -> Json<MatchResponse> {
     let extracted =
         groq::extract_fields_from_text(&state.http_client, &req.raw_text, req.lang).await;
-    let records = state.registry.read().await.all();
-    Json(match_against_registry(&extracted, &records))
+    let (mut response, manifest_id, _) = match_with_manifest(&state, &extracted).await;
+    audit_match_event(
+        &state,
+        "label_text_match_completed",
+        &extracted,
+        &mut response,
+        manifest_id,
+    )
+    .await;
+    Json(response)
 }
 
 async fn extract_label_fields(
@@ -710,8 +1116,16 @@ async fn scan_label_json(
     Json(req): Json<ScanJsonRequest>,
 ) -> Result<Json<MatchResponse>, (StatusCode, Json<Value>)> {
     let extracted = extract_label_fields(&state, req).await?;
-    let records = state.registry.read().await.all();
-    Ok(Json(match_against_registry(&extracted, &records)))
+    let (mut response, manifest_id, _) = match_with_manifest(&state, &extracted).await;
+    audit_match_event(
+        &state,
+        "label_scan_match_completed",
+        &extracted,
+        &mut response,
+        manifest_id,
+    )
+    .await;
+    Ok(Json(response))
 }
 
 async fn scan_label_image(
@@ -760,15 +1174,58 @@ async fn scan_label_image(
             )
         })?;
 
-    let records = state.registry.read().await.all();
-    Ok(Json(match_against_registry(&extracted, &records)))
+    let (mut response, manifest_id, _) = match_with_manifest(&state, &extracted).await;
+    audit_match_event(
+        &state,
+        "multipart_scan_match_completed",
+        &extracted,
+        &mut response,
+        manifest_id,
+    )
+    .await;
+    Ok(Json(response))
 }
 
 async fn explain(
     State(state): State<AppState>,
     Json(req): Json<ExplainRequest>,
 ) -> Json<ExplainResponse> {
-    Json(groq::explain_verdict(&state.http_client, &req).await)
+    let (manifest_id, record_ids) = {
+        let registry = state.registry.read().await;
+        let record_ids = req
+            .matched_record
+            .as_ref()
+            .filter(|record| registry.has_record(&record.id))
+            .map(|record| vec![record.id.clone()])
+            .unwrap_or_default();
+        (registry.manifest_id(), record_ids)
+    };
+    let request_input = json!({
+        "verdict": serde_json::to_value(&req.verdict).ok(),
+        "lang": req.lang.clone(),
+        "matched_record_id": req.matched_record.as_ref().map(|record| record.id.clone()),
+        "extracted_input": req.extracted_input.clone(),
+    });
+    let response = groq::explain_verdict(&state.http_client, &req).await;
+    let output = serde_json::to_value(&response).unwrap_or(Value::Null);
+    let model_version = response.source.strip_prefix("groq:").map(str::to_string);
+    let verdict = serde_json::to_value(&req.verdict)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_string));
+    audit_exchange_event(
+        &state,
+        "verdict_explained",
+        &request_input,
+        &output,
+        manifest_id,
+        record_ids,
+        "explanation@1.0.0",
+        model_version,
+        verdict,
+        "not_required",
+    )
+    .await;
+    Json(response)
 }
 
 async fn a2ui_chat(
@@ -776,7 +1233,27 @@ async fn a2ui_chat(
     Json(req): Json<A2uiChatRequest>,
 ) -> Json<A2uiChatResponse> {
     let registry = state.registry.read().await.clone();
-    Json(a2ui::handle_chat(&req, &registry, &state.http_client).await)
+    let manifest_id = registry.manifest_id();
+    let response = a2ui::handle_chat(&req, &registry, &state.http_client).await;
+    let output = serde_json::to_value(&response).unwrap_or(Value::Null);
+    let input = serde_json::to_value(&req).unwrap_or(Value::Null);
+    let mut record_ids = Vec::new();
+    collect_record_ids(&output, &mut record_ids);
+    record_ids.retain(|id| registry.has_record(id));
+    audit_exchange_event(
+        &state,
+        "a2ui_chat_completed",
+        &input,
+        &output,
+        manifest_id,
+        record_ids,
+        "a2ui-chat@1.0.0",
+        None,
+        None,
+        "not_required",
+    )
+    .await;
+    Json(response)
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -1193,6 +1670,10 @@ async fn verify_claim(
 ) -> Result<Json<ClaimVerificationResponse>, (StatusCode, Json<Value>)> {
     let lang = req.lang.as_deref().unwrap_or("en").to_string();
     let mut text = req.text.unwrap_or_default().trim().to_string();
+    let had_image = req
+        .image_base64
+        .as_deref()
+        .is_some_and(|value| !value.trim().is_empty());
 
     if let Some(image) = req
         .image_base64
@@ -1237,7 +1718,15 @@ async fn verify_claim(
         text = text.chars().take(MAX_CLAIM_TEXT_CHARS).collect();
     }
 
-    let records = state.registry.read().await.all();
+    let (records, manifest_id) = {
+        let registry = state.registry.read().await;
+        (registry.all(), registry.manifest_id())
+    };
+    let claim_input = json!({
+        "text": text.clone(),
+        "lang": lang,
+        "has_image": had_image,
+    });
 
     if let Ok(mut analysis) = groq::verify_claim(&state.http_client, &records, &text, &lang).await {
         if matches!(analysis.verdict.as_str(), "VERIFIED" | "PARTIAL")
@@ -1249,8 +1738,18 @@ async fn verify_claim(
             .matched_record_id
             .as_ref()
             .and_then(|id| records.iter().find(|record| &record.id == id).cloned());
-        let source = format!("groq:{}", env_or("GROQ_MODEL", "openai/gpt-oss-120b"));
-        return Ok(Json(ClaimVerificationResponse {
+        let model_name = env_or("GROQ_MODEL", "openai/gpt-oss-120b");
+        let source = format!("groq:{}", model_name);
+        let evidence_record_ids = matched_record
+            .as_ref()
+            .map(|record| vec![record.id.clone()])
+            .unwrap_or_default();
+        let human_review = if matches!(analysis.verdict.as_str(), "VERIFIED" | "PARTIAL") {
+            "recommended"
+        } else {
+            "not_required"
+        };
+        let response = ClaimVerificationResponse {
             verdict: analysis.verdict,
             title: analysis.title,
             explanation: analysis.explanation,
@@ -1259,7 +1758,24 @@ async fn verify_claim(
             share_correction: analysis.share_correction,
             source,
             confidence: analysis.confidence,
-        }));
+            manifest_id: manifest_id.clone(),
+            evidence_record_ids: evidence_record_ids.clone(),
+        };
+        let output = serde_json::to_value(&response).unwrap_or(Value::Null);
+        audit_exchange_event(
+            &state,
+            "claim_verification_completed",
+            &claim_input,
+            &output,
+            manifest_id,
+            evidence_record_ids,
+            "claim-verification@1.0.0",
+            Some(model_name),
+            None,
+            human_review,
+        )
+        .await;
+        return Ok(Json(response));
     }
 
     let (fallback, candidates) = deterministic_claim_match(&records, &text, &lang);
@@ -1310,7 +1826,16 @@ async fn verify_claim(
         )
     };
 
-    Ok(Json(ClaimVerificationResponse {
+    let evidence_record_ids = matched_record
+        .as_ref()
+        .map(|record| vec![record.id.clone()])
+        .unwrap_or_default();
+    let human_review = if verdict == "PARTIAL" {
+        "recommended"
+    } else {
+        "not_required"
+    };
+    let response = ClaimVerificationResponse {
         verdict,
         title,
         explanation: format!("{}{}", explanation, detail_hint),
@@ -1319,7 +1844,24 @@ async fn verify_claim(
         share_correction,
         source: "deterministic-fallback".to_string(),
         confidence: fallback.final_score,
-    }))
+        manifest_id: manifest_id.clone(),
+        evidence_record_ids: evidence_record_ids.clone(),
+    };
+    let output = serde_json::to_value(&response).unwrap_or(Value::Null);
+    audit_exchange_event(
+        &state,
+        "claim_verification_completed",
+        &claim_input,
+        &output,
+        manifest_id,
+        evidence_record_ids,
+        "claim-verification@1.0.0",
+        None,
+        None,
+        human_review,
+    )
+    .await;
+    Ok(Json(response))
 }
 
 async fn submit_record_report(
@@ -1348,24 +1890,14 @@ async fn submit_record_report(
         ));
     }
 
-    let raw_records = std::fs::read_to_string(registry_path()).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": format!("Could not read registry: {}", error) })),
-        )
-    })?;
-    let records: Vec<RecallRecord> = serde_json::from_str(&raw_records).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": format!("Could not parse registry: {}", error) })),
-        )
-    })?;
-    if !records.iter().any(|record| record.id == record_id) {
+    let registry = state.registry.read().await;
+    if !registry.has_record(record_id) {
         return Err((
             StatusCode::NOT_FOUND,
             Json(json!({ "error": "That recall record is no longer available." })),
         ));
     }
+    drop(registry);
 
     let _guard = state.report_lock.lock().await;
     let mut reports = load_record_reports();
@@ -1758,10 +2290,7 @@ async fn admin_state_handler(
     }
     let admin = state.admin_state.read().await.clone();
     let registry = state.registry.read().await;
-    let raw_records: Vec<RecallRecord> = std::fs::read_to_string(registry_path())
-        .ok()
-        .and_then(|raw| serde_json::from_str(&raw).ok())
-        .unwrap_or_default();
+    let raw_records: Vec<RecallRecord> = registry.all();
     let records: Vec<Value> = raw_records
         .iter()
         .map(|record| {
@@ -1787,6 +2316,18 @@ async fn admin_state_handler(
             load_record_reports()
         }
     };
+    let signoffs = load_regulator_signoffs().map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    let corrections = load_corrections().map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
 
     Ok(Json(json!({
         "meta": meta,
@@ -1796,7 +2337,105 @@ async fn admin_state_handler(
         "delisted_ids": admin.delisted_ids,
         "state_updated_unix": admin.last_updated_unix,
         "sync": sync_status_json(),
+        "signoffs": signoffs,
+        "corrections": corrections,
     })))
+}
+
+async fn admin_signoff(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+    Json(req): Json<RegulatorSignoffRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let reviewer = req.reviewer.trim();
+    let decision = req.decision.trim().to_lowercase();
+    let note = req.note.trim();
+    if reviewer.is_empty() || reviewer.chars().count() > 160 {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error": "Reviewer name is required."})),
+        ));
+    }
+    if ![
+        "approved",
+        "verified",
+        "needs_changes",
+        "needs_correction",
+        "rejected",
+    ]
+    .contains(&decision.as_str())
+    {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(
+                json!({"error": "Decision must be approved, rejected, needs_changes, verified, or needs_correction."}),
+            ),
+        ));
+    }
+    if note.chars().count() < 4 || note.chars().count() > 1200 {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error": "Add a note between 4 and 1,200 characters."})),
+        ));
+    }
+    let registry = state.registry.read().await;
+    let Some(record) = registry.all().into_iter().find(|record| record.id == id) else {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({"error": "Recall record not found."})),
+        ));
+    };
+    let signoff = RegulatorSignoff {
+        id: new_unique_id("signoff"),
+        record_id: record.id,
+        agency: record.agency,
+        reviewer: reviewer.to_string(),
+        decision: decision.clone(),
+        note: note.to_string(),
+        manifest_id: registry.manifest_id(),
+        created_at_unix: now_unix(),
+    };
+    drop(registry);
+    let _guard = state.audit_lock.lock().await;
+    let mut signoffs = load_regulator_signoffs().map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"error": error})),
+        )
+    })?;
+    signoffs.push(signoff.clone());
+    save_regulator_signoffs(&signoffs).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"error": error})),
+        )
+    })?;
+    let audit = AuditEvent {
+        event_id: new_event_id(),
+        event_type: "regulator_signoff_recorded".to_string(),
+        actor_type: "regulator".to_string(),
+        input_hash: hash_json(&req).unwrap_or_default(),
+        output_hash: hash_json(&signoff).unwrap_or_default(),
+        dataset_manifest: signoff.manifest_id.clone(),
+        record_ids: vec![signoff.record_id.clone()],
+        rule_version: "review-policy@1.0.0".to_string(),
+        model_version: None,
+        human_review: "completed".to_string(),
+        created_at_unix: now_unix(),
+        verdict: None,
+        passport_code: None,
+    };
+    append_event(AUDIT_EVENTS_FILE, &audit).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"error": error})),
+        )
+    })?;
+    Ok(Json(json!({"ok": true, "signoff": signoff})))
 }
 
 async fn admin_update_report(
@@ -1847,13 +2486,398 @@ async fn admin_update_report(
     } else {
         Some(now_unix())
     };
+    let report_record_id = report.record_id.clone();
     save_record_reports(&reports).map_err(|error| {
         (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({ "error": error })),
         )
     })?;
+    drop(_guard);
+    let manifest_id = state.registry.read().await.manifest_id();
+    let event = admin_audit_event(
+        "citizen_report_status_changed",
+        &json!({"report_id": id, "status": status}),
+        vec![report_record_id],
+        manifest_id,
+    );
+    append_best_effort_audit(&state, event).await;
     Ok(Json(json!({ "ok": true })))
+}
+
+async fn admin_create_correction(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+    Json(req): Json<CorrectionProposalRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    validate_proposal(&req)
+        .map_err(|error| (StatusCode::BAD_REQUEST, Json(json!({ "error": error }))))?;
+    let (manifest_id, record_exists) = {
+        let registry = state.registry.read().await;
+        (registry.manifest_id(), registry.has_record(&id))
+    };
+    if !record_exists {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Recall record not found." })),
+        ));
+    }
+    let submitted_by = req.submitted_by.trim().to_string();
+    let reason = req.reason.trim().to_string();
+    let now = now_unix();
+    let proposal = CorrectionProposal {
+        id: new_unique_id("corr"),
+        record_id: id.clone(),
+        proposed_changes: req
+            .proposed_changes
+            .iter()
+            .map(|change| corrections::ProposedFieldChange {
+                field: change.field.trim().to_string(),
+                proposed_value: change.proposed_value.trim().to_string(),
+            })
+            .collect(),
+        reason: reason.clone(),
+        supporting_url: req.supporting_url.trim().to_string(),
+        submitted_by: submitted_by.clone(),
+        status: "proposed".to_string(),
+        manifest_id: manifest_id.clone(),
+        created_at_unix: now,
+        resolved_at_unix: None,
+        resolution_note: None,
+        resulting_manifest_id: None,
+        publication_state: "not_published".to_string(),
+        history: vec![CorrectionHistoryEntry {
+            status: "proposed".to_string(),
+            note: reason,
+            reviewer: submitted_by,
+            created_at_unix: now,
+            publication_state: "not_published".to_string(),
+            resulting_manifest_id: None,
+        }],
+    };
+    let _guard = state.correction_lock.lock().await;
+    let mut proposals = load_corrections().map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    proposals.push(proposal.clone());
+    save_corrections(&proposals).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    drop(_guard);
+    let event = admin_audit_event(
+        "correction_proposed",
+        &json!({"record_id": id, "correction_id": proposal.id}),
+        vec![id],
+        proposal.manifest_id.clone(),
+    );
+    append_best_effort_audit(&state, event).await;
+    Ok(Json(json!({ "ok": true, "correction": proposal })))
+}
+
+async fn admin_list_corrections(
+    headers: HeaderMap,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let corrections = load_corrections().map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    Ok(Json(json!({ "corrections": corrections })))
+}
+
+async fn admin_resolve_correction(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+    Json(req): Json<CorrectionResolutionRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    validate_resolution(&req)
+        .map_err(|error| (StatusCode::BAD_REQUEST, Json(json!({ "error": error }))))?;
+    let status = req.status.trim().to_string();
+    let note = req.note.trim().to_string();
+    let reviewer = req.reviewer.trim().to_string();
+    let _guard = state.correction_lock.lock().await;
+    let mut proposals = load_corrections().map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    let Some(proposal) = proposals.iter_mut().find(|proposal| proposal.id == id) else {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Correction proposal not found." })),
+        ));
+    };
+    if !can_transition(&proposal.status, &status) {
+        return Err((
+            StatusCode::CONFLICT,
+            Json(json!({"error": format!(
+                "Cannot move correction from '{}' to '{}'. Publication is not implemented.",
+                proposal.status, status
+            )})),
+        ));
+    }
+    let now = now_unix();
+    proposal.status = status.clone();
+    proposal.resolved_at_unix = Some(now);
+    proposal.resolution_note = Some(note.clone());
+    proposal.resulting_manifest_id = None;
+    proposal.publication_state = "not_published".to_string();
+    proposal.history.push(CorrectionHistoryEntry {
+        status: status.clone(),
+        note,
+        reviewer,
+        created_at_unix: now,
+        publication_state: "not_published".to_string(),
+        resulting_manifest_id: None,
+    });
+    let updated = proposal.clone();
+    save_corrections(&proposals).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    drop(_guard);
+    let event = admin_audit_event(
+        "correction_resolved",
+        &json!({"record_id": updated.record_id, "correction_id": updated.id, "status": status}),
+        vec![updated.record_id.clone()],
+        updated.manifest_id.clone(),
+    );
+    append_best_effort_audit(&state, event).await;
+    Ok(Json(json!({ "ok": true, "correction": updated })))
+}
+
+async fn admin_publish_correction(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+    Json(req): Json<PublishCorrectionRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let reviewer = req.reviewer.trim();
+    let note = req.note.trim();
+    if reviewer.chars().count() < 2 || reviewer.chars().count() > 160 {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error": "Reviewer must be between 2 and 160 characters."})),
+        ));
+    }
+    if note.chars().count() < 4 || note.chars().count() > 1200 {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error": "Publication note must be between 4 and 1,200 characters."})),
+        ));
+    }
+    if !req.official_source_checked {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(
+                json!({"error": "Confirm that the official source was checked before publishing."}),
+            ),
+        ));
+    }
+
+    let _correction_guard = state.correction_lock.lock().await;
+    let _publication_guard = state.publication_lock.lock().await;
+    let mut proposals = load_corrections().map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    let Some(index) = proposals.iter().position(|proposal| proposal.id == id) else {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({"error": "Correction proposal not found."})),
+        ));
+    };
+    let proposal = proposals[index].clone();
+    if proposal.status != "approved" {
+        return Err((
+            StatusCode::CONFLICT,
+            Json(json!({"error": "Only an approved correction can be published."})),
+        ));
+    }
+    if proposal.publication_state != "not_published" {
+        return Err((
+            StatusCode::CONFLICT,
+            Json(json!({"error": "Correction has already been published."})),
+        ));
+    }
+    let (records, active_manifest_id) = {
+        let registry = state.registry.read().await;
+        (registry.all(), registry.manifest_id())
+    };
+    let Some(active_manifest_id) = active_manifest_id else {
+        return Err((
+            StatusCode::CONFLICT,
+            Json(json!({"error": "Correction publication requires an active manifest."})),
+        ));
+    };
+    if proposal.manifest_id.as_deref() != Some(active_manifest_id.as_str()) {
+        return Err((
+            StatusCode::CONFLICT,
+            Json(
+                json!({"error": "The active manifest changed since this proposal was reviewed; re-review before publishing."}),
+            ),
+        ));
+    }
+
+    let now = now_unix();
+    let publication = build_publication(
+        Path::new("data"),
+        &active_manifest_id,
+        &records,
+        &proposal,
+        reviewer,
+        now,
+    )
+    .map_err(|error| (StatusCode::CONFLICT, Json(json!({ "error": error }))))?;
+    let old_active = std::fs::read(&publication.active_path).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(
+                json!({"error": format!("Could not read the current active manifest: {}", error)}),
+            ),
+        )
+    })?;
+    activate_publication(&publication).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"error": error})),
+        )
+    })?;
+
+    let updated_proposal = {
+        let proposal = &mut proposals[index];
+        proposal.status = "published".to_string();
+        proposal.publication_state = "published".to_string();
+        proposal.resulting_manifest_id = Some(publication.manifest_id.clone());
+        proposal.resolved_at_unix = Some(now);
+        proposal.resolution_note = Some(note.to_string());
+        proposal.history.push(CorrectionHistoryEntry {
+            status: "published".to_string(),
+            note: note.to_string(),
+            reviewer: reviewer.to_string(),
+            created_at_unix: now,
+            publication_state: "published".to_string(),
+            resulting_manifest_id: Some(publication.manifest_id.clone()),
+        });
+        proposal.clone()
+    };
+    if let Err(error) = save_corrections(&proposals) {
+        let _ = restore_active_manifest(&publication.active_path, &old_active);
+        return Err((
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(
+                json!({"error": format!("Publication was rolled back because the proposal could not be saved: {}", error)}),
+            ),
+        ));
+    }
+    drop(_publication_guard);
+    drop(_correction_guard);
+
+    reload_registry(&state).await.map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"error": format!("Published manifest could not be reloaded: {}", error)})),
+        )
+    })?;
+    let event = admin_audit_event(
+        "correction_published",
+        &json!({
+            "record_id": updated_proposal.record_id,
+            "correction_id": updated_proposal.id,
+            "previous_manifest_id": active_manifest_id,
+            "new_manifest_id": publication.manifest_id,
+        }),
+        vec![updated_proposal.record_id.clone()],
+        Some(publication.manifest_id.clone()),
+    );
+    append_best_effort_audit(&state, event).await;
+
+    Ok(Json(json!({
+        "ok": true,
+        "correction": updated_proposal,
+        "publication": {
+            "manifest_id": publication.manifest_id,
+            "snapshot_id": publication.snapshot_id,
+            "record_id": publication.record.id,
+        }
+    })))
+}
+
+async fn record_history(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let (manifest_id, record_exists) = {
+        let registry = state.registry.read().await;
+        (registry.manifest_id(), registry.has_record(&id))
+    };
+    if !record_exists {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Recall record not found." })),
+        ));
+    }
+    let proposals = load_corrections().map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    let corrections: Vec<Value> = proposals
+        .iter()
+        .filter(|proposal| proposal.record_id == id)
+        .map(|proposal| {
+            json!({
+                "id": proposal.id,
+                "status": proposal.status,
+                "proposed_changes": proposal.proposed_changes,
+                "reason": proposal.reason,
+                "supporting_url": proposal.supporting_url,
+                "manifest_id": proposal.manifest_id,
+                "created_at_unix": proposal.created_at_unix,
+                "resolved_at_unix": proposal.resolved_at_unix,
+                "publication_state": proposal.publication_state,
+                "resulting_manifest_id": proposal.resulting_manifest_id,
+                "history": proposal.history.iter().map(|entry| json!({
+                    "status": entry.status,
+                    "created_at_unix": entry.created_at_unix,
+                    "publication_state": entry.publication_state,
+                    "resulting_manifest_id": entry.resulting_manifest_id,
+                })).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    Ok(Json(json!({
+        "record_id": id,
+        "manifest_id": manifest_id,
+        "corrections": corrections,
+    })))
 }
 
 async fn admin_delist(
@@ -1864,9 +2888,10 @@ async fn admin_delist(
     if !admin_authorized(&headers) {
         return Err(unauthorized());
     }
+    let _publication_guard = state.publication_lock.lock().await;
     let mut admin = state.admin_state.read().await.clone();
     if !admin.delisted_ids.contains(&id) {
-        admin.delisted_ids.push(id);
+        admin.delisted_ids.push(id.clone());
     }
     admin.last_updated_unix = now_unix();
     save_admin_state(&admin).map_err(|error| {
@@ -1882,6 +2907,14 @@ async fn admin_delist(
             Json(json!({ "error": error })),
         )
     })?;
+    let manifest_id = state.registry.read().await.manifest_id();
+    let event = admin_audit_event(
+        "record_delisted",
+        &json!({"record_id": id, "action": "delist"}),
+        vec![id],
+        manifest_id,
+    );
+    append_best_effort_audit(&state, event).await;
     Ok(Json(json!({ "ok": true })))
 }
 
@@ -1893,6 +2926,7 @@ async fn admin_approve(
     if !admin_authorized(&headers) {
         return Err(unauthorized());
     }
+    let _publication_guard = state.publication_lock.lock().await;
     let mut admin = state.admin_state.read().await.clone();
     admin.delisted_ids.retain(|delisted| delisted != &id);
     admin.last_updated_unix = now_unix();
@@ -1909,6 +2943,14 @@ async fn admin_approve(
             Json(json!({ "error": error })),
         )
     })?;
+    let manifest_id = state.registry.read().await.manifest_id();
+    let event = admin_audit_event(
+        "record_approved",
+        &json!({"record_id": id, "action": "approve"}),
+        vec![id],
+        manifest_id,
+    );
+    append_best_effort_audit(&state, event).await;
     Ok(Json(json!({ "ok": true })))
 }
 
@@ -1919,6 +2961,7 @@ async fn admin_reload(
     if !admin_authorized(&headers) {
         return Err(unauthorized());
     }
+    let _publication_guard = state.publication_lock.lock().await;
     let admin = state.admin_state.read().await.clone();
     let registry = load_registry(&admin).map_err(|error| {
         (
@@ -1927,7 +2970,15 @@ async fn admin_reload(
         )
     })?;
     let meta = data_meta_json(&registry);
+    let manifest_id = registry.manifest_id();
     *state.registry.write().await = registry;
+    let event = admin_audit_event(
+        "registry_reloaded",
+        &json!({"action": "reload"}),
+        vec![],
+        manifest_id,
+    );
+    append_best_effort_audit(&state, event).await;
     Ok(Json(json!({ "ok": true, "meta": meta })))
 }
 
@@ -2089,12 +3140,19 @@ async fn main() {
         ),
         _ => None,
     };
+    if admin_token() == "dev-admin" {
+        warn!("ADMIN_TOKEN is using the development default; set a strong token before public deployment.");
+    }
 
     let state = AppState {
         registry: Arc::new(RwLock::new(registry)),
         admin_state: Arc::new(RwLock::new(admin_state)),
         report_lock: Arc::new(tokio::sync::Mutex::new(())),
         report_db,
+        audit_lock: Arc::new(tokio::sync::Mutex::new(())),
+        passport_lock: Arc::new(tokio::sync::Mutex::new(())),
+        correction_lock: Arc::new(tokio::sync::Mutex::new(())),
+        publication_lock: Arc::new(tokio::sync::Mutex::new(())),
         http_client: reqwest::Client::new(),
     };
 
@@ -2108,6 +3166,11 @@ async fn main() {
         )
         .route("/records/:id/delist", post(admin_delist))
         .route("/records/:id/approve", post(admin_approve))
+        .route("/records/:id/signoff", post(admin_signoff))
+        .route("/records/:id/corrections", post(admin_create_correction))
+        .route("/corrections", get(admin_list_corrections))
+        .route("/corrections/:id/resolve", post(admin_resolve_correction))
+        .route("/corrections/:id/publish", post(admin_publish_correction))
         .route("/reload", post(admin_reload))
         .route("/reports/:id/status", post(admin_update_report))
         .layer(axum::middleware::from_fn(admin_no_store));
@@ -2155,6 +3218,12 @@ async fn main() {
                 .layer::<_, Infallible>(ConcurrencyLimitLayer::new(REPORT_CONCURRENCY_LIMIT))
                 .layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
         )
+        .route("/api/records/:id/history", get(record_history))
+        .route("/api/passports", post(create_passport))
+        .route("/api/passports/:code", get(get_passport))
+        .route("/p/:code", get(passport_page))
+        .route("/api/sources", get(source_health))
+        .route("/sources", get(source_health_page))
         .nest("/api/admin", admin_routes)
         .route("/api/bots/health", get(bots_health))
         .route(
@@ -2192,6 +3261,8 @@ async fn main() {
         .expect("Axum server exited with error");
 }
 
+#[cfg(test)]
+mod evaluation;
 #[cfg(test)]
 mod tests {
     use super::*;

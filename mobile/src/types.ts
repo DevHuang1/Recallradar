@@ -9,6 +9,21 @@ export interface LocalizedSummary {
   fil?: string;
 }
 
+export type TranslationStatus =
+  | "official"
+  | "human_reviewed"
+  | "machine_translated"
+  | "fallback"
+  | "not_available";
+
+export interface TranslationMetadata {
+  status: TranslationStatus;
+  source_language?: string | null;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  note?: string | null;
+}
+
 export interface RecallRecord {
   id: string;
   product_name: string;
@@ -24,6 +39,7 @@ export interface RecallRecord {
   official_source_url: string;
   plain_language_summary: LocalizedSummary;
   reporting_steps: string[];
+  translation_metadata?: Partial<Record<LangCode, TranslationMetadata>>;
 }
 
 export interface ScanInput {
@@ -56,6 +72,8 @@ export interface MatchResponse {
   extracted_input: ScanInput;
   plain_language_summary: string;
   reporting_steps: string[];
+  manifest_id?: string | null;
+  evidence_record_ids?: string[];
 }
 
 export interface A2uiAction {
@@ -96,6 +114,40 @@ export interface RecallMeta {
   source_coverage: SourceCoverage[];
 }
 
+export type SourceHealthStatus =
+  | "healthy"
+  | "stale"
+  | "failed"
+  | "degraded"
+  | "not_configured";
+
+export interface SourceHealthItem {
+  source_id: string;
+  agency: string;
+  country_code: string;
+  dataset_kind: string;
+  source_url: string;
+  status: SourceHealthStatus | string;
+  last_success_unix: number | null;
+  last_success_at: string | null;
+  freshness_age_hours: number | null;
+  freshness_sla_hours: number;
+  snapshot_id: string | null;
+  record_count: number;
+  parser_version: string | null;
+  errors: string[];
+  limitation: string;
+}
+
+export interface SourceHealthResponse {
+  generated_at_unix: number;
+  manifest_id: string | null;
+  manifest_status: string | null;
+  data_mode: string;
+  mode: string;
+  sources: SourceHealthItem[];
+}
+
 export interface ClaimVerification {
   verdict: string;
   title: string;
@@ -105,6 +157,8 @@ export interface ClaimVerification {
   share_correction: string;
   source: string;
   confidence: number;
+  manifest_id?: string | null;
+  evidence_record_ids?: string[];
 }
 
 export interface MobileAlert {

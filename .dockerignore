@@ -10,5 +10,12 @@ data/admin_state.json
 data/record_reports.json
 data/sync_status.json
 data/live_recalls.json
+data/passports.json
+data/regulator_signoffs.json
+data/correction_proposals.json
+data/audit_events.jsonl
+data/live/
+data/snapshots/
+data/manifests/
 submission/
 __pycache__/

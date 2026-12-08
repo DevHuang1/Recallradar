@@ -18,6 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 COPY --from=builder /app/target/release/recallradar-asean /usr/local/bin/recallradar-asean
 COPY deploy/start-app.sh ./deploy/start-app.sh
 COPY frontend ./frontend
+COPY sources ./sources
 COPY data/asean_recalls.json ./data/asean_recalls.json
 COPY scrapers ./scrapers
 

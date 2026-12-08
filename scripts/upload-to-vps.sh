@@ -9,6 +9,8 @@
 #   - .env is never uploaded or overwritten.
 #   - data/admin_state.json, data/record_reports.json and data/sync_status.json
 #     are kept on the server (ops state and scraper state).
+#   - Active snapshots, audit events, passports and regulator sign-offs are
+#     server-side state and are never overwritten by a deploy.
 #   - target/, .git/, node_modules/ and .expo/ are not uploaded.
 #   - A missing server-side .env is seeded from deploy/env.production.example.
 set -euo pipefail
@@ -60,6 +62,13 @@ rsync -azh --progress \
   --exclude 'data/admin_state.json' \
   --exclude 'data/record_reports.json' \
   --exclude 'data/sync_status.json' \
+  --exclude 'data/passports.json' \
+  --exclude 'data/regulator_signoffs.json' \
+  --exclude 'data/correction_proposals.json' \
+  --exclude 'data/audit_events.jsonl' \
+  --exclude 'data/live/' \
+  --exclude 'data/snapshots/' \
+  --exclude 'data/manifests/' \
   "$ROOT/" "$REMOTE:$REMOTE_DIR/"
 
 echo "==> Preparing server-side .env"

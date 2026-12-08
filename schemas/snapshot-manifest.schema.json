@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai4sdgs.example/schemas/snapshot-manifest.schema.json",
+  "title": "ASEAN Public Tools Immutable Snapshot Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifest_id", "created_at", "schema_version", "application_version", "status", "sources", "files", "validation", "active"],
+  "properties": {
+    "manifest_id": {"type": "string", "pattern": "^manifest-[A-Za-z0-9][A-Za-z0-9_.:-]{5,127}$"},
+    "parent_manifest_id": {"type": ["string", "null"], "pattern": "^manifest-[A-Za-z0-9][A-Za-z0-9_.:-]{5,127}$"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "schema_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "application_version": {"type": "string", "minLength": 1},
+    "status": {"type": "string", "enum": ["ok", "partial", "error"]},
+    "activated_at": {"type": ["string", "null"], "format": "date-time"},
+    "activated_by": {"type": ["string", "null"], "minLength": 1},
+    "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sourceResult"}},
+    "files": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/fileEntry"}},
+    "validation": {"$ref": "#/$defs/validation"},
+    "active": {"type": "boolean"}
+  },
+  "$defs": {
+    "sourceResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "snapshot_id", "status", "retrieved_at", "record_count", "parser_version", "content_sha256"],
+      "properties": {
+        "source_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{2,63}$"},
+        "snapshot_id": {"type": "string", "pattern": "^snap-[A-Za-z0-9][A-Za-z0-9_.:-]{5,127}$"},
+        "status": {"type": "string", "enum": ["ok", "stale", "failed", "retained_stale"]},
+        "retrieved_at": {"type": "string", "format": "date-time"},
+        "published_at_min": {"type": ["string", "null"], "format": "date-time"},
+        "published_at_max": {"type": ["string", "null"], "format": "date-time"},
+        "record_count": {"type": "integer", "minimum": 0},
+        "parser_version": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]+@[0-9]+\\.[0-9]+\\.[0-9]+$"},
+        "content_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "error_code": {"type": ["string", "null"]}
+      }
+    },
+    "fileEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "bytes", "media_type"],
+      "properties": {
+        "path": {"type": "string", "pattern": "^(?!/)(?!.*\\.\\.).+$"},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "bytes": {"type": "integer", "minimum": 0},
+        "media_type": {"type": "string", "minLength": 3},
+        "row_count": {"type": ["integer", "null"], "minimum": 0}
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_valid", "duplicate_record_ids", "unknown_source_ids", "errors"],
+      "properties": {
+        "schema_valid": {"type": "boolean"},
+        "duplicate_record_ids": {"type": "integer", "minimum": 0},
+        "unknown_source_ids": {"type": "integer", "minimum": 0},
+        "errors": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

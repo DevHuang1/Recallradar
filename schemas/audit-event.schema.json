@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai4sdgs.example/schemas/audit-event.schema.json",
+  "title": "ASEAN Public Tools Audit Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "actor_type",
+    "input_hash",
+    "output_hash",
+    "record_ids",
+    "rule_version",
+    "human_review",
+    "created_at_unix"
+  ],
+  "properties": {
+    "event_id": {"type": "string", "minLength": 3},
+    "event_type": {"type": "string", "minLength": 3},
+    "actor_type": {"type": "string", "enum": ["citizen", "regulator", "operator", "system"]},
+    "input_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "output_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "dataset_manifest": {"type": ["string", "null"], "pattern": "^manifest-[A-Za-z0-9][A-Za-z0-9_.:-]{5,127}$"},
+    "record_ids": {"type": "array", "items": {"type": "string"}},
+    "rule_version": {"type": "string", "minLength": 1},
+    "model_version": {"type": ["string", "null"]},
+    "human_review": {"type": "string", "minLength": 1},
+    "created_at_unix": {"type": "integer", "minimum": 0},
+    "verdict": {"type": ["string", "null"], "enum": ["RED", "AMBER", "SLATE_GRAY", null]},
+    "passport_code": {"type": ["string", "null"], "pattern": "^pp_[a-f0-9]{24}$"}
+  }
+}

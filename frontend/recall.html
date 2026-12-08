@@ -4,13 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RecallRadar ASEAN</title>
+  <meta name="description" content="Check food, medicine, and cosmetic labels against official ASEAN recall lists. Offline-first, multilingual, and evidence-backed." />
+  <meta property="og:title" content="RecallRadar · ASEAN public tools" />
+  <meta property="og:description" content="Check a product label against official ASEAN recall lists, with source evidence and next actions." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ai4sdg.huangbuilds.tech/recall.html" />
+  <meta property="og:image" content="https://ai4sdg.huangbuilds.tech/icons/icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="RecallRadar · ASEAN public tools" />
+  <meta name="twitter:description" content="Check a product label against official ASEAN recall lists, with source evidence and next actions." />
   <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#ffffff" />
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/styles.css?v=web-12" />
-  <link rel="stylesheet" href="/outcome-reporting.css?v=web-1" />
-  <link rel="stylesheet" href="/status/status.css?v=web-11">
+  <link rel="stylesheet" href="/styles.css?v=web-25" />
+  <link rel="stylesheet" href="/status/status.css?v=web-25">
+  <link rel="stylesheet" href="/ui.css">
   <style>.apps-back{display:block;padding:.65rem 1.25rem;color:inherit;font-size:.875rem}</style>
 </head>
 <body>
@@ -48,8 +57,7 @@
     <header class="topbar">
       <div class="brand-block">
         <div class="brand">RecallRadar</div>
-        <button id="freshness-badge" class="freshness-badge" type="button" title="Data freshness" data-i18n-title="freshness_title" data-i18n="checking_data">Checking data…</button>
-        <span id="outcome-queue-status" class="outcome-queue-status" role="status" aria-live="polite">Reports · pending 0 · sent 0 · failed 0</span>
+        <button id="freshness-badge" class="freshness-badge" type="button" title="Data freshness">Checking data…</button>
       </div>
       <div class="top-controls">
         <select id="lang-select" class="lang-select" aria-label="Language">
@@ -59,8 +67,8 @@
           <option value="ms">MS</option>
           <option value="th">TH</option>
         </select>
-        <button id="text-size-toggle" class="icon-pill" type="button" aria-label="Larger text" aria-pressed="false" title="Larger text" data-i18n-title="larger_text" data-i18n-aria="larger_text">A+</button>
-        <button id="theme-toggle" class="icon-pill" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch theme" data-i18n="dark" data-i18n-title="switch_dark" data-i18n-aria="switch_dark">Dark</button>
+        <button id="text-size-toggle" class="icon-pill" type="button" aria-label="Larger text" aria-pressed="false" title="Larger text">A+</button>
+        <button id="theme-toggle" class="icon-pill" type="button" title="Switch theme">Dark</button>
         <button id="alerts-toggle" class="icon-pill alerts-toggle" type="button" aria-label="Recall alerts">
           <span data-i18n="alerts_nav">Alerts</span>
           <span id="alerts-count" class="alert-count hidden">0</span>
@@ -77,38 +85,37 @@
         <header class="check-heading">
           <h1 data-i18n="hero_title">Check a product</h1>
           <p data-i18n="hero_sub">Scan food, medicine, or cosmetics against official ASEAN recall lists.</p>
-          <button id="btn-judge-demo" class="text-action demo-entry" type="button" data-i18n="judge_demo">Try a seeded demo</button>
-          <p class="muted-note demo-description" data-i18n="demo_description">Loads a known demo record so the full evidence-to-action path can be shown offline.</p>
+          <p class="scan-micro">Read the label · review the fields · evidence decides.</p>
         </header>
 
         <form id="match-form" class="type-card">
           <div class="check-toolbar">
-            <h2 data-i18n="label_details">Label details</h2>
+            <h2>Label details</h2>
             <label class="hero-scan-btn" for="camera-input">
               <input id="camera-input" type="file" accept="image/*" capture="environment" />
               <span data-i18n="camera_cta">Scan Label</span>
             </label>
           </div>
           <p id="ocr-status" class="hero-status" role="status"></p>
-          <p id="label-review" class="label-review hidden" tabindex="-1" data-i18n="check_details">Check these details against your package.</p>
+          <p class="scan-alt"><button id="btn-goto-rumor" type="button">Have a forwarded warning? Check the message instead →</button><span aria-hidden="true"> · </span><button id="btn-sample-label" type="button">Try a sample label</button></p>
+          <p id="label-review" class="label-review hidden" tabindex="-1">Check these details against your package.</p>
           <label>
             <span data-i18n="lbl_product">Product name</span>
-            <input id="input-name" type="text" placeholder="Name on the package" data-i18n-ph="name_ph" autocomplete="off" />
-            <small id="input-name-missing" class="label-missing hidden" data-i18n="missing_photo">Not read from photo</small>
+            <input id="input-name" type="text" placeholder="Name on the package" autocomplete="off" />
+            <small id="input-name-missing" class="label-missing hidden">Not read from photo</small>
           </label>
           <div class="two-col">
             <label>
               <span data-i18n="lbl_reg">Registration ID</span>
-              <input id="input-reg" type="text" placeholder="Registration code" data-i18n-ph="reg_ph" autocomplete="off" />
-              <small id="input-reg-missing" class="label-missing hidden" data-i18n="missing_photo">Not read from photo</small>
+              <input id="input-reg" type="text" placeholder="Registration code" autocomplete="off" />
+              <small id="input-reg-missing" class="label-missing hidden">Not read from photo</small>
             </label>
             <label>
               <span data-i18n="lbl_batch">Batch number</span>
-              <input id="input-batch" type="text" placeholder="Batch or lot code" data-i18n-ph="batch_ph" autocomplete="off" />
-              <small id="input-batch-missing" class="label-missing hidden" data-i18n="missing_photo">Not read from photo</small>
+              <input id="input-batch" type="text" placeholder="Batch or lot code" autocomplete="off" />
+              <small id="input-batch-missing" class="label-missing hidden">Not read from photo</small>
             </label>
           </div>
-          <p class="muted-note" data-i18n="field_help">Registration ID is the product number on the package. Batch or lot number identifies one production group. You can check with only the product name.</p>
           <div class="btn-row">
             <button id="btn-match-submit" type="submit" class="btn-green" data-i18n="btn_verify">Check Product</button>
           </div>
@@ -117,84 +124,92 @@
         <aside class="check-context" aria-label="Product check help">
           <div class="profile-bar">
             <span class="profile-prefix" data-i18n="profile_checking_for">Checking for</span>
-            <button id="profile-select" class="profile-select" type="button" aria-haspopup="dialog" data-i18n="profile_general">General</button>
+            <button id="profile-select" class="profile-select" type="button" aria-haspopup="dialog">General</button>
             <button id="profile-manage" class="text-action" type="button" data-i18n="profile_manage">Manage</button>
           </div>
           <div class="check-help">
-            <h2 data-i18n="batch_help_title">Finding the batch number</h2>
-            <p data-i18n="batch_help">Look for “LOT” or “Batch” near the expiry date, on the bottom of the package, or along a seam.</p>
+            <h2>Finding the batch number</h2>
+            <p>Look for “LOT” or “Batch” near the expiry date, on the bottom of the package, or along a seam.</p>
           </div>
           <div class="check-help">
-            <h2 data-i18n="coverage_heading">Coverage</h2>
-            <p data-i18n="coverage_help">Check which agencies have synced and when their records were last updated.</p>
+            <h2>Coverage</h2>
+            <p>Check which agencies have synced and when their records were last updated.</p>
             <button id="check-sources" class="text-action" type="button" data-i18n="coverage_title">Source coverage</button>
           </div>
         </aside>
       </div>
 
       <!-- RESULT VIEW -->
-      <div id="verdict-view" class="verdict-view hidden">
+      <div id="verdict-view" class="verdict-view hidden" data-result-tab="overview">
         <div id="verdict-head" class="curved-head">
-          <button id="btn-back-scan" class="back-link" type="button" data-i18n="back">‹ Back</button>
+          <button id="btn-back-scan" class="back-link" type="button">‹ Back</button>
           <h1 id="verdict-title" tabindex="-1">Not on Synced List</h1>
         </div>
 
-        <div class="float-card">
+        <div class="float-card" id="result-panel-overview" data-result-section="overview" role="tabpanel" aria-labelledby="result-tab-overview">
+          <div id="trust-ribbon" class="trust-ribbon" aria-label="Evidence status"></div>
           <h2 id="verdict-product" class="card-title">Product</h2>
           <p id="verdict-summary" class="card-body"></p>
+          <p id="summary-status" class="translation-status"></p>
           <p id="profile-caution" class="profile-caution hidden"></p>
-          <button id="btn-speak" class="btn-outline" type="button">
-            <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span data-i18n="btn_speak">Read aloud</span>
-          </button>
+          <p id="verdict-source" class="verdict-source"></p>
+          <div class="result-card-actions">
+            <button id="btn-speak" class="btn-outline" type="button">
+              <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span data-i18n="btn_speak">Read aloud</span>
+            </button>
+            <button id="btn-explain-result" class="btn-outline" type="button">Explain this result</button>
+            <button id="btn-share-family" class="btn-green hidden" type="button" data-i18n="btn_share_family">Warn My Family</button>
+          </div>
         </div>
 
+        <nav class="result-tabs" role="tablist" aria-label="Result details">
+          <button id="result-tab-overview" class="result-tab" type="button" role="tab" aria-controls="result-panel-overview" aria-selected="true" data-result-tab-target="overview">Overview</button>
+          <button id="result-tab-ai" class="result-tab" type="button" role="tab" aria-controls="ai-read" aria-selected="false" data-result-tab-target="ai">Extracted</button>
+          <button id="result-tab-evidence" class="result-tab" type="button" role="tab" aria-controls="result-panel-evidence" aria-selected="false" data-result-tab-target="evidence">Evidence</button>
+          <button id="result-tab-action" class="result-tab" type="button" role="tab" aria-controls="result-panel-action" aria-selected="false" data-result-tab-target="action">Action</button>
+        </nav>
+
         <div class="verdict-actions">
-          <section class="result-evidence" aria-labelledby="result-evidence-title">
+          <section id="ai-read" class="ai-read hidden" data-result-section="ai" role="tabpanel" aria-labelledby="result-tab-ai">
+            <div class="ai-read-head">
+              <h2 id="ai-read-title">Extracted fields</h2>
+              <span id="ai-read-source" class="ai-read-source">From photo</span>
+            </div>
+            <p>Check these fields against the package. Edit anything that looks wrong, then check again.</p>
+            <dl id="ai-read-fields"></dl>
+          </section>
+          <section class="result-evidence" id="result-panel-evidence" data-result-section="evidence" role="tabpanel" aria-labelledby="result-tab-evidence">
             <h2 id="result-evidence-title">What we checked</h2>
             <div id="label-comparison"></div>
             <p id="guardrail-notice" class="muted-note"></p>
             <div id="matched-meta" class="meta-box hidden"></div>
-            <section id="evidence-passport-panel" class="passport-panel hidden" aria-labelledby="evidence-passport-title">
-              <h2 id="evidence-passport-title">Evidence Passport</h2>
-              <p class="muted-note">Local-only source handoff. No patient or clinical-history fields are included. The linked official notice is the primary source; this app summary is a convenience explanation.</p>
-              <div id="passport-summary" class="passport-summary"></div>
-              <dl class="passport-status" aria-label="Evidence Passport integrity status">
-                <div><dt>Snapshot hash</dt><dd id="passport-hash-status">Not calculated</dd></div>
-                <div><dt>Local signature</dt><dd id="passport-signature-status">Not attached</dd></div>
-              </dl>
-              <button id="btn-export-passport" class="btn-outline" type="button">Export local-only passport</button>
-              <p id="passport-export-status" class="muted-note" role="status" aria-live="polite"></p>
-            </section>
-            <p id="result-safety-footer" class="result-safety-footer">Safety note: a missing match is not proof of safety. Verify the official notice and follow local health guidance. RecallRadar is a bounded ASEAN pilot, not a national or global registry.</p>
+            <div id="result-provenance" class="meta-box hidden"></div>
+            <button id="btn-passport" class="btn-outline" type="button">Create evidence passport</button>
             <button id="btn-edit-fields" class="btn-outline" type="button" data-i18n="btn_edit_fields">Edit fields &amp; re-check</button>
           </section>
-          <section id="safe-action-panel" class="safe-action-panel" aria-labelledby="safe-action-title">
-            <h2 id="safe-action-title" data-i18n="next_step">What to do next</h2>
-            <p id="safe-action-summary" class="muted-note"></p>
-            <div class="safe-action-row">
-              <a id="btn-open-official" class="btn-outline hidden" href="#" target="_blank" rel="noopener noreferrer" data-i18n="open_notice">View official notice</a>
-              <button id="btn-open-sources" class="btn-outline hidden" type="button" data-i18n="coverage_title">Source coverage</button>
-            </div>
-            <details class="quiet-details" id="trusted-handoff">
-              <summary data-i18n="trusted_help">Trusted help if you are unsure</summary>
-              <p class="muted-note" data-i18n="trusted_help_body">This app does not diagnose or certify safety. If someone is unwell or you need health advice, use local emergency or health services. For a record question, use the regulator source or report an issue for review.</p>
-            </details>
-            <details class="quiet-details" id="why-ai-details">
-              <summary data-i18n="why_ai">Why AI is used</summary>
-              <p class="muted-note" data-i18n="why_ai_body">AI can help read a label or route a question. It does not decide whether a product is safe. The match below is calculated from the synced official records.</p>
-            </details>
-          </section>
-          <button id="btn-share-family" class="btn-green hidden" type="button" data-i18n="btn_share_family">Warn My Family</button>
-          <button id="btn-already-used" class="btn-outline hidden" type="button" data-i18n="btn_already_used">Already used it?</button>
-          <button id="btn-save-cabinet" class="btn-outline" type="button" data-i18n="btn_save_cabinet">Save to Cabinet</button>
-          <div id="recall-outcome-report-slot"></div>
+          <div class="result-action-panel" id="result-panel-action" data-result-section="action" role="tabpanel" aria-labelledby="result-tab-action">
+            <section id="escalation-card" class="settings-card hidden" aria-labelledby="escalation-title">
+              <div class="head-row">
+                <h2 id="escalation-title">Next steps</h2>
+                <span id="escalation-status" class="status-tag"></span>
+              </div>
+              <p class="muted-note">This local checklist tracks what you did next. It stays on this device and is not sent to an agency.</p>
+              <div id="escalation-actions" class="btn-row"></div>
+              <details class="quiet-details">
+                <summary>Escalation history</summary>
+                <ol id="escalation-history" class="muted-note"></ol>
+              </details>
+            </section>
+            <button id="btn-already-used" class="btn-outline hidden" type="button" data-i18n="btn_already_used">Already used it?</button>
+            <button id="btn-save-cabinet" class="btn-outline" type="button" data-i18n="btn_save_cabinet">Save to Cabinet</button>
 
-          <details class="quiet-details" id="field-details">
-            <summary data-i18n="details_fields">Fields used &amp; match confidence</summary>
-            <p id="field-source-note" class="muted-note"></p>
-            <div id="field-breakdown" class="field-breakdown"></div>
-          </details>
+            <details class="quiet-details" id="field-details">
+              <summary data-i18n="details_fields">Fields used &amp; match confidence</summary>
+              <p id="field-source-note" class="muted-note"></p>
+              <div id="field-breakdown" class="field-breakdown"></div>
+            </details>
+          </div>
         </div>
       </div>
     </section>
@@ -250,7 +265,6 @@
           <button type="submit" id="claim-submit" class="btn-green" data-i18n="claim_submit">Check message</button>
         </form>
         <div id="claim-result" class="claim-result hidden" tabindex="-1" aria-live="polite"></div>
-        <div id="claim-outcome-report-slot"></div>
       </div>
     </section>
 
@@ -307,12 +321,6 @@
             <p class="muted-note" data-i18n="auto_alerts_note">Browser notifications are optional. Each check sends saved product fields to your configured server for matching; the Cabinet list stays on this device.</p>
           </section>
 
-          <section class="settings-card" id="local-data-settings" aria-labelledby="local-data-title">
-            <h2 id="local-data-title">Local data</h2>
-            <p class="muted-note">Delete this browser's cached recall list, Cabinet items, alerts, profiles, private counters, and service-worker API copies. Submitted reports are not deleted.</p>
-            <button id="btn-clear-local-data" class="btn-outline" type="button">Clear local data</button>
-          </section>
-
           <p class="muted-note data-note">
             <a href="/admin.html" data-i18n="data_ops_link">Data &amp; ops console</a>
           </p>
@@ -347,6 +355,7 @@
         <p id="source-refresh-status" class="hero-status" role="status"></p>
         <div id="source-coverage-list" class="source-coverage-list" aria-live="polite"></div>
         <p class="muted-note" data-i18n="coverage_guardrail">A missing match is not proof that a product is safe. Coverage depends on the sources shown here.</p>
+        <p><a class="text-action" href="/sources/">Open the public source-health observatory</a></p>
       </div>
     </section>
 
@@ -417,6 +426,16 @@
     </form>
   </dialog>
 
-  <script type="module" src="/app.js?v=web-12"></script>
+  <dialog id="explain-dialog" class="app-dialog" aria-labelledby="explain-title">
+    <div class="dialog-head">
+      <h2 id="explain-title">Why this answer</h2>
+      <button id="explain-close" class="icon-pill" type="button" aria-label="Close explanation">×</button>
+    </div>
+    <p id="explain-source" class="explain-source"></p>
+    <ul id="explain-list" class="explain-list"></ul>
+    <p class="muted-note">This explanation is grounded in the official record and the checks shown above. It does not change the verdict.</p>
+  </dialog>
+
+  <script type="module" src="/app.js?v=web-25"></script>
 </body>
 </html>

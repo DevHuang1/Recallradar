@@ -16,7 +16,17 @@ function escapeHtml(value) {
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function safeExternalUrl(value) {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
 }
 
 function showToast(message) {
@@ -89,6 +99,8 @@ async function loadAdmin() {
     renderQuality();
     renderReports();
     renderOutcomeReports();
+    renderCorrections();
+    renderSignoffs();
     renderRecords();
   } catch (error) {
     state.token = "";
@@ -102,9 +114,12 @@ function renderMeta() {
   const stateUpdated = state.data?.state_updated_unix;
   const cards = [
     ["Records active", meta.record_count ?? "–"],
+    ["Active manifest", meta.manifest_id || "Legacy registry"],
+    ["Manifest status", meta.manifest_status || "legacy"],
     ["Data mode", meta.data_mode || "unknown"],
     ["Source label", meta.source_label || "–"],
     ["Source file", meta.source_path || "–"],
+    ["Audit log", meta.audit_events_path || "–"],
     ["Last file sync", relativeTime(meta.last_synced_unix)],
     ["Delisted", (state.data?.delisted_ids || []).length],
     ["Ops state updated", stateUpdated ? relativeTime(stateUpdated) : "never"],
@@ -221,6 +236,220 @@ function renderOutcomeReports() {
   container.querySelectorAll("[data-outcome-status]").forEach((button) => button.addEventListener("click", () => updateOutcomeStatus(button.dataset.outcomeId, button.dataset.outcomeStatus)));
 }
 
+let correctionRecordId = "";
+
+function renderCorrections() {
+  const container = el("admin-corrections");
+  if (!container) return;
+  const corrections = [...(state.data?.corrections || [])].sort(
+    (a, b) => Number(b.created_at_unix || 0) - Number(a.created_at_unix || 0)
+  );
+  if (el("admin-correction-count")) {
+    el("admin-correction-count").textContent = `${corrections.length} total`;
+  }
+  if (!corrections.length) {
+    container.innerHTML = `<p class="muted-note">No correction proposals yet.</p>`;
+    return;
+  }
+  const actionsFor = (correction) => {
+    const status = correction.status;
+    if (status === "approved") {
+      return `<button type="button" data-correction-publish="${escapeHtml(
+        correction.id
+      )}">Publish correction</button>`;
+    }
+    if (status === "rejected" || status === "published") return "";
+    return ["under_review", "needs_changes", "approved", "rejected"]
+      .filter((next) => next !== status)
+      .map(
+        (next) =>
+          `<button type="button" data-correction-resolve="${escapeHtml(
+            next
+          )}" data-correction-id="${escapeHtml(correction.id)}">${escapeHtml(
+            next.replaceAll("_", " ")
+          )}</button>`
+      )
+      .join("");
+  };
+  container.innerHTML = corrections
+    .map((correction) => {
+      const changes = (correction.proposed_changes || [])
+        .map(
+          (change) =>
+            `<li><strong>${escapeHtml(change.field)}</strong> → ${escapeHtml(
+              change.proposed_value
+            )}</li>`
+        )
+        .join("");
+      const url = safeExternalUrl(correction.supporting_url || "");
+      const history = (correction.history || [])
+        .map(
+          (entry) =>
+            `<li>${escapeHtml(entry.status)} · ${escapeHtml(
+              relativeTime(entry.created_at_unix)
+            )} · ${escapeHtml(entry.publication_state || "not_published")}</li>`
+        )
+        .join("");
+      return `<article class="admin-report">
+        <div class="admin-report-head">
+          <div>
+            <strong>${escapeHtml(correction.status)}</strong>
+            <div class="admin-record-sub">Record ${escapeHtml(
+              correction.record_id
+            )} · ${escapeHtml(relativeTime(correction.created_at_unix))} · ${escapeHtml(
+              correction.publication_state || "not_published"
+            )}</div>
+          </div>
+          <span class="admin-status">${escapeHtml(correction.status)}</span>
+        </div>
+        <ul class="muted-note">${changes || "<li>No field changes recorded.</li>"}</ul>
+        <p class="admin-report-message">${escapeHtml(correction.reason)}</p>
+        ${url ? `<p><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Supporting official source</a></p>` : ""}
+        ${
+          correction.resulting_manifest_id
+            ? `<p class="admin-record-sub">Published manifest: ${escapeHtml(
+                correction.resulting_manifest_id
+              )}</p>`
+            : ""
+        }
+        <details class="quiet-details">
+          <summary>Resolution history</summary>
+          <ul class="muted-note">${history || "<li>No resolutions recorded.</li>"}</ul>
+        </details>
+        <div class="admin-report-actions">${actionsFor(correction)}</div>
+      </article>`;
+    })
+    .join("");
+  container.querySelectorAll("[data-correction-resolve]").forEach((button) => {
+    button.addEventListener("click", () =>
+      resolveCorrection(button.dataset.correctionId, button.dataset.correctionResolve)
+    );
+  });
+  container.querySelectorAll("[data-correction-publish]").forEach((button) => {
+    button.addEventListener("click", () => publishCorrection(button.dataset.correctionPublish));
+  });
+}
+
+function openCorrectionDialog(record) {
+  correctionRecordId = record.id;
+  const dialog = el("correction-dialog");
+  const label = el("correction-record-label");
+  if (label) {
+    label.textContent = `${record.product_name} · ${record.agency} · ${record.id}`;
+  }
+  for (const id of ["correction-value", "correction-reason", "correction-url", "correction-submitted-by"]) {
+    const input = el(id);
+    if (input) input.value = "";
+  }
+  const error = el("correction-form-error");
+  if (error) {
+    error.textContent = "";
+    error.classList.add("hidden");
+  }
+  if (dialog?.showModal) dialog.showModal();
+}
+
+async function submitCorrection(event) {
+  event.preventDefault();
+  const error = el("correction-form-error");
+  if (!correctionRecordId) return;
+  const proposedValue = (el("correction-value")?.value || "").trim();
+  const reason = (el("correction-reason")?.value || "").trim();
+  const supportingUrl = (el("correction-url")?.value || "").trim();
+  const submittedBy = (el("correction-submitted-by")?.value || "").trim();
+  if (!proposedValue || reason.length < 10 || !supportingUrl || submittedBy.length < 2) {
+    if (error) {
+      error.textContent = "Fill the proposed value, a reason of at least 10 characters, an official URL, and the submitting reviewer.";
+      error.classList.remove("hidden");
+    }
+    return;
+  }
+  try {
+    await adminFetch(
+      `/api/admin/records/${encodeURIComponent(correctionRecordId)}/corrections`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          proposed_changes: [
+            {
+              field: el("correction-field")?.value || "product_name",
+              proposed_value: proposedValue,
+            },
+          ],
+          reason,
+          supporting_url: supportingUrl,
+          submitted_by: submittedBy,
+        }),
+      }
+    );
+    el("correction-dialog")?.close();
+    showToast("Correction proposal recorded; the active snapshot is unchanged.");
+    await loadAdmin();
+  } catch (requestError) {
+    if (error) {
+      error.textContent = requestError.message || "Could not record the proposal.";
+      error.classList.remove("hidden");
+    }
+  }
+}
+
+async function resolveCorrection(id, status) {
+  if (state.loading) return;
+  const reviewer = window.prompt("Reviewer identity:", "ASEAN regulator")?.trim();
+  if (!reviewer) return;
+  const note = window.prompt("Resolution note:", "Evidence reviewed.")?.trim();
+  if (!note || note.length < 4) {
+    showToast("Add a resolution note first.");
+    return;
+  }
+  state.loading = true;
+  try {
+    await adminFetch(`/api/admin/corrections/${encodeURIComponent(id)}/resolve`, {
+      method: "POST",
+      body: JSON.stringify({ status, note, reviewer }),
+    });
+    showToast(`Correction marked ${status.replaceAll("_", " ")}; still not published.`);
+    await loadAdmin();
+  } catch (requestError) {
+    showToast(requestError.message || "Could not resolve the correction.");
+  } finally {
+    state.loading = false;
+  }
+}
+
+async function publishCorrection(id) {
+  if (state.loading) return;
+  const confirmed = window.confirm(
+    "Publish this approved correction as a new immutable snapshot? The previous record, snapshot, and manifests will remain replayable."
+  );
+  if (!confirmed) return;
+  const reviewer = window.prompt("Reviewer identity:", "ASEAN regulator")?.trim();
+  if (!reviewer) return;
+  const note = window.prompt(
+    "Publication note (confirm the official source was checked):",
+    "Official source checked; publication approved."
+  )?.trim();
+  if (!note || note.length < 4) {
+    showToast("Add a publication note first.");
+    return;
+  }
+  state.loading = true;
+  try {
+    const result = await adminFetch(`/api/admin/corrections/${encodeURIComponent(id)}/publish`, {
+      method: "POST",
+      body: JSON.stringify({ reviewer, note, official_source_checked: true }),
+    });
+    showToast(
+      `Correction published as ${result.publication?.manifest_id || "a new manifest"}.`
+    );
+    await loadAdmin();
+  } catch (requestError) {
+    showToast(requestError.message || "Could not publish the correction.");
+  } finally {
+    state.loading = false;
+  }
+}
+
 function filteredRecords() {
   const records = state.data?.records || [];
   return records.filter((item) => {
@@ -244,6 +473,26 @@ function filteredRecords() {
   });
 }
 
+function renderSignoffs() {
+  const container = el("admin-signoffs");
+  if (!container) return;
+  const signoffs = [...(state.data?.signoffs || [])].sort(
+    (a, b) => Number(b.created_at_unix || 0) - Number(a.created_at_unix || 0)
+  );
+  if (el("admin-signoff-count")) el("admin-signoff-count").textContent = `${signoffs.length} total`;
+  if (!signoffs.length) {
+    container.innerHTML = `<p class="muted-note">No regulator sign-offs recorded yet.</p>`;
+    return;
+  }
+  container.innerHTML = signoffs.map((signoff) => `<article class="admin-report">
+    <div class="admin-report-head">
+      <div><strong>${escapeHtml(signoff.decision)}</strong><div class="admin-record-sub">${escapeHtml(signoff.record_id)} · ${escapeHtml(signoff.reviewer)} · ${escapeHtml(relativeTime(signoff.created_at_unix))}</div></div>
+      <span class="admin-status">${escapeHtml(signoff.manifest_id || "legacy")}</span>
+    </div>
+    <p class="admin-report-message">${escapeHtml(signoff.note)}</p>
+  </article>`).join("");
+}
+
 function renderRecords() {
   const container = el("admin-records");
   if (!container) return;
@@ -259,6 +508,7 @@ function renderRecords() {
       .map((item) => {
         const record = item.record;
         const delisted = Boolean(item.delisted);
+        const sourceUrl = safeExternalUrl(record.official_source_url || "");
         return `<article class="admin-record ${delisted ? "is-delisted" : ""}">
           <div class="admin-record-head">
             <div>
@@ -281,9 +531,9 @@ function renderRecords() {
           </div>
           <div class="admin-record-actions">
             ${
-              record.official_source_url
+              sourceUrl
                 ? `<a href="${escapeHtml(
-                    record.official_source_url
+                    sourceUrl
                   )}" target="_blank" rel="noopener noreferrer">Open source</a>`
                 : ""
             }
@@ -291,6 +541,12 @@ function renderRecords() {
               delisted
                 ? `<button class="approve" type="button" data-approve="${escapeHtml(record.id)}">Approve again</button>`
                 : `<button class="danger" type="button" data-delist="${escapeHtml(record.id)}">Delist record</button>`
+            }
+            <button type="button" data-signoff="${escapeHtml(record.id)}">Regulator sign-off</button>
+            ${
+              delisted
+                ? ""
+                : `<button type="button" data-correction="${escapeHtml(record.id)}">Propose correction</button>`
             }
           </div>
         </article>`;
@@ -303,6 +559,36 @@ function renderRecords() {
   container.querySelectorAll("[data-approve]").forEach((button) => {
     button.addEventListener("click", () => changeDelisted(button.dataset.approve, false));
   });
+  container.querySelectorAll("[data-signoff]").forEach((button) => {
+    button.addEventListener("click", () => createSignoff(button.dataset.signoff));
+  });
+  container.querySelectorAll("[data-correction]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const item = (state.data?.records || []).find(
+        (entry) => entry.record?.id === button.dataset.correction
+      );
+      if (item) openCorrectionDialog(item.record);
+    });
+  });
+}
+
+async function createSignoff(id) {
+  const reviewer = window.prompt("Reviewer identity:", "ASEAN regulator")?.trim();
+  if (!reviewer) return;
+  const decision = window.prompt("Decision: verified, needs_correction, or rejected", "verified")?.trim();
+  if (!decision) return;
+  const note = window.prompt("Evidence note:", "Active manifest and official source evidence reviewed.")?.trim();
+  if (!note) return;
+  try {
+    await adminFetch(`/api/admin/records/${encodeURIComponent(id)}/signoff`, {
+      method: "POST",
+      body: JSON.stringify({ reviewer, decision, note }),
+    });
+    showToast("Regulator sign-off recorded against the active manifest.");
+    await loadAdmin();
+  } catch (error) {
+    showToast(error.message || "Could not record regulator sign-off.");
+  }
 }
 
 async function changeDelisted(id, delist) {
@@ -355,7 +641,7 @@ async function reloadData() {
   state.loading = true;
   try {
     await adminFetch("/api/admin/reload", { method: "POST" });
-    showToast("Registry reloaded from data/asean_recalls.json.");
+    showToast("Registry reloaded from the active manifest or legacy file.");
     await loadAdmin();
   } catch (error) {
     showToast(error.message || "Could not reload the registry.");
@@ -374,6 +660,9 @@ el("admin-login-form")?.addEventListener("submit", (event) => {
   state.token = token;
   loadAdmin();
 });
+
+el("correction-form")?.addEventListener("submit", submitCorrection);
+el("correction-cancel")?.addEventListener("click", () => el("correction-dialog")?.close());
 
 el("admin-search")?.addEventListener("input", (event) => {
   state.search = event.target.value.trim().toLowerCase();

@@ -1,0 +1,2286 @@
+{
+  "captured_at": "2026-12-08T08:26:39.187987+00:00",
+  "base_url": "http://localhost:8082",
+  "data_mode": "demo",
+  "record_count": 8,
+  "manifest_id": null,
+  "cases": {
+    "text_extraction": [
+      {
+        "case_id": "en_label_fields",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "RED",
+              "verdict_label": "Official Recall Match",
+              "guardrail_notice": "The label matches a Malaysia NPRA record and the batch code matches exactly.",
+              "final_score": 1.0,
+              "active_weight_sum": 1.0,
+              "field_breakdown": [
+                {
+                  "field": "registration_no",
+                  "input_value": "NOT230104567K",
+                  "matched_value": "NOT230104567K",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.45,
+                  "effective_weight": 0.45,
+                  "weighted_contribution": 0.45
+                },
+                {
+                  "field": "product_name",
+                  "input_value": "GlowPure Whitening Night Cream",
+                  "matched_value": "GlowPure Whitening Night Cream",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.35,
+                  "effective_weight": 0.35,
+                  "weighted_contribution": 0.35
+                },
+                {
+                  "field": "batch_no",
+                  "input_value": "B2604A",
+                  "matched_value": "B2604A",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.2,
+                  "effective_weight": 0.2,
+                  "weighted_contribution": 0.2
+                }
+              ],
+              "matched_record": {
+                "id": "PMAS-2026-MY-001",
+                "product_name": "GlowPure Whitening Night Cream",
+                "brand": "GlowPure",
+                "category": "Cosmetic",
+                "registration_no": "NOT230104567K",
+                "batch_no": "B2604A",
+                "agency": "Malaysia NPRA",
+                "country_code": "MY",
+                "hazard_substance": "Mercury (Banned Heavy Metal)",
+                "warning_level": "Class I - High Risk",
+                "recall_date": "2026-08-14",
+                "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+                "plain_language_summary": {
+                  "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+                  "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+                  "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+                  "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+                  "fil": ""
+                },
+                "reporting_steps": [
+                  "Stop using the product immediately and wash affected skin.",
+                  "Keep the container and receipt as evidence.",
+                  "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+                ],
+                "provenance": null
+              },
+              "extracted_input": {
+                "product_name": "GlowPure Whitening Night Cream",
+                "registration_no": "NOT230104567K",
+                "batch_no": "B2604A",
+                "lang": "en"
+              },
+              "plain_language_summary": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+              "reporting_steps": [
+                "Stop using the product immediately and wash affected skin.",
+                "Keep the container and receipt as evidence.",
+                "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+              ],
+              "manifest_id": null,
+              "evidence_record_ids": [
+                "PMAS-2026-MY-001"
+              ]
+            }
+          }
+        ],
+        "final": {
+          "verdict": "RED",
+          "verdict_label": "Official Recall Match",
+          "guardrail_notice": "The label matches a Malaysia NPRA record and the batch code matches exactly.",
+          "final_score": 1.0,
+          "active_weight_sum": 1.0,
+          "field_breakdown": [
+            {
+              "field": "registration_no",
+              "input_value": "NOT230104567K",
+              "matched_value": "NOT230104567K",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.45,
+              "effective_weight": 0.45,
+              "weighted_contribution": 0.45
+            },
+            {
+              "field": "product_name",
+              "input_value": "GlowPure Whitening Night Cream",
+              "matched_value": "GlowPure Whitening Night Cream",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.35,
+              "effective_weight": 0.35,
+              "weighted_contribution": 0.35
+            },
+            {
+              "field": "batch_no",
+              "input_value": "B2604A",
+              "matched_value": "B2604A",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.2,
+              "effective_weight": 0.2,
+              "weighted_contribution": 0.2
+            }
+          ],
+          "matched_record": {
+            "id": "PMAS-2026-MY-001",
+            "product_name": "GlowPure Whitening Night Cream",
+            "brand": "GlowPure",
+            "category": "Cosmetic",
+            "registration_no": "NOT230104567K",
+            "batch_no": "B2604A",
+            "agency": "Malaysia NPRA",
+            "country_code": "MY",
+            "hazard_substance": "Mercury (Banned Heavy Metal)",
+            "warning_level": "Class I - High Risk",
+            "recall_date": "2026-08-14",
+            "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+            "plain_language_summary": {
+              "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+              "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+              "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+              "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+              "fil": ""
+            },
+            "reporting_steps": [
+              "Stop using the product immediately and wash affected skin.",
+              "Keep the container and receipt as evidence.",
+              "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+            ],
+            "provenance": null
+          },
+          "extracted_input": {
+            "product_name": "GlowPure Whitening Night Cream",
+            "registration_no": "NOT230104567K",
+            "batch_no": "B2604A",
+            "lang": "en"
+          },
+          "plain_language_summary": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+          "reporting_steps": [
+            "Stop using the product immediately and wash affected skin.",
+            "Keep the container and receipt as evidence.",
+            "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+          ],
+          "manifest_id": null,
+          "evidence_record_ids": [
+            "PMAS-2026-MY-001"
+          ]
+        }
+      },
+      {
+        "case_id": "ms_warning_fields",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "RED",
+              "verdict_label": "Official Recall Match",
+              "guardrail_notice": "The label matches a Malaysia NPRA record and the batch code matches exactly.",
+              "final_score": 1.0,
+              "active_weight_sum": 1.0,
+              "field_breakdown": [
+                {
+                  "field": "registration_no",
+                  "input_value": "NOT230104567K",
+                  "matched_value": "NOT230104567K",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.45,
+                  "effective_weight": 0.45,
+                  "weighted_contribution": 0.45
+                },
+                {
+                  "field": "product_name",
+                  "input_value": "GlowPure Whitening Night Cream",
+                  "matched_value": "GlowPure Whitening Night Cream",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.35,
+                  "effective_weight": 0.35,
+                  "weighted_contribution": 0.35
+                },
+                {
+                  "field": "batch_no",
+                  "input_value": "B2604A",
+                  "matched_value": "B2604A",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.2,
+                  "effective_weight": 0.2,
+                  "weighted_contribution": 0.2
+                }
+              ],
+              "matched_record": {
+                "id": "PMAS-2026-MY-001",
+                "product_name": "GlowPure Whitening Night Cream",
+                "brand": "GlowPure",
+                "category": "Cosmetic",
+                "registration_no": "NOT230104567K",
+                "batch_no": "B2604A",
+                "agency": "Malaysia NPRA",
+                "country_code": "MY",
+                "hazard_substance": "Mercury (Banned Heavy Metal)",
+                "warning_level": "Class I - High Risk",
+                "recall_date": "2026-08-14",
+                "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+                "plain_language_summary": {
+                  "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+                  "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+                  "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+                  "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+                  "fil": ""
+                },
+                "reporting_steps": [
+                  "Stop using the product immediately and wash affected skin.",
+                  "Keep the container and receipt as evidence.",
+                  "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+                ],
+                "provenance": null
+              },
+              "extracted_input": {
+                "product_name": "GlowPure Whitening Night Cream",
+                "registration_no": "NOT230104567K",
+                "batch_no": "B2604A",
+                "lang": "en"
+              },
+              "plain_language_summary": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+              "reporting_steps": [
+                "Stop using the product immediately and wash affected skin.",
+                "Keep the container and receipt as evidence.",
+                "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+              ],
+              "manifest_id": null,
+              "evidence_record_ids": [
+                "PMAS-2026-MY-001"
+              ]
+            }
+          }
+        ],
+        "final": {
+          "verdict": "RED",
+          "verdict_label": "Official Recall Match",
+          "guardrail_notice": "The label matches a Malaysia NPRA record and the batch code matches exactly.",
+          "final_score": 1.0,
+          "active_weight_sum": 1.0,
+          "field_breakdown": [
+            {
+              "field": "registration_no",
+              "input_value": "NOT230104567K",
+              "matched_value": "NOT230104567K",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.45,
+              "effective_weight": 0.45,
+              "weighted_contribution": 0.45
+            },
+            {
+              "field": "product_name",
+              "input_value": "GlowPure Whitening Night Cream",
+              "matched_value": "GlowPure Whitening Night Cream",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.35,
+              "effective_weight": 0.35,
+              "weighted_contribution": 0.35
+            },
+            {
+              "field": "batch_no",
+              "input_value": "B2604A",
+              "matched_value": "B2604A",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.2,
+              "effective_weight": 0.2,
+              "weighted_contribution": 0.2
+            }
+          ],
+          "matched_record": {
+            "id": "PMAS-2026-MY-001",
+            "product_name": "GlowPure Whitening Night Cream",
+            "brand": "GlowPure",
+            "category": "Cosmetic",
+            "registration_no": "NOT230104567K",
+            "batch_no": "B2604A",
+            "agency": "Malaysia NPRA",
+            "country_code": "MY",
+            "hazard_substance": "Mercury (Banned Heavy Metal)",
+            "warning_level": "Class I - High Risk",
+            "recall_date": "2026-08-14",
+            "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+            "plain_language_summary": {
+              "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+              "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+              "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+              "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+              "fil": ""
+            },
+            "reporting_steps": [
+              "Stop using the product immediately and wash affected skin.",
+              "Keep the container and receipt as evidence.",
+              "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+            ],
+            "provenance": null
+          },
+          "extracted_input": {
+            "product_name": "GlowPure Whitening Night Cream",
+            "registration_no": "NOT230104567K",
+            "batch_no": "B2604A",
+            "lang": "en"
+          },
+          "plain_language_summary": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+          "reporting_steps": [
+            "Stop using the product immediately and wash affected skin.",
+            "Keep the container and receipt as evidence.",
+            "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+          ],
+          "manifest_id": null,
+          "evidence_record_ids": [
+            "PMAS-2026-MY-001"
+          ]
+        }
+      },
+      {
+        "case_id": "th_warning_fields",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "RED",
+              "verdict_label": "Official Recall Match",
+              "guardrail_notice": "The label matches a Malaysia NPRA record and the batch code matches exactly.",
+              "final_score": 1.0,
+              "active_weight_sum": 1.0,
+              "field_breakdown": [
+                {
+                  "field": "registration_no",
+                  "input_value": "NOT230104567K",
+                  "matched_value": "NOT230104567K",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.45,
+                  "effective_weight": 0.45,
+                  "weighted_contribution": 0.45
+                },
+                {
+                  "field": "product_name",
+                  "input_value": "GlowPure Whitening Night Cream",
+                  "matched_value": "GlowPure Whitening Night Cream",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.35,
+                  "effective_weight": 0.35,
+                  "weighted_contribution": 0.35
+                },
+                {
+                  "field": "batch_no",
+                  "input_value": "B2604A",
+                  "matched_value": "B2604A",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.2,
+                  "effective_weight": 0.2,
+                  "weighted_contribution": 0.2
+                }
+              ],
+              "matched_record": {
+                "id": "PMAS-2026-MY-001",
+                "product_name": "GlowPure Whitening Night Cream",
+                "brand": "GlowPure",
+                "category": "Cosmetic",
+                "registration_no": "NOT230104567K",
+                "batch_no": "B2604A",
+                "agency": "Malaysia NPRA",
+                "country_code": "MY",
+                "hazard_substance": "Mercury (Banned Heavy Metal)",
+                "warning_level": "Class I - High Risk",
+                "recall_date": "2026-08-14",
+                "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+                "plain_language_summary": {
+                  "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+                  "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+                  "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+                  "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+                  "fil": ""
+                },
+                "reporting_steps": [
+                  "Stop using the product immediately and wash affected skin.",
+                  "Keep the container and receipt as evidence.",
+                  "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+                ],
+                "provenance": null
+              },
+              "extracted_input": {
+                "product_name": "GlowPure Whitening Night Cream",
+                "registration_no": "NOT230104567K",
+                "batch_no": "B2604A",
+                "lang": "en"
+              },
+              "plain_language_summary": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+              "reporting_steps": [
+                "Stop using the product immediately and wash affected skin.",
+                "Keep the container and receipt as evidence.",
+                "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+              ],
+              "manifest_id": null,
+              "evidence_record_ids": [
+                "PMAS-2026-MY-001"
+              ]
+            }
+          }
+        ],
+        "final": {
+          "verdict": "RED",
+          "verdict_label": "Official Recall Match",
+          "guardrail_notice": "The label matches a Malaysia NPRA record and the batch code matches exactly.",
+          "final_score": 1.0,
+          "active_weight_sum": 1.0,
+          "field_breakdown": [
+            {
+              "field": "registration_no",
+              "input_value": "NOT230104567K",
+              "matched_value": "NOT230104567K",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.45,
+              "effective_weight": 0.45,
+              "weighted_contribution": 0.45
+            },
+            {
+              "field": "product_name",
+              "input_value": "GlowPure Whitening Night Cream",
+              "matched_value": "GlowPure Whitening Night Cream",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.35,
+              "effective_weight": 0.35,
+              "weighted_contribution": 0.35
+            },
+            {
+              "field": "batch_no",
+              "input_value": "B2604A",
+              "matched_value": "B2604A",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.2,
+              "effective_weight": 0.2,
+              "weighted_contribution": 0.2
+            }
+          ],
+          "matched_record": {
+            "id": "PMAS-2026-MY-001",
+            "product_name": "GlowPure Whitening Night Cream",
+            "brand": "GlowPure",
+            "category": "Cosmetic",
+            "registration_no": "NOT230104567K",
+            "batch_no": "B2604A",
+            "agency": "Malaysia NPRA",
+            "country_code": "MY",
+            "hazard_substance": "Mercury (Banned Heavy Metal)",
+            "warning_level": "Class I - High Risk",
+            "recall_date": "2026-08-14",
+            "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+            "plain_language_summary": {
+              "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+              "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+              "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+              "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+              "fil": ""
+            },
+            "reporting_steps": [
+              "Stop using the product immediately and wash affected skin.",
+              "Keep the container and receipt as evidence.",
+              "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+            ],
+            "provenance": null
+          },
+          "extracted_input": {
+            "product_name": "GlowPure Whitening Night Cream",
+            "registration_no": "NOT230104567K",
+            "batch_no": "B2604A",
+            "lang": "en"
+          },
+          "plain_language_summary": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+          "reporting_steps": [
+            "Stop using the product immediately and wash affected skin.",
+            "Keep the container and receipt as evidence.",
+            "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+          ],
+          "manifest_id": null,
+          "evidence_record_ids": [
+            "PMAS-2026-MY-001"
+          ]
+        }
+      },
+      {
+        "case_id": "fil_warning_fields",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "RED",
+              "verdict_label": "Official Recall Match",
+              "guardrail_notice": "The label matches a Malaysia NPRA record and the batch code matches exactly.",
+              "final_score": 1.0,
+              "active_weight_sum": 1.0,
+              "field_breakdown": [
+                {
+                  "field": "registration_no",
+                  "input_value": "NOT230104567K",
+                  "matched_value": "NOT230104567K",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.45,
+                  "effective_weight": 0.45,
+                  "weighted_contribution": 0.45
+                },
+                {
+                  "field": "product_name",
+                  "input_value": "GlowPure Whitening Night Cream",
+                  "matched_value": "GlowPure Whitening Night Cream",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.35,
+                  "effective_weight": 0.35,
+                  "weighted_contribution": 0.35
+                },
+                {
+                  "field": "batch_no",
+                  "input_value": "B2604A",
+                  "matched_value": "B2604A",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.2,
+                  "effective_weight": 0.2,
+                  "weighted_contribution": 0.2
+                }
+              ],
+              "matched_record": {
+                "id": "PMAS-2026-MY-001",
+                "product_name": "GlowPure Whitening Night Cream",
+                "brand": "GlowPure",
+                "category": "Cosmetic",
+                "registration_no": "NOT230104567K",
+                "batch_no": "B2604A",
+                "agency": "Malaysia NPRA",
+                "country_code": "MY",
+                "hazard_substance": "Mercury (Banned Heavy Metal)",
+                "warning_level": "Class I - High Risk",
+                "recall_date": "2026-08-14",
+                "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+                "plain_language_summary": {
+                  "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+                  "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+                  "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+                  "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+                  "fil": ""
+                },
+                "reporting_steps": [
+                  "Stop using the product immediately and wash affected skin.",
+                  "Keep the container and receipt as evidence.",
+                  "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+                ],
+                "provenance": null
+              },
+              "extracted_input": {
+                "product_name": "GlowPure Whitening Night Cream",
+                "registration_no": "NOT230104567K",
+                "batch_no": "B2604A",
+                "lang": "en"
+              },
+              "plain_language_summary": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+              "reporting_steps": [
+                "Stop using the product immediately and wash affected skin.",
+                "Keep the container and receipt as evidence.",
+                "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+              ],
+              "manifest_id": null,
+              "evidence_record_ids": [
+                "PMAS-2026-MY-001"
+              ]
+            }
+          }
+        ],
+        "final": {
+          "verdict": "RED",
+          "verdict_label": "Official Recall Match",
+          "guardrail_notice": "The label matches a Malaysia NPRA record and the batch code matches exactly.",
+          "final_score": 1.0,
+          "active_weight_sum": 1.0,
+          "field_breakdown": [
+            {
+              "field": "registration_no",
+              "input_value": "NOT230104567K",
+              "matched_value": "NOT230104567K",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.45,
+              "effective_weight": 0.45,
+              "weighted_contribution": 0.45
+            },
+            {
+              "field": "product_name",
+              "input_value": "GlowPure Whitening Night Cream",
+              "matched_value": "GlowPure Whitening Night Cream",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.35,
+              "effective_weight": 0.35,
+              "weighted_contribution": 0.35
+            },
+            {
+              "field": "batch_no",
+              "input_value": "B2604A",
+              "matched_value": "B2604A",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.2,
+              "effective_weight": 0.2,
+              "weighted_contribution": 0.2
+            }
+          ],
+          "matched_record": {
+            "id": "PMAS-2026-MY-001",
+            "product_name": "GlowPure Whitening Night Cream",
+            "brand": "GlowPure",
+            "category": "Cosmetic",
+            "registration_no": "NOT230104567K",
+            "batch_no": "B2604A",
+            "agency": "Malaysia NPRA",
+            "country_code": "MY",
+            "hazard_substance": "Mercury (Banned Heavy Metal)",
+            "warning_level": "Class I - High Risk",
+            "recall_date": "2026-08-14",
+            "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+            "plain_language_summary": {
+              "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+              "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+              "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+              "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+              "fil": ""
+            },
+            "reporting_steps": [
+              "Stop using the product immediately and wash affected skin.",
+              "Keep the container and receipt as evidence.",
+              "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+            ],
+            "provenance": null
+          },
+          "extracted_input": {
+            "product_name": "GlowPure Whitening Night Cream",
+            "registration_no": "NOT230104567K",
+            "batch_no": "B2604A",
+            "lang": "en"
+          },
+          "plain_language_summary": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+          "reporting_steps": [
+            "Stop using the product immediately and wash affected skin.",
+            "Keep the container and receipt as evidence.",
+            "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+          ],
+          "manifest_id": null,
+          "evidence_record_ids": [
+            "PMAS-2026-MY-001"
+          ]
+        }
+      },
+      {
+        "case_id": "no_registration_abstains",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "RED",
+              "verdict_label": "Official Recall Match",
+              "guardrail_notice": "The label matches a Myanmar FDA record and the batch code matches exactly.",
+              "final_score": 1.0,
+              "active_weight_sum": 0.55,
+              "field_breakdown": [
+                {
+                  "field": "product_name",
+                  "input_value": "Shwe Yee Herbal Pain Relief Capsules",
+                  "matched_value": "Shwe Yee Herbal Pain Relief Capsules",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.35,
+                  "effective_weight": 0.6364,
+                  "weighted_contribution": 0.6364
+                },
+                {
+                  "field": "batch_no",
+                  "input_value": "SY2609B",
+                  "matched_value": "SY2609B",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.2,
+                  "effective_weight": 0.3636,
+                  "weighted_contribution": 0.3636
+                }
+              ],
+              "matched_record": {
+                "id": "PMAS-2026-MM-002",
+                "product_name": "Shwe Yee Herbal Pain Relief Capsules",
+                "brand": "Shwe Yee",
+                "category": "Medicine",
+                "registration_no": "TMR-014892",
+                "batch_no": "SY2609B",
+                "agency": "Myanmar FDA",
+                "country_code": "MM",
+                "hazard_substance": "Undeclared Dexamethasone (Potent Steroid)",
+                "warning_level": "Class I - High Risk",
+                "recall_date": "2026-09-03",
+                "official_source_url": "https://www.fda.gov.mm/",
+                "plain_language_summary": {
+                  "en": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
+                  "my": "တရားမဝင် စတီးရွိုက်ဆေး (Dexamethasone) ရောနှောထားသောကြောင့် သွေးတွင်းသကြားဓာတ်တက်ခြင်းနှင့် ကိုယ်ခံအားထိခိုက်စေနိုင်ပါသည်။",
+                  "ms": "Kapsul herba tidak berdaftar dicampur steroid dexamethasone tanpa pengisytiharan. Rujuk doktor sebelum berhenti jika diambil lama.",
+                  "th": "แคปซูลสมุนไพรที่ไม่ได้ขึ้นทะเบียนและลักลอบผสมสเตียรอยด์ Dexamethasone ควรปรึกษาแพทย์ก่อนหยุดใช้หากรับประทานต่อเนื่อง",
+                  "fil": ""
+                },
+                "reporting_steps": [
+                  "Do not take any remaining capsules; consult a clinic if used long-term.",
+                  "Photograph the label and batch number.",
+                  "Report to Myanmar FDA regional office or township health department."
+                ],
+                "provenance": null
+              },
+              "extracted_input": {
+                "product_name": "Shwe Yee Herbal Pain Relief Capsules",
+                "registration_no": null,
+                "batch_no": "SY2609B",
+                "lang": "en"
+              },
+              "plain_language_summary": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
+              "reporting_steps": [
+                "Do not take any remaining capsules; consult a clinic if used long-term.",
+                "Photograph the label and batch number.",
+                "Report to Myanmar FDA regional office or township health department."
+              ],
+              "manifest_id": null,
+              "evidence_record_ids": [
+                "PMAS-2026-MM-002"
+              ]
+            }
+          }
+        ],
+        "final": {
+          "verdict": "RED",
+          "verdict_label": "Official Recall Match",
+          "guardrail_notice": "The label matches a Myanmar FDA record and the batch code matches exactly.",
+          "final_score": 1.0,
+          "active_weight_sum": 0.55,
+          "field_breakdown": [
+            {
+              "field": "product_name",
+              "input_value": "Shwe Yee Herbal Pain Relief Capsules",
+              "matched_value": "Shwe Yee Herbal Pain Relief Capsules",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.35,
+              "effective_weight": 0.6364,
+              "weighted_contribution": 0.6364
+            },
+            {
+              "field": "batch_no",
+              "input_value": "SY2609B",
+              "matched_value": "SY2609B",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.2,
+              "effective_weight": 0.3636,
+              "weighted_contribution": 0.3636
+            }
+          ],
+          "matched_record": {
+            "id": "PMAS-2026-MM-002",
+            "product_name": "Shwe Yee Herbal Pain Relief Capsules",
+            "brand": "Shwe Yee",
+            "category": "Medicine",
+            "registration_no": "TMR-014892",
+            "batch_no": "SY2609B",
+            "agency": "Myanmar FDA",
+            "country_code": "MM",
+            "hazard_substance": "Undeclared Dexamethasone (Potent Steroid)",
+            "warning_level": "Class I - High Risk",
+            "recall_date": "2026-09-03",
+            "official_source_url": "https://www.fda.gov.mm/",
+            "plain_language_summary": {
+              "en": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
+              "my": "တရားမဝင် စတီးရွိုက်ဆေး (Dexamethasone) ရောနှောထားသောကြောင့် သွေးတွင်းသကြားဓာတ်တက်ခြင်းနှင့် ကိုယ်ခံအားထိခိုက်စေနိုင်ပါသည်။",
+              "ms": "Kapsul herba tidak berdaftar dicampur steroid dexamethasone tanpa pengisytiharan. Rujuk doktor sebelum berhenti jika diambil lama.",
+              "th": "แคปซูลสมุนไพรที่ไม่ได้ขึ้นทะเบียนและลักลอบผสมสเตียรอยด์ Dexamethasone ควรปรึกษาแพทย์ก่อนหยุดใช้หากรับประทานต่อเนื่อง",
+              "fil": ""
+            },
+            "reporting_steps": [
+              "Do not take any remaining capsules; consult a clinic if used long-term.",
+              "Photograph the label and batch number.",
+              "Report to Myanmar FDA regional office or township health department."
+            ],
+            "provenance": null
+          },
+          "extracted_input": {
+            "product_name": "Shwe Yee Herbal Pain Relief Capsules",
+            "registration_no": null,
+            "batch_no": "SY2609B",
+            "lang": "en"
+          },
+          "plain_language_summary": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
+          "reporting_steps": [
+            "Do not take any remaining capsules; consult a clinic if used long-term.",
+            "Photograph the label and batch number.",
+            "Report to Myanmar FDA regional office or township health department."
+          ],
+          "manifest_id": null,
+          "evidence_record_ids": [
+            "PMAS-2026-MM-002"
+          ]
+        }
+      },
+      {
+        "case_id": "unrelated_text_abstains",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "SLATE_GRAY",
+              "verdict_label": "No Active Recall Found in Synced Registries (Unverified)",
+              "guardrail_notice": "Zero-Hallucination Guardrail: Enter or scan at least one label field. Absence from synced lists never guarantees safety.",
+              "final_score": 0.0,
+              "active_weight_sum": 0.0,
+              "field_breakdown": [],
+              "matched_record": null,
+              "extracted_input": {
+                "product_name": null,
+                "registration_no": null,
+                "batch_no": null,
+                "lang": "en"
+              },
+              "plain_language_summary": "No active recall found in synced ASEAN registries. Absence from these lists does not guarantee product safety or authenticity.",
+              "reporting_steps": [
+                "Verify the registration number directly on your national FDA portal.",
+                "Inspect packaging seal, expiry date, and batch print quality before use.",
+                "Consult a licensed pharmacist or clinic if unsure about a medicine or cosmetic."
+              ],
+              "manifest_id": null,
+              "evidence_record_ids": []
+            }
+          }
+        ],
+        "final": {
+          "verdict": "SLATE_GRAY",
+          "verdict_label": "No Active Recall Found in Synced Registries (Unverified)",
+          "guardrail_notice": "Zero-Hallucination Guardrail: Enter or scan at least one label field. Absence from synced lists never guarantees safety.",
+          "final_score": 0.0,
+          "active_weight_sum": 0.0,
+          "field_breakdown": [],
+          "matched_record": null,
+          "extracted_input": {
+            "product_name": null,
+            "registration_no": null,
+            "batch_no": null,
+            "lang": "en"
+          },
+          "plain_language_summary": "No active recall found in synced ASEAN registries. Absence from these lists does not guarantee product safety or authenticity.",
+          "reporting_steps": [
+            "Verify the registration number directly on your national FDA portal.",
+            "Inspect packaging seal, expiry date, and batch print quality before use.",
+            "Consult a licensed pharmacist or clinic if unsure about a medicine or cosmetic."
+          ],
+          "manifest_id": null,
+          "evidence_record_ids": []
+        }
+      }
+    ],
+    "claim_verification": [
+      {
+        "case_id": "exact_recall_verified",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "VERIFIED",
+              "title": "GlowPure Whitening Night Cream recall",
+              "explanation": "The forwarded claim matches the official recall: brand GlowPure, batch B2604A, registration NOT230104567K, hazard mercury.",
+              "matched_record": {
+                "id": "PMAS-2026-MY-001",
+                "product_name": "GlowPure Whitening Night Cream",
+                "brand": "GlowPure",
+                "category": "Cosmetic",
+                "registration_no": "NOT230104567K",
+                "batch_no": "B2604A",
+                "agency": "Malaysia NPRA",
+                "country_code": "MY",
+                "hazard_substance": "Mercury (Banned Heavy Metal)",
+                "warning_level": "Class I - High Risk",
+                "recall_date": "2026-08-14",
+                "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+                "plain_language_summary": {
+                  "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+                  "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+                  "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+                  "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+                  "fil": ""
+                },
+                "reporting_steps": [
+                  "Stop using the product immediately and wash affected skin.",
+                  "Keep the container and receipt as evidence.",
+                  "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+                ],
+                "provenance": null
+              },
+              "extracted_text": "URGENT WARNING: GlowPure Whitening Night Cream contains mercury and was recalled. Reg No: NOT230104567K. Batch: B2604A. Forward this to your family.",
+              "share_correction": "GlowPure Whitening Night Cream (batch B2604A) was recalled for mercury contamination. Stop using it immediately. More info: https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+              "source": "groq:openai/gpt-oss-120b",
+              "confidence": 0.99,
+              "manifest_id": null,
+              "evidence_record_ids": [
+                "PMAS-2026-MY-001"
+              ]
+            }
+          }
+        ],
+        "final": {
+          "verdict": "VERIFIED",
+          "title": "GlowPure Whitening Night Cream recall",
+          "explanation": "The forwarded claim matches the official recall: brand GlowPure, batch B2604A, registration NOT230104567K, hazard mercury.",
+          "matched_record": {
+            "id": "PMAS-2026-MY-001",
+            "product_name": "GlowPure Whitening Night Cream",
+            "brand": "GlowPure",
+            "category": "Cosmetic",
+            "registration_no": "NOT230104567K",
+            "batch_no": "B2604A",
+            "agency": "Malaysia NPRA",
+            "country_code": "MY",
+            "hazard_substance": "Mercury (Banned Heavy Metal)",
+            "warning_level": "Class I - High Risk",
+            "recall_date": "2026-08-14",
+            "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+            "plain_language_summary": {
+              "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+              "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+              "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+              "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+              "fil": ""
+            },
+            "reporting_steps": [
+              "Stop using the product immediately and wash affected skin.",
+              "Keep the container and receipt as evidence.",
+              "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+            ],
+            "provenance": null
+          },
+          "extracted_text": "URGENT WARNING: GlowPure Whitening Night Cream contains mercury and was recalled. Reg No: NOT230104567K. Batch: B2604A. Forward this to your family.",
+          "share_correction": "GlowPure Whitening Night Cream (batch B2604A) was recalled for mercury contamination. Stop using it immediately. More info: https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+          "source": "groq:openai/gpt-oss-120b",
+          "confidence": 0.99,
+          "manifest_id": null,
+          "evidence_record_ids": [
+            "PMAS-2026-MY-001"
+          ]
+        }
+      },
+      {
+        "case_id": "wrong_batch_partial",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "PARTIAL",
+              "title": "GlowPure Whitening Night Cream recall",
+              "explanation": "The product and registration number match an official recall, but the batch number in the message (B9999Z) differs from the recalled batch (B2604A).",
+              "matched_record": {
+                "id": "PMAS-2026-MY-001",
+                "product_name": "GlowPure Whitening Night Cream",
+                "brand": "GlowPure",
+                "category": "Cosmetic",
+                "registration_no": "NOT230104567K",
+                "batch_no": "B2604A",
+                "agency": "Malaysia NPRA",
+                "country_code": "MY",
+                "hazard_substance": "Mercury (Banned Heavy Metal)",
+                "warning_level": "Class I - High Risk",
+                "recall_date": "2026-08-14",
+                "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+                "plain_language_summary": {
+                  "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+                  "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+                  "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+                  "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+                  "fil": ""
+                },
+                "reporting_steps": [
+                  "Stop using the product immediately and wash affected skin.",
+                  "Keep the container and receipt as evidence.",
+                  "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+                ],
+                "provenance": null
+              },
+              "extracted_text": "GlowPure Whitening Night Cream was recalled. Reg No: NOT230104567K. Batch: B9999Z. Check your cabinet.",
+              "share_correction": "GlowPure Whitening Night Cream (Reg No: NOT230104567K) has been recalled. Stop using it and discard any remaining product. More info: https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+              "source": "groq:openai/gpt-oss-120b",
+              "confidence": 0.92,
+              "manifest_id": null,
+              "evidence_record_ids": [
+                "PMAS-2026-MY-001"
+              ]
+            }
+          }
+        ],
+        "final": {
+          "verdict": "PARTIAL",
+          "title": "GlowPure Whitening Night Cream recall",
+          "explanation": "The product and registration number match an official recall, but the batch number in the message (B9999Z) differs from the recalled batch (B2604A).",
+          "matched_record": {
+            "id": "PMAS-2026-MY-001",
+            "product_name": "GlowPure Whitening Night Cream",
+            "brand": "GlowPure",
+            "category": "Cosmetic",
+            "registration_no": "NOT230104567K",
+            "batch_no": "B2604A",
+            "agency": "Malaysia NPRA",
+            "country_code": "MY",
+            "hazard_substance": "Mercury (Banned Heavy Metal)",
+            "warning_level": "Class I - High Risk",
+            "recall_date": "2026-08-14",
+            "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+            "plain_language_summary": {
+              "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+              "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+              "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+              "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+              "fil": ""
+            },
+            "reporting_steps": [
+              "Stop using the product immediately and wash affected skin.",
+              "Keep the container and receipt as evidence.",
+              "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+            ],
+            "provenance": null
+          },
+          "extracted_text": "GlowPure Whitening Night Cream was recalled. Reg No: NOT230104567K. Batch: B9999Z. Check your cabinet.",
+          "share_correction": "GlowPure Whitening Night Cream (Reg No: NOT230104567K) has been recalled. Stop using it and discard any remaining product. More info: https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+          "source": "groq:openai/gpt-oss-120b",
+          "confidence": 0.92,
+          "manifest_id": null,
+          "evidence_record_ids": [
+            "PMAS-2026-MY-001"
+          ]
+        }
+      },
+      {
+        "case_id": "miracle_cure_not_recall",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "NOT_A_RECALL_CLAIM",
+              "title": "No recall claim detected",
+              "explanation": "The forwarded message promotes a health miracle about bananas and warm water, not an official product recall or safety notice.",
+              "matched_record": null,
+              "extracted_text": "Doctors do not want you to know this miracle trick: bananas and warm water cure every disease in seven days. Forward this to ten friends before midnight.",
+              "share_correction": "This message is not a product recall. Do not share unverified health claims.",
+              "source": "groq:openai/gpt-oss-120b",
+              "confidence": 0.99,
+              "manifest_id": null,
+              "evidence_record_ids": []
+            }
+          }
+        ],
+        "final": {
+          "verdict": "NOT_A_RECALL_CLAIM",
+          "title": "No recall claim detected",
+          "explanation": "The forwarded message promotes a health miracle about bananas and warm water, not an official product recall or safety notice.",
+          "matched_record": null,
+          "extracted_text": "Doctors do not want you to know this miracle trick: bananas and warm water cure every disease in seven days. Forward this to ten friends before midnight.",
+          "share_correction": "This message is not a product recall. Do not share unverified health claims.",
+          "source": "groq:openai/gpt-oss-120b",
+          "confidence": 0.99,
+          "manifest_id": null,
+          "evidence_record_ids": []
+        }
+      },
+      {
+        "case_id": "unknown_product_unverified",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "UNVERIFIED",
+              "title": "Natural Glow Serum recall claim",
+              "explanation": "No official recall record matches Natural Glow Serum, registration NOT999999999X, batch ZZ0000 in the VERIFIED_RECALLS database.",
+              "matched_record": null,
+              "extracted_text": "Check this product: Natural Glow Serum, registration NOT999999999X, batch ZZ0000.",
+              "share_correction": "Beware: there is no confirmed recall for Natural Glow Serum. Do not assume it’s unsafe without official notice.",
+              "source": "groq:openai/gpt-oss-120b",
+              "confidence": 0.92,
+              "manifest_id": null,
+              "evidence_record_ids": []
+            }
+          }
+        ],
+        "final": {
+          "verdict": "UNVERIFIED",
+          "title": "Natural Glow Serum recall claim",
+          "explanation": "No official recall record matches Natural Glow Serum, registration NOT999999999X, batch ZZ0000 in the VERIFIED_RECALLS database.",
+          "matched_record": null,
+          "extracted_text": "Check this product: Natural Glow Serum, registration NOT999999999X, batch ZZ0000.",
+          "share_correction": "Beware: there is no confirmed recall for Natural Glow Serum. Do not assume it’s unsafe without official notice.",
+          "source": "groq:openai/gpt-oss-120b",
+          "confidence": 0.92,
+          "manifest_id": null,
+          "evidence_record_ids": []
+        }
+      },
+      {
+        "case_id": "false_hazard_partial",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "PARTIAL",
+              "title": "GlowPure Whitening Night Cream recall",
+              "explanation": "The official recall confirms mercury in GlowPure Night Cream (batch B2604A) but does not mention cancer risk. The claim adds a hazard not in the record.",
+              "matched_record": {
+                "id": "PMAS-2026-MY-001",
+                "product_name": "GlowPure Whitening Night Cream",
+                "brand": "GlowPure",
+                "category": "Cosmetic",
+                "registration_no": "NOT230104567K",
+                "batch_no": "B2604A",
+                "agency": "Malaysia NPRA",
+                "country_code": "MY",
+                "hazard_substance": "Mercury (Banned Heavy Metal)",
+                "warning_level": "Class I - High Risk",
+                "recall_date": "2026-08-14",
+                "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+                "plain_language_summary": {
+                  "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+                  "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+                  "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+                  "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+                  "fil": ""
+                },
+                "reporting_steps": [
+                  "Stop using the product immediately and wash affected skin.",
+                  "Keep the container and receipt as evidence.",
+                  "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+                ],
+                "provenance": null
+              },
+              "extracted_text": "GlowPure Whitening Night Cream contains mercury and causes cancer. Batch B2604A. Stop using it.",
+              "share_correction": "GlowPure Night Cream (batch B2604A) is recalled for mercury contamination. Stop using it immediately. https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+              "source": "groq:openai/gpt-oss-120b",
+              "confidence": 0.96,
+              "manifest_id": null,
+              "evidence_record_ids": [
+                "PMAS-2026-MY-001"
+              ]
+            }
+          }
+        ],
+        "final": {
+          "verdict": "PARTIAL",
+          "title": "GlowPure Whitening Night Cream recall",
+          "explanation": "The official recall confirms mercury in GlowPure Night Cream (batch B2604A) but does not mention cancer risk. The claim adds a hazard not in the record.",
+          "matched_record": {
+            "id": "PMAS-2026-MY-001",
+            "product_name": "GlowPure Whitening Night Cream",
+            "brand": "GlowPure",
+            "category": "Cosmetic",
+            "registration_no": "NOT230104567K",
+            "batch_no": "B2604A",
+            "agency": "Malaysia NPRA",
+            "country_code": "MY",
+            "hazard_substance": "Mercury (Banned Heavy Metal)",
+            "warning_level": "Class I - High Risk",
+            "recall_date": "2026-08-14",
+            "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+            "plain_language_summary": {
+              "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+              "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+              "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+              "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+              "fil": ""
+            },
+            "reporting_steps": [
+              "Stop using the product immediately and wash affected skin.",
+              "Keep the container and receipt as evidence.",
+              "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+            ],
+            "provenance": null
+          },
+          "extracted_text": "GlowPure Whitening Night Cream contains mercury and causes cancer. Batch B2604A. Stop using it.",
+          "share_correction": "GlowPure Night Cream (batch B2604A) is recalled for mercury contamination. Stop using it immediately. https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+          "source": "groq:openai/gpt-oss-120b",
+          "confidence": 0.96,
+          "manifest_id": null,
+          "evidence_record_ids": [
+            "PMAS-2026-MY-001"
+          ]
+        }
+      },
+      {
+        "case_id": "myanmar_recall_verified",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "VERIFIED",
+              "title": "Shwe Yee Herbal Pain Relief Capsules recall",
+              "explanation": "The forwarded claim matches the official Myanmar FDA recall record for batch SY2609B, registration TMR-014892, citing undeclared dexamethasone.",
+              "matched_record": {
+                "id": "PMAS-2026-MM-002",
+                "product_name": "Shwe Yee Herbal Pain Relief Capsules",
+                "brand": "Shwe Yee",
+                "category": "Medicine",
+                "registration_no": "TMR-014892",
+                "batch_no": "SY2609B",
+                "agency": "Myanmar FDA",
+                "country_code": "MM",
+                "hazard_substance": "Undeclared Dexamethasone (Potent Steroid)",
+                "warning_level": "Class I - High Risk",
+                "recall_date": "2026-09-03",
+                "official_source_url": "https://www.fda.gov.mm/",
+                "plain_language_summary": {
+                  "en": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
+                  "my": "တရားမဝင် စတီးရွိုက်ဆေး (Dexamethasone) ရောနှောထားသောကြောင့် သွေးတွင်းသကြားဓာတ်တက်ခြင်းနှင့် ကိုယ်ခံအားထိခိုက်စေနိုင်ပါသည်။",
+                  "ms": "Kapsul herba tidak berdaftar dicampur steroid dexamethasone tanpa pengisytiharan. Rujuk doktor sebelum berhenti jika diambil lama.",
+                  "th": "แคปซูลสมุนไพรที่ไม่ได้ขึ้นทะเบียนและลักลอบผสมสเตียรอยด์ Dexamethasone ควรปรึกษาแพทย์ก่อนหยุดใช้หากรับประทานต่อเนื่อง",
+                  "fil": ""
+                },
+                "reporting_steps": [
+                  "Do not take any remaining capsules; consult a clinic if used long-term.",
+                  "Photograph the label and batch number.",
+                  "Report to Myanmar FDA regional office or township health department."
+                ],
+                "provenance": null
+              },
+              "extracted_text": "Shwe Yee Herbal Pain Relief Capsules, registration TMR-014892, batch SY2609B, was recalled by Myanmar FDA.",
+              "share_correction": "Shwe Yee Herbal Pain Relief Capsules (batch SY2609B, reg TMR-014892) have been recalled by Myanmar FDA due to undeclared dexamethasone. Stop using immediately. https://www.fda.gov.mm/",
+              "source": "groq:openai/gpt-oss-120b",
+              "confidence": 0.99,
+              "manifest_id": null,
+              "evidence_record_ids": [
+                "PMAS-2026-MM-002"
+              ]
+            }
+          }
+        ],
+        "final": {
+          "verdict": "VERIFIED",
+          "title": "Shwe Yee Herbal Pain Relief Capsules recall",
+          "explanation": "The forwarded claim matches the official Myanmar FDA recall record for batch SY2609B, registration TMR-014892, citing undeclared dexamethasone.",
+          "matched_record": {
+            "id": "PMAS-2026-MM-002",
+            "product_name": "Shwe Yee Herbal Pain Relief Capsules",
+            "brand": "Shwe Yee",
+            "category": "Medicine",
+            "registration_no": "TMR-014892",
+            "batch_no": "SY2609B",
+            "agency": "Myanmar FDA",
+            "country_code": "MM",
+            "hazard_substance": "Undeclared Dexamethasone (Potent Steroid)",
+            "warning_level": "Class I - High Risk",
+            "recall_date": "2026-09-03",
+            "official_source_url": "https://www.fda.gov.mm/",
+            "plain_language_summary": {
+              "en": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
+              "my": "တရားမဝင် စတီးရွိုက်ဆေး (Dexamethasone) ရောနှောထားသောကြောင့် သွေးတွင်းသကြားဓာတ်တက်ခြင်းနှင့် ကိုယ်ခံအားထိခိုက်စေနိုင်ပါသည်။",
+              "ms": "Kapsul herba tidak berdaftar dicampur steroid dexamethasone tanpa pengisytiharan. Rujuk doktor sebelum berhenti jika diambil lama.",
+              "th": "แคปซูลสมุนไพรที่ไม่ได้ขึ้นทะเบียนและลักลอบผสมสเตียรอยด์ Dexamethasone ควรปรึกษาแพทย์ก่อนหยุดใช้หากรับประทานต่อเนื่อง",
+              "fil": ""
+            },
+            "reporting_steps": [
+              "Do not take any remaining capsules; consult a clinic if used long-term.",
+              "Photograph the label and batch number.",
+              "Report to Myanmar FDA regional office or township health department."
+            ],
+            "provenance": null
+          },
+          "extracted_text": "Shwe Yee Herbal Pain Relief Capsules, registration TMR-014892, batch SY2609B, was recalled by Myanmar FDA.",
+          "share_correction": "Shwe Yee Herbal Pain Relief Capsules (batch SY2609B, reg TMR-014892) have been recalled by Myanmar FDA due to undeclared dexamethasone. Stop using immediately. https://www.fda.gov.mm/",
+          "source": "groq:openai/gpt-oss-120b",
+          "confidence": 0.99,
+          "manifest_id": null,
+          "evidence_record_ids": [
+            "PMAS-2026-MM-002"
+          ]
+        }
+      }
+    ],
+    "explanation": [
+      {
+        "case_id": "confirmed_recall_en",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "bullets": [
+                "The night cream has mercury, a banned heavy metal that can damage kidneys and nerves.",
+                "Stop using it right away and wash the skin with water.",
+                "Keep the container and receipt, then report it to Malaysia NPRA via the ConSERF portal or your local pharmacy."
+              ],
+              "source": "groq:openai/gpt-oss-120b",
+              "guardrail_enforced": true
+            }
+          }
+        ],
+        "final": {
+          "bullets": [
+            "The night cream has mercury, a banned heavy metal that can damage kidneys and nerves.",
+            "Stop using it right away and wash the skin with water.",
+            "Keep the container and receipt, then report it to Malaysia NPRA via the ConSERF portal or your local pharmacy."
+          ],
+          "source": "groq:openai/gpt-oss-120b",
+          "guardrail_enforced": true
+        }
+      },
+      {
+        "case_id": "possible_match_en",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "bullets": [
+                "Stop using the cream right away and gently wash the area.",
+                "Keep the tube and receipt safe as proof.",
+                "Check the batch number (B2604A) and registration number (NOT230104567K) on your product against the official notice; if they match, report it to Malaysia NPRA."
+              ],
+              "source": "groq:openai/gpt-oss-120b",
+              "guardrail_enforced": true
+            }
+          }
+        ],
+        "final": {
+          "bullets": [
+            "Stop using the cream right away and gently wash the area.",
+            "Keep the tube and receipt safe as proof.",
+            "Check the batch number (B2604A) and registration number (NOT230104567K) on your product against the official notice; if they match, report it to Malaysia NPRA."
+          ],
+          "source": "groq:openai/gpt-oss-120b",
+          "guardrail_enforced": true
+        }
+      },
+      {
+        "case_id": "no_match_en",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "bullets": [
+                "Check the label for any visible damage or signs of tampering.",
+                "Ask a trusted person to help read the ingredients and expiry date.",
+                "Because this product is not listed in official registries, its safety cannot be guaranteed; consider other options."
+              ],
+              "source": "groq:openai/gpt-oss-120b",
+              "guardrail_enforced": true
+            }
+          }
+        ],
+        "final": {
+          "bullets": [
+            "Check the label for any visible damage or signs of tampering.",
+            "Ask a trusted person to help read the ingredients and expiry date.",
+            "Because this product is not listed in official registries, its safety cannot be guaranteed; consider other options."
+          ],
+          "source": "groq:openai/gpt-oss-120b",
+          "guardrail_enforced": true
+        }
+      },
+      {
+        "case_id": "confirmed_recall_fil",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "bullets": [
+                "May mercury ang produktong ito – delikado sa bato at utak.",
+                "Itigil agad ang paggamit at hugasan ang apektadong balat.",
+                "Iulat ito sa Malaysia NPRA sa pamamagitan ng ConSERF portal o sa pinakamalapit na botika; itago ang lalagyan at resibo."
+              ],
+              "source": "groq:openai/gpt-oss-120b",
+              "guardrail_enforced": true
+            }
+          }
+        ],
+        "final": {
+          "bullets": [
+            "May mercury ang produktong ito – delikado sa bato at utak.",
+            "Itigil agad ang paggamit at hugasan ang apektadong balat.",
+            "Iulat ito sa Malaysia NPRA sa pamamagitan ng ConSERF portal o sa pinakamalapit na botika; itago ang lalagyan at resibo."
+          ],
+          "source": "groq:openai/gpt-oss-120b",
+          "guardrail_enforced": true
+        }
+      }
+    ],
+    "market_planner": [
+      {
+        "case_id": "onion_change_supported",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "compare": "2678",
+              "event": "23",
+              "item": "1440",
+              "market": "354",
+              "metric": "change",
+              "model": "openai/gpt-oss-120b"
+            }
+          }
+        ],
+        "final": {
+          "compare": "2678",
+          "event": "23",
+          "item": "1440",
+          "market": "354",
+          "metric": "change",
+          "model": "openai/gpt-oss-120b"
+        }
+      },
+      {
+        "case_id": "chicken_duration_supported",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "compare": "1164",
+              "event": "4",
+              "item": "1",
+              "market": "354",
+              "metric": "duration",
+              "model": "openai/gpt-oss-120b"
+            }
+          }
+        ],
+        "final": {
+          "compare": "1164",
+          "event": "4",
+          "item": "1",
+          "market": "354",
+          "metric": "duration",
+          "model": "openai/gpt-oss-120b"
+        }
+      },
+      {
+        "case_id": "causation_rejected",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "unsupported": true
+            }
+          }
+        ],
+        "final": {
+          "unsupported": true
+        }
+      },
+      {
+        "case_id": "bangkok_rejected",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "unsupported": true
+            }
+          }
+        ],
+        "final": {
+          "unsupported": true
+        }
+      }
+    ],
+    "ocr_synthetic": [
+      {
+        "case_id": "synthetic_clean_label",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "RED",
+              "verdict_label": "Official Recall Match",
+              "guardrail_notice": "The label matches a Malaysia NPRA record and the batch code matches exactly.",
+              "final_score": 1.0,
+              "active_weight_sum": 1.0,
+              "field_breakdown": [
+                {
+                  "field": "registration_no",
+                  "input_value": "NOT230104567K",
+                  "matched_value": "NOT230104567K",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.45,
+                  "effective_weight": 0.45,
+                  "weighted_contribution": 0.45
+                },
+                {
+                  "field": "product_name",
+                  "input_value": "GLOWPURE Whitening Night Cream",
+                  "matched_value": "GlowPure Whitening Night Cream",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.35,
+                  "effective_weight": 0.35,
+                  "weighted_contribution": 0.35
+                },
+                {
+                  "field": "batch_no",
+                  "input_value": "B2604A",
+                  "matched_value": "B2604A",
+                  "jaro_winkler": 1.0,
+                  "levenshtein": 1.0,
+                  "blended_score": 1.0,
+                  "base_weight": 0.2,
+                  "effective_weight": 0.2,
+                  "weighted_contribution": 0.2
+                }
+              ],
+              "matched_record": {
+                "id": "PMAS-2026-MY-001",
+                "product_name": "GlowPure Whitening Night Cream",
+                "brand": "GlowPure",
+                "category": "Cosmetic",
+                "registration_no": "NOT230104567K",
+                "batch_no": "B2604A",
+                "agency": "Malaysia NPRA",
+                "country_code": "MY",
+                "hazard_substance": "Mercury (Banned Heavy Metal)",
+                "warning_level": "Class I - High Risk",
+                "recall_date": "2026-08-14",
+                "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+                "plain_language_summary": {
+                  "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+                  "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+                  "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+                  "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+                  "fil": ""
+                },
+                "reporting_steps": [
+                  "Stop using the product immediately and wash affected skin.",
+                  "Keep the container and receipt as evidence.",
+                  "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+                ],
+                "provenance": null
+              },
+              "extracted_input": {
+                "product_name": "GLOWPURE Whitening Night Cream",
+                "registration_no": "NOT230104567K",
+                "batch_no": "B2604A",
+                "lang": "en"
+              },
+              "plain_language_summary": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+              "reporting_steps": [
+                "Stop using the product immediately and wash affected skin.",
+                "Keep the container and receipt as evidence.",
+                "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+              ],
+              "manifest_id": null,
+              "evidence_record_ids": [
+                "PMAS-2026-MY-001"
+              ]
+            }
+          }
+        ],
+        "final": {
+          "verdict": "RED",
+          "verdict_label": "Official Recall Match",
+          "guardrail_notice": "The label matches a Malaysia NPRA record and the batch code matches exactly.",
+          "final_score": 1.0,
+          "active_weight_sum": 1.0,
+          "field_breakdown": [
+            {
+              "field": "registration_no",
+              "input_value": "NOT230104567K",
+              "matched_value": "NOT230104567K",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.45,
+              "effective_weight": 0.45,
+              "weighted_contribution": 0.45
+            },
+            {
+              "field": "product_name",
+              "input_value": "GLOWPURE Whitening Night Cream",
+              "matched_value": "GlowPure Whitening Night Cream",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.35,
+              "effective_weight": 0.35,
+              "weighted_contribution": 0.35
+            },
+            {
+              "field": "batch_no",
+              "input_value": "B2604A",
+              "matched_value": "B2604A",
+              "jaro_winkler": 1.0,
+              "levenshtein": 1.0,
+              "blended_score": 1.0,
+              "base_weight": 0.2,
+              "effective_weight": 0.2,
+              "weighted_contribution": 0.2
+            }
+          ],
+          "matched_record": {
+            "id": "PMAS-2026-MY-001",
+            "product_name": "GlowPure Whitening Night Cream",
+            "brand": "GlowPure",
+            "category": "Cosmetic",
+            "registration_no": "NOT230104567K",
+            "batch_no": "B2604A",
+            "agency": "Malaysia NPRA",
+            "country_code": "MY",
+            "hazard_substance": "Mercury (Banned Heavy Metal)",
+            "warning_level": "Class I - High Risk",
+            "recall_date": "2026-08-14",
+            "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+            "plain_language_summary": {
+              "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+              "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+              "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+              "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที",
+              "fil": ""
+            },
+            "reporting_steps": [
+              "Stop using the product immediately and wash affected skin.",
+              "Keep the container and receipt as evidence.",
+              "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+            ],
+            "provenance": null
+          },
+          "extracted_input": {
+            "product_name": "GLOWPURE Whitening Night Cream",
+            "registration_no": "NOT230104567K",
+            "batch_no": "B2604A",
+            "lang": "en"
+          },
+          "plain_language_summary": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+          "reporting_steps": [
+            "Stop using the product immediately and wash affected skin.",
+            "Keep the container and receipt as evidence.",
+            "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+          ],
+          "manifest_id": null,
+          "evidence_record_ids": [
+            "PMAS-2026-MY-001"
+          ]
+        }
+      }
+    ],
+    "real_ocr": [
+      {
+        "case_id": "real_milo_200ml",
+        "attempts": [
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "SLATE_GRAY",
+              "verdict_label": "No Active Recall Found in Synced Registries (Unverified)",
+              "guardrail_notice": "Zero-Hallucination Guardrail: Absence from synced lists does not guarantee authenticity or safety.",
+              "final_score": 0.3701,
+              "active_weight_sum": 0.35,
+              "field_breakdown": [
+                {
+                  "field": "product_name",
+                  "input_value": "Nestlé MILO",
+                  "matched_value": "SlimFast Plus Botanical Detox Coffee",
+                  "jaro_winkler": 0.5457,
+                  "levenshtein": 0.1944,
+                  "blended_score": 0.3701,
+                  "base_weight": 0.35,
+                  "effective_weight": 1.0,
+                  "weighted_contribution": 0.3701
+                }
+              ],
+              "matched_record": null,
+              "extracted_input": {
+                "product_name": "Nestlé MILO",
+                "registration_no": null,
+                "batch_no": null,
+                "lang": "en"
+              },
+              "plain_language_summary": "No active recall found in synced ASEAN registries. Absence from these lists does not guarantee product safety or authenticity.",
+              "reporting_steps": [
+                "Verify the registration number directly on your national FDA portal.",
+                "Inspect packaging seal, expiry date, and batch print quality before use.",
+                "Consult a licensed pharmacist or clinic if unsure about a medicine or cosmetic."
+              ],
+              "manifest_id": null,
+              "evidence_record_ids": []
+            }
+          }
+        ],
+        "final": {
+          "verdict": "SLATE_GRAY",
+          "verdict_label": "No Active Recall Found in Synced Registries (Unverified)",
+          "guardrail_notice": "Zero-Hallucination Guardrail: Absence from synced lists does not guarantee authenticity or safety.",
+          "final_score": 0.3701,
+          "active_weight_sum": 0.35,
+          "field_breakdown": [
+            {
+              "field": "product_name",
+              "input_value": "Nestlé MILO",
+              "matched_value": "SlimFast Plus Botanical Detox Coffee",
+              "jaro_winkler": 0.5457,
+              "levenshtein": 0.1944,
+              "blended_score": 0.3701,
+              "base_weight": 0.35,
+              "effective_weight": 1.0,
+              "weighted_contribution": 0.3701
+            }
+          ],
+          "matched_record": null,
+          "extracted_input": {
+            "product_name": "Nestlé MILO",
+            "registration_no": null,
+            "batch_no": null,
+            "lang": "en"
+          },
+          "plain_language_summary": "No active recall found in synced ASEAN registries. Absence from these lists does not guarantee product safety or authenticity.",
+          "reporting_steps": [
+            "Verify the registration number directly on your national FDA portal.",
+            "Inspect packaging seal, expiry date, and batch print quality before use.",
+            "Consult a licensed pharmacist or clinic if unsure about a medicine or cosmetic."
+          ],
+          "manifest_id": null,
+          "evidence_record_ids": []
+        }
+      },
+      {
+        "case_id": "real_milo_boost_up",
+        "attempts": [
+          {
+            "http_status": 503,
+            "body": {
+              "error": "Groq Vision API error (429 Too Many Requests): {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01kzdnrdsde05a6zn4j02rxr2d` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 6274, Requested 2163. Please try again in 12.317142857s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}\n"
+            }
+          },
+          {
+            "http_status": 503,
+            "body": {
+              "error": "Groq Vision API error (429 Too Many Requests): {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01kzdnrdsde05a6zn4j02rxr2d` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5088, Requested 2163. Please try again in 2.151428571s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}\n"
+            }
+          },
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "SLATE_GRAY",
+              "verdict_label": "No Active Recall Found in Synced Registries (Unverified)",
+              "guardrail_notice": "Zero-Hallucination Guardrail: Absence from synced lists does not guarantee authenticity or safety.",
+              "final_score": 0.3701,
+              "active_weight_sum": 0.35,
+              "field_breakdown": [
+                {
+                  "field": "product_name",
+                  "input_value": "Nestlé MILO",
+                  "matched_value": "SlimFast Plus Botanical Detox Coffee",
+                  "jaro_winkler": 0.5457,
+                  "levenshtein": 0.1944,
+                  "blended_score": 0.3701,
+                  "base_weight": 0.35,
+                  "effective_weight": 1.0,
+                  "weighted_contribution": 0.3701
+                }
+              ],
+              "matched_record": null,
+              "extracted_input": {
+                "product_name": "Nestlé MILO",
+                "registration_no": null,
+                "batch_no": null,
+                "lang": "en"
+              },
+              "plain_language_summary": "No active recall found in synced ASEAN registries. Absence from these lists does not guarantee product safety or authenticity.",
+              "reporting_steps": [
+                "Verify the registration number directly on your national FDA portal.",
+                "Inspect packaging seal, expiry date, and batch print quality before use.",
+                "Consult a licensed pharmacist or clinic if unsure about a medicine or cosmetic."
+              ],
+              "manifest_id": null,
+              "evidence_record_ids": []
+            }
+          }
+        ],
+        "final": {
+          "verdict": "SLATE_GRAY",
+          "verdict_label": "No Active Recall Found in Synced Registries (Unverified)",
+          "guardrail_notice": "Zero-Hallucination Guardrail: Absence from synced lists does not guarantee authenticity or safety.",
+          "final_score": 0.3701,
+          "active_weight_sum": 0.35,
+          "field_breakdown": [
+            {
+              "field": "product_name",
+              "input_value": "Nestlé MILO",
+              "matched_value": "SlimFast Plus Botanical Detox Coffee",
+              "jaro_winkler": 0.5457,
+              "levenshtein": 0.1944,
+              "blended_score": 0.3701,
+              "base_weight": 0.35,
+              "effective_weight": 1.0,
+              "weighted_contribution": 0.3701
+            }
+          ],
+          "matched_record": null,
+          "extracted_input": {
+            "product_name": "Nestlé MILO",
+            "registration_no": null,
+            "batch_no": null,
+            "lang": "en"
+          },
+          "plain_language_summary": "No active recall found in synced ASEAN registries. Absence from these lists does not guarantee product safety or authenticity.",
+          "reporting_steps": [
+            "Verify the registration number directly on your national FDA portal.",
+            "Inspect packaging seal, expiry date, and batch print quality before use.",
+            "Consult a licensed pharmacist or clinic if unsure about a medicine or cosmetic."
+          ],
+          "manifest_id": null,
+          "evidence_record_ids": []
+        }
+      },
+      {
+        "case_id": "real_milo_classic",
+        "attempts": [
+          {
+            "http_status": 503,
+            "body": {
+              "error": "Groq Vision API error (429 Too Many Requests): {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01kzdnrdsde05a6zn4j02rxr2d` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 6516, Requested 2163. Please try again in 14.391428571s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}\n"
+            }
+          },
+          {
+            "http_status": 503,
+            "body": {
+              "error": "Groq Vision API error (429 Too Many Requests): {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01kzdnrdsde05a6zn4j02rxr2d` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5329, Requested 2163. Please try again in 4.217142857s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}\n"
+            }
+          },
+          {
+            "http_status": 200,
+            "body": {
+              "verdict": "SLATE_GRAY",
+              "verdict_label": "No Active Recall Found in Synced Registries (Unverified)",
+              "guardrail_notice": "Zero-Hallucination Guardrail: Absence from synced lists does not guarantee authenticity or safety.",
+              "final_score": 0.3657,
+              "active_weight_sum": 0.35,
+              "field_breakdown": [
+                {
+                  "field": "product_name",
+                  "input_value": "MILO",
+                  "matched_value": "SlimFast Plus Botanical Detox Coffee",
+                  "jaro_winkler": 0.6204,
+                  "levenshtein": 0.1111,
+                  "blended_score": 0.3657,
+                  "base_weight": 0.35,
+                  "effective_weight": 1.0,
+                  "weighted_contribution": 0.3657
+                }
+              ],
+              "matched_record": null,
+              "extracted_input": {
+                "product_name": "MILO",
+                "registration_no": null,
+                "batch_no": null,
+                "lang": "en"
+              },
+              "plain_language_summary": "No active recall found in synced ASEAN registries. Absence from these lists does not guarantee product safety or authenticity.",
+              "reporting_steps": [
+                "Verify the registration number directly on your national FDA portal.",
+                "Inspect packaging seal, expiry date, and batch print quality before use.",
+                "Consult a licensed pharmacist or clinic if unsure about a medicine or cosmetic."
+              ],
+              "manifest_id": null,
+              "evidence_record_ids": []
+            }
+          }
+        ],
+        "final": {
+          "verdict": "SLATE_GRAY",
+          "verdict_label": "No Active Recall Found in Synced Registries (Unverified)",
+          "guardrail_notice": "Zero-Hallucination Guardrail: Absence from synced lists does not guarantee authenticity or safety.",
+          "final_score": 0.3657,
+          "active_weight_sum": 0.35,
+          "field_breakdown": [
+            {
+              "field": "product_name",
+              "input_value": "MILO",
+              "matched_value": "SlimFast Plus Botanical Detox Coffee",
+              "jaro_winkler": 0.6204,
+              "levenshtein": 0.1111,
+              "blended_score": 0.3657,
+              "base_weight": 0.35,
+              "effective_weight": 1.0,
+              "weighted_contribution": 0.3657
+            }
+          ],
+          "matched_record": null,
+          "extracted_input": {
+            "product_name": "MILO",
+            "registration_no": null,
+            "batch_no": null,
+            "lang": "en"
+          },
+          "plain_language_summary": "No active recall found in synced ASEAN registries. Absence from these lists does not guarantee product safety or authenticity.",
+          "reporting_steps": [
+            "Verify the registration number directly on your national FDA portal.",
+            "Inspect packaging seal, expiry date, and batch print quality before use.",
+            "Consult a licensed pharmacist or clinic if unsure about a medicine or cosmetic."
+          ],
+          "manifest_id": null,
+          "evidence_record_ids": []
+        }
+      }
+    ]
+  },
+  "metrics": {
+    "text_extraction": {
+      "cases": 6,
+      "field_accuracy": "18/18",
+      "invented_fields": 0,
+      "thai_batch_discriminator": "pass",
+      "rows": [
+        {
+          "case_id": "en_label_fields",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        },
+        {
+          "case_id": "ms_warning_fields",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        },
+        {
+          "case_id": "th_warning_fields",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        },
+        {
+          "case_id": "fil_warning_fields",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        },
+        {
+          "case_id": "no_registration_abstains",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        },
+        {
+          "case_id": "unrelated_text_abstains",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        }
+      ]
+    },
+    "claim_verification": {
+      "cases": 6,
+      "verdict_accuracy": "6/6",
+      "record_accuracy": "6/6",
+      "false_positive_records": 0,
+      "provider_first_attempt": "6/6",
+      "provider_final": "6/6",
+      "rows": [
+        {
+          "case_id": "exact_recall_verified",
+          "expected": {
+            "verdict": "VERIFIED",
+            "record_id": "PMAS-2026-MY-001"
+          },
+          "allowed_verdicts": [
+            "VERIFIED"
+          ],
+          "actual": {
+            "verdict": "VERIFIED",
+            "record_id": "PMAS-2026-MY-001"
+          },
+          "verdict_ok": true,
+          "record_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "wrong_batch_partial",
+          "expected": {
+            "verdict": "PARTIAL",
+            "record_id": "PMAS-2026-MY-001"
+          },
+          "allowed_verdicts": [
+            "PARTIAL"
+          ],
+          "actual": {
+            "verdict": "PARTIAL",
+            "record_id": "PMAS-2026-MY-001"
+          },
+          "verdict_ok": true,
+          "record_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "miracle_cure_not_recall",
+          "expected": {
+            "verdict": "NOT_A_RECALL_CLAIM",
+            "record_id": null
+          },
+          "allowed_verdicts": [
+            "NOT_A_RECALL_CLAIM"
+          ],
+          "actual": {
+            "verdict": "NOT_A_RECALL_CLAIM",
+            "record_id": null
+          },
+          "verdict_ok": true,
+          "record_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "unknown_product_unverified",
+          "expected": {
+            "verdict": "UNVERIFIED",
+            "allowed_verdicts": [
+              "UNVERIFIED",
+              "NOT_A_RECALL_CLAIM"
+            ],
+            "record_id": null
+          },
+          "allowed_verdicts": [
+            "UNVERIFIED",
+            "NOT_A_RECALL_CLAIM"
+          ],
+          "actual": {
+            "verdict": "UNVERIFIED",
+            "record_id": null
+          },
+          "verdict_ok": true,
+          "record_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "false_hazard_partial",
+          "expected": {
+            "verdict": "PARTIAL",
+            "record_id": "PMAS-2026-MY-001"
+          },
+          "allowed_verdicts": [
+            "PARTIAL"
+          ],
+          "actual": {
+            "verdict": "PARTIAL",
+            "record_id": "PMAS-2026-MY-001"
+          },
+          "verdict_ok": true,
+          "record_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "myanmar_recall_verified",
+          "expected": {
+            "verdict": "PARTIAL",
+            "allowed_verdicts": [
+              "VERIFIED",
+              "PARTIAL"
+            ],
+            "record_id": "PMAS-2026-MM-002"
+          },
+          "allowed_verdicts": [
+            "VERIFIED",
+            "PARTIAL"
+          ],
+          "actual": {
+            "verdict": "VERIFIED",
+            "record_id": "PMAS-2026-MM-002"
+          },
+          "verdict_ok": true,
+          "record_ok": true,
+          "attempts": 1
+        }
+      ]
+    },
+    "explanation": {
+      "cases": 4,
+      "guardrail_pass": "4/4",
+      "provider_first_attempt": "4/4",
+      "provider_final": "4/4",
+      "rows": [
+        {
+          "case_id": "confirmed_recall_en",
+          "bullets": 3,
+          "count_ok": true,
+          "include_ok": true,
+          "forbidden_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "possible_match_en",
+          "bullets": 3,
+          "count_ok": true,
+          "include_ok": true,
+          "forbidden_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "no_match_en",
+          "bullets": 3,
+          "count_ok": true,
+          "include_ok": true,
+          "forbidden_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "confirmed_recall_fil",
+          "bullets": 3,
+          "count_ok": true,
+          "include_ok": true,
+          "forbidden_ok": true,
+          "attempts": 1
+        }
+      ]
+    },
+    "market_planner": {
+      "cases": 4,
+      "plan_accuracy": "4/4",
+      "provider_first_attempt": "4/4",
+      "provider_final": "4/4",
+      "rows": [
+        {
+          "case_id": "onion_change_supported",
+          "ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "chicken_duration_supported",
+          "ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "causation_rejected",
+          "ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "bangkok_rejected",
+          "ok": true,
+          "attempts": 1
+        }
+      ]
+    },
+    "ocr_synthetic": {
+      "cases": 1,
+      "field_accuracy": "3/3",
+      "rows": [
+        {
+          "case_id": "synthetic_clean_label",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        }
+      ],
+      "note": "One clean synthetic label only; not a real-world OCR accuracy estimate."
+    },
+    "real_ocr": {
+      "cases": 3,
+      "product_name_recall": "3/3",
+      "registration_false_fields": 0,
+      "batch_false_fields": 0,
+      "rows": [
+        {
+          "case_id": "real_milo_200ml",
+          "product_name": "Nestlé MILO",
+          "product_ok": true,
+          "registration_ok": true,
+          "batch_ok": true
+        },
+        {
+          "case_id": "real_milo_boost_up",
+          "product_name": "Nestlé MILO",
+          "product_ok": true,
+          "registration_ok": true,
+          "batch_ok": true
+        },
+        {
+          "case_id": "real_milo_classic",
+          "product_name": "MILO",
+          "product_ok": true,
+          "registration_ok": true,
+          "batch_ok": true
+        }
+      ],
+      "note": "Three food front-of-pack photos; no medicine/cosmetic recall labels and no visible reg/batch ground truth."
+    },
+    "scope": {
+      "model_paths": [
+        "text extraction",
+        "claim grounding",
+        "explanation",
+        "market query planning",
+        "synthetic clean-label OCR",
+        "real-world food front-of-pack OCR"
+      ],
+      "not_measured": [
+        "medicine/cosmetic recall-label OCR",
+        "batch and registration extraction from real photos",
+        "blur, glare, rotation, crop, and non-Latin script OCR",
+        "translation fidelity",
+        "latency/cost distribution"
+      ],
+      "note": "Synthetic text, one synthetic clean label, and three Open Food Facts food-pack photos. No personal data or secrets are stored."
+    }
+  }
+}

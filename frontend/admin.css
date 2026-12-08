@@ -60,6 +60,8 @@ a.admin-back:hover {
 }
 
 .admin-field input,
+.admin-field select,
+.admin-field textarea,
 .admin-toolbar input,
 .admin-toolbar select {
   width: 100%;
@@ -72,6 +74,28 @@ a.admin-back:hover {
   font-family: inherit;
   font-size: 0.92rem;
   font-weight: 600;
+}
+
+.admin-field textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.admin-dialog {
+  width: min(560px, calc(100vw - 32px));
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 22px;
+}
+
+.admin-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.admin-dialog h2 {
+  margin: 0 0 4px;
 }
 
 .admin-error {

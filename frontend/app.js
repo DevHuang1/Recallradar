@@ -1,5 +1,16 @@
-import { renderA2uiSurface } from "/a2ui.js?v=web-11";
+import { renderA2uiSurface } from "/a2ui.js?v=web-25";
 import { createOutcomeReporter, getOutcomeQueueStatus, startOutcomeReportingSync } from "/outcome-reporting.js?v=web-1";
+import { advanceEscalation, getEscalation } from "/escalation.js";
+import {
+  ESCALATION_ACTION_LABELS,
+  ESCALATION_LABELS,
+  nextStates,
+} from "/escalation-model.mjs";
+import {
+  translationLabel,
+  translationNotice,
+  translationStatusFor,
+} from "/translation-status.mjs";
 
 startOutcomeReportingSync();
 
@@ -235,7 +246,7 @@ const EXTRA_STRINGS = {
     claim_official: "Official notice",
     claim_confidence: "Confidence",
     claim_reading: "Reading message…",
-    claim_needs_groq: "Screenshot checks need the server AI key.",
+    claim_needs_groq: "Screenshot checks need the server model key.",
     claim_result: "Check result",
     fresh_live: "Official data",
     fresh_demo: "Demo data",
@@ -475,7 +486,7 @@ const EXTRA_STRINGS = {
     claim_official: "Opisyal na abiso",
     claim_confidence: "Kumpiyansa",
     claim_reading: "Binabasa ang mensahe…",
-    claim_needs_groq: "Kailangan ng AI key ng server para suriin ang screenshot.",
+    claim_needs_groq: "Kailangan ng model key ng server para suriin ang screenshot.",
     claim_result: "Resulta ng pagsusuri",
     fresh_live: "Opisyal na data",
     fresh_demo: "Demo data",
@@ -539,7 +550,9 @@ const STATS_KEY = "recallradar_impact_v1";
 let currentLang = "en";
 let lastMatchResult = null;
 let lastEvidencePassport = null;
+let lastInputSource = "typed";
 let lastSpeakText = "";
+let lastSpeakLang = "en";
 let cachedRecalls = [];
 let activeRecognition = null;
 let chatHistory = [];
@@ -598,7 +611,8 @@ function escapeHtml(str) {
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }
 
 function showToast(msg) {
@@ -614,7 +628,7 @@ function setSpeakingUi(active) {
   el("btn-speak")?.classList.toggle("is-speaking", active);
 }
 
-function speakText(text) {
+function speakText(text, langOverride = null) {
   if (!("speechSynthesis" in window)) {
     showToast("Audio readout is not supported in this browser.");
     return;
@@ -622,7 +636,7 @@ function speakText(text) {
   if (!text) return;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = TTS_LOCALE[currentLang] || "en-US";
+  utter.lang = TTS_LOCALE[langOverride || currentLang] || "en-US";
   utter.rate = voicePrefs.rate || 1;
   utter.onend = () => setSpeakingUi(false);
   utter.onerror = () => setSpeakingUi(false);
@@ -1075,6 +1089,7 @@ function renderAlerts() {
     ? alerts
         .map((alert) => {
           const idx = alerts.indexOf(alert);
+          const alertUrl = safeExternalUrl(alert.source_url || "");
           return `<div class="alert-item ${alert.read ? "is-read" : ""}">
             <div class="alert-top">
               <div>
@@ -1091,8 +1106,8 @@ function renderAlerts() {
             dict.alerts_check || "Check product"
           )}</button>
               ${
-                alert.source_url
-                  ? `<a href="${escapeHtml(alert.source_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
+                alertUrl
+                  ? `<a href="${escapeHtml(alertUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
                       dict.alerts_open || "Official notice"
                     )}</a>`
                   : ""
@@ -1393,6 +1408,9 @@ async function submitRecordReport(event) {
     if (!response.ok) throw new Error(data.error || "Could not send the report.");
     el("record-report-dialog")?.close();
     showToast("Thanks. Your report was sent for review.");
+    if (lastMatchResult?.matched_record?.id === reportRecordId) {
+      noteEscalationStep("report_submitted");
+    }
   } catch (error) {
     showToast(error.message || "Could not send the report.");
   } finally {
@@ -1583,10 +1601,245 @@ function renderFieldBreakdown(res) {
     .join("");
 }
 
+function renderVerdictProvenance(res, offline = false) {
+  const container = el("result-provenance");
+  if (!container) return;
+  const record = res.matched_record;
+  const manifest = res.manifest_id
+    || (offline
+      ? "Local cached registry (offline; not server-verified)"
+      : dataMeta?.manifest_id || "Legacy registry (no active manifest)");
+  const evidence = Array.isArray(res.evidence_record_ids) && res.evidence_record_ids.length
+    ? res.evidence_record_ids.join(", ")
+    : "None";
+  const provenance = record?.provenance
+    ? `${record.provenance.source_id} · ${record.provenance.parser_version} · retrieved ${record.provenance.retrieved_at}`
+    : "Legacy record: no per-record provenance block";
+  const limitation =
+    res.verdict === "RED"
+      ? "This answer reflects the active registry at check time. A different batch, label, or snapshot can change the result."
+      : res.verdict === "AMBER"
+      ? "Possible match only. Verify the batch and the official notice before acting."
+      : "No verified match found. This does not prove the product is safe. The active registry may be incomplete or outdated.";
+  container.innerHTML = `
+    <strong>Evidence record</strong><br/>
+    Manifest: ${escapeHtml(manifest)}<br/>
+    Evidence IDs: ${escapeHtml(evidence)}<br/>
+    Provenance: ${escapeHtml(provenance)}<br/>
+    <span class="muted-note">${escapeHtml(limitation)}</span>`;
+  container.classList.remove("hidden");
+  const button = el("btn-passport");
+  if (button) {
+    button.disabled = false;
+    button.textContent = "Create evidence passport";
+  }
+}
+
+function renderTranslationStatus(res) {
+  const status = el("summary-status");
+  if (!status) return;
+  const record = res.matched_record;
+  if (!record) {
+    status.textContent = "";
+    status.hidden = true;
+    return;
+  }
+  const key = translationStatusFor(record, currentLang);
+  status.hidden = false;
+  status.className = `translation-status is-${key}`;
+  status.textContent = `${translationLabel(record, currentLang)} · ${translationNotice(record, currentLang)}`;
+}
+
+function renderTrustRibbon(res, options = {}) {
+  const ribbon = el("trust-ribbon");
+  if (!ribbon) return;
+  const source = options.source || lastInputSource;
+  const aiAssisted = source === "photo" || source === "photo-edited";
+  const chips = [
+    `<span class="trust-chip">${
+      aiAssisted
+        ? source === "photo-edited"
+          ? "Photo + edits"
+          : "From photo"
+        : "Typed input"
+    }</span>`,
+    '<span class="trust-chip is-ok">Deterministic check</span>',
+  ];
+  if (res.matched_record) {
+    chips.push(`<span class="trust-chip">${escapeHtml(res.matched_record.agency)}</span>`);
+    const parser = res.matched_record.provenance?.parser_version;
+    if (parser) chips.push(`<span class="trust-chip">Parser ${escapeHtml(parser)}</span>`);
+  } else {
+    chips.push('<span class="trust-chip is-warn">No official match</span>');
+  }
+  const manifest = res.manifest_id || dataMeta?.manifest_id;
+  chips.push(
+    manifest
+      ? `<span class="trust-chip">Snapshot ${escapeHtml(String(manifest).slice(-10))}</span>`
+      : '<span class="trust-chip is-warn">Legacy registry</span>'
+  );
+  if (options.offline) chips.push('<span class="trust-chip is-warn">Offline cache</span>');
+  ribbon.innerHTML = chips.join("");
+}
+
+function renderAiRead(res, options = {}) {
+  const panel = el("ai-read");
+  if (!panel) return;
+  const source = options.source || lastInputSource;
+  const input = res.extracted_input || {};
+  const fields = [
+    ["Product", input.product_name],
+    ["Registration", input.registration_no],
+    ["Batch", input.batch_no],
+  ].filter(([, value]) => String(value || "").trim());
+  const aiTab = el("result-tab-ai");
+  const showAi = fields.length > 0;
+  aiTab?.classList.toggle("hidden", !showAi);
+  if (!showAi) {
+    panel.hidden = true;
+    panel.classList.add("hidden");
+    if (el("verdict-view")?.dataset.resultTab === "ai") setResultTab("overview");
+    return;
+  }
+  panel.hidden = false;
+  panel.classList.remove("hidden");
+  el("ai-read-source").textContent =
+    source === "photo-edited"
+      ? "Photo + your edits"
+      : source === "photo"
+        ? "From photo"
+        : "Typed input";
+  el("ai-read-fields").innerHTML = fields
+    .map(
+      ([label, value]) =>
+        `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(String(value))}</dd></div>`
+    )
+    .join("");
+}
+
+function setResultTab(name) {
+  const view = el("verdict-view");
+  if (!view) return;
+  const target = ["overview", "ai", "evidence", "action"].includes(name) ? name : "overview";
+  view.dataset.resultTab = target;
+  document.querySelectorAll("[data-result-tab-target]").forEach((button) => {
+    const active = button.dataset.resultTabTarget === target;
+    button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
+  });
+}
+
+async function explainResult() {
+  const result = lastMatchResult;
+  const button = el("btn-explain-result");
+  if (!result || !button || button.disabled) return;
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = "Thinking…";
+  try {
+    const response = await fetch("/api/explain", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        verdict: result.verdict,
+        lang: currentLang,
+        matched_record: result.matched_record,
+        extracted_input: result.extracted_input,
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not explain this result.");
+    const bullets = Array.isArray(data.bullets) ? data.bullets : [];
+    if (!bullets.length) throw new Error("No explanation was returned.");
+    const source = String(data.source || "");
+    el("explain-source").textContent = source.startsWith("groq:")
+      ? `Model explanation · ${source.replace(/^groq:/, "")}`
+      : "Rule-based explanation";
+    el("explain-list").replaceChildren(
+      ...bullets.map((text) => {
+        const item = document.createElement("li");
+        item.textContent = text;
+        return item;
+      })
+    );
+    const dialog = el("explain-dialog");
+    if (dialog?.showModal) dialog.showModal();
+    else showToast(bullets.join(" "));
+  } catch (error) {
+    showToast(error.message || "Could not explain this result. Try again.");
+  } finally {
+    button.disabled = false;
+    button.textContent = original;
+  }
+}
+
+function renderEscalation(res) {
+  const card = el("escalation-card");
+  if (!card) return;
+  const record = res.matched_record;
+  if (!record) {
+    card.classList.add("hidden");
+    return;
+  }
+  const current = getEscalation(record.id);
+  const status = el("escalation-status");
+  if (status) status.textContent = ESCALATION_LABELS[current.state] || current.state;
+  const actions = el("escalation-actions");
+  if (actions) {
+    actions.replaceChildren(
+      ...nextStates(current.state).map((next) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = next === "resolved" ? "btn-green" : "btn-outline";
+        button.textContent = ESCALATION_ACTION_LABELS[next] || next;
+        button.addEventListener("click", () => {
+          try {
+            advanceEscalation(record.id, next);
+            renderEscalation(res);
+            showToast(`Next step recorded: ${ESCALATION_LABELS[next] || next}.`);
+          } catch {
+            showToast("That step is no longer available.");
+          }
+        });
+        return button;
+      })
+    );
+    if (!actions.children.length) {
+      const done = document.createElement("p");
+      done.className = "muted-note";
+      done.textContent = "This local escalation is resolved.";
+      actions.append(done);
+    }
+  }
+  const history = el("escalation-history");
+  if (history) {
+    history.replaceChildren(
+      ...current.history.map((entry) => {
+        const item = document.createElement("li");
+        item.textContent = `${ESCALATION_LABELS[entry.state] || entry.state} · ${relativeTime(entry.at_unix)}`;
+        return item;
+      })
+    );
+  }
+  card.classList.remove("hidden");
+}
+
+function noteEscalationStep(next) {
+  const record = lastMatchResult?.matched_record;
+  if (!record) return;
+  try {
+    advanceEscalation(record.id, next);
+    renderEscalation(lastMatchResult);
+  } catch {
+    // The step is already recorded, terminal, or unavailable for this state.
+  }
+}
+
 function showVerdict(res, options = {}) {
   lastMatchResult = res;
   el("scanner-home")?.classList.add("hidden");
   el("verdict-view")?.classList.remove("hidden");
+  setResultTab("overview");
 
   const head = el("verdict-head");
   if (head) head.className = `curved-head ${res.verdict}`;
@@ -1604,10 +1857,21 @@ function showVerdict(res, options = {}) {
     res.extracted_input?.product_name ||
     "Checked Product";
   el("verdict-product").textContent = productLabel;
-  const summaryFallback = currentLang === "fil" && res.matched_record && !res.matched_record.plain_language_summary?.fil
-    ? ` ${UI_STRINGS.fil.summary_english_fallback}`
-    : "";
-  el("verdict-summary").textContent = `${res.plain_language_summary || res.guardrail_notice}${summaryFallback}`;
+  const translationStatus = res.matched_record
+    ? translationStatusFor(res.matched_record, currentLang)
+    : null;
+  const useEnglishSummary =
+    res.matched_record &&
+    currentLang !== "en" &&
+    (translationStatus === "fallback" || translationStatus === "not_available") &&
+    Boolean(res.matched_record.plain_language_summary?.en);
+  const summaryText = useEnglishSummary
+    ? res.matched_record.plain_language_summary.en
+    : res.plain_language_summary || res.guardrail_notice;
+  el("verdict-summary").textContent = summaryText;
+  renderTranslationStatus(res);
+  renderTrustRibbon(res, options);
+  renderAiRead(res, options);
   el("guardrail-notice").textContent = res.guardrail_notice;
   renderSafeActionPanel(res);
   renderLabelComparison(res);
@@ -1615,6 +1879,21 @@ function showVerdict(res, options = {}) {
   const hasRecord = Boolean(res.matched_record);
   el("btn-share-family")?.classList.toggle("hidden", !hasRecord);
   el("btn-already-used")?.classList.toggle("hidden", !hasRecord);
+  const sourceLine = el("verdict-source");
+  if (sourceLine) {
+    if (res.matched_record) {
+      const record = res.matched_record;
+      const sourceUrl = safeExternalUrl(record.official_source_url || "");
+      sourceLine.innerHTML = `${escapeHtml(record.agency)} · ${escapeHtml(record.recall_date)}${
+        sourceUrl
+          ? ` · <a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">Open official notice</a>`
+          : ""
+      }`;
+    } else {
+      sourceLine.textContent =
+        "No official notice matched. This does not prove the product is safe.";
+    }
+  }
   renderFieldBreakdown(res);
   updateProfileCaution();
   const fieldDetails = el("field-details");
@@ -1641,19 +1920,51 @@ function showVerdict(res, options = {}) {
     mode: options.offline ? "offline" : "online",
   });
 
-  lastSpeakText = `${titleText}. ${productLabel}. ${res.plain_language_summary || res.guardrail_notice}`;
+  lastSpeakText = `${titleText}. ${productLabel}. ${summaryText}`;
+  lastSpeakLang = useEnglishSummary ? "en" : currentLang;
+  renderVerdictProvenance(res, Boolean(options.offline));
+  renderEscalation(res);
   if (options.count !== false) {
     recordStat("checks");
     if (res.verdict === "RED" || res.verdict === "AMBER") recordStat("recalls");
     if (options.offline) recordStat("offline");
   }
   if (voicePrefs.autoRead && options.speak !== false) {
-    setTimeout(() => speakText(lastSpeakText), 350);
+    setTimeout(() => speakText(lastSpeakText, lastSpeakLang), 350);
   }
   if (options.count !== false && el("tab-scanner").classList.contains("active")) {
     el("verdict-title").focus({ preventScroll: true });
     window.scrollTo(0, 0);
     guideAttention(el("verdict-head"));
+  }
+}
+
+async function createEvidencePassport() {
+  const button = el("btn-passport");
+  if (!button || button.disabled) return;
+  const input = lastMatchResult?.extracted_input;
+  if (!input) {
+    showToast("Run a product check first.");
+    return;
+  }
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = "Creating passport…";
+  try {
+    const response = await fetch("/api/passports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not create the passport.");
+    window.open(`/p/${encodeURIComponent(data.code)}`, "_blank", "noopener,noreferrer");
+    showToast(`Evidence passport ${data.code} created.`);
+  } catch (error) {
+    showToast(error.message || "Could not create the passport. Try again when connected.");
+  } finally {
+    button.disabled = false;
+    button.textContent = original || "Create evidence passport";
   }
 }
 
@@ -1680,11 +1991,15 @@ async function runDeterministicMatch(payload, options = {}) {
     if (!res.ok) throw new Error("Match failed");
     const data = await res.json();
     showWork("ocr-status", "");
-    showVerdict(data, options);
+    showVerdict(data, { ...options, source: options.source || lastInputSource });
   } catch {
     if (cachedRecalls.length) {
       showWork("ocr-status", "");
-      showVerdict(offlineMatch(payload, cachedRecalls), { ...options, offline: true });
+      showVerdict(offlineMatch(payload, cachedRecalls), {
+        ...options,
+        offline: true,
+        source: options.source || lastInputSource,
+      });
     } else {
       showWork("ocr-status", "The recall registry is unavailable and there are no saved records to check. Try again when connected.");
       guideAttention(el("ocr-status"));
@@ -1696,6 +2011,10 @@ async function runDeterministicMatch(payload, options = {}) {
 
 async function fileToBase64Jpeg(file, maxDim = 1280) {
   return new Promise((resolve, reject) => {
+    if (!file.type || !file.type.startsWith("image/")) {
+      reject(new Error("Choose an image file."));
+      return;
+    }
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
@@ -1709,8 +2028,17 @@ async function fileToBase64Jpeg(file, maxDim = 1280) {
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
-      canvas.getContext("2d").drawImage(img, 0, 0, width, height);
-      resolve({ dataUrl: canvas.toDataURL("image/jpeg", 0.82), mime: "image/jpeg" });
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("Could not process this image."));
+        return;
+      }
+      try {
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve({ dataUrl: canvas.toDataURL("image/jpeg", 0.82), mime: "image/jpeg" });
+      } catch {
+        reject(new Error("Could not process this image."));
+      }
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -1721,6 +2049,117 @@ async function fileToBase64Jpeg(file, maxDim = 1280) {
     };
     img.src = url;
   });
+}
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = String(text || "").split(/\s+/);
+  let line = "";
+  let cursorY = y;
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width > maxWidth && line) {
+      ctx.fillText(line, x, cursorY);
+      line = word;
+      cursorY += lineHeight;
+    } else {
+      line = next;
+    }
+  }
+  if (line) ctx.fillText(line, x, cursorY);
+  return cursorY;
+}
+
+function buildSampleLabelDataUrl(record) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1000;
+  canvas.height = 680;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Could not create the sample label.");
+  ctx.fillStyle = "#f7f1e3";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#fffdf8";
+  ctx.fillRect(35, 35, 930, 610);
+  ctx.strokeStyle = "#2b2b2b";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(35, 35, 930, 610);
+  ctx.fillStyle = "#90442b";
+  ctx.font = "700 22px Arial, sans-serif";
+  ctx.fillText("SAMPLE LABEL", 80, 95);
+  ctx.fillStyle = "#1c1c1c";
+  ctx.font = "700 38px Arial, sans-serif";
+  wrapCanvasText(ctx, record.product_name, 80, 165, 840, 46);
+  ctx.font = "28px Arial, sans-serif";
+  let y = 330;
+  if (record.registration_no) {
+    ctx.fillText(`Registration No: ${record.registration_no}`, 80, y);
+    y += 62;
+  }
+  if (record.batch_no) {
+    ctx.fillText(`Batch No: ${record.batch_no}`, 80, y);
+    y += 62;
+  }
+  ctx.fillStyle = "#52615c";
+  ctx.font = "24px Arial, sans-serif";
+  ctx.fillText("Illustrative sample generated from the active registry", 80, 565);
+  ctx.strokeStyle = "#1c1c1c";
+  for (let x = 690; x < 900; x += 12) {
+    ctx.lineWidth = x % 36 === 0 ? 5 : 2;
+    ctx.beginPath();
+    ctx.moveTo(x, 430);
+    ctx.lineTo(x, 535);
+    ctx.stroke();
+  }
+  return canvas.toDataURL("image/png");
+}
+
+async function loadSampleLabel(autoCheck = false) {
+  if (productCheckBusy) return;
+  const record =
+    cachedRecalls.find(
+      (item) => item.product_name && item.registration_no && item.batch_no
+    ) || cachedRecalls.find((item) => item.product_name);
+  if (!record) {
+    showWork("ocr-status", "No registry record is available for the sample yet.");
+    return;
+  }
+  setProductCheckBusy("scan");
+  showWork("ocr-status", "Generating a sample label from the active registry…", true);
+  try {
+    const dataUrl = buildSampleLabelDataUrl(record);
+    showWork("ocr-status", "Reading the sample label…", true);
+    const response = await fetch("/api/label-fields", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image_base64: dataUrl, mime_type: "image/png", lang: currentLang }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not read the sample label.");
+    for (const [key, id] of LABEL_FIELDS) el(id).value = data[key]?.trim() || "";
+    lastInputSource = "photo";
+    reviewingLabel = true;
+    renderLabelReview();
+    el("match-form")?.classList.remove("hidden");
+    showWork(
+      "ocr-status",
+      autoCheck
+        ? "Sample read. Checking it against the registry…"
+        : "Sample read. Check the fields, then run the check."
+    );
+    guideAttention(el("label-review"));
+    if (autoCheck) {
+      const payload = {
+        product_name: el("input-name").value,
+        registration_no: el("input-reg").value,
+        batch_no: el("input-batch").value,
+      };
+      setTimeout(() => runDeterministicMatch(payload, { source: "photo" }), 350);
+    }
+  } catch (error) {
+    showWork("ocr-status", error.message || "Could not read the sample label.");
+    guideAttention(el("ocr-status"));
+  } finally {
+    setProductCheckBusy(null);
+  }
 }
 
 /* --- HOME CABINET --- */
@@ -2019,7 +2458,10 @@ function handleA2uiAction(action) {
       saveToCabinet(ctx);
       break;
     case "open_url":
-      if (ctx.url) window.open(ctx.url, "_blank", "noopener,noreferrer");
+      {
+        const target = safeExternalUrl(ctx.url || "");
+        if (target) window.open(target, "_blank", "noopener,noreferrer");
+      }
       break;
     case "open_tab":
       switchTab(ctx.tab || "scanner");
@@ -2051,8 +2493,24 @@ function renderClaimResult(result) {
   const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
   const label = CLAIM_LABELS[result.verdict] || result.verdict;
   const record = result.matched_record;
+  const claimSourceUrl = record ? safeExternalUrl(record.official_source_url || "") : "";
+  const aiAssisted = String(result.source || "").startsWith("groq:");
+  const manifest = result.manifest_id || dataMeta?.manifest_id;
+  const trustChips = [
+    `<span class="trust-chip">${
+      aiAssisted ? "Message analysis" : "Rule-based check"
+    }</span>`,
+    '<span class="trust-chip is-ok">Claim checked</span>',
+    record
+      ? `<span class="trust-chip">${escapeHtml(record.agency)}</span>`
+      : '<span class="trust-chip is-warn">No official match</span>',
+    manifest
+      ? `<span class="trust-chip">Snapshot ${escapeHtml(String(manifest).slice(-10))}</span>`
+      : '<span class="trust-chip is-warn">Legacy registry</span>',
+  ].join("");
   container.className = `claim-result ${escapeHtml(result.verdict)}`;
   container.innerHTML = `
+    <div class="trust-ribbon" aria-label="Claim evidence status">${trustChips}</div>
     <span class="claim-verdict ${escapeHtml(result.verdict)}">${escapeHtml(label)}</span>
     <h2>${escapeHtml(result.title)}</h2>
     <p class="claim-copy">${escapeHtml(result.explanation)}</p>
@@ -2063,9 +2521,13 @@ function renderClaimResult(result) {
             ${escapeHtml(record.agency)} · ${escapeHtml(record.country_code || "Country not stated")} · notice date ${escapeHtml(record.recall_date || "Not stated")}<br/>
             Hazard: ${escapeHtml(record.hazard_substance || "Not stated")}<br/>
             Matched fields: registration ${escapeHtml(record.registration_no || "Not listed")} · batch ${escapeHtml(record.batch_no || "Not listed")}<br/>
-            <a href="${escapeHtml(record.official_source_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
-            dict.claim_official || "Official notice"
-          )}</a>
+            ${
+              claimSourceUrl
+                ? `<a href="${escapeHtml(claimSourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
+                    dict.claim_official || "Official notice"
+                  )}</a>`
+                : escapeHtml(dict.official_source_unavailable || "Official source link unavailable")
+            }
           </div>`
         : ""
     }
@@ -2414,6 +2876,7 @@ el("impact-reset")?.addEventListener("click", () => {
 
 for (const [, id] of LABEL_FIELDS) {
   el(id).addEventListener("input", () => {
+    if (lastInputSource === "photo") lastInputSource = "photo-edited";
     if (attentionTarget === el(id)) guideAttention(null);
     renderLabelReview();
   });
@@ -2451,6 +2914,7 @@ el("camera-input")?.addEventListener("change", async (e) => {
     }
     showWork("ocr-status", "");
     for (const [key, id] of LABEL_FIELDS) el(id).value = data[key]?.trim() || "";
+    lastInputSource = "photo";
     reviewingLabel = true;
     renderLabelReview();
     el("match-form").classList.remove("hidden");
@@ -2470,7 +2934,14 @@ el("camera-input")?.addEventListener("change", async (e) => {
   }
 });
 
-el("btn-speak")?.addEventListener("click", () => speakText(lastSpeakText));
+document.querySelectorAll("[data-result-tab-target]").forEach((button) => {
+  button.addEventListener("click", () => setResultTab(button.dataset.resultTabTarget));
+});
+
+el("btn-explain-result")?.addEventListener("click", explainResult);
+el("explain-close")?.addEventListener("click", () => el("explain-dialog")?.close());
+
+el("btn-speak")?.addEventListener("click", () => speakText(lastSpeakText, lastSpeakLang));
 
 el("btn-share-family")?.addEventListener("click", () => {
   if (lastMatchResult?.matched_record) {
@@ -2478,6 +2949,7 @@ el("btn-share-family")?.addEventListener("click", () => {
       buildFamilyShareText(lastMatchResult.matched_record),
       `Recall Alert: ${lastMatchResult.matched_record.product_name}`
     );
+    noteEscalationStep("action_started");
   }
 });
 
@@ -2485,6 +2957,7 @@ el("btn-export-passport")?.addEventListener("click", exportLocalEvidencePassport
 
 el("btn-already-used")?.addEventListener("click", () => {
   if (lastMatchResult?.matched_record) {
+    noteEscalationStep("action_started");
     switchTab("helper");
     sendA2uiChat(null, {
       name: "triage_used",
@@ -2504,12 +2977,14 @@ el("btn-save-cabinet")?.addEventListener("click", () => {
 });
 
 el("btn-clear-local-data")?.addEventListener("click", clearLocalData);
+el("btn-passport")?.addEventListener("click", createEvidencePassport);
 
 el("btn-edit-fields")?.addEventListener("click", () => {
   const input = lastMatchResult?.extracted_input || {};
   if (el("input-name")) el("input-name").value = input.product_name || "";
   if (el("input-reg")) el("input-reg").value = input.registration_no || "";
   if (el("input-batch")) el("input-batch").value = input.batch_no || "";
+  if (lastInputSource === "photo") lastInputSource = "photo-edited";
   reviewingLabel = false;
   renderLabelReview();
   el("match-form")?.classList.remove("hidden");
@@ -2517,6 +2992,9 @@ el("btn-edit-fields")?.addEventListener("click", () => {
   el("input-name")?.focus();
   el("match-form")?.scrollIntoView({ block: "center", behavior: "smooth" });
 });
+
+el("btn-goto-rumor")?.addEventListener("click", () => switchTab("rumor"));
+el("btn-sample-label")?.addEventListener("click", loadSampleLabel);
 
 const voiceButton = el("btn-voice-in");
 if (voiceButton) {
@@ -2636,6 +3114,39 @@ loadMeta();
 loadRegistry().then(() => {
   delete document.documentElement.dataset.startup;
   checkWatchlistAlerts({ silent: true });
+
+  const params = new URLSearchParams(location.search);
+  const demo = params.get("demo");
+  if (params.get("sample") === "auto") {
+    loadSampleLabel(true);
+  } else if (demo) {
+    const record =
+      demo === "glowpure"
+        ? cachedRecalls.find((item) =>
+            String(item.product_name || "").toLowerCase().includes("glowpure")
+          )
+        : cachedRecalls.find((item) => String(item.product_name || "").trim());
+    if (record) {
+      if (el("input-name")) el("input-name").value = record.product_name || "";
+      if (el("input-reg")) el("input-reg").value = record.registration_no || "";
+      if (el("input-batch")) el("input-batch").value = record.batch_no || "";
+      lastInputSource = "typed";
+      showWork("ocr-status", "Demo product loaded. Checking…", true);
+      setTimeout(() => {
+        runDeterministicMatch(
+          {
+            product_name: record.product_name || "",
+            registration_no: record.registration_no || "",
+            batch_no: record.batch_no || "",
+          },
+          { source: "typed" }
+        );
+      }, 500);
+    } else {
+      showWork("ocr-status", "No demo record is available yet. Enter a product to check.");
+    }
+  }
+  if (location.hash === "#rumor") switchTab("rumor");
 });
 sendA2uiChat("help", null, { silent: true });
 

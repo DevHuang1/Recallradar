@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai4sdgs.example/schemas/evidence-passport.schema.json",
+  "title": "ASEAN Public Tools Evidence Passport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "code",
+    "created_at_unix",
+    "input_hash",
+    "output_hash",
+    "verdict",
+    "verdict_label",
+    "evidence_record_ids",
+    "agencies",
+    "source_urls",
+    "rule_version",
+    "uncertainty",
+    "signoff_status"
+  ],
+  "properties": {
+    "code": {"type": "string", "pattern": "^pp_[a-f0-9]{24}$"},
+    "created_at_unix": {"type": "integer", "minimum": 0},
+    "manifest_id": {"type": ["string", "null"]},
+    "manifest_status": {"type": ["string", "null"]},
+    "input_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "output_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "verdict": {"type": "string", "enum": ["RED", "AMBER", "SLATE_GRAY"]},
+    "verdict_label": {"type": "string", "minLength": 1},
+    "evidence_record_ids": {"type": "array", "items": {"type": "string"}},
+    "agencies": {"type": "array", "items": {"type": "string"}},
+    "source_urls": {"type": "array", "items": {"type": "string", "format": "uri"}},
+    "rule_version": {"type": "string", "minLength": 1},
+    "model_version": {"type": ["string", "null"]},
+    "uncertainty": {"type": "string", "minLength": 1},
+    "signoff_status": {
+      "type": "string",
+      "enum": ["not_applicable", "not_reviewed", "reviewed", "verified", "needs_changes", "rejected", "unavailable"]
+    },
+    "matched_record": {"type": ["object", "null"]}
+  }
+}

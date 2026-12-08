@@ -1,0 +1,30 @@
+{
+  "id": "corr_fixture_proposed",
+  "record_id": "PMAS-2026-MY-001",
+  "proposed_changes": [
+    {
+      "field": "batch_no",
+      "proposed_value": "B2604B"
+    }
+  ],
+  "reason": "The official notice lists a different batch code for this product.",
+  "supporting_url": "https://example.gov.my/notice",
+  "submitted_by": "Fixture reviewer",
+  "status": "proposed",
+  "manifest_id": "manifest-fixture-2026-12-07",
+  "created_at_unix": 1796608800,
+  "resolved_at_unix": null,
+  "resolution_note": null,
+  "resulting_manifest_id": null,
+  "publication_state": "not_published",
+  "history": [
+    {
+      "status": "proposed",
+      "note": "The official notice lists a different batch code for this product.",
+      "reviewer": "Fixture reviewer",
+      "created_at_unix": 1796608800,
+      "publication_state": "not_published",
+      "resulting_manifest_id": null
+    }
+  ]
+}

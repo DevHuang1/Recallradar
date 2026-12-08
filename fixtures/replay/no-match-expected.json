@@ -1,0 +1,8 @@
+{
+  "status": "pass",
+  "manifest_id": "manifest-replay-fixture-2026-12-07",
+  "output_hash": "5555555555555555555555555555555555555555555555555555555555555555",
+  "evidence_record_ids": [],
+  "rule_version": "match-rules@1.0.0",
+  "verdict": "SLATE_GRAY"
+}

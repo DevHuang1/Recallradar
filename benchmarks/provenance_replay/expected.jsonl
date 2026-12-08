@@ -1,0 +1,2 @@
+{"case_id":"provenance_replay_exact_match","status":"pass","metrics":{"replay_equal":true,"evidence_chain_complete":true},"evidence_record_ids":["PMAS-2026-MY-001"],"manifest_id":"manifest-fixture-2026-12-07"}
+{"case_id":"provenance_manifest_change_detected","status":"pass","metrics":{"replay_equal":false,"change_detected":true,"silent_mutation":false},"manifest_id":"manifest-fixture-2026-12-07"}

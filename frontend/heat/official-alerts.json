@@ -1,0 +1,120 @@
+{
+  "checked_at": "2026-12-08",
+  "note": "Official national agency pages. Availability varies by network, country, and agency maintenance. This registry is a pointer to the official alert, not a live warning feed.",
+  "countries": [
+    {
+      "code": "MY",
+      "name": "Malaysia",
+      "links": [
+        {
+          "agency": "METMalaysia",
+          "label": "Weather forecasts and warnings",
+          "kind": "weather",
+          "url": "https://www.met.gov.my/"
+        },
+        {
+          "agency": "Malaysia DOE",
+          "label": "Air Pollutant Index (APIMS)",
+          "kind": "air",
+          "url": "https://eqms.doe.gov.my/APIMS/main"
+        }
+      ]
+    },
+    {
+      "code": "SG",
+      "name": "Singapore",
+      "links": [
+        {
+          "agency": "NEA",
+          "label": "24-hour PSI readings",
+          "kind": "air",
+          "url": "https://www.nea.gov.sg/service-and-information/pollution-control/air-quality/24-hour-psi-readings-for-singapore"
+        },
+        {
+          "agency": "Meteorological Service Singapore",
+          "label": "Weather forecasts and warnings",
+          "kind": "weather",
+          "url": "https://www.weather.gov.sg/"
+        }
+      ]
+    },
+    {
+      "code": "TH",
+      "name": "Thailand",
+      "links": [
+        {
+          "agency": "Thai Meteorological Department",
+          "label": "Weather warnings",
+          "kind": "weather",
+          "url": "https://www.tmd.go.th/en/warning-and-events/warning-storm"
+        },
+        {
+          "agency": "Pollution Control Department",
+          "label": "Air4Thai air quality",
+          "kind": "air",
+          "url": "https://air4thai.pcd.go.th/"
+        }
+      ]
+    },
+    {
+      "code": "PH",
+      "name": "Philippines",
+      "links": [
+        {
+          "agency": "PAGASA",
+          "label": "Heat index",
+          "kind": "heat",
+          "url": "https://www.pagasa.dost.gov.ph/weather/heat-index"
+        },
+        {
+          "agency": "EMB",
+          "label": "Air quality",
+          "kind": "air",
+          "url": "https://air.emb.gov.ph/"
+        }
+      ]
+    },
+    {
+      "code": "ID",
+      "name": "Indonesia",
+      "links": [
+        {
+          "agency": "BMKG",
+          "label": "Weather and climate information",
+          "kind": "weather",
+          "url": "https://www.bmkg.go.id/"
+        },
+        {
+          "agency": "Ministry of Environment and Forestry",
+          "label": "Environment and air quality information",
+          "kind": "air",
+          "url": "https://www.menlhk.go.id/"
+        }
+      ]
+    },
+    {
+      "code": "MM",
+      "name": "Myanmar",
+      "links": [
+        {
+          "agency": "Department of Meteorology and Hydrology",
+          "label": "Weather and hazard information",
+          "kind": "weather",
+          "url": "https://www.dmh.gov.mm/"
+        }
+      ]
+    },
+    {
+      "code": "ASEAN",
+      "name": "Regional",
+      "links": [
+        {
+          "agency": "ASEAN Specialised Meteorological Centre",
+          "label": "Regional haze and weather outlook",
+          "kind": "haze",
+          "url": "https://asmc.asean.org/home/"
+        }
+      ]
+    }
+  ]
+}

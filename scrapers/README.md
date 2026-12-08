@@ -4,14 +4,22 @@
 `RecallRecord` schema in `../src/models.rs`, and writes `../data/live_recalls.json`.
 It uses only the Python standard library by default.
 
-## Target Official Sources
+## Source Policy
 
-1. **Myanmar FDA** — recall announcements from `https://www.fda.gov.mm/`. Alerts are PDF-based, so install the optional `pypdf` dependency to extract text.
-2. **Malaysia NPRA** — cancelled notified cosmetic tables from the NPRA safety-information page.
-3. **Philippines FDA** — the official WordPress RSS feed (`https://www.fda.gov.ph/feed/`), filtered to recall and safety advisories.
-4. **Singapore HSA** — product recall and safety alert cards from `https://www.hsa.gov.sg/announcements`. The importer reads each notice's detail table when present, preserving recall dates and registration numbers and creating a record for each listed batch.
+The default live path uses **only official APIs, RSS feeds, bulk downloads, or
+written permission**. Direct HTML/PDF scraping is disabled in the default sync.
 
-ASEAN PMAS and WHO alerts can be added as further `Source` entries in `sync_recalls.py`.
+| Source | Live ingestion | Reason |
+|---|---|---|
+| Philippines FDA | Official RSS feeds | The main feed and category feeds are published by the agency. Direct requests may still be blocked by the publisher WAF; failed syncs retain existing records. |
+| Malaysia NPRA | Disabled | HTML table scraping is not an official API/feed. Existing normalized snapshot is retained until a permitted route is verified. |
+| Singapore HSA | Disabled | HTML card/detail scraping is not an official API/feed. Existing normalized snapshot is retained until a permitted route is verified. |
+| Myanmar FDA | Quarantined | The previous domain returned unrelated content on 2026-12-08. Do not ingest until an official replacement URL is verified. |
+
+HTML/PDF parsers remain in the repository for fixture tests and manually
+permissioned snapshot imports. They are not part of the default live run.
+
+ASEAN PMAS and WHO alerts can be added as further permitted `Source` entries in `sync_recalls.py`.
 
 ## Usage
 
@@ -22,14 +30,13 @@ python3 scrapers/sync_recalls.py --dry-run --only "Malaysia NPRA" --verbose
 # Full run
 python3 scrapers/sync_recalls.py
 
-# Only specific agencies (agency names or country codes)
-python3 scrapers/sync_recalls.py --only MY,SG
+# Only the permitted live source
+python3 scrapers/sync_recalls.py --only PH
 
-# Myanmar PDF extraction (optional)
-python3 -m pip install -r scrapers/requirements.txt
-
-# Only if a government site presents an incomplete certificate chain
-python3 scrapers/sync_recalls.py --dry-run --only "Myanmar FDA" --insecure
+# HTML/PDF parsers are retained for fixtures and manually permissioned imports.
+# They are disabled in the default live selection.
+# A permissioned manual import must opt in explicitly:
+python3 scrapers/sync_recalls.py --only MY --allow-disabled --dry-run
 ```
 
 Every run prints a JSON summary. The process exits `0` for `ok`/`partial` and `1` when every selected source failed.

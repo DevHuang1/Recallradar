@@ -205,6 +205,8 @@ class Source:
     parser: str
     default_category: str
     reporting_url: str
+    feed_urls: Tuple[str, ...] = ()
+    enabled: bool = True
 
 
 @dataclass
@@ -240,6 +242,7 @@ SOURCES: List[Source] = [
         parser="myanmar",
         default_category="Medicine",
         reporting_url="https://www.fda.gov.mm/",
+        enabled=False,
     ),
     Source(
         agency="Malaysia NPRA",
@@ -251,6 +254,7 @@ SOURCES: List[Source] = [
         parser="npra",
         default_category="Cosmetic",
         reporting_url="https://www.npra.gov.my/",
+        enabled=False,
     ),
     Source(
         agency="Philippines FDA",
@@ -259,6 +263,11 @@ SOURCES: List[Source] = [
         parser="philippines",
         default_category="Medicine",
         reporting_url="https://www.fda.gov.ph/",
+        feed_urls=(
+            "https://www.fda.gov.ph/category/cosmetic-advisories/feed/",
+            "https://www.fda.gov.ph/category/drugs-advisories/feed/",
+            "https://www.fda.gov.ph/category/food-advisories/feed/",
+        ),
     ),
     Source(
         agency="Singapore HSA",
@@ -267,6 +276,7 @@ SOURCES: List[Source] = [
         parser="hsa",
         default_category="Medicine",
         reporting_url="https://www.hsa.gov.sg/",
+        enabled=False,
     ),
 ]
 
@@ -1085,12 +1095,31 @@ def parse_myanmar_source(source: Source, timeout: int, max_items: int) -> List[d
 
 
 def parse_source(source: Source, timeout: int, max_items: int) -> List[dict]:
-    raw = fetch_text(source.source_url, timeout=timeout)
     today = date.today()
+    if source.parser == "philippines":
+        records: List[dict] = []
+        seen: set = set()
+        errors: List[str] = []
+        for url in dict.fromkeys((source.source_url, *source.feed_urls)):
+            try:
+                raw = fetch_text(url, timeout=timeout)
+                parsed = parse_philippines_rss(raw, source, today)
+            except Exception as error:  # noqa: BLE001 - keep other feeds usable
+                errors.append(f"{url}: {error}")
+                continue
+            for record in parsed:
+                key = natural_key(record)
+                if key not in seen:
+                    seen.add(key)
+                    records.append(record)
+        if not records:
+            detail = "; ".join(errors[:4]) if errors else "no records parsed"
+            raise ParserError(detail)
+        return records
+
+    raw = fetch_text(source.source_url, timeout=timeout)
     if source.parser == "npra":
         records = parse_npra_html(raw, source, today)
-    elif source.parser == "philippines":
-        records = parse_philippines_rss(raw, source, today)
     elif source.parser == "hsa":
         records = []
         for notice in parse_hsa_html(raw, source, today)[:max_items]:
@@ -1152,9 +1181,9 @@ def previous_last_success(status: Optional[dict], source: Optional[Source] = Non
     return int(value) if isinstance(value, int) else None
 
 
-def select_sources(only: Optional[str]) -> List[Source]:
+def select_sources(only: Optional[str], allow_disabled: bool = False) -> List[Source]:
     if not only:
-        return SOURCES
+        return [source for source in SOURCES if source.enabled]
     requested = {value.strip().lower() for value in only.split(",") if value.strip()}
     chosen = [
         source
@@ -1163,6 +1192,11 @@ def select_sources(only: Optional[str]) -> List[Source]:
     ]
     if not chosen:
         raise SystemExit(f"No sources matched --only={only!r}")
+    if any(not source.enabled for source in chosen) and not allow_disabled:
+        raise SystemExit(
+            "Selected source is disabled by the official API/feed policy. "
+            "Use --allow-disabled only for a manually permissioned import."
+        )
     return chosen
 
 
@@ -1172,7 +1206,7 @@ def run_sync(args: argparse.Namespace) -> dict:
         raise SystemExit(f"{DATA_FILE} must contain a JSON array")
     existing_status = load_json(STATUS_FILE, {})
     now = int(datetime.now(timezone.utc).timestamp())
-    selected = select_sources(args.only)
+    selected = select_sources(args.only, getattr(args, "allow_disabled", False))
     selected_names = {source.agency for source in selected}
     all_names = {source.agency for source in SOURCES}
 
@@ -1330,6 +1364,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--only",
         help="Comma-separated agency names or country codes, e.g. 'Malaysia NPRA' or 'MY,SG'.",
+    )
+    parser.add_argument(
+        "--allow-disabled",
+        action="store_true",
+        help="Allow a manually permissioned import from a source disabled by the official API/feed policy.",
     )
     parser.add_argument("--timeout", type=int, default=40, help="HTTP timeout in seconds.")
     parser.add_argument(

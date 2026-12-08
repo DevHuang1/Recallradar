@@ -7,11 +7,14 @@ import {
   MatchResponse,
   RecallRecord,
   RecallMeta,
+  SourceHealthResponse,
   ScanInput,
 } from "./types";
+import { displayedSummary, summaryForLang, translationLabel, translationNotice, translationStatusFor } from "./translation";
 
 const CACHE_RECALLS_KEY = "recallradar_mobile_recalls_v1";
 const CACHE_RECALLS_META_KEY = "recallradar_mobile_recalls_meta_v1";
+const CACHE_SOURCE_HEALTH_KEY = "recallradar_mobile_source_health_v1";
 
 export async function clearCachedRecalls(): Promise<void> {
   await AsyncStorage.multiRemove([CACHE_RECALLS_KEY, CACHE_RECALLS_META_KEY]);
@@ -32,10 +35,11 @@ export const TTS_LOCALE: Record<LangCode, string> = {
 };
 
 export function buildFamilyShareText(rec: RecallRecord, lang: LangCode): string {
-  const summary = rec.plain_language_summary[lang] || rec.plain_language_summary.en;
-  const fallback = lang === "fil" && !rec.plain_language_summary.fil
-    ? "\nThe official summary has not yet been reviewed in Filipino; shown in English."
-    : "";
+  const summary = displayedSummary(rec, lang, summaryForLang(rec, lang));
+  const status = translationStatusFor(rec, lang);
+  const fallback = status === "official"
+    ? ""
+    : `\n${translationLabel(rec, lang)}: ${translationNotice(rec, lang)}`;
   return `[OFFICIAL RECALL ALERT — ${rec.agency}]\nProduct: ${rec.product_name}\nBatch: ${rec.batch_no} | Reg: ${rec.registration_no}\nHazard: ${rec.hazard_substance}\n${summary}${fallback}\nOfficial source: ${rec.official_source_url}`;
 }
 
@@ -43,6 +47,20 @@ export async function fetchMeta(baseUrl: string): Promise<RecallMeta> {
   const res = await fetch(`${baseUrl}/api/meta`);
   if (!res.ok) throw new Error("Could not load source status.");
   return await res.json();
+}
+
+export async function fetchSourceHealth(baseUrl: string): Promise<SourceHealthResponse> {
+  try {
+    const res = await fetch(`${baseUrl}/api/sources`);
+    if (!res.ok) throw new Error("Source health request failed.");
+    const data: SourceHealthResponse = await res.json();
+    await AsyncStorage.setItem(CACHE_SOURCE_HEALTH_KEY, JSON.stringify(data));
+    return data;
+  } catch {
+    const cached = await AsyncStorage.getItem(CACHE_SOURCE_HEALTH_KEY);
+    if (cached) return JSON.parse(cached);
+    throw new Error("Source health is unavailable offline and no cached report exists.");
+  }
 }
 
 export async function fetchRecalls(baseUrl: string): Promise<RecallRecord[]> {

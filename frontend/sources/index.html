@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#2e6047" />
+    <title>Source health · ASEAN Public Tools</title>
+    <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" />
+    <link rel="stylesheet" href="/sources/sources.css" />
+    <script src="/sources/sources.js" defer></script>
+  </head>
+  <body>
+    <main class="sources-shell">
+      <p class="eyebrow">ASEAN Public Tools</p>
+      <h1>Source health observatory</h1>
+      <p class="intro">
+        Generated from the reviewed source registry, the active snapshot manifest, and recorded
+        sync status. A stale or missing source is shown as a limitation, not hidden.
+      </p>
+      <p id="sources-status" class="status" role="status">Loading source health…</p>
+      <section id="sources-meta" class="meta-row" hidden>
+        <span id="sources-manifest" class="pill"></span>
+        <span id="sources-mode" class="pill"></span>
+        <span id="sources-generated" class="pill"></span>
+      </section>
+      <div id="sources-list" class="source-grid"></div>
+      <p class="footnote">
+        Hash integrity proves which bytes were used. It does not prove that an upstream agency
+        notice is correct, complete, or current.
+      </p>
+      <p><a class="back" href="/recall.html">← Open RecallRadar</a></p>
+    </main>
+  </body>
+</html>

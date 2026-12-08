@@ -291,7 +291,12 @@ class SyncRunFailureTests(unittest.TestCase):
 
     def args(self, *, only, dry_run=False):
         return argparse.Namespace(
-            dry_run=dry_run, only=only, timeout=1, max_items=10, verbose=False
+            dry_run=dry_run,
+            only=only,
+            timeout=1,
+            max_items=10,
+            verbose=False,
+            allow_disabled=True,
         )
 
     def parse_fake(self, source, timeout, max_items):

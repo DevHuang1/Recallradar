@@ -192,6 +192,8 @@ pub fn match_against_registry(input: &ScanInput, records: &[RecallRecord]) -> Ma
             extracted_input: input.clone(),
             plain_language_summary: unverified_summary(lang).to_string(),
             reporting_steps: unverified_steps(),
+            manifest_id: None,
+            evidence_record_ids: vec![],
         };
     }
 
@@ -303,6 +305,8 @@ pub fn match_against_registry(input: &ScanInput, records: &[RecallRecord]) -> Ma
             extracted_input: input.clone(),
             plain_language_summary: summary,
             reporting_steps: steps,
+            manifest_id: None,
+            evidence_record_ids: vec![],
         }
     } else if final_score >= THRESHOLD_AMBER {
         let rec = best_record.expect("records is non-empty");
@@ -326,6 +330,8 @@ pub fn match_against_registry(input: &ScanInput, records: &[RecallRecord]) -> Ma
             extracted_input: input.clone(),
             plain_language_summary: summary,
             reporting_steps: steps,
+            manifest_id: None,
+            evidence_record_ids: vec![],
         }
     } else {
         MatchResponse {
@@ -339,6 +345,8 @@ pub fn match_against_registry(input: &ScanInput, records: &[RecallRecord]) -> Ma
             extracted_input: input.clone(),
             plain_language_summary: unverified_summary(lang).to_string(),
             reporting_steps: unverified_steps(),
+            manifest_id: None,
+            evidence_record_ids: vec![],
         }
     }
 }

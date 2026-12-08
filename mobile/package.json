@@ -9,11 +9,13 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "release:config": "expo config --type public",
-    "release:validate": "node ../scripts/validate-mobile-release.mjs"
+    "release:validate": "node ../scripts/validate-mobile-release.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "1.23.1",
     "expo": "~52.0.0",
+    "expo-asset": "~11.0.5",
     "expo-haptics": "~14.0.0",
     "expo-image-picker": "~16.0.0",
     "expo-speech": "~13.0.0",

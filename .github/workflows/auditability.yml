@@ -1,0 +1,77 @@
+name: auditability
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --locked
+      - name: Test
+        run: cargo test --locked
+
+  contracts-and-benchmarks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install validator
+        run: python -m pip install --disable-pip-version-check jsonschema
+      - name: Validate schemas, cases and expected outputs
+        run: python benchmarks/validate.py
+      - name: Snapshot round-trip
+        run: |
+          python scripts/snapshot.py build \
+            --records data/asean_recalls.json \
+            --source-id malaysia_npra \
+            --parser-version malaysia-npra@1.0.0 \
+            --retrieved-at 2026-12-07T02:00:00Z \
+            --out "$RUNNER_TEMP/snapshot"
+          python scripts/snapshot.py verify --manifest "$RUNNER_TEMP/snapshot/live/active_manifest.json"
+      - name: Parser tests
+        run: python -m unittest discover -s scrapers -p "test_*.py"
+
+  offline-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the public benchmark entry point
+        run: |
+          python -m pip install --disable-pip-version-check jsonschema
+          ./benchmarks/run.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Heat, escalation, and translation model tests
+        run: node --test frontend/tests/heat.test.mjs frontend/tests/escalation.test.mjs frontend/tests/translation-status.test.mjs frontend/tests/heat-official-links.test.mjs
+      - name: Mobile source-health presentation tests
+        run: node --test mobile/tests/source-health.test.mjs
+
+  offline-audit-flow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the server binary
+        run: cargo build --locked
+      - name: Compile Python tooling
+        run: python3 -m py_compile scripts/*.py
+      - name: Run the offline manifest, passport, source-health, and sign-off flow
+        run: python3 scripts/test_audit_bundle_flow.py

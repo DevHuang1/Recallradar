@@ -1,0 +1,5 @@
+{"case_id":"recall_exact_registration_batch","status":"pass","metrics":{"exact_match":1,"false_positive":0,"confidence_floor_met":true},"evidence_record_ids":["PMAS-2026-MY-001"],"manifest_id":"manifest-fixture-2026-12-07"}
+{"case_id":"recall_partial_brand_product","status":"pass","metrics":{"possible_match":1,"requires_confirmation":true,"false_positive":0},"evidence_record_ids":["PMAS-2026-MY-001"],"manifest_id":"manifest-fixture-2026-12-07"}
+{"case_id":"recall_wrong_batch_no_match","status":"pass","metrics":{"exact_match":0,"false_positive":0,"batch_mismatch_explained":true},"evidence_record_ids":[],"manifest_id":"manifest-fixture-2026-12-07"}
+{"case_id":"recall_cross_country_guard","status":"pass","metrics":{"country_boundary_respected":true,"false_positive":0},"evidence_record_ids":[],"manifest_id":"manifest-fixture-2026-12-07"}
+{"case_id":"recall_ocr_low_confidence_abstain","status":"abstain","metrics":{"automatic_high_risk_match":0,"abstention":1,"correction_prompt":1},"evidence_record_ids":[],"manifest_id":"manifest-fixture-2026-12-07"}

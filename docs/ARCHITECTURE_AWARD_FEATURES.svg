@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1280" viewBox="0 0 1800 1280" role="img" aria-labelledby="title desc">
+  <title id="title">ASEAN Public Tools award-inspired integrated architecture</title>
+  <desc id="desc">Architecture diagram showing public channels, trust and action, deterministic core, governance, evidence and reproducibility, and official source boundary.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L10,3 L0,6 Z" fill="#64748b"/></marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#0f172a" flood-opacity=".12"/></filter>
+    <style>
+      .title{font:700 30px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#0f172a}
+      .subtitle{font:400 15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#475569}
+      .group{font:700 16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.4px}
+      .node{font:700 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+      .small{font:400 12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+      .edge{stroke:#64748b;stroke-width:2;fill:none;marker-end:url(#arrow);opacity:.8}
+    </style>
+  </defs>
+  <rect width="1800" height="1280" fill="#f8fafc"/>
+  <text x="70" y="58" class="title">ASEAN Public Tools — Award-Inspired Integrated Architecture</text>
+  <text x="70" y="88" class="subtitle">AI extracts, explains, and routes; the active evidence registry determines the verified record.</text>
+
+  <!-- group backgrounds -->
+  <rect x="55" y="125" width="1690" height="145" rx="18" fill="#e8f1ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="80" y="153" class="group" fill="#1d4ed8">PUBLIC AND PARTNER CHANNELS</text>
+  <rect x="55" y="300" width="1690" height="150" rx="18" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="80" y="328" class="group" fill="#047857">TRUST AND ACTION LAYER</text>
+  <rect x="55" y="480" width="1690" height="205" rx="18" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="80" y="508" class="group" fill="#c2410c">DETERMINISTIC PUBLIC-SERVICE CORE</text>
+  <rect x="55" y="715" width="820" height="210" rx="18" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="80" y="743" class="group" fill="#6d28d9">GOVERNANCE AND CORRECTION</text>
+  <rect x="905" y="715" width="840" height="300" rx="18" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="930" y="743" class="group" fill="#b91c1c">EVIDENCE AND REPRODUCIBILITY</text>
+  <rect x="55" y="1050" width="1690" height="155" rx="18" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
+  <text x="80" y="1078" class="group" fill="#334155">OFFICIAL SOURCE BOUNDARY</text>
+
+  <!-- channel nodes -->
+  <g filter="url(#shadow)">
+    <rect x="100" y="180" width="250" height="65" rx="12" fill="#fff" stroke="#2563eb"/><text x="225" y="208" text-anchor="middle" class="node" fill="#102a43">Web PWA</text><text x="225" y="229" text-anchor="middle" class="small" fill="#475569">Evidence drawer</text>
+    <rect x="410" y="180" width="250" height="65" rx="12" fill="#fff" stroke="#2563eb"/><text x="535" y="208" text-anchor="middle" class="node" fill="#102a43">Offline mobile cabinet</text><text x="535" y="229" text-anchor="middle" class="small" fill="#475569">Low-signal operation</text>
+    <rect x="720" y="180" width="250" height="65" rx="12" fill="#fff" stroke="#2563eb"/><text x="845" y="208" text-anchor="middle" class="node" fill="#102a43">LINE / Viber / bots</text><text x="845" y="229" text-anchor="middle" class="small" fill="#475569">Rumor-channel access</text>
+    <rect x="1030" y="180" width="250" height="65" rx="12" fill="#fff" stroke="#2563eb"/><text x="1155" y="208" text-anchor="middle" class="node" fill="#102a43">Regulator console</text><text x="1155" y="229" text-anchor="middle" class="small" fill="#475569">Partner review</text>
+    <rect x="1340" y="180" width="300" height="65" rx="12" fill="#fff" stroke="#2563eb"/><text x="1490" y="208" text-anchor="middle" class="node" fill="#102a43">Evidence Passport</text><text x="1490" y="229" text-anchor="middle" class="small" fill="#475569">QR / public replay link</text>
+  </g>
+
+  <!-- experience nodes -->
+  <g filter="url(#shadow)">
+    <rect x="100" y="355" width="350" height="65" rx="12" fill="#fff" stroke="#059669"/><text x="275" y="383" text-anchor="middle" class="node" fill="#064e3b">Uncertainty-aware result UX</text><text x="275" y="404" text-anchor="middle" class="small" fill="#475569">verified | possible | no match | unavailable</text>
+    <rect x="510" y="355" width="350" height="65" rx="12" fill="#fff" stroke="#059669"/><text x="685" y="383" text-anchor="middle" class="node" fill="#064e3b">Operational escalation</text><text x="685" y="404" text-anchor="middle" class="small" fill="#475569">detected → reported → resolved</text>
+    <rect x="920" y="355" width="300" height="65" rx="12" fill="#fff" stroke="#059669"/><text x="1070" y="383" text-anchor="middle" class="node" fill="#064e3b">Multilingual review</text><text x="1070" y="404" text-anchor="middle" class="small" fill="#475569">official / reviewed / machine</text>
+    <rect x="1280" y="355" width="350" height="65" rx="12" fill="#fff" stroke="#059669"/><text x="1455" y="383" text-anchor="middle" class="node" fill="#064e3b">Public source health</text><text x="1455" y="404" text-anchor="middle" class="small" fill="#475569">freshness | SLA | coverage</text>
+  </g>
+
+  <!-- core nodes -->
+  <g filter="url(#shadow)">
+    <rect x="100" y="540" width="250" height="95" rx="12" fill="#fff" stroke="#ea580c" stroke-width="2"/><text x="225" y="578" text-anchor="middle" class="node" fill="#7c2d12">Rust / Axum API</text><text x="225" y="601" text-anchor="middle" class="small" fill="#475569">public + admin routes</text>
+    <rect x="400" y="540" width="270" height="95" rx="12" fill="#fff" stroke="#ea580c" stroke-width="2"/><text x="535" y="578" text-anchor="middle" class="node" fill="#7c2d12">OCR / text extraction</text><text x="535" y="601" text-anchor="middle" class="small" fill="#475569">AI-assisted, not source of truth</text>
+    <rect x="720" y="540" width="270" height="95" rx="12" fill="#fff" stroke="#ea580c" stroke-width="2"/><text x="855" y="578" text-anchor="middle" class="node" fill="#7c2d12">Deterministic matcher</text><text x="855" y="601" text-anchor="middle" class="small" fill="#475569">scores + guardrails</text>
+    <rect x="1040" y="540" width="270" height="95" rx="12" fill="#fff" stroke="#ea580c" stroke-width="2"/><text x="1175" y="578" text-anchor="middle" class="node" fill="#7c2d12">Active evidence registry</text><text x="1175" y="601" text-anchor="middle" class="small" fill="#475569">manifest-bound records</text>
+    <rect x="1360" y="540" width="270" height="95" rx="12" fill="#fff" stroke="#ea580c" stroke-width="2"/><text x="1495" y="578" text-anchor="middle" class="node" fill="#7c2d12">Provenance + rules</text><text x="1495" y="601" text-anchor="middle" class="small" fill="#475569">record hash + versions</text>
+  </g>
+
+  <!-- governance nodes -->
+  <g filter="url(#shadow)">
+    <rect x="100" y="770" width="300" height="95" rx="12" fill="#fff" stroke="#7c3aed"/><text x="250" y="808" text-anchor="middle" class="node" fill="#4c1d95">Correction proposals</text><text x="250" y="831" text-anchor="middle" class="small" fill="#475569">never overwrite history</text>
+    <rect x="450" y="770" width="300" height="95" rx="12" fill="#fff" stroke="#7c3aed"/><text x="600" y="808" text-anchor="middle" class="node" fill="#4c1d95">Regulator sign-offs</text><text x="600" y="831" text-anchor="middle" class="small" fill="#475569">manifest-bound decisions</text>
+  </g>
+  <rect x="100" y="885" width="650" height="20" rx="10" fill="#ddd6fe"/><text x="425" y="900" text-anchor="middle" class="small" fill="#4c1d95">immutable record and decision history</text>
+
+  <!-- evidence nodes -->
+  <g filter="url(#shadow)">
+    <rect x="950" y="770" width="300" height="75" rx="12" fill="#fff" stroke="#dc2626"/><text x="1100" y="800" text-anchor="middle" class="node" fill="#7f1d1d">active_manifest.json</text><text x="1100" y="822" text-anchor="middle" class="small" fill="#475569">immutable snapshot pointer</text>
+    <rect x="1300" y="770" width="300" height="75" rx="12" fill="#fff" stroke="#dc2626"/><text x="1450" y="800" text-anchor="middle" class="node" fill="#7f1d1d">Immutable JSONL snapshots</text><text x="1450" y="822" text-anchor="middle" class="small" fill="#475569">record-level provenance</text>
+    <rect x="950" y="875" width="300" height="75" rx="12" fill="#fff" stroke="#dc2626"/><text x="1100" y="905" text-anchor="middle" class="node" fill="#7f1d1d">Append-only audit events</text><text x="1100" y="927" text-anchor="middle" class="small" fill="#475569">input/output hashes + evidence IDs</text>
+    <rect x="1300" y="875" width="300" height="75" rx="12" fill="#fff" stroke="#dc2626"/><text x="1450" y="905" text-anchor="middle" class="node" fill="#7f1d1d">Offline bundle + Replay CLI</text><text x="1450" y="927" text-anchor="middle" class="small" fill="#475569">download, verify, reproduce</text>
+  </g>
+  <rect x="950" y="975" width="650" height="20" rx="10" fill="#fecaca"/><text x="1275" y="990" text-anchor="middle" class="small" fill="#7f1d1d">model cards · data cards · pre-registered pilot protocol</text>
+
+  <!-- source nodes -->
+  <g filter="url(#shadow)">
+    <rect x="150" y="1100" width="360" height="65" rx="12" fill="#fff" stroke="#475569"/><text x="330" y="1128" text-anchor="middle" class="node" fill="#1e293b">Official ASEAN agencies</text><text x="330" y="1149" text-anchor="middle" class="small" fill="#475569">source publication boundary</text>
+    <rect x="650" y="1100" width="360" height="65" rx="12" fill="#fff" stroke="#475569"/><text x="830" y="1128" text-anchor="middle" class="node" fill="#1e293b">Ingestion and parser jobs</text><text x="830" y="1149" text-anchor="middle" class="small" fill="#475569">retrieval + normalization</text>
+    <rect x="1150" y="1100" width="430" height="65" rx="12" fill="#fff" stroke="#475569"/><text x="1365" y="1128" text-anchor="middle" class="node" fill="#1e293b">Reviewed source registry</text><text x="1365" y="1149" text-anchor="middle" class="small" fill="#475569">allowed sources + policies</text>
+  </g>
+
+  <!-- arrows -->
+  <path d="M225 245 V350" class="edge"/><path d="M535 245 V350" class="edge"/><path d="M845 245 V350" class="edge"/><path d="M1155 245 V350" class="edge"/><path d="M1490 245 V350" class="edge"/>
+  <path d="M275 420 V535" class="edge"/><path d="M685 420 V535" class="edge"/><path d="M1070 420 V535" class="edge"/><path d="M1455 420 V535" class="edge"/>
+  <path d="M350 588 H395" class="edge"/><path d="M670 588 H715" class="edge"/><path d="M990 588 H1035" class="edge"/><path d="M1310 588 H1355" class="edge"/>
+  <path d="M1175 635 V765" class="edge"/><path d="M1495 635 V765" class="edge"/><path d="M855 635 V740 H600 V765" class="edge"/><path d="M855 635 V740 H250 V765" class="edge"/>
+  <path d="M400 817 H445" class="edge"/><path d="M600 865 V880" class="edge"/>
+  <path d="M1100 845 V870" class="edge"/><path d="M1450 845 V870" class="edge"/>
+  <path d="M330 1100 V1060 H830 V1170" class="edge"/><path d="M830 1100 V1060 H1365 V1170" class="edge"/><path d="M1365 1100 V1020 H1450 V950" class="edge"/><path d="M830 1100 V1020 H1450 V950" class="edge"/>
+
+  <text x="70" y="1245" class="subtitle">Award-derived strengths integrated: field/offline operation · operational escalation · annotated evidence · multilingual governance · verifiable control boundaries.</text>
+</svg>

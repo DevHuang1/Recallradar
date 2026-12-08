@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LocalizedSummary {
@@ -22,6 +23,29 @@ impl LocalizedSummary {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TranslationStatus {
+    Official,
+    HumanReviewed,
+    MachineTranslated,
+    Fallback,
+    NotAvailable,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TranslationMetadata {
+    pub status: TranslationStatus,
+    #[serde(default)]
+    pub source_language: Option<String>,
+    #[serde(default)]
+    pub reviewed_by: Option<String>,
+    #[serde(default)]
+    pub reviewed_at: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RecallRecord {
     pub id: String,
@@ -38,6 +62,41 @@ pub struct RecallRecord {
     pub official_source_url: String,
     pub plain_language_summary: LocalizedSummary,
     pub reporting_steps: Vec<String>,
+    #[serde(default)]
+    pub provenance: Option<RecordProvenance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translation_metadata: Option<BTreeMap<String, TranslationMetadata>>,
+}
+
+#[cfg_attr(not(test), allow(dead_code))]
+impl RecallRecord {
+    pub fn translation_metadata_for(&self, lang: &str) -> Option<&TranslationMetadata> {
+        self.translation_metadata.as_ref()?.get(lang)
+    }
+
+    pub fn translation_status(&self, lang: &str) -> TranslationStatus {
+        if let Some(metadata) = self.translation_metadata_for(lang) {
+            return metadata.status;
+        }
+        if lang == "en" {
+            TranslationStatus::Official
+        } else {
+            TranslationStatus::NotAvailable
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RecordProvenance {
+    pub source_id: String,
+    pub snapshot_id: String,
+    pub record_sha256: String,
+    pub source_published_at: Option<String>,
+    pub retrieved_at: String,
+    pub parser_version: String,
+    pub normalization_version: String,
+    #[serde(default)]
+    pub raw_retained: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -97,6 +156,10 @@ pub struct ClaimVerificationResponse {
     pub share_correction: String,
     pub source: String,
     pub confidence: f64,
+    #[serde(default)]
+    pub manifest_id: Option<String>,
+    #[serde(default)]
+    pub evidence_record_ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -170,6 +233,25 @@ pub struct OutcomeReportStatusRequest {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RegulatorSignoff {
+    pub id: String,
+    pub record_id: String,
+    pub agency: String,
+    pub reviewer: String,
+    pub decision: String,
+    pub note: String,
+    pub manifest_id: Option<String>,
+    pub created_at_unix: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct RegulatorSignoffRequest {
+    pub reviewer: String,
+    pub decision: String,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FieldScoreBreakdown {
     pub field: String,
     pub input_value: String,
@@ -194,6 +276,10 @@ pub struct MatchResponse {
     pub extracted_input: ScanInput,
     pub plain_language_summary: String,
     pub reporting_steps: Vec<String>,
+    #[serde(default)]
+    pub manifest_id: Option<String>,
+    #[serde(default)]
+    pub evidence_record_ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -209,4 +295,44 @@ pub struct ExplainResponse {
     pub bullets: Vec<String>,
     pub source: String,
     pub guardrail_enforced: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_translation_metadata_defaults_safely() {
+        let records =
+            crate::registry::RecallRegistry::load_filtered("data/asean_recalls.json", &[])
+                .expect("seed registry")
+                .all();
+        let record = records.first().expect("seed record");
+        assert_eq!(record.translation_status("en"), TranslationStatus::Official);
+        assert_eq!(
+            record.translation_status("my"),
+            TranslationStatus::NotAvailable
+        );
+    }
+
+    #[test]
+    fn parses_all_translation_statuses_from_fixture() {
+        let raw = std::fs::read_to_string("fixtures/translations/record-with-statuses.json")
+            .expect("translation fixture");
+        let record: RecallRecord = serde_json::from_str(&raw).expect("record parses");
+        assert_eq!(record.translation_status("en"), TranslationStatus::Official);
+        assert_eq!(
+            record.translation_status("fil"),
+            TranslationStatus::HumanReviewed
+        );
+        assert_eq!(
+            record.translation_status("my"),
+            TranslationStatus::MachineTranslated
+        );
+        assert_eq!(record.translation_status("ms"), TranslationStatus::Fallback);
+        assert_eq!(
+            record.translation_status("th"),
+            TranslationStatus::NotAvailable
+        );
+    }
 }

@@ -1,0 +1,57 @@
+{
+  "manifest_id": "manifest-fixture-2026-12-07",
+  "parent_manifest_id": null,
+  "created_at": "2026-12-07T02:00:00Z",
+  "schema_version": "1.0.0",
+  "application_version": "0.1.0",
+  "status": "ok",
+  "activated_at": "2026-12-07T02:01:00Z",
+  "activated_by": "benchmark-fixture",
+  "sources": [
+    {
+      "source_id": "malaysia_npra",
+      "snapshot_id": "snap-fixture-malaysia-npra",
+      "status": "ok",
+      "retrieved_at": "2026-12-07T02:00:00Z",
+      "published_at_min": "2026-08-14T00:00:00Z",
+      "published_at_max": "2026-08-14T00:00:00Z",
+      "record_count": 1,
+      "parser_version": "malaysia-npra@1.0.0",
+      "content_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "source_id": "myanmar_fda",
+      "snapshot_id": "snap-fixture-myanmar-fda",
+      "status": "ok",
+      "retrieved_at": "2026-12-07T02:00:00Z",
+      "published_at_min": "2026-09-03T00:00:00Z",
+      "published_at_max": "2026-09-03T00:00:00Z",
+      "record_count": 1,
+      "parser_version": "myanmar-fda@1.0.0",
+      "content_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ],
+  "files": [
+    {
+      "path": "snapshots/snap-fixture-malaysia-npra/records.jsonl",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "bytes": 1224,
+      "media_type": "application/jsonl",
+      "row_count": 1
+    },
+    {
+      "path": "snapshots/snap-fixture-myanmar-fda/records.jsonl",
+      "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "bytes": 1290,
+      "media_type": "application/jsonl",
+      "row_count": 1
+    }
+  ],
+  "validation": {
+    "schema_valid": true,
+    "duplicate_record_ids": 0,
+    "unknown_source_ids": 0,
+    "errors": []
+  },
+  "active": true
+}

@@ -143,7 +143,7 @@ pub async fn extract_label_from_image(
     let prompt =
         "Extract packaging label fields from this photo of a food, medicine, or cosmetic product. \
 Return ONLY valid JSON with keys: \"product_name\", \"registration_no\", \"batch_no\". \
-Copy the label literally, preserving leading zeros and letter case. +For batch_no, look for Batch, Lot, or LOT markings. Do not use an expiry date, manufacture date, or barcode as a batch or registration number. +Use null for any field that is missing, cropped, blurry, or ambiguous. Do not guess.";
+Copy the label literally, preserving leading zeros and letter case. For batch_no, look for Batch, Lot, or LOT markings. Do not use an expiry date, manufacture date, or barcode as a batch or registration number. Use null for any field that is missing, cropped, blurry, or ambiguous. Do not guess.";
 
     let payload = json!({
         "model": model,
@@ -388,7 +388,8 @@ pub async fn verify_claim(
          If a record matches, use its id exactly; otherwise use null. Keep the explanation under 70 words \
          in plain language with no markdown. Write share_correction as a short message a family member \
          could forward on Viber/WhatsApp; include the official source URL only when a record matched. \
-         Confidence must be between 0 and 1. Answer in {}.\n\
+         If the message adds a disease, symptom, or health effect not stated in the official record, \
+         choose PARTIAL, not VERIFIED. Confidence must be between 0 and 1. Answer in {}.\n\
          Return ONLY valid JSON with keys: verdict, title, explanation, matched_record_id, share_correction, confidence.\n\
          VERIFIED_RECALLS: {}",
         language, context
@@ -568,7 +569,7 @@ async fn call_groq_explainer(
     Ok(bullets)
 }
 
-fn deterministic_fallback_bullets(req: &ExplainRequest) -> Vec<String> {
+pub(crate) fn deterministic_fallback_bullets(req: &ExplainRequest) -> Vec<String> {
     if req.lang == "fil" {
         return match req.verdict {
             VerdictLevel::Red => {
@@ -665,23 +666,27 @@ pub async fn plan_market_query(
     question: &str,
     current: &Value,
 ) -> Result<Value, &'static str> {
-    let key = groq_api_key()
-        .ok_or("AI search needs a configured server key. The market filters are available.")?;
+    let key = groq_api_key().ok_or(
+        "Question search needs a configured server key. The market filters are available.",
+    )?;
     let model = text_model();
     let instructions = "Map a question to the October 2025 Kedah market comparison. Return only JSON. For supported questions use {event,item,market,compare,metric}, all STRINGS. Event codes 4 or 23 are the October flood report dates. Items: 1 standard chicken, 1440 imported Indian onions. Markets: 354 Alor Star (Alor Setar), 1164 Kuala Kedah, 1170 Pokok Sena, 2678 Jitra. Use existing filters unless explicitly changed. If the primary market requested is the current comparison, swap. Metric is change (mean price before and after), gaps (missing quotes), or duration (observed days above baseline). Choose based on intent in any language. For unsupported locations, items, dates, predictions, reasons for changes, or questions unrelated to those metrics return {unsupported:true}. Never write an answer or invent numbers.";
     let response = client.post(GROQ_CHAT_URL).bearer_auth(key)
         .timeout(std::time::Duration::from_secs(20))
         .json(&json!({"model":model,"temperature":0,"max_tokens":700,"response_format":{"type":"json_object"},
             "messages":[{"role":"system","content":instructions},{"role":"user","content":json!({"current":current,"question":question}).to_string()}]}))
-        .send().await.map_err(|_| "AI search could not reach the provider. Try again or use the filters.")?
-        .error_for_status().map_err(|_| "The AI provider is unavailable. Try again or use the filters.")?;
-    let body: Value = response.json().await.map_err(|_| "Invalid AI response.")?;
+        .send().await.map_err(|_| "Question search could not reach the provider. Try again or use the filters.")?
+        .error_for_status().map_err(|_| "The question service is unavailable. Try again or use the filters.")?;
+    let body: Value = response
+        .json()
+        .await
+        .map_err(|_| "Invalid question-search response.")?;
     let plan: Value = serde_json::from_str(
         body["choices"][0]["message"]["content"]
             .as_str()
             .unwrap_or(""),
     )
-    .map_err(|_| "AI search could not interpret the question. Try rephrasing.")?;
+    .map_err(|_| "Question search could not interpret the request. Try rephrasing.")?;
     if plan["unsupported"] == true {
         return Ok(json!({"unsupported":true}));
     }
@@ -691,7 +696,7 @@ pub async fn plan_market_query(
             Some("change" | "gaps" | "duration")
         )
     {
-        return Err("AI search returned an unavailable comparison. Try rephrasing.");
+        return Err("Question search returned an unavailable comparison. Try rephrasing.");
     }
     Ok(
         json!({"event":plan["event"],"item":plan["item"],"market":plan["market"],

@@ -6,7 +6,7 @@ use crate::matcher::match_against_registry;
 use crate::models::{ChatTurn, RecallRecord, ScanInput, VerdictLevel};
 use crate::registry::RecallRegistry;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct A2uiChatRequest {
     pub message: Option<String>,
     pub action: Option<A2uiClientAction>,
@@ -16,7 +16,7 @@ pub struct A2uiChatRequest {
     pub profile: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct A2uiClientAction {
     pub name: String,
     pub context: Option<Value>,

@@ -1,0 +1,183 @@
+# AGENTS.md — ASEAN Public Tools (AI4SDGs)
+
+Operational guide for OpenCode and other coding agents working in this repo.
+`README.md` is the human/reviewer entry point; this file is the one to read first
+when editing code. If you change commands or architecture, update both.
+
+## 1. What this is
+
+A public-good civic suite for ASEAN, submitted to the **UNDP & Tencent Youth
+AI4SDGs Impact Challenge** (deadline 31 Dec 2026). Four deployables, one repo:
+
+- `frontend/` — zero-build static PWA served by the Rust server. Three citizen
+  apps (RecallRadar, Heat & haze, Food prices & floods) plus Source Health,
+  Evidence Passport and the ops console.
+- `src/` — Rust + Axum JSON API, static host, A2UI v0.8 server, deterministic
+  matching, passports, corrections, bots.
+- `scrapers/` + `scripts/` — Python ingestion, immutable snapshots, manifests,
+  replay, audit bundles.
+- `mobile/` — Expo / React Native client for the same flows.
+
+Product thesis: every citizen-facing answer must trace to an official source, a
+snapshot, a parser version and a manifest hash — and must still work offline.
+
+## 2. Non-negotiables
+
+**Data integrity**
+
+1. `src/groq.rs` may *propose* fields; `src/matcher.rs` and `src/registry.rs`
+   decide. Never let model output reach a stored recall record without
+   deterministic validation.
+2. Snapshots and manifests are immutable. A correction publishes a **new**
+   snapshot with parent lineage (`src/publish.rs`); nothing is overwritten in
+   place.
+3. Never weaken or bypass manifest hash verification. A missing or tampered
+   snapshot must refuse to load, loudly — never silently fall back to older
+   bytes. Tests assert this; keep them passing.
+4. If a decision cannot be replayed from an audit bundle, it is not done.
+
+**Citizen safety**
+
+5. Demo mode (`DATA_MODE=demo`, no keys, no network) is the reviewer path and
+   must always work. Degrade to deterministic routing, never to invented answers.
+6. No database, no accounts, no server-side user profiles. Checks, cabinet,
+   alerts and impact counts stay on-device.
+7. Never invent a recall, hazard, dosage or health instruction. Restate what a
+   regulator published, with its URL.
+8. All external URLs go through `safeExternalUrl()`. All interpolated HTML goes
+   through `escapeHtml()`. `a2ui.js` must never use `innerHTML`.
+9. Do not add third-party analytics, trackers or CDNs. The privacy claim is
+   load-bearing.
+
+**Architecture**
+
+10. `frontend/` stays **zero-build**: no bundler, framework, TypeScript step or
+    CSS preprocessor. Vanilla ES modules and plain CSS only.
+11. Storage stays file-based under `data/`. Do not introduce Postgres, Prisma or
+    Redis "for convenience" — the audit story depends on inspectable files and
+    hashes.
+12. Preserve `localStorage` / `sessionStorage` keys and their shapes. Returning
+    users' cabinets must survive a deploy.
+
+**Repo hygiene**
+
+13. Never read, print, copy or commit `.env`. Runtime state stays local:
+    `data/passports.json`, `data/record_reports.json`, `data/admin_state.json`,
+    `data/audit_events.jsonl`, `data/snapshots/`, `data/manifests/`, `data/live/`.
+14. Treat uncommitted changes as the user's work. Do not `git checkout`, stash
+    or revert files you did not change.
+15. Do not commit generated artifacts (`target/`, `__pycache__/`, snapshot and
+    manifest output, npm caches).
+
+## 3. Fast start
+
+```bash
+cp .env.example .env      # optional: GROQ_API_KEY enables OCR, chat, summaries
+cargo test --locked       # 24 Rust tests, no network or keys
+cargo run                 # http://localhost:8080
+                          # ops console: /admin.html (ADMIN_TOKEN, dev default)
+```
+
+Python tooling (CI uses 3.12; `benchmarks/run.sh` prefers `.venv/bin/python`):
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install jsonschema
+./benchmarks/run.sh                       # offline contract + snapshot + replay gate
+node --test frontend/tests/heat.test.mjs  # heat/haze model
+```
+
+Mobile:
+
+```bash
+cd mobile && npm install && npx expo start
+```
+
+## 4. Repo map
+
+| Path | Role |
+|---|---|
+| `src/main.rs` | router, app state, static hosting, error pages, tests |
+| `src/matcher.rs` | deterministic match + confidence; never says "safe" on no match |
+| `src/registry.rs` | dataset load, manifest verification, delist state |
+| `src/groq.rs` | OCR, grounded chat, summaries — proposal only |
+| `src/a2ui.rs` | declarative A2UI v0.8 payloads |
+| `src/passport.rs` | manifest-bound Evidence Passport, deterministic codes |
+| `src/corrections.rs`, `src/publish.rs` | proposal policy; new snapshot + manifest |
+| `src/sources.rs`, `src/bots.rs` | source-health classification; LINE/Viber |
+| `frontend/app.js` | citizen app (large, single file — see gaps) |
+| `frontend/heat/`, `frontend/monitor/` | standalone calculators/monitors |
+| `frontend/sw.js` | offline shell, `CACHE_NAME`, `CORE_ASSETS` |
+| `frontend/admin.*` | ops console, `x-admin-token`, network-only |
+| `scrapers/` | per-agency fetch/parse, `sync_status.json` |
+| `scripts/snapshot.py` | build/verify immutable snapshots and manifests |
+| `scripts/audit_bundle.py`, `scripts/replay.py` | offline export and replay |
+| `schemas/` | JSON contracts — change with fixtures and validator |
+| `benchmarks/` | offline cases + `run.sh` gate |
+| `docs/` | architecture, corrections, replay, source spec, frontend design |
+
+## 5. Verification matrix
+
+| You changed | Run before claiming done |
+|---|---|
+| `src/**`, `Cargo.toml` | `cargo test --locked` |
+| `src/groq.rs`, provider fixtures | `python3 scripts/capture_provider_evaluation.py` (offline snapshot verify) |
+| `schemas/**`, `benchmarks/**`, fixtures | `./benchmarks/run.sh` |
+| snapshot / publish / passport flow | `python3 scripts/snapshot.py build … --activate` then `verify`, plus `scripts/test_audit_bundle_flow.py` (needs `cargo build` first) |
+| `scrapers/**` | `.venv/bin/python -m unittest discover -s scrapers -p "test_*.py"` and `python3 scrapers/sync_recalls.py --dry-run --verbose` |
+| `frontend/**/*.js` (citizen flows) | no automated coverage for `app.js`: run the server and smoke-test `/`, `/recall.html`, `/heat/`, `/monitor/`, `/sources`, `/p/:code` |
+| `frontend/heat/*`, `frontend/escalation*`, `frontend/translation-status.mjs` | `node --test frontend/tests/heat.test.mjs frontend/tests/escalation.test.mjs frontend/tests/translation-status.test.mjs frontend/tests/heat-official-links.test.mjs` |
+| `frontend/sw.js` or shell assets | bump `CACHE_NAME` monotonically, update `CORE_ASSETS`, hard-reload test |
+| `frontend/*.html` | check metadata, relative links, and a mobile-width render |
+| `mobile/**` | `cd mobile && npm run typecheck && npm test`, then `npx expo start` and smoke-test on a device/simulator |
+| `docs/**`, `README.md` | relative links only; no absolute local paths |
+
+CI runs four jobs: `rust`, `contracts-and-benchmarks`, `offline-demo`,
+`offline-audit-flow` (`.github/workflows/auditability.yml`). Match it locally.
+
+## 6. Conventions
+
+- **Rust** — Axum 0.7, Tokio, serde. One concern per module (table above). Keep
+  handlers typed and error paths explicit. `cargo fmt` before committing;
+  clippy is not CI-gated but do not add new warnings.
+- **Python** — stdlib first; `jsonschema` is only needed by
+  `benchmarks/validate.py`. argparse CLIs exit non-zero on failure. Write
+  canonical JSON with sorted keys — snapshot IDs depend on byte-exact output.
+- **Frontend** — `frontend/README.md` is the file-by-file contract. The
+  zero-build target design is `docs/designs/frontend-modernization.md`; prefer
+  canonical asset URLs and `CACHE_NAME` bumps over `?v=` drift.
+- **Data** — `schemas/` are contracts. Schema, fixtures, validator and docs move
+  together.
+- **Docs** — `docs/ARCHITECTURE.md` explains boundaries. Keep the README endpoint
+  table current when routes change.
+
+## 7. Frontend quality bar
+
+- **Mobile-first.** Design at 360 px; desktop is the secondary layout.
+- **Answer first.** Verdict, product, batch, agency and next action fit on one
+  screen before metadata.
+- **Provenance is visible.** Source name, URL, last sync and passport link sit
+  next to the claim, not in a drawer.
+- **Speed is a feature.** Keep initial transfer small (~35 KB gzipped JS today);
+  no new runtime dependencies; defer non-critical work.
+- **Accessible by default.** Large text, dark mode, screen readers, focus
+  management, no colour-only signals.
+- **Five languages, English fallback.** `en`, `fil`, `my`, `ms`, `th`; never ship
+  a missing key without a fallback.
+- **Plain language.** Short sentences, no jargon, no hedging that hides a hazard.
+- **Shareable.** Any page a user forwards should stand alone and preview
+  correctly — the forward is the distribution channel.
+
+## 8. Known gaps (Dec 2026)
+
+- `frontend/app.js` is a single ~95 KB file with no automated coverage.
+- `?v=` cache-busting strings drift between `recall.html` and `sw.js`.
+- `frontend/heat/` is plain-language English; translation review is pending.
+
+## 9. Where to read more
+
+- `docs/ARCHITECTURE.md` — containers, boundaries, request flow.
+- `docs/CORRECTIONS.md`, `docs/REPLAY.md` — correction and replay scope.
+- `docs/sources/SOURCE_REGISTRY_AND_SNAPSHOTS_SPEC.md` — provenance spec.
+- `frontend/README.md`, `frontend/monitor/README.md` — frontend contracts.
+- `submission/README.md` — reviewer walkthrough and evidence.
+- `DEPLOY.md` — shared VPS, Docker, reverse proxy.

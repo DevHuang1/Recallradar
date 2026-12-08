@@ -1,10 +1,105 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf8f2"><link rel="manifest" href="/manifest.json"><title>ASEAN public tools</title><link rel="stylesheet" href="/suite.css"></head>
-<body><main class="container chooser">
-<header class="mast"><span>ASEAN public tools</span><label class="site-language"><span data-site-i18n="language">Language</span><select id="site-lang-select" aria-label="Language"><option value="en">English</option><option value="my">မြန်မာ</option><option value="ms">Bahasa Melayu</option><option value="th">ไทย</option><option value="fil">Filipino</option></select></label></header>
-<h1 data-site-i18n="chooserTitle">Choose an app</h1>
-<nav aria-label="Apps" class="apps">
-<a href="/recall.html"><div><h2 data-site-i18n="recallTitle">RecallRadar</h2><p data-site-i18n="recallSub">Check a food, medicine or cosmetic label across four ASEAN regulators in five languages, offline-first.</p></div><span aria-hidden="true">→</span></a>
-<a href="/monitor/"><div><h2 data-site-i18n="monitorTitle">Food prices &amp; floods</h2><p data-site-i18n="monitorSub">Compare daily Malaysian flood-market prices and 24-month modeled market estimates across six more ASEAN and Asia-Pacific countries.</p></div><span aria-hidden="true">→</span></a>
-</nav></main><script src="/site-i18n.js"></script><script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});</script>
-</body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#faf8f2">
+  <link rel="manifest" href="/manifest.json">
+  <title>ASEAN public tools</title>
+  <meta name="description" content="A label photo or forwarded warning is read into structured fields. Official evidence checks it against ASEAN sources. Get a source-backed next action, even offline.">
+  <meta property="og:title" content="ASEAN public tools">
+  <meta property="og:description" content="Read the label. Check the evidence. Act.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/icons/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ASEAN public tools">
+  <meta name="twitter:description" content="Read the label. Check the evidence. Act.">
+  <link rel="stylesheet" href="/suite.css">
+  <link rel="stylesheet" href="/ui.css">
+</head>
+<body class="home">
+  <script>
+    try {
+      const prefs = JSON.parse(localStorage.getItem("recallradar_prefs_v1") || "{}");
+      if (prefs.dark) document.body.classList.add("dark-mode");
+    } catch {}
+  </script>
+  <main class="home-shell">
+    <header class="home-top">
+      <a class="home-brand" href="/">ASEAN public tools</a>
+      <span class="home-status">Offline-first · no accounts · no trackers</span>
+    </header>
+
+    <section class="home-hero" aria-labelledby="home-title">
+      <div>
+        <p class="home-kicker">Public warnings, clearly sourced</p>
+        <h1 id="home-title">Check a product. Understand a warning. Act.</h1>
+        <p class="home-lede">Photograph a label or paste a forwarded message. Official evidence checks it against ASEAN sources. You get a source-backed next action, even when the network is down.</p>
+        <div class="home-actions">
+          <a class="home-primary" href="/recall.html?sample=auto">See a label check <span aria-hidden="true">→</span></a>
+          <a class="home-secondary" href="/recall.html#rumor">Paste a forwarded warning</a>
+        </div>
+        <p class="home-trust">Fields read · Evidence checked · Works offline</p>
+      </div>
+    </section>
+
+    <section class="home-steps" aria-label="How it works">
+      <div>
+        <span aria-hidden="true">1</span>
+        <strong>Read</strong>
+        <p>A label photo or a forwarded message.</p>
+      </div>
+      <div>
+        <span aria-hidden="true">2</span>
+        <strong>Evidence checks</strong>
+        <p>Registry, official source, snapshot, parser.</p>
+      </div>
+      <div>
+        <span aria-hidden="true">3</span>
+        <strong>You act</strong>
+        <p>Stop use, warn family, report, or verify.</p>
+      </div>
+    </section>
+
+    <nav class="home-grid" aria-label="Public tools">
+      <a class="home-card home-card--recall" href="/recall.html">
+        <div class="home-card-top">
+          <span class="home-card-kicker">Product safety</span>
+        </div>
+        <h2>RecallRadar</h2>
+        <p>Check a food, medicine, or cosmetic label—or a forwarded warning—against official ASEAN recall lists.</p>
+        <span class="home-card-note">Label and message checks. Registry evidence decides.</span>
+        <span class="home-card-open">Open →</span>
+      </a>
+      <a class="home-card home-card--heat" href="/heat/">
+        <div class="home-card-top">
+          <span class="home-card-kicker">Climate &amp; health</span>
+        </div>
+        <h2>Heat &amp; haze</h2>
+        <p>Estimate heat stress and PM2.5 exposure, then get a profile-aware action card for the next few hours.</p>
+        <span class="home-card-ai">Offline rule-based screening, not an official alert.</span>
+        <span class="home-card-open">Open →</span>
+      </a>
+      <a class="home-card home-card--food" href="/monitor/">
+        <div class="home-card-top">
+          <span class="home-card-kicker">Food &amp; floods</span>
+        </div>
+        <h2>Food prices &amp; floods</h2>
+        <p>Compare observed Malaysian flood-market prices and modeled Myanmar estimates with missing-data caveats.</p>
+        <span class="home-card-note">Questions select filters. Recorded prices decide.</span>
+        <span class="home-card-open">Open →</span>
+      </a>
+    </nav>
+
+    <footer class="home-foot">
+      <span>4 ASEAN regulators · 5 languages · offline-first · evidence passport</span>
+      <span><a href="/sources/">Source health</a> · <a href="/recall.html#sources">Coverage</a></span>
+    </footer>
+  </main>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
+    }
+  </script>
+</body>
+</html>

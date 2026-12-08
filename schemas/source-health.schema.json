@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai4sdgs.example/schemas/source-health.schema.json",
+  "title": "ASEAN Public Tools Source Health Response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["generated_at_unix", "manifest_id", "manifest_status", "data_mode", "mode", "sources"],
+  "properties": {
+    "generated_at_unix": {"type": "integer", "minimum": 0},
+    "manifest_id": {"type": ["string", "null"]},
+    "manifest_status": {"type": "string"},
+    "data_mode": {"type": "string", "enum": ["demo", "live"]},
+    "mode": {"type": "string", "enum": ["demo", "manifest_or_live"]},
+    "sources": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/source"}
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "agency",
+        "country_code",
+        "dataset_kind",
+        "source_url",
+        "status",
+        "freshness_sla_hours",
+        "record_count",
+        "errors",
+        "limitation"
+      ],
+      "properties": {
+        "source_id": {"type": "string"},
+        "agency": {"type": "string"},
+        "country_code": {"type": "string"},
+        "dataset_kind": {"type": "string"},
+        "source_url": {"type": "string"},
+        "status": {
+          "type": "string",
+          "enum": ["healthy", "stale", "degraded", "failed", "not_configured"]
+        },
+        "last_success_unix": {"type": ["integer", "null"]},
+        "last_success_at": {"type": ["string", "null"]},
+        "freshness_age_hours": {"type": ["integer", "null"]},
+        "freshness_sla_hours": {"type": "integer", "minimum": 1},
+        "snapshot_id": {"type": ["string", "null"]},
+        "record_count": {"type": "integer", "minimum": 0},
+        "parser_version": {"type": ["string", "null"]},
+        "errors": {"type": "array", "items": {"type": "string"}},
+        "limitation": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

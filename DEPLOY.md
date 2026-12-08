@@ -130,6 +130,10 @@ Notes:
   offline fallbacks still work.
 - Keep `DATA_MODE=demo` until a real scraper writes
   `data/live_recalls.json` and `data/sync_status.json`.
+- The upload helper preserves server-side snapshots, passports, audit events and
+  sign-offs. To activate an immutable snapshot on the server, run
+  `python3 scripts/snapshot.py build ... --activate` there and restart or reload
+  the app.
 - `.env` contains secrets. Leave it at mode `600` and never commit it.
 
 ---
@@ -349,7 +353,7 @@ z.com control panel has its own firewall, allow 80/443 there too.
 
 ## 8. Verify the deployment
 
-Open the host root and follow both app choices. In the monitor select 23 October, imported onions, Pasar Besar Alor Star and Pasar Awam Jitra. The means should be 4.50 and 4.29 for Alor Star and 4.50 in both periods for Jitra. Set GROQ_API_KEY in the server environment and press Ask AI with the example question to verify the live planner workflow. The numerical calculations and manual filters use bundled observations. Confirm the RecallRadar Sources screen shows the intended registry mode. The production container refuses the example admin token.
+Open the host root and follow both app choices. In the monitor select 23 October, imported onions, Pasar Besar Alor Star and Pasar Awam Jitra. The means should be 4.50 and 4.29 for Alor Star and 4.50 in both periods for Jitra. Set GROQ_API_KEY in the server environment and press Ask AI with the example question to verify the live planner workflow. The numerical calculations and manual filters use bundled observations. Confirm the RecallRadar Sources screen shows the intended registry mode. Set a strong `ADMIN_TOKEN`; the default `dev-admin` is for local development only.
 
 
 

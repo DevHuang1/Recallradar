@@ -1,0 +1,10 @@
+{
+  "status": "pass",
+  "manifest_id": "manifest-wrong-2026-12-07",
+  "output_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+  "evidence_record_ids": [
+    "PMAS-2026-MY-001"
+  ],
+  "rule_version": "match-rules@1.0.0",
+  "verdict": "RED"
+}

@@ -1,0 +1,39 @@
+{
+  "code": "pp_0123456789abcdef01234567",
+  "created_at_unix": 1796608800,
+  "manifest_id": "manifest-fixture-2026-12-07",
+  "manifest_status": "ok",
+  "input_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+  "output_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+  "verdict": "RED",
+  "verdict_label": "Official Recall Match",
+  "evidence_record_ids": ["PMAS-2026-MY-001"],
+  "agencies": ["Malaysia NPRA"],
+  "source_urls": ["https://example.gov.my/notice"],
+  "rule_version": "match-rules@1.0.0",
+  "model_version": null,
+  "uncertainty": "This answer is tied to the active manifest and the fields supplied at check time. A different batch, label, or registry snapshot can change the result.",
+  "signoff_status": "verified",
+  "matched_record": {
+    "id": "PMAS-2026-MY-001",
+    "product_name": "GlowPure Whitening Night Cream",
+    "brand": "GlowPure",
+    "category": "Cosmetic",
+    "registration_no": "NOT230104567K",
+    "batch_no": "B2604A",
+    "agency": "Malaysia NPRA",
+    "country_code": "MY",
+    "hazard_substance": "Mercury",
+    "warning_level": "Official public alert",
+    "recall_date": "2026-08-14",
+    "official_source_url": "https://example.gov.my/notice",
+    "plain_language_summary": {
+      "en": "This product is recalled.",
+      "my": "",
+      "ms": "",
+      "th": "",
+      "fil": ""
+    },
+    "reporting_steps": ["Stop using the product."]
+  }
+}

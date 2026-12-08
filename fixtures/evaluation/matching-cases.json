@@ -1,0 +1,106 @@
+[
+  {
+    "case_id": "exact_registration_and_batch",
+    "input": {
+      "product_name": null,
+      "registration_no": "NOT230104567K",
+      "batch_no": "B2604A",
+      "lang": "en"
+    },
+    "expected": {
+      "verdict": "RED",
+      "record_id": "PMAS-2026-MY-001"
+    }
+  },
+  {
+    "case_id": "exact_name_registration_and_batch",
+    "input": {
+      "product_name": "Shwe Yee Herbal Pain Relief Capsules",
+      "registration_no": "TMR-014892",
+      "batch_no": "SY2609B",
+      "lang": "en"
+    },
+    "expected": {
+      "verdict": "RED",
+      "record_id": "PMAS-2026-MM-002"
+    }
+  },
+  {
+    "case_id": "wrong_batch_stays_amber",
+    "input": {
+      "product_name": "GlowPure Whitening Night Cream",
+      "registration_no": "NOT230104567K",
+      "batch_no": "B9999Z",
+      "lang": "en"
+    },
+    "expected": {
+      "verdict": "AMBER",
+      "record_id": "PMAS-2026-MY-001"
+    }
+  },
+  {
+    "case_id": "registration_without_batch_stays_amber",
+    "input": {
+      "product_name": null,
+      "registration_no": "FR-400000891234",
+      "batch_no": null,
+      "lang": "en"
+    },
+    "expected": {
+      "verdict": "AMBER",
+      "record_id": "PMAS-2026-PH-003"
+    }
+  },
+  {
+    "case_id": "second_philippines_record",
+    "input": {
+      "product_name": "Beauty Love Rejuvenating Facial Toner",
+      "registration_no": "NN-100000774120",
+      "batch_no": "BL2607D",
+      "lang": "en"
+    },
+    "expected": {
+      "verdict": "RED",
+      "record_id": "PMAS-2026-PH-004"
+    }
+  },
+  {
+    "case_id": "singapore_import_record",
+    "input": {
+      "product_name": "SlimFast Plus Botanical Detox Coffee",
+      "registration_no": "SG-IMP-2026-441",
+      "batch_no": "SF2606E",
+      "lang": "en"
+    },
+    "expected": {
+      "verdict": "RED",
+      "record_id": "PMAS-2026-SG-005"
+    }
+  },
+  {
+    "case_id": "unrelated_product_no_match",
+    "input": {
+      "product_name": "Dove Beauty Bar",
+      "registration_no": null,
+      "batch_no": null,
+      "lang": "en"
+    },
+    "expected": {
+      "verdict": "SLATE_GRAY",
+      "record_id": null
+    }
+  },
+  {
+    "case_id": "unknown_registration_no_match",
+    "input": {
+      "product_name": null,
+      "registration_no": "NOT999999999X",
+      "batch_no": null,
+      "lang": "en"
+    },
+    "expected": {
+      "verdict": "SLATE_GRAY",
+      "record_id": null
+    }
+  }
+]

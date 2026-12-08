@@ -1,0 +1,59 @@
+{
+  "id": "PMAS-2026-MY-001",
+  "product_name": "GlowPure Whitening Night Cream",
+  "brand": "GlowPure",
+  "category": "Cosmetic",
+  "registration_no": "NOT230104567K",
+  "batch_no": "B2604A",
+  "agency": "Malaysia NPRA",
+  "country_code": "MY",
+  "hazard_substance": "Mercury (Banned Heavy Metal)",
+  "warning_level": "Class I - High Risk",
+  "recall_date": "2026-08-14",
+  "official_source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+  "plain_language_summary": {
+    "en": "Contains banned mercury that can damage kidneys and the nervous system. Stop using immediately.",
+    "fil": "Naglalaman ng ipinagbabawal na mercury na maaaring makasira sa bato at nervous system. Itigil agad ang paggamit.",
+    "my": "တားမြစ်ထားသော မာကျူရီ (ပြဒါး) ပါဝင်သဖြင့် ကျောက်ကပ်နှင့် အာရုံကြောကို ထိခိုက်စေနိုင်ပါသည်။ ချက်ချင်း အသုံးပြုခြင်း ရပ်တန့်ပါ။",
+    "ms": "Mengandungi merkuri terlarang yang boleh merosakkan buah pinggang dan sistem saraf. Hentikan penggunaan serta-merta.",
+    "th": "มีสารปรอทต้องห้ามซึ่งอาจทำลายไตและระบบประสาท หยุดใช้ทันที"
+  },
+  "reporting_steps": [
+    "Stop using the product immediately and wash affected skin.",
+    "Keep the container and receipt as evidence.",
+    "Report to Malaysia NPRA via the ConSERF portal or local pharmacy."
+  ],
+  "provenance": {
+    "source_id": "malaysia_npra",
+    "snapshot_id": "snap-fixture-translation",
+    "record_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "source_published_at": "2026-08-14T00:00:00Z",
+    "retrieved_at": "2026-12-08T00:00:00Z",
+    "parser_version": "malaysia-npra@1.0.0",
+    "normalization_version": "recall-schema@1.0.0",
+    "raw_retained": false
+  },
+  "translation_metadata": {
+    "en": {"status": "official", "source_language": "en"},
+    "fil": {
+      "status": "human_reviewed",
+      "source_language": "en",
+      "reviewed_by": "Translation reviewer",
+      "reviewed_at": "2026-12-08T00:00:00Z"
+    },
+    "my": {
+      "status": "machine_translated",
+      "source_language": "en",
+      "note": "Machine-generated; review pending."
+    },
+    "ms": {
+      "status": "fallback",
+      "source_language": "en",
+      "note": "Showing English fallback."
+    },
+    "th": {
+      "status": "not_available",
+      "source_language": "en"
+    }
+  }
+}

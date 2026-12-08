@@ -43,7 +43,41 @@ let mmObserverAttached = false;
 function clearAnswer() {
   requestId++;
   byId("ask-answer").textContent = "";
+  const planBox = byId("ai-plan");
+  if (planBox) planBox.replaceChildren();
   byId("ask-submit").disabled = false;
+}
+
+function renderPlanChips(plan) {
+  const box = byId("ai-plan");
+  if (!box) return;
+  const eventLabel = plan.event === "23" ? "23 Oct 2025 report" : "4 Oct 2025 report";
+  const itemLabel = plan.item === "1440" ? "Imported onions" : "Chicken";
+  const metricLabels = {
+    change: "Before/after change",
+    gaps: "Missing quotes",
+    duration: "Days above baseline",
+  };
+  const marketText = market.options[market.selectedIndex]?.text || plan.market;
+  const compareText = compare.options[compare.selectedIndex]?.text || plan.compare;
+  const label = document.createElement("span");
+  label.className = "plan-label";
+  label.textContent = "Selected filters";
+  box.replaceChildren(
+    label,
+    ...[
+      eventLabel,
+      itemLabel,
+      marketText,
+      `vs ${compareText}`,
+      metricLabels[plan.metric] || plan.metric,
+    ].map((text) => {
+      const chip = document.createElement("span");
+      chip.className = "trust-chip";
+      chip.textContent = text;
+      return chip;
+    })
+  );
 }
 
 byId("ask-form").addEventListener("submit", async event => {
@@ -62,8 +96,9 @@ byId("ask-form").addEventListener("submit", async event => {
     });
     const plan = await response.json();
     if (id !== requestId) return;
-    if (!response.ok) throw new Error(plan.error || "AI search is unavailable.");
+    if (!response.ok) throw new Error(plan.error || "Automatic selection is unavailable.");
     if (plan.unsupported) {
+      byId("ai-plan").replaceChildren();
       answer.textContent = mt("unsupported");
       return;
     }
@@ -73,7 +108,8 @@ byId("ask-form").addEventListener("submit", async event => {
     refreshComparisonOptions();
     compare.value = plan.compare;
     const findings = render();
-    answer.textContent = findings[plan.metric] + " · AI selection by " + plan.model;
+    renderPlanChips(plan);
+    answer.textContent = findings[plan.metric];
   } catch (error) {
     if (id === requestId) answer.textContent = error instanceof TypeError || error instanceof SyntaxError || error.name === "TimeoutError"
       ? mt("unavailable") : error.message;
@@ -585,6 +621,8 @@ async function start() {
     if (!response.ok) throw new Error("Price snapshot unavailable");
     data = await response.json();
     for (const [id, item] of Object.entries(data.items)) byId("item").add(new Option(item.label + " · " + item.unit,id));
+    const onion = [...byId("item").options].find(option => option.text.toLowerCase().includes("onion"));
+    if (onion) byId("item").value = onion.value;
     for (const [id, site] of Object.entries(data.markets)) market.add(new Option(site.name + " · " + site.district,id));
     refreshComparisonOptions();
     compare.value = "2678";

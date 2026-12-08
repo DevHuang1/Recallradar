@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai4sdgs.example/schemas/benchmark-case.schema.json",
+  "title": "ASEAN Public Tools Public Benchmark Case",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["case_id", "suite", "description", "input", "expected"],
+  "properties": {
+    "case_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{2,63}$"},
+    "suite": {"type": "string", "enum": ["recall_matching", "price_monitor", "provenance_replay", "offline_sync"]},
+    "description": {"type": "string", "minLength": 10},
+    "input": {"type": "object"},
+    "expected": {"type": "object"},
+    "tags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+  }
+}

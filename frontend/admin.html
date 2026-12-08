@@ -6,8 +6,8 @@
   <title>RecallRadar Ops</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/styles.css?v=web-11" />
-  <link rel="stylesheet" href="/admin.css?v=web-11" />
+  <link rel="stylesheet" href="/styles.css?v=web-23" />
+  <link rel="stylesheet" href="/admin.css?v=web-23" />
 </head>
 <body class="admin-body">
   <div class="admin-shell">
@@ -85,6 +85,28 @@
           <div id="admin-outcome-reports" class="admin-records"></div>
         </section>
 
+        <section class="admin-report-panel">
+          <div class="admin-section-head">
+            <div>
+              <h2>Regulator corrections</h2>
+              <p class="muted-note">Proposals never overwrite the active record. Publishing an approved correction creates a new immutable snapshot and manifest; the previous snapshot remains replayable.</p>
+            </div>
+            <span id="admin-correction-count" class="admin-count"></span>
+          </div>
+          <div id="admin-corrections" class="admin-records"></div>
+        </section>
+
+        <section class="admin-report-panel">
+          <div class="admin-section-head">
+            <div>
+              <h2>Regulator review console</h2>
+              <p class="muted-note">Record a manifest-bound verification decision with reviewer identity and evidence notes.</p>
+            </div>
+            <span id="admin-signoff-count" class="admin-count"></span>
+          </div>
+          <div id="admin-signoffs" class="admin-records"></div>
+        </section>
+
         <div class="admin-toolbar">
           <input id="admin-search" type="search" placeholder="Search product, agency, hazard, or registration…" />
           <select id="admin-filter">
@@ -100,6 +122,51 @@
   </div>
 
   <div id="admin-toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <dialog id="correction-dialog" class="admin-dialog">
+    <form id="correction-form" method="dialog">
+      <h2>Propose correction</h2>
+      <p id="correction-record-label" class="muted-note"></p>
+      <label class="admin-field">
+        <span>Field</span>
+        <select id="correction-field">
+          <option value="product_name">Product name</option>
+          <option value="brand">Brand</option>
+          <option value="category">Category</option>
+          <option value="registration_no">Registration number</option>
+          <option value="batch_no">Batch number</option>
+          <option value="agency">Agency</option>
+          <option value="country_code">Country code</option>
+          <option value="hazard_substance">Hazard</option>
+          <option value="warning_level">Warning level</option>
+          <option value="recall_date">Recall date</option>
+          <option value="official_source_url">Official source URL</option>
+        </select>
+      </label>
+      <label class="admin-field">
+        <span>Proposed value</span>
+        <input id="correction-value" type="text" maxlength="500" required />
+      </label>
+      <label class="admin-field">
+        <span>Reason</span>
+        <textarea id="correction-reason" minlength="10" maxlength="2000" required></textarea>
+      </label>
+      <label class="admin-field">
+        <span>Official supporting URL</span>
+        <input id="correction-url" type="url" maxlength="500" required />
+      </label>
+      <label class="admin-field">
+        <span>Submitted by</span>
+        <input id="correction-submitted-by" type="text" maxlength="160" required />
+      </label>
+      <div class="admin-actions">
+        <button class="btn-green" type="submit">Submit proposal</button>
+        <button id="correction-cancel" class="btn-outline" type="button">Cancel</button>
+      </div>
+      <p id="correction-form-error" class="admin-error hidden" role="alert"></p>
+    </form>
+  </dialog>
+
   <script type="module" src="/admin.js"></script>
 </body>
 </html>

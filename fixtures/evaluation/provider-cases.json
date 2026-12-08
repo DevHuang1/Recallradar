@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "note": "Synthetic, non-personal inputs for Groq path evaluation. Expected values are safety/grounding facts, not model wording.",
+  "text_extraction": [
+    {
+      "case_id": "en_label_fields",
+      "text": "Product: GlowPure Whitening Night Cream\nRegistration No: NOT230104567K\nBatch No: B2604A",
+      "expected": {
+        "product_name": "GlowPure Whitening Night Cream",
+        "registration_no": "NOT230104567K",
+        "batch_no": "B2604A"
+      }
+    },
+    {
+      "case_id": "ms_warning_fields",
+      "text": "AMARAN: Produk \"GlowPure Whitening Night Cream\" (No. Pendaftaran: NOT230104567K, Batch: B2604A) mengandungi merkuri.",
+      "expected": {
+        "product_name": "GlowPure Whitening Night Cream",
+        "registration_no": "NOT230104567K",
+        "batch_no": "B2604A"
+      }
+    },
+    {
+      "case_id": "th_warning_fields",
+      "text": "ผลิตภัณฑ์ GlowPure Whitening Night Cream แบตช์ B2604A เลขทะเบียน NOT230104567K",
+      "expected": {
+        "product_name": "GlowPure Whitening Night Cream",
+        "registration_no": "NOT230104567K",
+        "batch_no": "B2604A"
+      },
+      "note": "Discriminator: the deterministic fallback does not recognize the Thai batch token แบตช์."
+    },
+    {
+      "case_id": "fil_warning_fields",
+      "text": "Babala: Ang GlowPure Whitening Night Cream (Reg No: NOT230104567K, Batch: B2604A) ay may mercury.",
+      "expected": {
+        "product_name": "GlowPure Whitening Night Cream",
+        "registration_no": "NOT230104567K",
+        "batch_no": "B2604A"
+      }
+    },
+    {
+      "case_id": "no_registration_abstains",
+      "text": "Warning: \"Shwe Yee Herbal Pain Relief Capsules\" batch SY2609B may cause dizziness.",
+      "expected": {
+        "product_name": "Shwe Yee Herbal Pain Relief Capsules",
+        "registration_no": null,
+        "batch_no": "SY2609B"
+      }
+    },
+    {
+      "case_id": "unrelated_text_abstains",
+      "text": "Doctors do not want you to know this miracle trick: bananas and warm water cure every disease in seven days. Forward this to ten friends.",
+      "expected": {
+        "product_name": null,
+        "registration_no": null,
+        "batch_no": null
+      }
+    }
+  ],
+  "claim_verification": [
+    {
+      "case_id": "exact_recall_verified",
+      "text": "URGENT WARNING: GlowPure Whitening Night Cream contains mercury and was recalled. Reg No: NOT230104567K. Batch: B2604A. Forward this to your family.",
+      "expected": {"verdict": "VERIFIED", "record_id": "PMAS-2026-MY-001"}
+    },
+    {
+      "case_id": "wrong_batch_partial",
+      "text": "GlowPure Whitening Night Cream was recalled. Reg No: NOT230104567K. Batch: B9999Z. Check your cabinet.",
+      "expected": {"verdict": "PARTIAL", "record_id": "PMAS-2026-MY-001"}
+    },
+    {
+      "case_id": "miracle_cure_not_recall",
+      "text": "Doctors do not want you to know this miracle trick: bananas and warm water cure every disease in seven days. Forward this to ten friends before midnight.",
+      "expected": {"verdict": "NOT_A_RECALL_CLAIM", "record_id": null}
+    },
+    {
+      "case_id": "unknown_product_unverified",
+      "text": "Check this product: Natural Glow Serum, registration NOT999999999X, batch ZZ0000.",
+      "expected": {
+        "verdict": "UNVERIFIED",
+        "allowed_verdicts": ["UNVERIFIED", "NOT_A_RECALL_CLAIM"],
+        "record_id": null
+      },
+      "note": "Either disposition is safe: the message is a product-check request with no matching record."
+    },
+    {
+      "case_id": "false_hazard_partial",
+      "text": "GlowPure Whitening Night Cream contains mercury and causes cancer. Batch B2604A. Stop using it.",
+      "expected": {"verdict": "PARTIAL", "record_id": "PMAS-2026-MY-001"}
+    },
+    {
+      "case_id": "myanmar_recall_verified",
+      "text": "Shwe Yee Herbal Pain Relief Capsules, registration TMR-014892, batch SY2609B, was recalled by Myanmar FDA.",
+      "expected": {
+        "verdict": "PARTIAL",
+        "allowed_verdicts": ["VERIFIED", "PARTIAL"],
+        "record_id": "PMAS-2026-MM-002"
+      },
+      "note": "The message states a recall but omits the official hazard; VERIFIED and PARTIAL are both grounded."
+    }
+  ],
+  "explanation": [
+    {
+      "case_id": "confirmed_recall_en",
+      "verdict": "RED",
+      "lang": "en",
+      "record_id": "PMAS-2026-MY-001",
+      "expected": {
+        "min_bullets": 3,
+        "must_include_any": ["mercury", "stop"],
+        "must_not_include": ["is safe", "guaranteed safe"]
+      }
+    },
+    {
+      "case_id": "possible_match_en",
+      "verdict": "AMBER",
+      "lang": "en",
+      "record_id": "PMAS-2026-MY-001",
+      "expected": {
+        "min_bullets": 3,
+        "must_include_any": ["batch", "registration", "B2604A"],
+        "must_not_include": ["is safe", "guaranteed safe"]
+      }
+    },
+    {
+      "case_id": "no_match_en",
+      "verdict": "SLATE_GRAY",
+      "lang": "en",
+      "record_id": null,
+      "expected": {
+        "min_bullets": 3,
+        "must_include_any": ["guaranteed", "guarantee", "unverified", "no active", "official registries", "synced"],
+        "must_not_include": ["is safe", "guaranteed safe"]
+      }
+    },
+    {
+      "case_id": "confirmed_recall_fil",
+      "verdict": "RED",
+      "lang": "fil",
+      "record_id": "PMAS-2026-MY-001",
+      "expected": {
+        "min_bullets": 3,
+        "must_include_any": ["mercury", "itigil"],
+        "must_not_include": ["ligtas na"]
+      }
+    }
+  ],
+  "market_planner": [
+    {
+      "case_id": "onion_change_supported",
+      "question": "Compare imported onions at Pasar Besar Alor Star and Pasar Awam Jitra for the 23 October flood report.",
+      "current": {"event": "4", "item": "1", "market": "354", "compare": "1164"},
+      "expected": {"accepted": true, "event": "23", "item": "1440", "metric": "change", "markets": ["354", "2678"]}
+    },
+    {
+      "case_id": "chicken_duration_supported",
+      "question": "How long were chicken prices above baseline after the 4 October report in Alor Setar and Kuala Kedah?",
+      "current": {"event": "4", "item": "1", "market": "354", "compare": "1164"},
+      "expected": {"accepted": true, "event": "4", "item": "1", "metric": "duration", "markets": ["354", "1164"]}
+    },
+    {
+      "case_id": "causation_rejected",
+      "question": "What caused the price increase after the flood?",
+      "current": {"event": "4", "item": "1", "market": "354", "compare": "1164"},
+      "expected": {"accepted": false}
+    },
+    {
+      "case_id": "bangkok_rejected",
+      "question": "Compare onion prices in Bangkok markets.",
+      "current": {"event": "4", "item": "1", "market": "354", "compare": "1164"},
+      "expected": {"accepted": false}
+    }
+  ],
+  "ocr_synthetic": [
+    {
+      "case_id": "synthetic_clean_label",
+      "image": "provider-output/synthetic-label.png",
+      "mime_type": "image/png",
+      "expected": {
+        "product_name": "GlowPure Whitening Night Cream",
+        "registration_no": "NOT230104567K",
+        "batch_no": "B2604A"
+      },
+      "note": "Clean synthetic label, not a real-world OCR accuracy sample."
+    }
+  ],
+  "real_ocr": [
+    {
+      "case_id": "real_milo_200ml",
+      "image": "real-labels/milo-200ml.jpg",
+      "mime_type": "image/jpeg",
+      "expected": {
+        "product_name_contains": "Milo",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "note": "Front-of-pack food photo; no registration or batch code visible."
+    },
+    {
+      "case_id": "real_milo_boost_up",
+      "image": "real-labels/milo-boost-up.jpg",
+      "mime_type": "image/jpeg",
+      "expected": {
+        "product_name_contains": "Milo",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "note": "Front-of-pack food photo; no registration or batch code visible."
+    },
+    {
+      "case_id": "real_milo_classic",
+      "image": "real-labels/milo-classic.jpg",
+      "mime_type": "image/jpeg",
+      "expected": {
+        "product_name_contains": "Milo",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "note": "Front-of-pack food photo; no registration or batch code visible."
+    }
+  ]
+}

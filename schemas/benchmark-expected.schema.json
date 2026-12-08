@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai4sdgs.example/schemas/benchmark-expected.schema.json",
+  "title": "ASEAN Public Tools Benchmark Expected Output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["case_id", "status", "metrics"],
+  "properties": {
+    "case_id": {"type": "string"},
+    "status": {"type": "string", "enum": ["pass", "abstain", "fail"]},
+    "metrics": {
+      "type": "object",
+      "additionalProperties": {"type": ["number", "string", "boolean", "null"]}
+    },
+    "evidence_record_ids": {"type": "array", "items": {"type": "string"}},
+    "manifest_id": {"type": "string"},
+    "notes": {"type": "string"}
+  }
+}

@@ -2,10 +2,11 @@
 
 ## Application summary
 
-Households need to identify official product warnings, while local planners need to see how staple prices move around a flood or regional shock. A single low-bandwidth, offline-first web entry point offers two tools aligned with the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (*Digital Public Services* and *Disaster Risk Reduction*):
+Households need to identify official product warnings and act on heat and haze risks, while local planners need to see how staple prices move around a flood or regional shock. A single low-bandwidth, offline-first web entry point offers three tools aligned with the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (*Digital Public Services*, *Climate Adaptation*, *Disaster Risk Reduction*, and *Accessibility & Inclusion*):
 
 1. **RecallRadar** uses optional AI to extract label fields or check forwarded Viber/WhatsApp/LINE messages for a person to verify before matching them deterministically against four ASEAN regulators (Malaysia NPRA, Philippines FDA, Singapore HSA, Myanmar FDA).
 2. **Food prices & floods** pairs dated ADINet disaster reports with observed PriceCatcher retail prices in Malaysia, and pairs a 24-month World Bank RTFP snapshot across 205 Myanmar markets with data-coverage and confidence indicators. A planner can ask a natural-language question; a language model selects a supported flood, staple, pair of markets and calculation, and the app validates that selection before computing the answer from recorded observations.
+3. **Heat & haze** estimates heat index, screens PM2.5 against WHO guideline bands, and generates profile-aware action cards for children, older adults, pregnant people, and outdoor workers. It runs offline and does not send location or health data.
 
 Malaysia is the primary worked flood-price example (directly matching the challenge's focus on Indonesia, Malaysia, the Philippines, Singapore and Thailand). Myanmar loads a compact 24-month snapshot of World Bank modeled estimates for 205 markets and six staples; Cambodia, Indonesia, Lao PDR, the Philippines and Timor-Leste link to monthly World Bank estimates. Those modeled estimates have a different cadence from Malaysia’s daily observed prices.
 
@@ -23,25 +24,26 @@ When a person is unsure, the app gives a trusted handoff rather than a diagnosis
 
 Reviewers can select **Try a seeded demo** to run the existing official *GlowPure Whitening Night Cream* recall record through the same evidence-to-action flow. The demo reuses the saved official API cache for an offline replay and does not fabricate a product, status, or impact result. Anonymous local counters record demo starts, official-notice opens, and source-coverage opens as usability signals only.
 
-## Pilot & user-testing checklist (before Dec 31, 2026)
+## Pilot runbook (deferred)
 
-To replace *"Field impact and adoption have yet to be measured"* with concrete MVP traction for the application form and pitch deck:
+Field sessions are deferred by project decision on 2026-12-08. No pilot results or field-impact claims are made. If the pilot is resumed, use this protocol:
 
 1. **Household test (5–15 participants):** Have users scan or enter 2 products (including a seeded recall like *GlowPure Whitening Night Cream*), check 1 forwarded message, and generate a 1-tap family warning card. Record: % who correctly identify a recalled product, time-to-verify, official-source recognition, next-action selection, and any false-confidence finding.
 2. **Planner test (3–5 NGO/local planners):** Have planners run the *Food prices & floods* example, inspect missing-quote gaps, and compare one Myanmar market against the national median. Record: % who can identify a missing observation, explain the 3-day baseline, and flag a market for follow-up.
 3. **Accessibility and language test:** Repeat the critical journey with large text, keyboard, screen reader, 320 CSS-pixel layouts, and English, Burmese, Malay, Thai, and Filipino fixtures. Record completion, terminology confusion, and translation defects by language and device class.
-4. **Log results** in slide 7 (*Traction & Pilot Evidence*) of the 10-slide pitch deck. Do not present local counters as population impact or causal health outcomes.
+4. **Heat & haze test (5–10 participants):** Ask caregivers, older adults, or outdoor workers to use a hot/hazy scenario, read the action card, and explain the next action. Record: comprehension, correct profile selection, copy completion, and whether they would check an official alert.
+5. **Log results** in `docs/pilot/RESULTS_TEMPLATE.md` and slide 7 (*Traction & Pilot Evidence*). Do not present local counters as population impact or causal health outcomes, and do not put placeholder or simulated numbers in the deck.
 
 ## 10-slide pitch deck outline (challenge limit: max 10 slides)
 
 1. **Title & Track:** ASEAN Public Tools — Digital Public Services & Disaster Risk Reduction.
 2. **Problem:** Fragmented, PDF/portal-siloed recall warnings and delayed food-price visibility during floods.
 3. **Users & Local Context:** ASEAN households/migrants (multi-language, messaging-app rumors) + local food-security planners.
-4. **Solution Overview:** Two low-bandwidth tools in one offline-first PWA + Rust/A2UI backend.
+4. **Solution Overview:** Three low-bandwidth tools in one offline-first PWA + Rust/A2UI backend.
 5. **Responsible AI Architecture:** AI as bounded parameter/label extractor; deterministic registry & price math.
-6. **Live Demo Highlights:** Malaysia PriceCatcher + ADINet flood comparison & RecallRadar 2-tap triage.
-7. **Traction & Pilot Evidence:** Working MVP, 239 verified Malaysia quotes, 205 Myanmar markets, 207+ recall notices, pilot test metrics.
-8. **SDG Impact & Inclusion:** SDG 2 (Zero Hunger), SDG 3 (Good Health), SDG 11 (Resilient Cities), SDG 16 (Transparent Institutions).
+6. **Live Demo Highlights:** Malaysia PriceCatcher + ADINet flood comparison, RecallRadar 2-tap triage, and the Heat & haze action card.
+7. **Implementation & Evaluation Evidence:** Working MVP, 239 verified Malaysia quotes, 205 Myanmar markets, 207+ recall notices, synthetic provider evaluation (18/18 extraction fields, 6/6 grounded claim verdicts, 4/4 market plans, one synthetic OCR contract check), real food-pack OCR (3/3 product names, no invented reg/batch), and an Android emulator full-suite smoke test covering RecallRadar, Heat & haze, Food prices & floods, the Evidence Passport summary and source health. No pilot/field metrics are claimed.
+8. **SDG Impact & Inclusion:** SDG 2 (Zero Hunger), SDG 3 (Good Health), SDG 11 (Resilient Cities), SDG 13 (Climate Action), SDG 16 (Transparent Institutions).
 9. **Sustainability & Scaling:** Open government/World Bank feeds, zero-login privacy, municipal/NGO adoption path.
 10. **Team & Ask:** Youth founders (18–35), March 2027 learning program readiness, US$5k–$10k grant use for Malaysia/ASEAN field pilots.
 
@@ -51,7 +53,7 @@ To replace *"Field impact and adoption have yet to be measured"* with concrete M
 - **0:20–0:55** Press **Ask AI** with the example onion question. Show how the model selects the 23 October 2025 report, imported onions, Pasar Besar Alor Star and Pasar Awam Jitra. Point to the three-day baseline and the seven-day follow-up. Alor Star falls from RM4.50 to RM4.29/kg. Jitra stays at RM4.50/kg.
 - **0:55–1:15** Expand the daily table. Follow the ADINet report and PriceCatcher source links. These are prices observed around a regional flood. Establishing the cause or measuring affordability would require additional evidence.
 - **1:15–1:40** Return to the chooser. In RecallRadar, type a product name. Show the matched fields and registry mode. In a demo deployment use the seeded GlowPure Whitening Night Cream example.
-- **1:40–2:00** Explain the proposed pilot with local planners and the next step of matching events and market records in another country. Add the applicant’s own motivation and team experience for the video essay.
+- **1:40–2:00** Explain that field piloting is deferred and describe the next step: matching events and market records in another country. Add the applicant’s own motivation and team experience for the video essay.
 
 ## Validate the Malaysian extract
 

@@ -21,7 +21,7 @@
 .filters select { min-height: 44px; font-size: 1rem; font-weight: 450; }
 .analysis { min-width: 0; container: analysis / inline-size; }
 .analysis .section:first-child { border-top: 2px solid var(--ink); }
-.analysis h2 { margin-top: .35rem; view-transition-name: panel-hero; width: fit-content; }
+.analysis h2 { margin-top: .35rem; width: fit-content; }
 .means td:not(:first-child) { font: 1.4rem Georgia, serif; font-variant-numeric: tabular-nums; }
 .finding { border-inline-start: 3px solid var(--brick); padding-inline-start: .85rem; margin: 1.1rem 0; }
 .chart { background: #fffefa; margin: .5rem 0; display: block; inline-size: 100%; block-size: auto; }

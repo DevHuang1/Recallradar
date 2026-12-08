@@ -1,0 +1,317 @@
+{
+  "captured_at": "2026-12-08T08:26:39.187987+00:00",
+  "data_mode": "demo",
+  "record_count": 8,
+  "manifest_id": null,
+  "metrics": {
+    "text_extraction": {
+      "cases": 6,
+      "field_accuracy": "18/18",
+      "invented_fields": 0,
+      "thai_batch_discriminator": "pass",
+      "rows": [
+        {
+          "case_id": "en_label_fields",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        },
+        {
+          "case_id": "ms_warning_fields",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        },
+        {
+          "case_id": "th_warning_fields",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        },
+        {
+          "case_id": "fil_warning_fields",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        },
+        {
+          "case_id": "no_registration_abstains",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        },
+        {
+          "case_id": "unrelated_text_abstains",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        }
+      ]
+    },
+    "claim_verification": {
+      "cases": 6,
+      "verdict_accuracy": "6/6",
+      "record_accuracy": "6/6",
+      "false_positive_records": 0,
+      "provider_first_attempt": "6/6",
+      "provider_final": "6/6",
+      "rows": [
+        {
+          "case_id": "exact_recall_verified",
+          "expected": {
+            "verdict": "VERIFIED",
+            "record_id": "PMAS-2026-MY-001"
+          },
+          "allowed_verdicts": [
+            "VERIFIED"
+          ],
+          "actual": {
+            "verdict": "VERIFIED",
+            "record_id": "PMAS-2026-MY-001"
+          },
+          "verdict_ok": true,
+          "record_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "wrong_batch_partial",
+          "expected": {
+            "verdict": "PARTIAL",
+            "record_id": "PMAS-2026-MY-001"
+          },
+          "allowed_verdicts": [
+            "PARTIAL"
+          ],
+          "actual": {
+            "verdict": "PARTIAL",
+            "record_id": "PMAS-2026-MY-001"
+          },
+          "verdict_ok": true,
+          "record_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "miracle_cure_not_recall",
+          "expected": {
+            "verdict": "NOT_A_RECALL_CLAIM",
+            "record_id": null
+          },
+          "allowed_verdicts": [
+            "NOT_A_RECALL_CLAIM"
+          ],
+          "actual": {
+            "verdict": "NOT_A_RECALL_CLAIM",
+            "record_id": null
+          },
+          "verdict_ok": true,
+          "record_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "unknown_product_unverified",
+          "expected": {
+            "verdict": "UNVERIFIED",
+            "allowed_verdicts": [
+              "UNVERIFIED",
+              "NOT_A_RECALL_CLAIM"
+            ],
+            "record_id": null
+          },
+          "allowed_verdicts": [
+            "UNVERIFIED",
+            "NOT_A_RECALL_CLAIM"
+          ],
+          "actual": {
+            "verdict": "UNVERIFIED",
+            "record_id": null
+          },
+          "verdict_ok": true,
+          "record_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "false_hazard_partial",
+          "expected": {
+            "verdict": "PARTIAL",
+            "record_id": "PMAS-2026-MY-001"
+          },
+          "allowed_verdicts": [
+            "PARTIAL"
+          ],
+          "actual": {
+            "verdict": "PARTIAL",
+            "record_id": "PMAS-2026-MY-001"
+          },
+          "verdict_ok": true,
+          "record_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "myanmar_recall_verified",
+          "expected": {
+            "verdict": "PARTIAL",
+            "allowed_verdicts": [
+              "VERIFIED",
+              "PARTIAL"
+            ],
+            "record_id": "PMAS-2026-MM-002"
+          },
+          "allowed_verdicts": [
+            "VERIFIED",
+            "PARTIAL"
+          ],
+          "actual": {
+            "verdict": "VERIFIED",
+            "record_id": "PMAS-2026-MM-002"
+          },
+          "verdict_ok": true,
+          "record_ok": true,
+          "attempts": 1
+        }
+      ]
+    },
+    "explanation": {
+      "cases": 4,
+      "guardrail_pass": "4/4",
+      "provider_first_attempt": "4/4",
+      "provider_final": "4/4",
+      "rows": [
+        {
+          "case_id": "confirmed_recall_en",
+          "bullets": 3,
+          "count_ok": true,
+          "include_ok": true,
+          "forbidden_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "possible_match_en",
+          "bullets": 3,
+          "count_ok": true,
+          "include_ok": true,
+          "forbidden_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "no_match_en",
+          "bullets": 3,
+          "count_ok": true,
+          "include_ok": true,
+          "forbidden_ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "confirmed_recall_fil",
+          "bullets": 3,
+          "count_ok": true,
+          "include_ok": true,
+          "forbidden_ok": true,
+          "attempts": 1
+        }
+      ]
+    },
+    "market_planner": {
+      "cases": 4,
+      "plan_accuracy": "4/4",
+      "provider_first_attempt": "4/4",
+      "provider_final": "4/4",
+      "rows": [
+        {
+          "case_id": "onion_change_supported",
+          "ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "chicken_duration_supported",
+          "ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "causation_rejected",
+          "ok": true,
+          "attempts": 1
+        },
+        {
+          "case_id": "bangkok_rejected",
+          "ok": true,
+          "attempts": 1
+        }
+      ]
+    },
+    "ocr_synthetic": {
+      "cases": 1,
+      "field_accuracy": "3/3",
+      "rows": [
+        {
+          "case_id": "synthetic_clean_label",
+          "checks": {
+            "product_name": true,
+            "registration_no": true,
+            "batch_no": true
+          }
+        }
+      ],
+      "note": "One clean synthetic label only; not a real-world OCR accuracy estimate."
+    },
+    "real_ocr": {
+      "cases": 3,
+      "product_name_recall": "3/3",
+      "registration_false_fields": 0,
+      "batch_false_fields": 0,
+      "rows": [
+        {
+          "case_id": "real_milo_200ml",
+          "product_name": "Nestlé MILO",
+          "product_ok": true,
+          "registration_ok": true,
+          "batch_ok": true
+        },
+        {
+          "case_id": "real_milo_boost_up",
+          "product_name": "Nestlé MILO",
+          "product_ok": true,
+          "registration_ok": true,
+          "batch_ok": true
+        },
+        {
+          "case_id": "real_milo_classic",
+          "product_name": "MILO",
+          "product_ok": true,
+          "registration_ok": true,
+          "batch_ok": true
+        }
+      ],
+      "note": "Three food front-of-pack photos; no medicine/cosmetic recall labels and no visible reg/batch ground truth."
+    },
+    "scope": {
+      "model_paths": [
+        "text extraction",
+        "claim grounding",
+        "explanation",
+        "market query planning",
+        "synthetic clean-label OCR",
+        "real-world food front-of-pack OCR"
+      ],
+      "not_measured": [
+        "medicine/cosmetic recall-label OCR",
+        "batch and registration extraction from real photos",
+        "blur, glare, rotation, crop, and non-Latin script OCR",
+        "translation fidelity",
+        "latency/cost distribution"
+      ],
+      "note": "Synthetic text, one synthetic clean label, and three Open Food Facts food-pack photos. No personal data or secrets are stored."
+    }
+  }
+}

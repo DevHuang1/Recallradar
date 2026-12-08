@@ -1,0 +1,54 @@
+{
+  "id": "corr_fixture_published",
+  "record_id": "PMAS-2026-MY-001",
+  "proposed_changes": [
+    {
+      "field": "batch_no",
+      "proposed_value": "B2604B"
+    }
+  ],
+  "reason": "The official notice lists a different batch code for this product.",
+  "supporting_url": "https://example.gov.my/notice",
+  "submitted_by": "Fixture reviewer",
+  "status": "published",
+  "manifest_id": "manifest-fixture-2026-12-07",
+  "created_at_unix": 1796608800,
+  "resolved_at_unix": 1796609400,
+  "resolution_note": "Official source checked. Published as a new immutable snapshot.",
+  "resulting_manifest_id": "manifest-fixture-2026-12-08",
+  "publication_state": "published",
+  "history": [
+    {
+      "status": "proposed",
+      "note": "The official notice lists a different batch code for this product.",
+      "reviewer": "Fixture reviewer",
+      "created_at_unix": 1796608800,
+      "publication_state": "not_published",
+      "resulting_manifest_id": null
+    },
+    {
+      "status": "under_review",
+      "note": "Reviewing the supporting notice.",
+      "reviewer": "Fixture regulator",
+      "created_at_unix": 1796609100,
+      "publication_state": "not_published",
+      "resulting_manifest_id": null
+    },
+    {
+      "status": "approved",
+      "note": "Evidence matches the official notice.",
+      "reviewer": "Fixture regulator",
+      "created_at_unix": 1796609300,
+      "publication_state": "not_published",
+      "resulting_manifest_id": null
+    },
+    {
+      "status": "published",
+      "note": "Official source checked. Published as a new immutable snapshot.",
+      "reviewer": "Fixture regulator",
+      "created_at_unix": 1796609400,
+      "publication_state": "published",
+      "resulting_manifest_id": "manifest-fixture-2026-12-08"
+    }
+  ]
+}

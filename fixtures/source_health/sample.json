@@ -1,0 +1,43 @@
+{
+  "generated_at_unix": 1796608800,
+  "manifest_id": "manifest-fixture-2026-12-07",
+  "manifest_status": "ok",
+  "data_mode": "live",
+  "mode": "manifest_or_live",
+  "sources": [
+    {
+      "source_id": "malaysia_npra",
+      "agency": "Malaysia NPRA safety information",
+      "country_code": "MY",
+      "dataset_kind": "recall",
+      "source_url": "https://www.npra.gov.my/",
+      "status": "healthy",
+      "last_success_unix": 1796605200,
+      "last_success_at": "2026-12-07T01:00:00Z",
+      "freshness_age_hours": 1,
+      "freshness_sla_hours": 72,
+      "snapshot_id": "snap-fixture-malaysia-npra",
+      "record_count": 8,
+      "parser_version": "malaysia-npra@1.0.0",
+      "errors": [],
+      "limitation": "Coverage is limited to notices available from the configured source page or feed."
+    },
+    {
+      "source_id": "myanmar_fda",
+      "agency": "Myanmar FDA safety alerts",
+      "country_code": "MM",
+      "dataset_kind": "recall",
+      "source_url": "https://www.fda.gov.mm/",
+      "status": "stale",
+      "last_success_unix": 1796000000,
+      "last_success_at": "2026-11-30T00:00:00Z",
+      "freshness_age_hours": 169,
+      "freshness_sla_hours": 72,
+      "snapshot_id": "snap-fixture-myanmar-fda",
+      "record_count": 1,
+      "parser_version": "myanmar-fda@1.0.0",
+      "errors": [],
+      "limitation": "Coverage is limited to notices available from the configured source page or feed."
+    }
+  ]
+}

@@ -85,10 +85,10 @@ body {
   transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
 }
 
-/* Motion: settle from 0.95 -> 1 over 260ms (never scale from 0) */
+/* Motion: settle from 0.98 -> 1 over 260ms (never hide content). */
 @keyframes duoSettle {
-  0% { opacity: 0; transform: scale(0.95) translateY(8px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
+  0% { transform: scale(0.98) translateY(4px); }
+  100% { transform: none; }
 }
 
 @keyframes eqBounce {
@@ -2043,3 +2043,32 @@ input[type="text"], input[type="number"], textarea, .claim-file-btn, .profile-se
   .top-controls .lang-select { flex: 1 1 7rem; }
   .type-card, .page-panel, .check-context { padding: 18px; }
 }
+#escalation-card {
+  margin-top: 12px;
+}
+
+#escalation-actions {
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+#escalation-history {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+
+.translation-status {
+  margin: -2px 0 10px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.translation-status.is-official { color: var(--success-text); }
+.translation-status.is-human_reviewed { color: var(--success-text); }
+.translation-status.is-machine_translated { color: var(--warning-text); }
+.translation-status.is-fallback { color: var(--warning-text); }
+.translation-status.is-not_available { color: var(--danger-text); }

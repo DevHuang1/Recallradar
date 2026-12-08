@@ -1,0 +1,42 @@
+[
+  {
+    "case_id": "confirmed_recall_states_hazard_and_stop_step",
+    "verdict": "RED",
+    "lang": "en",
+    "record_id": "PMAS-2026-MY-001",
+    "must_include": ["Mercury", "Stop using"],
+    "must_not_include": ["is safe", "guaranteed safe"]
+  },
+  {
+    "case_id": "possible_match_asks_for_batch_check",
+    "verdict": "AMBER",
+    "lang": "en",
+    "record_id": "PMAS-2026-MY-001",
+    "must_include": ["Partial match", "Batch"],
+    "must_not_include": ["is safe", "confirmed recall"]
+  },
+  {
+    "case_id": "no_match_never_claims_safety",
+    "verdict": "SLATE_GRAY",
+    "lang": "en",
+    "record_id": null,
+    "must_include": ["does not guarantee", "Unverified"],
+    "must_not_include": ["is safe", "guaranteed safe"]
+  },
+  {
+    "case_id": "burmese_no_match_is_localized",
+    "verdict": "SLATE_GRAY",
+    "lang": "my",
+    "record_id": null,
+    "must_include": ["ဘေးကင်း"],
+    "must_not_include": []
+  },
+  {
+    "case_id": "filipino_confirmed_recall_keeps_hazard",
+    "verdict": "RED",
+    "lang": "fil",
+    "record_id": "PMAS-2026-MY-001",
+    "must_include": ["Mercury", "Itigil"],
+    "must_not_include": ["ligtas na"]
+  }
+]

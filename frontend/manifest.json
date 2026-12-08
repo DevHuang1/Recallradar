@@ -2,7 +2,7 @@
   "id": "/",
   "name": "ASEAN public tools",
   "short_name": "ASEAN tools",
-  "description": "Check recall notices and compare food prices around documented floods.",
+  "description": "Verify ASEAN product recalls, screen heat and haze risk, and compare flood-related food prices.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",
@@ -11,7 +11,12 @@
   "orientation": "portrait-primary",
   "background_color": "#ffffff",
   "theme_color": "#183c36",
-  "categories": ["health", "medical", "utilities"],
+  "categories": ["health", "medical", "weather", "utilities"],
+  "shortcuts": [
+    {"name": "RecallRadar", "url": "/recall.html"},
+    {"name": "Heat & haze", "url": "/heat/"},
+    {"name": "Food prices & floods", "url": "/monitor/"}
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",

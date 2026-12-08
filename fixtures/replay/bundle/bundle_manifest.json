@@ -1,0 +1,28 @@
+{
+  "artifacts": [
+    {
+      "bytes": 946,
+      "path": "data/live/active_manifest.json",
+      "sha256": "a9401ee8658983d29b7c73ab4aa4ba97b0459ade154fba120d5403710ec2df6d"
+    },
+    {
+      "bytes": 1454,
+      "path": "data/snapshots/snap-replay-fixture-malaysia-npra/records.jsonl",
+      "sha256": "4e0d7a84234d26cdd38ba846da5c8736e25e4665a4fd2075a6368c6119e595fa"
+    },
+    {
+      "bytes": 954,
+      "path": "data/audit_events.jsonl",
+      "sha256": "aa0391c2c399e790930d5864bf7625b76a51a6e1251b9ef4866135539d8c8063"
+    }
+  ],
+  "bundle_version": "1.0.0",
+  "manifest_id": "manifest-replay-fixture-2026-12-07",
+  "manifest_status": "ok",
+  "verification": {
+    "manifest_file": "data/live/active_manifest.json",
+    "snapshot_files": [
+      "data/snapshots/snap-replay-fixture-malaysia-npra/records.jsonl"
+    ]
+  }
+}

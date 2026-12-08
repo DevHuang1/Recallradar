@@ -1,0 +1,18 @@
+{
+  "code": "pp_fedcba9876543210fedcba98",
+  "created_at_unix": 1796608800,
+  "manifest_id": null,
+  "manifest_status": "legacy",
+  "input_hash": "3333333333333333333333333333333333333333333333333333333333333333",
+  "output_hash": "4444444444444444444444444444444444444444444444444444444444444444",
+  "verdict": "SLATE_GRAY",
+  "verdict_label": "No Active Recall Found in Synced Registries (Unverified)",
+  "evidence_record_ids": [],
+  "agencies": [],
+  "source_urls": [],
+  "rule_version": "match-rules@1.0.0",
+  "model_version": null,
+  "uncertainty": "No verified match was found in the active registry. This does not prove the product is safe. The active registry may be incomplete, stale, or outdated.",
+  "signoff_status": "not_applicable",
+  "matched_record": null
+}

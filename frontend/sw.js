@@ -1,4 +1,4 @@
-const CACHE_NAME = "recallradar-asean-v23";
+const CACHE_NAME = "recallradar-asean-v41";
 const SHELL_CACHE = CACHE_NAME;
 
 const CORE_ASSETS = [
@@ -9,7 +9,23 @@ const CORE_ASSETS = [
   "/impact.html",
   "/outcome-reporting.js?v=web-1",
   "/outcome-reporting.css?v=web-1",
+  "/heat/",
+  "/heat/heat.css",
+  "/heat/heat.js",
+  "/heat/heat-model.mjs",
+  "/heat/official-alerts.json",
+  "/escalation.js",
+  "/escalation-model.mjs",
+  "/translation-status.mjs",
+  "/sources",
+  "/sources/",
+  "/sources/sources.css",
+  "/sources/sources.js",
+  "/passport.html",
+  "/passport.css",
+  "/passport.js",
   "/suite.css",
+  "/ui.css",
   "/monitor/monitor.js",
   "/site-i18n.js",
   "/monitor/prices.json",
@@ -19,10 +35,10 @@ const CORE_ASSETS = [
   "/monitor/myanmar.json",
   "/monitor/philippines.json",
   "/monitor/timor-leste.json",
-  "/styles.css?v=web-12",
-  "/app.js?v=web-12",
-  "/a2ui.js?v=web-11",
-  "/status/status.css?v=web-11",
+  "/styles.css?v=web-25",
+  "/app.js?v=web-25",
+  "/a2ui.js?v=web-25",
+  "/status/status.css?v=web-25",
   "/status/not-found.html",
   "/status/server-error.html",
   "/status/offline.html",
@@ -74,6 +90,8 @@ function isAdminApi(url) {
 
 function isCacheableApi(url) {
   if (url.pathname === "/api/meta") return true;
+  if (url.pathname === "/api/sources") return true;
+  if (url.pathname.startsWith("/api/passports/")) return true;
   if (url.pathname === "/api/recalls") {
     return !url.search || url.search === "?";
   }
@@ -115,7 +133,9 @@ async function statusPage(cache, path, status, fallback) {
 async function navigate(request, url) {
   const cache = await caches.open(SHELL_CACHE);
   const pageKey = url.pathname === "/" ? "/index.html" : url.pathname;
-  const home = ["/index.html", "/recall.html", "/monitor/", "/impact.html"].includes(pageKey);
+  const home =
+    ["/index.html", "/recall.html", "/monitor/", "/impact.html", "/heat/", "/sources", "/sources/"].includes(pageKey) ||
+    pageKey.startsWith("/p/");
   try {
     const response = await fetch(request, { cache: "no-cache" });
     if (response.ok && home) {

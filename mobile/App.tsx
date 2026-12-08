@@ -6,7 +6,6 @@ import {
   Linking,
   Modal,
   Pressable,
-  SafeAreaView,
   ScrollView,
   Share,
   StyleSheet,
@@ -15,6 +14,10 @@ import {
   TextInput,
   View,
 } from "react-native";
+import {
+  SafeAreaProvider,
+  SafeAreaView,
+} from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import * as ImagePicker from "expo-image-picker";
 import * as Speech from "expo-speech";
@@ -30,12 +33,14 @@ import {
   MatchResponse,
   RecallMeta,
   RecallRecord,
+  SourceHealthResponse,
 } from "./src/types";
 import {
   buildFamilyShareText,
   clearCachedRecalls,
   fetchMeta,
   fetchRecalls,
+  fetchSourceHealth,
   getCachedRecallsSavedAt,
   matchProduct,
   scanLabelPhoto,
@@ -47,6 +52,18 @@ import {
 import { A2uiRenderer } from "./src/components/A2uiRenderer";
 import { ScoreMeter, TypingDots } from "./src/components/MicroWidgets";
 import { TactileButton } from "./src/components/TactileButton";
+import { HeatScreen } from "./src/HeatScreen";
+import { FoodScreen } from "./src/FoodScreen";
+import { advanceEscalation, getEscalation, Escalation, EscalationState } from "./src/escalation";
+import { ESCALATION_ACTION_LABELS, ESCALATION_LABELS, nextStates } from "./src/escalation-model";
+import {
+  sourceHealthLine,
+  sourceNeedsAttention,
+  sourceProvenanceLine,
+  sourceStatusLabel,
+  sourceStatusTone,
+} from "./src/source-health";
+import { displayedSummary, speechLangFor, translationLabel, translationNotice, translationStatusFor } from "./src/translation";
 
 const CABINET_STORAGE_KEY = "recallradar_mobile_cabinet_v1";
 const SERVER_STORAGE_KEY = "recallradar_mobile_server_url_v1";
@@ -61,7 +78,7 @@ const BUILD_PROFILE = process.env.EXPO_PUBLIC_BUILD_PROFILE || "development";
 const CONFIGURED_SERVER_URL = process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || "";
 const DEFAULT_SERVER_URL = BUILD_PROFILE === "development" ? CONFIGURED_SERVER_URL || "http://localhost:8080" : CONFIGURED_SERVER_URL;
 
-type TabId = "check" | "helper" | "rumor" | "cabinet" | "list" | "sources";
+type TabId = "check" | "helper" | "rumor" | "cabinet" | "list" | "heat" | "food" | "sources";
 
 const LABEL_FIELDS = [
   ["product_name", "Product name"],
@@ -206,6 +223,10 @@ export default function App() {
   const [cachedRecallsSavedAt, setCachedRecallsSavedAt] = useState<number | null>(null);
   const [cabinet, setCabinet] = useState<CabinetItem[]>([]);
   const [meta, setMeta] = useState<RecallMeta | null>(null);
+  const [sourceHealth, setSourceHealth] = useState<SourceHealthResponse | null>(null);
+  const [escalation, setEscalation] = useState<Escalation | null>(null);
+  const [passport, setPassport] = useState<any | null>(null);
+  const [passportBusy, setPassportBusy] = useState(false);
   const [alerts, setAlerts] = useState<MobileAlert[]>([]);
   const [autoAlertsEnabled, setAutoAlertsEnabled] = useState(false);
   const [profileRole, setProfileRole] = useState("general");
@@ -228,6 +249,8 @@ export default function App() {
   const latestCheckState = useRef({ cabinet, alerts, recalls, lang, serverUrl });
   const theme = darkMode ? DARK_THEME : LIGHT_THEME;
   const fs = largeText ? 1.16 : 1.0;
+  const sourceToneColor = (tone: string) =>
+    tone === "ok" ? theme.green : tone === "bad" ? theme.red : tone === "warn" ? theme.amber : theme.muted;
 
   const clearOfflineData = () => {
     Alert.alert(
@@ -264,6 +287,25 @@ export default function App() {
   useEffect(() => {
     latestCheckState.current = { cabinet, alerts, recalls, lang, serverUrl };
   }, [cabinet, alerts, recalls, lang, serverUrl]);
+
+  useEffect(() => {
+    let active = true;
+    const recordId = matchResult?.matched_record?.id;
+    if (!recordId) {
+      setEscalation(null);
+      return;
+    }
+    getEscalation(recordId)
+      .then((value) => {
+        if (active) setEscalation(value);
+      })
+      .catch(() => {
+        if (active) setEscalation(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [matchResult?.matched_record?.id]);
 
   useEffect(() => {
     (async () => {
@@ -312,6 +354,12 @@ export default function App() {
       }
 
       try {
+        setSourceHealth(await fetchSourceHealth(url));
+      } catch {
+        // The Sources tab will explain that no cached health report is available.
+      }
+
+      try {
         const welcome = await sendA2uiChat(url, "help", null, preferredLang, savedProfile || "general");
         setChatTurns([{ id: "init", role: "a2ui", messages: welcome.messages }]);
       } catch {
@@ -336,9 +384,9 @@ export default function App() {
     await AsyncStorage.setItem(CHECKS_STORAGE_KEY, String(next));
   };
 
-  const speak = (text: string) => {
+  const speak = (text: string, speakLang: LangCode = lang) => {
     Speech.stop();
-    Speech.speak(text, { language: TTS_LOCALE[lang] });
+    Speech.speak(text, { language: TTS_LOCALE[speakLang] });
   };
 
   const shareFamily = async (text: string, title = "Official Recall Warning") => {
@@ -580,14 +628,57 @@ export default function App() {
     }
   };
 
-  const refreshSourceData = async () => {
+  const createPassport = async () => {    const input = matchResult?.extracted_input;
+    if (!input) {
+      Alert.alert("Run a check first", "Check a product before creating an evidence passport.");
+      return;
+    }
+    if (passportBusy) return;
+    setPassportBusy(true);
     try {
-      const latestMeta = await fetchMeta(serverUrl);
-      const latestRecalls = await fetchRecalls(serverUrl);
-      setMeta(latestMeta);
-      setRecalls(latestRecalls);
-      Alert.alert("Updated", `Source status refreshed (${latestMeta.record_count} records).`);
-    } catch {
+      const response = await fetch(`${serverUrl}/api/passports`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not create the passport.");
+      setPassport(data);
+    } catch (error: any) {
+      Alert.alert("Passport unavailable", error?.message || "Try again when the server is online.");
+    } finally {
+      setPassportBusy(false);
+    }
+  };
+
+  const sharePassport = async () => {
+    if (!passport) return;
+    const lines = [
+      `Evidence passport ${passport.code}`,
+      passport.verdict_label || passport.verdict,
+      `Manifest: ${passport.manifest_id || "legacy registry"}`,
+      `Signed off: ${passport.signoff_status || "unknown"}`,
+      passport.uncertainty,
+      ...(passport.source_urls || []),
+    ];
+    await Share.share({
+      message: lines.join("\n"),
+      title: `Evidence passport ${passport.code}`,
+    });
+  };
+
+  const refreshSourceData = async () => {
+    const [metaResult, recallsResult, healthResult] = await Promise.allSettled([
+      fetchMeta(serverUrl),
+      fetchRecalls(serverUrl),
+      fetchSourceHealth(serverUrl),
+    ]);
+    if (metaResult.status === "fulfilled") setMeta(metaResult.value);
+    if (recallsResult.status === "fulfilled") setRecalls(recallsResult.value);
+    if (healthResult.status === "fulfilled") setSourceHealth(healthResult.value);
+    if (metaResult.status === "fulfilled") {
+      Alert.alert("Updated", `Source status refreshed (${metaResult.value.record_count} records).`);
+    } else {
       Alert.alert("Offline", "Could not refresh source status. Showing the last available data.");
     }
   };
@@ -609,6 +700,7 @@ export default function App() {
     }
     labelRequestInProgress.current = true;
     setCheckingLabel(true);
+    setPassport(null);
     setStatusMsg(lang === "fil" ? "Sinusuri ang mga naka-sync na listahan ng ASEAN…" : "Checking recall records…");
     try {
       const res = await matchProduct(serverUrl, payload, lang, recalls);
@@ -651,6 +743,7 @@ export default function App() {
       if (picked.canceled || !asset?.base64) return;
 
       setMatchResult(null);
+      setPassport(null);
       setStatusMsg("Reading label photo…");
       const fields = await scanLabelPhoto(
         serverUrl,
@@ -745,7 +838,8 @@ export default function App() {
   const verdictY = verdictPop.interpolate({ inputRange: [0, 1], outputRange: [14, 0] });
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
+    <SafeAreaProvider>
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]} edges={["top", "left", "right"]}>
       <StatusBar style={darkMode ? "light" : "dark"} />
 
       {/* TOP BAR */}
@@ -870,6 +964,7 @@ export default function App() {
                 const items = await fetchRecalls(normalizedUrl);
                 setRecalls(items);
                 try { setMeta(await fetchMeta(normalizedUrl)); } catch { setMeta(null); }
+                try { setSourceHealth(await fetchSourceHealth(normalizedUrl)); } catch { setSourceHealth(null); }
                 setShowServerConfig(false);
                 Alert.alert("Saved", `Connected to ${normalizedUrl} (${items.length} records).`);
               }}
@@ -894,6 +989,8 @@ export default function App() {
         {(
           [
             ["check", localizedCopy(lang, "check", "Check")],
+            ["heat", localizedCopy(lang, "heat", "Heat")],
+            ["food", localizedCopy(lang, "food", "Food")],
             ["helper", localizedCopy(lang, "helper", "Helper")],
             ["rumor", localizedCopy(lang, "rumor", "Rumor")],
           ] as [TabId, string][]
@@ -1095,9 +1192,39 @@ export default function App() {
                   fontScale={fs}
                 />
                 <Text style={{ color: theme.text, fontSize: 15 * fs, fontWeight: "600", marginVertical: 10, lineHeight: 22 * fs }}>
-                  {matchResult.plain_language_summary}
-                  {lang === "fil" && matchResult.matched_record && !matchResult.matched_record.plain_language_summary.fil ? ` ${localizedCopy(lang, "english_fallback", "")}` : ""}
+                  {displayedSummary(
+                    matchResult.matched_record,
+                    lang,
+                    matchResult.plain_language_summary
+                  )}
                 </Text>
+                {matchResult.matched_record && (
+                  <Text
+                    style={{
+                      color: ["machine_translated", "fallback", "not_available"].includes(
+                        translationStatusFor(matchResult.matched_record, lang)
+                      )
+                        ? theme.amberLip
+                        : theme.muted,
+                      fontSize: 12 * fs,
+                      fontWeight: "700",
+                      marginTop: -4,
+                      marginBottom: 10,
+                      lineHeight: 17 * fs,
+                    }}
+                  >
+                    {translationLabel(matchResult.matched_record, lang)} ·{" "}
+                    {translationNotice(matchResult.matched_record, lang)}
+                  </Text>
+                )}
+                {(matchResult.manifest_id || (matchResult.evidence_record_ids?.length || 0) > 0) && (
+                  <Text style={{ color: theme.muted, fontSize: 12 * fs, marginBottom: 10, lineHeight: 17 * fs }}>
+                    {matchResult.manifest_id ? `Snapshot: ${matchResult.manifest_id}\n` : ""}
+                    {matchResult.evidence_record_ids?.length
+                      ? `Evidence: ${matchResult.evidence_record_ids.join(", ")}`
+                      : ""}
+                  </Text>
+                )}
 
                 <View style={{ gap: 8, marginBottom: 12 }}>
                   <Text style={[styles.h2, { color: theme.text, fontSize: 16 * fs }]}>What we checked</Text>
@@ -1179,11 +1306,91 @@ export default function App() {
                   </Text>
                 </View>
 
+                {matchResult.matched_record && escalation && (
+                  <View style={[styles.panel, { backgroundColor: theme.surfaceSub, borderColor: theme.border, borderBottomColor: theme.borderLip }]}>
+                    <View style={styles.topRow}>
+                      <Text style={[styles.h2, { color: theme.text, fontSize: 15 * fs }]}>Next steps</Text>
+                      <Text style={{ color: theme.blue, fontWeight: "800", fontSize: 11 * fs }}>
+                        {ESCALATION_LABELS[escalation.state] || escalation.state}
+                      </Text>
+                    </View>
+                    <Text style={{ color: theme.muted, fontSize: 11 * fs, marginTop: 4 }}>
+                      Local checklist. It stays on this phone and is not sent to an agency.
+                    </Text>
+                    <View style={styles.rowGap}>
+                      {nextStates(escalation.state).length === 0 ? (
+                        <Text style={{ color: theme.muted, fontSize: 11 * fs }}>This checklist is complete.</Text>
+                      ) : (
+                        nextStates(escalation.state).map((next: string) => (
+                        <Pressable
+                          key={next}
+                          onPress={async () => {
+                            const updated = await advanceEscalation(
+                              matchResult.matched_record!.id,
+                              next as EscalationState
+                            ).catch(() => null);
+                            if (updated) setEscalation(updated);
+                          }}
+                          style={{
+                            borderWidth: 1,
+                            borderColor: theme.border,
+                            borderRadius: 10,
+                            paddingHorizontal: 8,
+                            paddingVertical: 6,
+                            backgroundColor: theme.surface,
+                          }}
+                        >
+                          <Text style={{ color: theme.text, fontSize: 11 * fs, fontWeight: "700" }}>
+                            {(ESCALATION_ACTION_LABELS as Record<string, string>)[next] || next}
+                          </Text>
+                        </Pressable>
+                      ))
+                      )}
+                    </View>
+                  </View>
+                )}
+
+                {passport && (
+                  <View style={[styles.panel, { backgroundColor: theme.surfaceSub, borderColor: theme.border, borderBottomColor: theme.borderLip }]}>
+                    <Text style={[styles.h2, { color: theme.text, fontSize: 15 * fs }]}>Evidence passport</Text>
+                    <Text style={{ color: theme.text, fontSize: 13 * fs, fontWeight: "700", marginTop: 6 }}>
+                      {passport.verdict_label || passport.verdict}
+                    </Text>
+                    <Text selectable style={{ color: theme.muted, fontSize: 11 * fs, marginTop: 4 }}>
+                      {passport.code}
+                    </Text>
+                    <Text style={{ color: theme.muted, fontSize: 11 * fs, marginTop: 4, lineHeight: 16 * fs }}>
+                      Manifest: {passport.manifest_id || "legacy registry"} · Signed off: {passport.signoff_status || "unknown"}
+                    </Text>
+                    <Text style={{ color: theme.text, fontSize: 11 * fs, marginTop: 6, lineHeight: 16 * fs }}>
+                      {passport.uncertainty}
+                    </Text>
+                    <View style={styles.rowGap}>
+                      <Pressable
+                        accessibilityRole="link"
+                        onPress={() =>
+                          Linking.openURL(`${serverUrl}/p/${encodeURIComponent(passport.code)}`).catch(() =>
+                            Alert.alert("Could not open the passport")
+                          )
+                        }
+                      >
+                        <Text style={{ color: theme.blue, fontWeight: "800", fontSize: 12 * fs }}>Open passport page</Text>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" onPress={sharePassport}>
+                        <Text style={{ color: theme.blue, fontWeight: "800", fontSize: 12 * fs }}>Share passport</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                )}
+
                 <View style={styles.rowGap}>
                   <TactileButton
                     label={localizedCopy(lang, "read_aloud", "Read Aloud")}
                     onPress={() =>
-                      speak(`${matchResult.verdict_label}. ${matchResult.plain_language_summary}`)
+                      speak(
+                        `${matchResult.verdict_label}. ${displayedSummary(matchResult.matched_record, lang, matchResult.plain_language_summary)}`,
+                        speechLangFor(matchResult.matched_record, lang)
+                      )
                     }
                     bgColor={theme.surface}
                     lipColor={theme.borderLip}
@@ -1195,12 +1402,17 @@ export default function App() {
                     <>
                       <TactileButton
                         label={localizedCopy(lang, "warn_family", "Warn Family")}
-                        onPress={() =>
-                          shareFamily(
+                        onPress={async () => {
+                          await shareFamily(
                             buildFamilyShareText(matchResult.matched_record!, lang),
                             `Recall Alert: ${matchResult.matched_record!.product_name}`
-                          )
-                        }
+                          );
+                          const updated = await advanceEscalation(
+                            matchResult.matched_record!.id,
+                            "family_notified"
+                          ).catch(() => null);
+                          if (updated) setEscalation(updated);
+                        }}
                         bgColor={theme.green}
                         lipColor={theme.greenLip}
                         textColor="#ffffff"
@@ -1209,7 +1421,12 @@ export default function App() {
                       />
                       <TactileButton
                         label={localizedCopy(lang, "already_used", "Already Used?")}
-                        onPress={() => {
+                        onPress={async () => {
+                          const updated = await advanceEscalation(
+                            matchResult.matched_record!.id,
+                            "action_started"
+                          ).catch(() => null);
+                          if (updated) setEscalation(updated);
                           setTab("helper");
                           pushA2uiTurn(null, {
                             name: "triage_used",
@@ -1237,6 +1454,15 @@ export default function App() {
                       />
                     </>
                   )}
+                  <TactileButton
+                    label={passportBusy ? "Creating…" : "Evidence passport"}
+                    onPress={createPassport}
+                    bgColor={theme.surface}
+                    lipColor={theme.borderLip}
+                    borderColor={theme.border}
+                    textColor={theme.text}
+                    fontSize={13 * fs}
+                  />
                 </View>
               </Animated.View>
             )}
@@ -1502,6 +1728,10 @@ export default function App() {
           </View>
         )}
 
+        {tab === "heat" && <HeatScreen theme={theme} fs={fs} />}
+
+        {tab === "food" && <FoodScreen theme={theme} fs={fs} serverUrl={serverUrl} />}
+
         {tab === "sources" && (
           <View style={styles.stack}>
             <View style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.border, borderBottomColor: theme.borderLip }]}>
@@ -1509,25 +1739,51 @@ export default function App() {
               <Text style={{ color: theme.muted, fontSize: 13 * fs, marginTop: 6 }}>
                 {meta ? `${meta.source_label} · ${meta.record_count} records · ${meta.data_mode === "demo" ? "demo" : freshnessState(meta.last_synced_unix)} · updated ${relativeTime(meta.last_synced_unix)}` : cachedRecallsSavedAt ? `Offline cache · saved ${relativeTime(Math.floor(cachedRecallsSavedAt / 1000))} ago` : "Source update status is unavailable while offline."}
               </Text>
-              <Text style={{ color: theme.muted, fontSize: 12 * fs, marginVertical: 8 }}>{localizedCopy(lang, "source_hint", "Agencies represented and last successful update.")}</Text>
+              {sourceHealth && (
+                <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 4 }}>
+                  Manifest: {sourceHealth.manifest_id || "legacy"} · generated {relativeTime(sourceHealth.generated_at_unix)}
+                </Text>
+              )}
+              <Text style={{ color: theme.muted, fontSize: 12 * fs, marginVertical: 8 }}>{localizedCopy(lang, "source_hint", "Agencies represented, freshness age, SLA, and last successful update.")}</Text>
               <TactileButton label={localizedCopy(lang, "refresh_status", "Refresh source status")} onPress={refreshSourceData} bgColor={theme.surfaceSub} lipColor={theme.borderLip} borderColor={theme.border} textColor={theme.text} fontSize={13 * fs} />
               <TactileButton label="View reviewed change log" onPress={() => Linking.openURL(`${serverUrl.replace(/\/+$/, "")}/changelog.html`)} bgColor={theme.surfaceSub} lipColor={theme.borderLip} borderColor={theme.border} textColor={theme.text} fontSize={13 * fs} />
-              {meta?.source_coverage?.map((source) => (
-                <View key={source.country_code} style={[styles.sourceCard, { borderColor: theme.border, backgroundColor: theme.surfaceSub }]}>
-                  {(() => {
-                    const freshness = freshnessState(source.last_success_unix, source.status);
-                    return <>
-                  <View style={styles.topRow}>
-                    <Text style={{ color: theme.text, fontWeight: "800", flex: 1, fontSize: 14 * fs }}>{source.agency} · {source.country_code}</Text>
-                    <Text style={{ color: source.status === "ok" ? theme.green : theme.amber, fontWeight: "900", fontSize: 11 * fs }}>{source.status.replaceAll("_", " ").toUpperCase()}</Text>
+              {sourceHealth?.sources?.length ? sourceHealth.sources.map((source) => {
+                const tone = sourceStatusTone(source.status);
+                return (
+                  <View key={source.source_id} style={[styles.sourceCard, { borderColor: tone === "bad" ? theme.redBorder : theme.border, backgroundColor: tone === "bad" ? theme.redSoft : sourceNeedsAttention(source) ? theme.amberSoft : theme.surfaceSub }]}>
+                    <View style={styles.topRow}>
+                      <Text style={{ color: theme.text, fontWeight: "800", flex: 1, fontSize: 14 * fs }}>{source.agency} · {source.country_code}</Text>
+                      <Text style={{ color: sourceToneColor(tone), fontWeight: "900", fontSize: 11 * fs }}>{sourceStatusLabel(source.status).toUpperCase()}</Text>
+                    </View>
+                    <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>{source.dataset_kind.replaceAll("_", " ")} · {sourceHealthLine(source)}</Text>
+                    <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>{sourceProvenanceLine(source)}</Text>
+                    {!!source.errors?.length && source.errors.map((error, index) => <Text key={`${source.source_id}-error-${index}`} style={{ color: theme.red, fontSize: 12 * fs, marginTop: 4 }}>{error}</Text>)}
+                    <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 6, lineHeight: 17 * fs }}>{source.limitation}</Text>
+                    {!!source.source_url && <Pressable onPress={() => Linking.openURL(source.source_url)}><Text style={{ color: theme.blue, fontWeight: "800", marginTop: 6 }}>{localizedCopy(lang, "official_notice", "Open official source")}</Text></Pressable>}
                   </View>
-                  <Text style={{ color: freshness === "fresh" ? theme.green : freshness === "aging" ? theme.amber : theme.red, fontWeight: "800", fontSize: 12 * fs, marginTop: 3 }}>{source.record_count} records loaded · {freshness} · last successful update {relativeTime(source.last_success_unix)}</Text>
-                  {!!source.source_url && <Pressable onPress={() => Linking.openURL(source.source_url!)}><Text style={{ color: theme.blue, fontWeight: "800", marginTop: 6 }}>Open source</Text></Pressable>}
-                  {source.errors?.map((error, index) => <Text key={`${source.country_code}-error-${index}`} style={{ color: theme.red, fontSize: 12 * fs, marginTop: 4 }}>{error}</Text>)}
-                    </>;
-                  })()}
-                </View>
-              ))}
+                );
+              }) : meta?.source_coverage?.length ? (
+                <>
+                  <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 10 }}>
+                    Detailed source health is unavailable offline. Showing the cached coverage summary.
+                  </Text>
+                  {meta.source_coverage.map((source) => (
+                    <View key={source.country_code} style={[styles.sourceCard, { borderColor: theme.border, backgroundColor: theme.surfaceSub }]}>
+                      <View style={styles.topRow}>
+                        <Text style={{ color: theme.text, fontWeight: "800", flex: 1, fontSize: 14 * fs }}>{source.agency} · {source.country_code}</Text>
+                        <Text style={{ color: source.status === "ok" ? theme.green : theme.amber, fontWeight: "900", fontSize: 11 * fs }}>{source.status.replaceAll("_", " ").toUpperCase()}</Text>
+                      </View>
+                      <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>{source.record_count} records loaded · last successful update {relativeTime(source.last_success_unix)}</Text>
+                      {!!source.source_url && <Pressable onPress={() => Linking.openURL(source.source_url!)}><Text style={{ color: theme.blue, fontWeight: "800", marginTop: 6 }}>Open source</Text></Pressable>}
+                      {source.errors?.map((error, index) => <Text key={`${source.country_code}-error-${index}`} style={{ color: theme.red, fontSize: 12 * fs, marginTop: 4 }}>{error}</Text>)}
+                    </View>
+                  ))}
+                </>
+              ) : (
+                <Text style={{ color: theme.muted, fontSize: 13 * fs, marginTop: 10 }}>
+                  No source-health report is available offline. Reconnect and refresh to load freshness and snapshot details.
+                </Text>
+              )}
               <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 12 }}>
                 A missing match is not proof that a product is safe. Coverage depends on the sources listed here.
               </Text>
@@ -1575,7 +1831,8 @@ export default function App() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 

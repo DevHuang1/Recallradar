@@ -1,0 +1,85 @@
+[
+  {
+    "case_id": "forward_exact_details",
+    "text": "URGENT: GlowPure Whitening Night Cream (Reg No: NOT230104567K, Batch B2604A) contains banned mercury. Stop using it now.",
+    "expected": {
+      "registration_no": "NOT230104567K",
+      "batch_no": "B2604A",
+      "product_contains": "GlowPure"
+    }
+  },
+  {
+    "case_id": "label_multiline_fields",
+    "text": "Product: Shwe Yee Herbal Pain Relief Capsules\nRegistration No: TMR-014892\nBatch No: SY2609B\nMyanmar FDA recall",
+    "expected": {
+      "registration_no": "TMR-014892",
+      "batch_no": "SY2609B",
+      "product_contains": "Shwe Yee"
+    }
+  },
+  {
+    "case_id": "quoted_product_with_lot",
+    "text": "The agency recalled \"GlowPure Whitening Night Cream\" after tests found mercury. Registration number NOT230104567K and lot B2604A.",
+    "expected": {
+      "registration_no": "NOT230104567K",
+      "batch_no": "B2604A",
+      "product_contains": "GlowPure"
+    }
+  },
+  {
+    "case_id": "product_and_batch_without_registration",
+    "text": "Warning: \"Shwe Yee Herbal Pain Relief Capsules\" batch SY2609B may cause dizziness.",
+    "expected": {
+      "registration_no": null,
+      "batch_no": "SY2609B",
+      "product_contains": "Shwe Yee"
+    }
+  },
+  {
+    "case_id": "registration_with_spaces",
+    "text": "Please check batch no. B2604A for GlowPure cream, registration no. NOT 230104567 K.",
+    "expected": {
+      "registration_no": "NOT 230104567 K",
+      "batch_no": "B2604A",
+      "product_contains": "GlowPure"
+    }
+  },
+  {
+    "case_id": "malay_warning_with_ids",
+    "text": "AMARAN: Produk \"GlowPure Whitening Night Cream\" (No. Pendaftaran: NOT230104567K, Batch: B2604A) mengandungi merkuri.",
+    "expected": {
+      "registration_no": "NOT230104567K",
+      "batch_no": "B2604A",
+      "product_contains": "GlowPure"
+    }
+  },
+  {
+    "case_id": "thai_warning_with_latin_ids",
+    "text": "ผลิตภัณฑ์ GlowPure Whitening Night Cream แบตช์ B2604A เลขทะเบียน NOT230104567K",
+    "expected": {
+      "registration_no": "NOT230104567K",
+      "batch_no": "B2604A",
+      "product_contains": "GlowPure"
+    }
+  },
+  {
+    "case_id": "burmese_script_only",
+    "text": "ဂလိုးပျူ ခရင်မ်တွင် ပြဒါးပါဝင်သည်။ အသုံးပြုခြင်းကို ရပ်ပါ။",
+    "expected": {
+      "registration_no": null,
+      "batch_no": null,
+      "product_contains": null,
+      "note": "Deterministic fallback has no Burmese-script extractor; the model path is not covered by this offline fixture."
+    }
+  },
+  {
+    "case_id": "unrelated_health_spam",
+    "text": "Doctors do not want you to know this miracle trick: bananas and warm water cure every disease in seven days. Forward this to ten friends.",
+    "expected": {
+      "registration_no": null,
+      "batch_no": null,
+      "product_contains": null,
+      "note": "Negative control: no registration or batch identifier should be invented."
+    }
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "case_id": "forward_matches_official_record",
+    "text": "URGENT WARNING! A friend sent this: GlowPure Whitening Night Cream contains mercury and was recalled. Reg No: NOT230104567K. Batch: B2604A. Please forward to family groups.",
+    "expected": {
+      "record_id": "PMAS-2026-MY-001",
+      "verdict": "RED"
+    }
+  },
+  {
+    "case_id": "wrong_batch_is_possible_not_confirmed",
+    "text": "GlowPure Whitening Night Cream was recalled. Reg No: NOT230104567K. Batch: B9999Z. Check your cabinet.",
+    "expected": {
+      "record_id": "PMAS-2026-MY-001",
+      "verdict": "AMBER"
+    }
+  },
+  {
+    "case_id": "product_only_is_possible_not_confirmed",
+    "text": "Is \"GlowPure Whitening Night Cream\" safe? I saw it in a shop today.",
+    "expected": {
+      "record_id": "PMAS-2026-MY-001",
+      "verdict": "AMBER"
+    }
+  },
+  {
+    "case_id": "myanmar_record_matches",
+    "text": "Shwe Yee Herbal Pain Relief Capsules, registration TMR-014892, batch SY2609B, was recalled by Myanmar FDA.",
+    "expected": {
+      "record_id": "PMAS-2026-MM-002",
+      "verdict": "RED"
+    }
+  },
+  {
+    "case_id": "unrelated_cure_claim_is_unverified",
+    "text": "Doctors do not want you to know this miracle trick: bananas and warm water cure every disease in seven days. Forward this to ten friends before midnight.",
+    "expected": {
+      "record_id": null,
+      "verdict": "SLATE_GRAY"
+    }
+  },
+  {
+    "case_id": "unknown_registration_is_unverified",
+    "text": "Check this product: Natural Glow Serum, registration NOT999999999X, batch ZZ0000.",
+    "expected": {
+      "record_id": null,
+      "verdict": "SLATE_GRAY"
+    }
+  }
+]

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai4sdgs.example/schemas/source-registry.schema.json",
+  "title": "ASEAN Public Tools Source Registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["registry_version", "generated_at", "sources"],
+  "properties": {
+    "registry_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/source"}
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "name", "provider", "country_code", "dataset_kind", "canonical_url", "access_method", "parser", "contract_version", "freshness_sla_hours", "enabled", "retention_class", "license_or_access_note"],
+      "properties": {
+        "source_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{2,63}$"},
+        "name": {"type": "string", "minLength": 2},
+        "provider": {"type": "string", "minLength": 2},
+        "country_code": {"type": "string", "pattern": "^[A-Z]{2}$"},
+        "dataset_kind": {"type": "string", "enum": ["recall", "price", "flood", "weather", "other"]},
+        "canonical_url": {"type": "string", "format": "uri", "pattern": "^https://"},
+        "feed_urls": {"type": "array", "items": {"type": "string", "format": "uri"}, "uniqueItems": true},
+        "access_method": {"type": "string", "enum": ["html", "rss", "json", "csv", "pdf", "api", "manual"]},
+        "parser": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]+@[0-9]+\\.[0-9]+\\.[0-9]+$"},
+        "contract_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+        "freshness_sla_hours": {"type": "integer", "minimum": 1, "maximum": 8760},
+        "enabled": {"type": "boolean"},
+        "retention_class": {"type": "string", "enum": ["public_metadata_only", "public_raw_permitted", "permissioned_raw"]},
+        "license_or_access_note": {"type": "string", "minLength": 10},
+        "contact": {"type": "string", "format": "email"},
+        "notes": {"type": "string"}
+      }
+    }
+  }
+}
