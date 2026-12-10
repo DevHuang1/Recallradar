@@ -1787,3 +1787,184 @@ body.dark-mode .recall-page .verdict-icon {
   color: var(--text);
   min-height: 44px;
 }
+
+/* Remade plain chrome (Dec 2026): flat controls, text-only rows, no demo hero */
+.btn-green {
+  background: var(--text);
+  color: var(--bg);
+  border: 1px solid var(--text);
+  border-bottom-width: 1px;
+  border-radius: 6px;
+  box-shadow: none;
+  font-weight: 650;
+}
+
+#tab-scanner .btn-green,
+#claim-form .btn-green,
+#community-form .btn-green {
+  background: var(--text);
+  color: var(--bg);
+  border: 1px solid var(--text);
+  border-bottom-width: 1px;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.type-card {
+  border-radius: 6px;
+}
+
+.btn-green:hover {
+  filter: brightness(1.15);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-bottom-width: 1px;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.btn-outline:hover {
+  background: var(--surface-sub);
+}
+
+.scan-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.hero-scan-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 1.1rem;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.hero-scan-btn input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.sample-chip {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: none;
+  color: var(--text);
+  padding: 0.35rem 0.85rem;
+  font-weight: 600;
+}
+
+.product-grid {
+  display: block;
+}
+
+.product-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0.85rem 0.1rem;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.product-card:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.product-card .p-detail {
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-align: right;
+}
+
+.trust-ribbon {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 0 0 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.trust-chip {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  color: inherit;
+  font-weight: 500;
+}
+
+.settings-card,
+.impact-card {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 1rem 0;
+}
+
+.impact-grid {
+  display: block;
+  grid-template-columns: none;
+  gap: 0;
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.impact-tile {
+  display: inline;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.impact-number {
+  display: inline;
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.impact-label {
+  display: inline;
+}
+
+.claim-verdict {
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.recall-page .type-card,
+.recall-page .page-panel,
+.recall-page .impact-card,
+.recall-page .settings-card,
+.recall-page .meta-box,
+.recall-page .claim-result {
+  border-radius: 6px;
+}

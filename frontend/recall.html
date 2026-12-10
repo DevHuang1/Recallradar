@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="/styles.css?v=web-27" />
   <link rel="stylesheet" href="/status/status.css?v=web-27">
   <link rel="stylesheet" href="/ui.css">
-  <link rel="stylesheet" href="/recall-suite.css?v=web-38">
+  <link rel="stylesheet" href="/recall-suite.css?v=web-40">
 </head>
 <body class="recall-page">
   <script>
@@ -69,38 +69,29 @@
           <option value="th">ไทย</option>
           <option value="fil">Filipino</option>
         </select>
+        <button id="text-size-toggle" class="icon-pill" type="button" data-i18n-aria="larger_text" data-i18n-title="larger_text" aria-label="Larger text" aria-pressed="false" title="Larger text">A+</button>
+        <button id="theme-toggle" class="icon-pill" type="button" data-i18n-title="switch_theme" title="Switch theme">Dark</button>
         <button id="alerts-toggle" class="icon-pill alerts-toggle" type="button" data-i18n-aria="alerts_title" aria-label="Recall alerts">
           <span data-i18n="alerts_nav">Alerts</span>
           <span id="alerts-count" class="alert-count hidden">0</span>
         </button>
-        <button id="settings-toggle" class="icon-pill" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="settings-menu" data-i18n="settings_title" data-i18n-aria="settings_title" aria-label="Settings">Settings</button>
-      </div>
-      <div id="settings-menu" class="settings-menu hidden" role="group" aria-labelledby="settings-toggle">
-        <p class="settings-menu-title" data-i18n="settings_title">Settings</p>
-        <button id="text-size-toggle" class="icon-pill" type="button" data-i18n-aria="larger_text" data-i18n-title="larger_text" aria-label="Larger text" aria-pressed="false" title="Larger text">A+</button>
-        <button id="theme-toggle" class="icon-pill" type="button" data-i18n-title="switch_theme" title="Switch theme">Dark</button>
       </div>
     </header>
 
     <nav class="bottom-nav" role="tablist" data-i18n-aria="main_nav_aria" aria-label="Main navigation">
       <button class="bnav active" data-tab="scanner" type="button" role="tab" aria-selected="true" aria-controls="tab-scanner">
-        <svg class="bnav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.8"/></svg>
         <span data-i18n="nav_check">Check</span>
       </button>
       <button class="bnav" data-tab="helper" type="button" role="tab" aria-selected="false" aria-controls="tab-helper">
-        <svg class="bnav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8A2.5 2.5 0 0 1 17.5 17H9l-4.5 3v-3.2A2.5 2.5 0 0 1 4 14.5v-8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
         <span data-i18n="nav_helper">Helper</span>
       </button>
       <button class="bnav" data-tab="rumor" type="button" role="tab" aria-selected="false" aria-controls="tab-rumor">
-        <svg class="bnav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 3.5 18.5h17L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9.5v4.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span data-i18n="nav_community">Community</span>
       </button>
       <button class="bnav" data-tab="cabinet" type="button" role="tab" aria-selected="false" aria-controls="tab-cabinet">
-        <svg class="bnav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12H5V7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11h6M12 8v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span data-i18n="nav_cabinet">Cabinet</span>
       </button>
       <button class="bnav" data-tab="sources" type="button" role="tab" aria-selected="false" aria-controls="tab-sources">
-        <svg class="bnav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7" ry="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M5 6.5v5c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-5M5 11.5v5c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-5" stroke="currentColor" stroke-width="1.8"/></svg>
         <span data-i18n="nav_sources">Sources</span>
       </button>
     </nav>
@@ -117,26 +108,15 @@
         </header>
 
         <form id="match-form" class="type-card">
-          <div class="mini-tabs" role="group" data-i18n-aria="scan_mode_aria" aria-label="Scan or type">
-            <button type="button" id="mode-scan-btn" aria-pressed="true" data-i18n="scan_mode_scan">Scan</button>
-            <button type="button" id="mode-type-btn" aria-pressed="false" data-i18n="scan_mode_type">Type</button>
-          </div>
-          <div id="scan-zone" class="scan-zone">
-            <label class="hero-scan-btn scan-big-btn" for="camera-input">
+          <div class="scan-row">
+            <label class="btn-outline hero-scan-btn" for="camera-input">
               <input id="camera-input" type="file" accept="image/*" capture="environment" />
-              <span class="scan-icon-ring" aria-hidden="true">
-                <svg class="scan-cam-icon" width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M3.5 8h2.6l1.8-2.5h8.2L17.9 8h2.6a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" stroke="currentColor" stroke-width="1.8"/></svg>
-              </span>
-              <span class="scan-cta-title" data-i18n="camera_cta">Scan Label</span>
-              <span class="scan-guide" data-i18n="scan_guide">Point your camera at the product label.</span>
+              <span data-i18n="camera_cta">Scan Label</span>
             </label>
+            <span class="scan-guide muted-note" data-i18n="scan_guide">Point your camera at the product label.</span>
           </div>
           <p id="ocr-status" class="hero-status" role="status"></p>
-          <div class="radar-wrap hidden" id="radar-wrap">
-            <div class="radar" aria-hidden="true"><div class="radar-sweep"></div><span class="radar-dot"></span></div>
-            <p class="scan-sub" id="radar-text" data-i18n="radar_checking" aria-live="polite">Checking…</p>
-          </div>
-          <div id="label-fields" class="label-fields hidden">
+          <div id="label-fields" class="label-fields">
             <div class="check-toolbar">
               <h2 data-i18n="label_details">Label details</h2>
             </div>
@@ -159,7 +139,7 @@
               </label>
             </div>
             <div class="btn-row">
-              <button id="btn-match-submit" type="submit" class="btn-green scan-btn" data-i18n="btn_verify">Check Product</button>
+              <button id="btn-match-submit" type="submit" class="btn-green" data-i18n="btn_verify">Check Product</button>
             </div>
           </div>
         </form>
@@ -188,7 +168,6 @@
             <div class="check-help">
               <h2 data-i18n="batch_help_title">Finding the batch number</h2>
               <p data-i18n="batch_help">Look for “LOT” or “Batch” near the expiry date, on the bottom of the package, or along a seam.</p>
-              <svg class="help-diagram" viewBox="0 0 120 64" fill="none" aria-hidden="true"><rect x="4" y="6" width="112" height="52" rx="6" stroke="currentColor" stroke-width="2"/><path d="M12 18h48M12 25h32" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect class="lot-strip" x="10" y="36" width="100" height="16" rx="3" stroke="currentColor" stroke-width="1.5"/><text x="60" y="47.5" text-anchor="middle" font-size="10.5">LOT 12345</text></svg>
             </div>
             <div class="check-help">
               <h2 data-i18n="coverage_heading">Coverage</h2>
@@ -265,7 +244,9 @@
               <details class="quiet-details">
                 <summary data-i18n="escalation_history">Escalation history</summary>
                 <ol id="escalation-history" class="muted-note"></ol>
-              </details>
+                          <button id="outcome-manual-btn" class="text-action" type="button" data-i18n="outcome_share_btn">Share outcome (anonymous)</button>
+            <div id="recall-outcome-report-slot"></div>
+</details>
             </section>
             <button id="btn-already-used" class="btn-outline hidden" type="button" data-i18n="btn_already_used">Already used it?</button>
 
@@ -369,6 +350,8 @@
           <button type="submit" id="claim-submit" class="btn-green" data-i18n="claim_submit">Check message</button>
         </form>
         <div id="claim-result" class="claim-result hidden" tabindex="-1" aria-live="polite"></div>
+        <button id="claim-outcome-btn" class="text-action hidden" type="button" data-i18n="outcome_share_btn">Share outcome (anonymous)</button>
+        <div id="claim-outcome-report-slot"></div>
       </div>
       </details>
     </section>
@@ -415,7 +398,6 @@
                 <input id="voice-rate" type="range" min="0.6" max="1.4" step="0.05" value="1" data-i18n-aria="voice_speed" aria-label="Speech speed" />
                 <span id="voice-rate-label" class="rate-label">1.0×</span>
               </label>
-              <button id="voice-test" class="btn-outline" type="button" data-i18n="voice_test">Test voice</button>
             </section>
 
             <section class="settings-card" id="watchlist-alert-settings">
@@ -537,7 +519,7 @@
     <p class="muted-note" data-i18n="explain_note">This explanation is grounded in the official record and the checks shown above. It does not change the verdict.</p>
   </dialog>
 
-  <script src="/recall-i18n.js?v=web-34"></script>
-  <script type="module" src="/app.js?v=web-35"></script>
+  <script src="/recall-i18n.js?v=web-35"></script>
+  <script type="module" src="/app.js?v=web-36"></script>
 </body>
 </html>

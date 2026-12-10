@@ -328,6 +328,7 @@ window.RECALLRADAR_I18N = {
     community_vote_fail: "သင့်မဲကို မှတ်တမ်း၍ မရပါ။",
     community_need_product: "ထုတ်ကုန်အမည် သို့မဟုတ် မှတ်ပုံတင်နံပါတ်ကို အရင်ထည့်ပါ။",
     community_load_fail: "လူထုအလံများကို တင်၍ မရပါ။",
+    outcome_share_btn: "ရလဒ်ကို မျှဝေမည် (အမည်မဖော်)",
   },
   ms: {
     startup_aria: "Permulaan aplikasi",
@@ -653,6 +654,7 @@ window.RECALLRADAR_I18N = {
     community_vote_fail: "Gagal merekod undi anda.",
     community_need_product: "Tambah nama produk atau nombor pendaftaran dahulu.",
     community_load_fail: "Gagal memuat bendera komuniti.",
+    outcome_share_btn: "Kongsi hasil (tanpa nama)",
   },
   th: {
     startup_aria: "การเริ่มต้นแอป",
@@ -978,6 +980,7 @@ window.RECALLRADAR_I18N = {
     community_vote_fail: "บันทึกคะแนนของคุณไม่ได้",
     community_need_product: "เพิ่มชื่อสินค้าหรือหมายเลขทะเบียนก่อน",
     community_load_fail: "โหลดการแจ้งเตือนจากชุมชนไม่ได้",
+    outcome_share_btn: "แชร์ผลลัพธ์ (ไม่ระบุชื่อ)",
   },
   fil: {
     startup_aria: "Pagsisimula ng app",
@@ -1303,5 +1306,6 @@ window.RECALLRADAR_I18N = {
     community_vote_fail: "Hindi maitala ang boto mo.",
     community_need_product: "Maglagay muna ng pangalan ng produkto o numero ng rehistro.",
     community_load_fail: "Hindi ma-load ang mga community flag.",
+    outcome_share_btn: "Ibahagi ang resulta (hindi nagpapakilala)",
   },
 };

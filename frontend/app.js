@@ -19,6 +19,9 @@ function outcomeStats(event) {
   else recordStat("outcome_reports_saved");
 }
 
+let outcomeVerdictContext = null;
+let outcomeClaimContext = null;
+
 function showOutcomeReporter({ mountId, context, sourceRecordId, mode = "online" }) {
   const mount = el(mountId);
   if (!mount) return;
@@ -550,6 +553,7 @@ const EXTRA_STRINGS = {
     community_vote_fail: "Could not record your vote.",
     community_need_product: "Add the product name or registration number first.",
     community_load_fail: "Could not load community flags.",
+    outcome_share_btn: "Share outcome (anonymous)",
   },
   my: {
     nav_rumor: "သတင်းစစ်",
@@ -1489,14 +1493,9 @@ function renderImpact() {
     ["alerts", dict.stat_alerts],
     ["offline", dict.stat_offline],
   ];
-  container.innerHTML = tiles
-    .map(
-      ([key, label]) =>
-        `<div class="impact-tile"><div class="impact-number">${stats[key] || 0}</div><div class="impact-label">${escapeHtml(
-          label
-        )}</div></div>`
-    )
-    .join("");
+  container.textContent = tiles
+    .map(([key, label]) => `${stats[key] || 0} ${label || key}`)
+    .join(" · ");
 }
 
 /* --- RECALL ALERT INBOX --- */
@@ -2010,14 +2009,6 @@ function showWork(id, message, working = false) {
 
 function setProductCheckBusy(step) {
   productCheckBusy = Boolean(step);
-  const radarWrap = el("radar-wrap");
-  if (radarWrap) {
-    radarWrap.classList.toggle("hidden", !step);
-    if (step) {
-      const radarText = el("radar-text");
-      if (radarText) radarText.textContent = translate("radar_checking", "Checking…");
-    }
-  }
   el("btn-match-submit").disabled = productCheckBusy;
   el("camera-input").disabled = productCheckBusy;
   for (const [, id] of LABEL_FIELDS) el(id).readOnly = productCheckBusy;
@@ -2121,32 +2112,29 @@ function renderTrustRibbon(res, options = {}) {
   const ribbon = el("trust-ribbon");
   if (!ribbon) return;
   const source = options.source || lastInputSource;
-  const aiAssisted = source === "photo" || source === "photo-edited";
-  const chips = [
-    `<span class="trust-chip">${
-      aiAssisted
-        ? source === "photo-edited"
-          ? translate("src_photo_edits_chip", "Photo + edits")
-          : translate("src_photo", "From photo")
-        : translate("src_typed", "Typed input")
-    }</span>`,
-    `<span class="trust-chip is-ok">${escapeHtml(translate("chip_deterministic", "Deterministic check"))}</span>`,
+  const parts = [
+    source === "photo-edited"
+      ? translate("src_photo_edits_chip", "Photo + edits")
+      : source === "photo"
+        ? translate("src_photo", "From photo")
+        : translate("src_typed", "Typed input"),
+    translate("chip_deterministic", "Deterministic check"),
   ];
   if (res.matched_record) {
-    chips.push(`<span class="trust-chip">${escapeHtml(res.matched_record.agency)}</span>`);
+    parts.push(res.matched_record.agency);
     const parser = res.matched_record.provenance?.parser_version;
-    if (parser) chips.push(`<span class="trust-chip">${escapeHtml(translate("parser_label", "Parser"))} ${escapeHtml(parser)}</span>`);
+    if (parser) parts.push(`${translate("parser_label", "Parser")} ${parser}`);
   } else {
-    chips.push(`<span class="trust-chip is-warn">${escapeHtml(translate("chip_no_match", "No official match"))}</span>`);
+    parts.push(translate("chip_no_match", "No official match"));
   }
   const manifest = res.manifest_id || dataMeta?.manifest_id;
-  chips.push(
+  parts.push(
     manifest
-      ? `<span class="trust-chip">${escapeHtml(translate("passport_snapshot", "Snapshot"))} ${escapeHtml(String(manifest).slice(-10))}</span>`
-      : `<span class="trust-chip is-warn">${escapeHtml(translate("chip_legacy", "Legacy registry"))}</span>`
+      ? `${translate("passport_snapshot", "Snapshot")} ${String(manifest).slice(-10)}`
+      : translate("chip_legacy", "Legacy registry")
   );
-  if (options.offline) chips.push(`<span class="trust-chip is-warn">${escapeHtml(translate("fresh_offline", "Offline cache"))}</span>`);
-  ribbon.innerHTML = chips.join("");
+  if (options.offline) parts.push(translate("fresh_offline", "Offline cache"));
+  ribbon.textContent = parts.filter(Boolean).join(" · ");
 }
 
 function renderAiRead(res, options = {}) {
@@ -2436,12 +2424,12 @@ function showVerdict(res, options = {}) {
   }
   renderEvidencePassport(res);
 
-  showOutcomeReporter({
+  outcomeVerdictContext = {
     mountId: "recall-outcome-report-slot",
     context: "RecallCheck",
     sourceRecordId: res.matched_record?.id,
     mode: options.offline ? "offline" : "online",
-  });
+  };
 
   lastSpeakText = `${titleText}. ${productLabel}. ${summaryText}`;
   lastSpeakLang = useEnglishSummary ? "en" : currentLang;
@@ -2802,28 +2790,10 @@ function renderCabinet() {
 /* --- SCAN MODE (SCAN / TYPE MINI-TABS) + RECENT-RECALL PICKER ---
    Ported design from the standalone demo page. The picker is built only
    from the live synced registry (cachedRecalls); no demo data is used. */
-let scanMode = "scan";
-
-/* Scan tab shows only the big scan button: the label fields appear only
-   in Type mode, or in Scan mode once a photo/sample has filled them in
-   for review (reviewingLabel), or after a failed scan so the user can
-   type the label by hand. */
 function syncLabelFieldsVisibility() {
-  const fields = el("label-fields");
-  if (!fields) return;
-  fields.classList.toggle("hidden", !(scanMode === "type" || reviewingLabel));
+  // Fields are always visible in the plain check form.
+  el("label-fields")?.classList.remove("hidden");
 }
-
-function switchScanMode(mode) {
-  scanMode = mode === "type" ? "type" : "scan";
-  el("mode-scan-btn")?.setAttribute("aria-pressed", String(scanMode === "scan"));
-  el("mode-type-btn")?.setAttribute("aria-pressed", String(scanMode === "type"));
-  el("match-form")?.classList.toggle("type-mode", scanMode === "type");
-  syncLabelFieldsVisibility();
-}
-
-const RECENT_ICON =
-  '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 3h4M10.5 3v3L8 8.5V19a1.5 1.5 0 0 0 1.5 1.5h5A1.5 1.5 0 0 0 16 19V8.5L13.5 6V3" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 13h8" stroke="currentColor" stroke-width="1.5"/></svg>';
 
 function renderRecentPicker() {
   const section = el("recent-picker");
@@ -2849,18 +2819,12 @@ function renderRecentPicker() {
     btn.type = "button";
     btn.className = "product-card";
     btn.setAttribute("aria-pressed", "false");
-    const icon = document.createElement("span");
-    icon.className = "p-icon";
-    icon.innerHTML = RECENT_ICON;
     const name = document.createElement("b");
     name.textContent = rec.product_name;
     const detail = document.createElement("span");
     detail.className = "p-detail";
     detail.textContent = [rec.agency, rec.hazard_substance].filter(Boolean).join(" · ");
-    const check = document.createElement("span");
-    check.className = "p-check";
-    check.setAttribute("aria-hidden", "true");
-    btn.append(icon, name, detail, check);
+    btn.append(name, detail);
     btn.addEventListener("click", () => {
       if (el("input-name")) el("input-name").value = rec.product_name || "";
       if (el("input-reg")) el("input-reg").value = rec.registration_no || "";
@@ -3106,23 +3070,19 @@ function renderClaimResult(result) {
   const claimSourceUrl = record ? safeExternalUrl(record.official_source_url || "") : "";
   const aiAssisted = String(result.source || "").startsWith("groq:");
   const manifest = result.manifest_id || dataMeta?.manifest_id;
-  const trustChips = [
-    `<span class="trust-chip">${
-      aiAssisted
-        ? escapeHtml(translate("chip_message_analysis", "Message analysis"))
-        : escapeHtml(translate("chip_rule_based", "Rule-based check"))
-    }</span>`,
-    `<span class="trust-chip is-ok">${escapeHtml(translate("chip_claim_checked", "Claim checked"))}</span>`,
-    record
-      ? `<span class="trust-chip">${escapeHtml(record.agency)}</span>`
-      : `<span class="trust-chip is-warn">${escapeHtml(translate("chip_no_match", "No official match"))}</span>`,
+  const trustLine = [
+    aiAssisted
+      ? translate("chip_message_analysis", "Message analysis")
+      : translate("chip_rule_based", "Rule-based check"),
+    translate("chip_claim_checked", "Claim checked"),
+    record ? record.agency : translate("chip_no_match", "No official match"),
     manifest
-      ? `<span class="trust-chip">${escapeHtml(translate("passport_snapshot", "Snapshot"))} ${escapeHtml(String(manifest).slice(-10))}</span>`
-      : `<span class="trust-chip is-warn">${escapeHtml(translate("chip_legacy", "Legacy registry"))}</span>`,
-  ].join("");
+      ? `${translate("passport_snapshot", "Snapshot")} ${String(manifest).slice(-10)}`
+      : translate("chip_legacy", "Legacy registry"),
+  ].filter(Boolean).join(" · ");
   container.className = `claim-result ${escapeHtml(result.verdict)}`;
   container.innerHTML = `
-    <div class="trust-ribbon" aria-label="${escapeHtml(translate("claim_evidence_aria", "Claim evidence status"))}">${trustChips}</div>
+    <div class="trust-ribbon" aria-label="${escapeHtml(translate("claim_evidence_aria", "Claim evidence status"))}">${escapeHtml(trustLine)}</div>
     <span class="claim-verdict ${escapeHtml(result.verdict)}">${escapeHtml(label)}</span>
     <h2>${escapeHtml(result.title)}</h2>
     <p class="claim-copy">${escapeHtml(result.explanation)}</p>
@@ -3164,11 +3124,12 @@ function renderClaimResult(result) {
     </div>
     <p class="result-safety-footer">${escapeHtml(translate("claim_safety_footer", "Safety note: a missing match is not proof of safety. Verify the official notice and follow local health guidance. RecallRadar is a bounded ASEAN pilot, not a national or global registry."))}</p>`;
 
-  showOutcomeReporter({
+  outcomeClaimContext = {
     mountId: "claim-outcome-report-slot",
     context: "ClaimCheck",
     sourceRecordId: record?.id,
-  });
+  };
+  el("claim-outcome-btn")?.classList.toggle("hidden", !record && !result);
 
   container.querySelectorAll("[data-claim-action]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -3655,24 +3616,6 @@ el("text-size-toggle")?.addEventListener("click", () => {
   savePrefs({ largeText: enabled });
 });
 
-el("settings-toggle")?.addEventListener("click", (event) => {
-  event.stopPropagation();
-  const menu = el("settings-menu");
-  if (!menu) return;
-  const willOpen = menu.classList.contains("hidden");
-  menu.classList.toggle("hidden", !willOpen);
-  el("settings-toggle")?.setAttribute("aria-expanded", String(willOpen));
-});
-
-document.addEventListener("click", (event) => {
-  const menu = el("settings-menu");
-  if (!menu || menu.classList.contains("hidden")) return;
-  if (!menu.contains(event.target) && event.target !== el("settings-toggle")) {
-    menu.classList.add("hidden");
-    el("settings-toggle")?.setAttribute("aria-expanded", "false");
-  }
-});
-
 el("freshness-badge")?.addEventListener("click", () => switchTab("sources"));
 el("refresh-source-data")?.addEventListener("click", refreshSourceData);
 el("record-report-form")?.addEventListener("submit", submitRecordReport);
@@ -3711,8 +3654,6 @@ for (const [, id] of LABEL_FIELDS) {
   });
 }
 
-el("mode-scan-btn")?.addEventListener("click", () => switchScanMode("scan"));
-el("mode-type-btn")?.addEventListener("click", () => switchScanMode("type"));
 
 el("match-form")?.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -3822,7 +3763,6 @@ el("btn-edit-fields")?.addEventListener("click", () => {
   if (el("input-batch")) el("input-batch").value = input.batch_no || "";
   if (lastInputSource === "photo") lastInputSource = "photo-edited";
   reviewingLabel = false;
-  switchScanMode("type");
   renderLabelReview();
   el("match-form")?.classList.remove("hidden");
   switchTab("scanner");
@@ -3866,15 +3806,18 @@ el("voice-rate")?.addEventListener("input", (event) => {
   savePrefs({ speechRate: voicePrefs.rate });
 });
 
-el("voice-test")?.addEventListener("click", () => {
-  speakText(
-    "RecallRadar can read recall results aloud. This is the current voice speed."
-  );
-});
 
 el("claim-form")?.addEventListener("submit", (event) => {
   event.preventDefault();
   runClaimCheck();
+});
+
+el("outcome-manual-btn")?.addEventListener("click", () => {
+  if (outcomeVerdictContext) showOutcomeReporter(outcomeVerdictContext);
+});
+
+el("claim-outcome-btn")?.addEventListener("click", () => {
+  if (outcomeClaimContext) showOutcomeReporter(outcomeClaimContext);
 });
 
 el("community-form")?.addEventListener("submit", submitCommunityFlag);
@@ -4036,7 +3979,5 @@ window.addEventListener("offline", () => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     closeAlertsPanel();
-    el("settings-menu")?.classList.add("hidden");
-    el("settings-toggle")?.setAttribute("aria-expanded", "false");
   }
 });
