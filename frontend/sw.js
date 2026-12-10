@@ -1,4 +1,4 @@
-const CACHE_NAME = "recallradar-asean-v60";
+const CACHE_NAME = "recallradar-asean-v61";
 const SHELL_CACHE = CACHE_NAME;
 
 const CORE_ASSETS = [
@@ -47,9 +47,9 @@ const CORE_ASSETS = [
   "/monitor/philippines.json",
   "/monitor/timor-leste.json",
   "/styles.css?v=web-27",
-  "/app.js?v=web-34",
-  "/recall-i18n.js?v=web-33",
-  "/recall-suite.css?v=web-37",
+  "/app.js?v=web-35",
+  "/recall-i18n.js?v=web-34",
+  "/recall-suite.css?v=web-38",
   "/a2ui.js?v=web-27",
   "/status/status.css?v=web-27",
   "/status/not-found.html",
@@ -62,6 +62,7 @@ const CORE_ASSETS = [
   "/icons/apple-touch-icon.png",
   "/icons/favicon-32.png",
   "/theme.js",
+  "/api/community-flags",
   "/api/recalls",
   "/api/meta",
 ];
@@ -103,6 +104,7 @@ function isAdminApi(url) {
 }
 
 function isCacheableApi(url) {
+  if (url.pathname === "/api/community-flags") return true;
   if (url.pathname === "/api/meta") return true;
   if (url.pathname === "/api/sources") return true;
   if (url.pathname.startsWith("/api/passports/")) return true;

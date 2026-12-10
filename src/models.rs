@@ -193,6 +193,67 @@ pub struct ReportStatusRequest {
     pub status: String,
 }
 
+/// A community-submitted suspected-counterfeit flag for one product, usually
+/// derived from someone's own label scan. This is an unverified community
+/// signal only: it is never an official recall finding.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CommunityFlag {
+    pub id: String,
+    /// Lower-cased product + registration + batch identity used for de-duping.
+    pub dedupe_key: String,
+    pub product_name: String,
+    #[serde(default)]
+    pub registration_no: String,
+    #[serde(default)]
+    pub batch_no: String,
+    /// suspected_counterfeit | packaging_mismatch | batch_not_listed | seller_claim
+    pub flag_type: String,
+    #[serde(default)]
+    pub language: String,
+    pub created_at_unix: u64,
+    /// active | reviewed | hidden
+    pub status: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CommunityVote {
+    pub id: String,
+    pub flag_id: String,
+    /// counterfeit | genuine | saw_same
+    pub vote: String,
+    #[serde(default)]
+    pub language: String,
+    pub created_at_unix: u64,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct CommunityStore {
+    #[serde(default)]
+    pub flags: Vec<CommunityFlag>,
+    #[serde(default)]
+    pub votes: Vec<CommunityVote>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CommunityFlagRequest {
+    pub product_name: Option<String>,
+    pub registration_no: Option<String>,
+    pub batch_no: Option<String>,
+    pub flag_type: String,
+    pub language: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CommunityVoteRequest {
+    pub vote: String,
+    pub language: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CommunityFlagStatusRequest {
+    pub status: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OutcomeReport {
     pub id: String,

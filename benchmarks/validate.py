@@ -57,6 +57,7 @@ def main() -> int:
             ("fixtures/source_health", "source-health.schema.json"),
             ("fixtures/corrections", "correction-proposal.schema.json"),
             ("fixtures/translations", "recall-record-v2.schema.json"),
+            ("fixtures/community", "community-flag.schema.json"),
         ]
         for directory, schema_name in fixture_contracts:
             schema = schemas.get(schema_name)

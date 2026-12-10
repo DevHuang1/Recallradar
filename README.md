@@ -190,6 +190,11 @@ The bots return official recall matches, possible-match warnings, grounded answe
 | `POST /api/a2ui/chat` | A2UI helper chat (profile-aware) |
 | `POST /api/verify-claim` | Forwarded-message / screenshot verification |
 | `POST /api/record-reports` | Submit a citizen report about a recall record |
+| `GET /api/community-flags` | List community counterfeit flags with vote counts and official-list status (unverified signals) |
+| `POST /api/community-flags` | Share a suspected-counterfeit scan (product name/registration/batch + reason) |
+| `POST /api/community-flags/:id/votes` | Vote counterfeit / saw the same / looks genuine on a community flag |
+| `GET /api/admin/community-flags` | Ops list of community flags including hidden ones (token required) |
+| `POST /api/admin/community-flags/:id/status` | Mark a community flag active/reviewed/hidden (token required) |
 | `POST /api/passports` | Create a manifest-bound Evidence Passport |
 | `GET /api/passports/:code` | Retrieve a stored Evidence Passport |
 | `GET /p/:code` | Public read-only Evidence Passport page |

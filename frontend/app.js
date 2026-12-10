@@ -276,7 +276,7 @@ const EXTRA_STRINGS = {
     switch_theme: "Switch theme",
     main_nav_aria: "Main navigation",
     scan_micro: "Read the label · review the fields · evidence decides.",
-    scan_goto_rumor: "Have a forwarded warning? Check the message instead →",
+    scan_goto_rumor: "See community counterfeit flags →",
     sample_label_btn: "Try a sample label",
     check_help_aria: "Product check help",
     btn_confirm_check: "Confirm and check",
@@ -523,6 +523,33 @@ const EXTRA_STRINGS = {
     verdict_next_red: "Warn your family now.",
     verdict_next_amber: "Check the details before you use it.",
     verdict_next_green: "Save it to watch for new recalls.",
+    nav_community: "Community",
+    community_title: "Community counterfeit signals",
+    community_sub: "Scans and flags shared by other people. Unverified — this is not an official recall.",
+    community_unverified: "Community signal, not official evidence. Verify on the official list before acting.",
+    community_share_title: "Share your scan",
+    community_use_scan: "Use my last scan",
+    community_reason_label: "Why are you flagging it?",
+    flag_counterfeit: "Suspected counterfeit",
+    flag_packaging: "Packaging looks different",
+    flag_batch: "Batch not on official list",
+    flag_seller: "Seller said it was recalled",
+    community_submit: "Share flag",
+    community_feed_title: "Flags from the community",
+    community_empty: "No community flags yet. Share a scan to start.",
+    community_official_on: "On the official recall list",
+    community_official_off: "Not on the official list",
+    community_vote_counterfeit: "Counterfeit",
+    community_vote_saw: "Saw the same",
+    community_vote_genuine: "Looks genuine",
+    votes_word: "votes",
+    community_your_vote: "Your vote:",
+    community_shared_ok: "Flag shared. Thank you — it now appears in the community list.",
+    community_shared_fail: "Could not share this flag. Try again when connected.",
+    community_vote_ok: "Vote recorded.",
+    community_vote_fail: "Could not record your vote.",
+    community_need_product: "Add the product name or registration number first.",
+    community_load_fail: "Could not load community flags.",
   },
   my: {
     nav_rumor: "သတင်းစစ်",
@@ -930,6 +957,28 @@ const ACTIVE_PROFILE_KEY = "recallradar_active_profile_v1";
 const ALERTS_KEY = "recallradar_alerts_v1";
 const AUTO_ALERTS_KEY = "recallradar_auto_alerts_v1";
 const STATS_KEY = "recallradar_impact_v1";
+const COMMUNITY_VOTES_KEY = "recallradar_community_votes_v1";
+const COMMUNITY_CACHE_KEY = "recallradar_community_cache_v1";
+
+let communityFlags = [];
+let communityVotes = loadCommunityVotesRecord();
+
+function loadCommunityVotesRecord() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(COMMUNITY_VOTES_KEY) || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveCommunityVotesRecord() {
+  try {
+    localStorage.setItem(COMMUNITY_VOTES_KEY, JSON.stringify(communityVotes));
+  } catch {
+    // localStorage can be unavailable in private mode.
+  }
+}
 
 let currentLang = "en";
 let lastMatchResult = null;
@@ -1231,6 +1280,7 @@ function applyTranslations() {
   });
   renderOutcomeQueueStatus(getOutcomeQueueStatus());
   renderLabelReview();
+  renderCommunityFlags();
   const themeButton = el("theme-toggle");
   if (themeButton) {
     const isDark = document.body.classList.contains("dark-mode");
@@ -1256,6 +1306,7 @@ function switchTab(name) {
     el("scanner-home")?.classList.remove("hidden");
   }
   window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  if (name === "rumor") loadCommunityFlags();
 }
 
 /* --- HOUSEHOLD PROFILES --- */
@@ -3141,6 +3192,204 @@ function renderClaimResult(result) {
   container.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
+/* --- COMMUNITY COUNTERFEIT SIGNALS (votes from people's scans) --- */
+
+const COMMUNITY_FLAG_TYPE_KEYS = {
+  suspected_counterfeit: "flag_counterfeit",
+  packaging_mismatch: "flag_packaging",
+  batch_not_listed: "flag_batch",
+  seller_claim: "flag_seller",
+};
+
+const COMMUNITY_VOTE_KEYS = {
+  counterfeit: "community_vote_counterfeit",
+  saw_same: "community_vote_saw",
+  genuine: "community_vote_genuine",
+};
+
+function communityFlagTypeLabel(flagType) {
+  const key = COMMUNITY_FLAG_TYPE_KEYS[flagType];
+  return key ? translate(key, flagType) : flagType;
+}
+
+function communityVoteLabel(vote) {
+  const key = COMMUNITY_VOTE_KEYS[vote];
+  return key ? translate(key, vote) : vote;
+}
+
+function safeTrimmedText(value, max = 200) {
+  return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+function renderCommunityFlags() {
+  const list = el("community-list");
+  if (!list) return;
+  list.replaceChildren();
+  for (const flag of communityFlags) {
+    const card = document.createElement("article");
+    card.className = "community-card";
+
+    const head = document.createElement("div");
+    head.className = "community-card-head";
+    const title = document.createElement("strong");
+    title.textContent = safeTrimmedText(flag.product_name || flag.registration_no || "", 160);
+    head.append(title);
+    const badge = document.createElement("span");
+    const official = flag.official || {};
+    badge.className = `community-badge ${official.on_official_list ? "is-official" : "is-community"}`;
+    badge.textContent = official.on_official_list
+      ? translate("community_official_on", "On the official recall list")
+      : translate("community_official_off", "Not on the official list");
+    head.append(badge);
+    card.append(head);
+
+    const metaParts = [];
+    if (flag.registration_no) metaParts.push(`${translate("reg_short", "registration")} ${safeTrimmedText(flag.registration_no, 80)}`);
+    if (flag.batch_no) metaParts.push(`${translate("batch_short", "batch")} ${safeTrimmedText(flag.batch_no, 80)}`);
+    metaParts.push(communityFlagTypeLabel(flag.flag_type));
+    metaParts.push(relativeTime(flag.created_at_unix));
+    const meta = document.createElement("p");
+    meta.className = "community-meta";
+    meta.textContent = metaParts.join(" · ");
+    card.append(meta);
+
+    const votes = flag.votes || {};
+    const counts = {
+      counterfeit: Number(votes.counterfeit || 0),
+      saw_same: Number(votes.saw_same || 0),
+      genuine: Number(votes.genuine || 0),
+    };
+    const total = counts.counterfeit + counts.saw_same + counts.genuine;
+    const tally = document.createElement("p");
+    tally.className = "community-tally";
+    tally.textContent = `${total} ${translate("votes_word", "votes")}`;
+    card.append(tally);
+
+    const mine = communityVotes[flag.id];
+    const actions = document.createElement("div");
+    actions.className = "community-actions";
+    for (const vote of ["counterfeit", "saw_same", "genuine"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn-outline community-vote-btn";
+      button.dataset.communityVote = vote;
+      button.dataset.flagId = flag.id;
+      button.textContent = `${communityVoteLabel(vote)} (${counts[vote]})`;
+      button.disabled = Boolean(mine);
+      button.setAttribute("aria-pressed", String(mine === vote));
+      if (mine === vote) button.classList.add("is-mine");
+      actions.append(button);
+    }
+    card.append(actions);
+
+    if (mine) {
+      const yours = document.createElement("p");
+      yours.className = "community-mine";
+      yours.textContent = `${translate("community_your_vote", "Your vote:")} ${communityVoteLabel(mine)}`;
+      card.append(yours);
+    }
+
+    const officialUrl = official.official_source_url || "";
+    if (official.on_official_list && officialUrl.startsWith("https://")) {
+      const link = document.createElement("a");
+      link.href = officialUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "text-action community-official-link";
+      link.textContent = translate("open_notice", "View official notice");
+      card.append(link);
+    }
+
+    list.append(card);
+  }
+  const empty = el("community-empty");
+  if (empty) empty.classList.toggle("hidden", communityFlags.length > 0);
+}
+
+async function loadCommunityFlags() {
+  const status = el("community-status");
+  try {
+    const response = await fetch("/api/community-flags", { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error(`community flags ${response.status}`);
+    const data = await response.json();
+    communityFlags = Array.isArray(data.flags) ? data.flags : [];
+    try {
+      localStorage.setItem(COMMUNITY_CACHE_KEY, JSON.stringify(communityFlags));
+    } catch {
+      // Cache is best-effort for offline display.
+    }
+  } catch {
+    try {
+      const cached = JSON.parse(localStorage.getItem(COMMUNITY_CACHE_KEY) || "[]");
+      communityFlags = Array.isArray(cached) ? cached : [];
+    } catch {
+      communityFlags = [];
+    }
+    if (status && !communityFlags.length) {
+      status.textContent = translate("community_load_fail", "Could not load community flags.");
+    }
+  }
+  renderCommunityFlags();
+}
+
+async function postCommunityVote(flagId, vote) {
+  const response = await fetch(`/api/community-flags/${encodeURIComponent(flagId)}/votes`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ vote, language: currentLang }),
+  });
+  if (!response.ok) throw new Error(`community vote ${response.status}`);
+  return response.json();
+}
+
+async function submitCommunityFlag(event) {
+  event.preventDefault();
+  const status = el("community-status");
+  const productName = safeTrimmedText(el("community-name")?.value || "", 160);
+  const registrationNo = safeTrimmedText(el("community-reg")?.value || "", 80);
+  const batchNo = safeTrimmedText(el("community-batch")?.value || "", 80);
+  const flagType = el("community-reason")?.value || "suspected_counterfeit";
+  if (!productName && !registrationNo) {
+    const message = translate("community_need_product", "Add the product name or registration number first.");
+    if (status) status.textContent = message;
+    showToast(message);
+    el("community-name")?.focus();
+    return;
+  }
+  try {
+    const response = await fetch("/api/community-flags", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        product_name: productName,
+        registration_no: registrationNo,
+        batch_no: batchNo,
+        flag_type: flagType,
+        language: currentLang,
+      }),
+    });
+    if (!response.ok) throw new Error(`community flag ${response.status}`);
+    const data = await response.json();
+    const flagId = data.flag_id || data.flag?.id;
+    if (flagId && !communityVotes[flagId]) {
+      try {
+        await postCommunityVote(flagId, "counterfeit");
+        communityVotes[flagId] = "counterfeit";
+        saveCommunityVotesRecord();
+      } catch {
+        // The flag itself was shared; a failed starter vote is not fatal.
+      }
+    }
+    if (status) status.textContent = translate("community_shared_ok", "Flag shared. Thank you — it now appears in the community list.");
+    showToast(translate("community_shared_ok", "Flag shared. Thank you — it now appears in the community list."));
+    await loadCommunityFlags();
+  } catch {
+    const message = translate("community_shared_fail", "Could not share this flag. Try again when connected.");
+    if (status) status.textContent = message;
+    showToast(message);
+  }
+}
+
 async function runClaimCheck() {
   const input = el("claim-input");
   const submit = el("claim-submit");
@@ -3626,6 +3875,37 @@ el("voice-test")?.addEventListener("click", () => {
 el("claim-form")?.addEventListener("submit", (event) => {
   event.preventDefault();
   runClaimCheck();
+});
+
+el("community-form")?.addEventListener("submit", submitCommunityFlag);
+
+el("community-use-scan")?.addEventListener("click", () => {
+  const name = el("input-name")?.value || "";
+  const reg = el("input-reg")?.value || "";
+  const batch = el("input-batch")?.value || "";
+  if (el("community-name")) el("community-name").value = name;
+  if (el("community-reg")) el("community-reg").value = reg;
+  if (el("community-batch")) el("community-batch").value = batch;
+  if (!name && !reg) {
+    showToast(translate("community_need_product", "Add the product name or registration number first."));
+  }
+});
+
+el("community-list")?.addEventListener("click", async (event) => {
+  const button = event.target.closest?.("[data-community-vote]");
+  if (!button || button.disabled) return;
+  const flagId = button.dataset.flagId;
+  const vote = button.dataset.communityVote;
+  if (!flagId || communityVotes[flagId]) return;
+  try {
+    await postCommunityVote(flagId, vote);
+    communityVotes[flagId] = vote;
+    saveCommunityVotesRecord();
+    showToast(translate("community_vote_ok", "Vote recorded."));
+    await loadCommunityFlags();
+  } catch {
+    showToast(translate("community_vote_fail", "Could not record your vote."));
+  }
 });
 
 el("claim-image")?.addEventListener("change", async (event) => {

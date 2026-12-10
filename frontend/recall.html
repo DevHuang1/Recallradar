@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="/styles.css?v=web-27" />
   <link rel="stylesheet" href="/status/status.css?v=web-27">
   <link rel="stylesheet" href="/ui.css">
-  <link rel="stylesheet" href="/recall-suite.css?v=web-37">
+  <link rel="stylesheet" href="/recall-suite.css?v=web-38">
 </head>
 <body class="recall-page">
   <script>
@@ -93,7 +93,7 @@
       </button>
       <button class="bnav" data-tab="rumor" type="button" role="tab" aria-selected="false" aria-controls="tab-rumor">
         <svg class="bnav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 3.5 18.5h17L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9.5v4.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <span data-i18n="nav_rumor">Rumor</span>
+        <span data-i18n="nav_community">Community</span>
       </button>
       <button class="bnav" data-tab="cabinet" type="button" role="tab" aria-selected="false" aria-controls="tab-cabinet">
         <svg class="bnav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12H5V7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11h6M12 8v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -172,7 +172,7 @@
           </div>
           <div class="scan-alt">
             <button id="btn-sample-label" class="sample-chip" type="button" data-i18n="sample_label_btn">Try a sample label</button>
-            <button id="btn-goto-rumor" class="text-action" type="button" data-i18n="scan_goto_rumor">Have a forwarded warning? Check the message instead →</button>
+            <button id="btn-goto-rumor" class="text-action" type="button" data-i18n="scan_goto_rumor">See community counterfeit flags →</button>
           </div>
         </div>
 
@@ -308,14 +308,51 @@
       </div>
     </section>
 
-    <!-- SCREEN 3: FORWARDED MESSAGE / RUMOR CHECK -->
+    <!-- SCREEN 3: COMMUNITY COUNTERFEIT SIGNALS (votes from people's scans) -->
     <section id="tab-rumor" class="screen">
       <div class="page-heading">
-        <h1 data-i18n="rumor_title">Check a forwarded message</h1>
-        <p class="page-description" data-i18n="rumor_sub">
-          Paste a Viber or WhatsApp warning, or upload a screenshot. We compare it with the synced official recall list and show what can be verified.
-        </p>
+        <h1 data-i18n="community_title">Community counterfeit signals</h1>
+        <p class="page-description" data-i18n="community_sub">Scans and flags shared by other people. Unverified — this is not an official recall.</p>
       </div>
+      <p class="community-notice" data-i18n="community_unverified">Community signal, not official evidence. Verify on the official list before acting.</p>
+      <div class="page-panel">
+        <div class="check-toolbar">
+          <h2 data-i18n="community_share_title">Share your scan</h2>
+          <button id="community-use-scan" class="text-action" type="button" data-i18n="community_use_scan">Use my last scan</button>
+        </div>
+        <form id="community-form" class="claim-form">
+          <label class="claim-label">
+            <span data-i18n="lbl_product">Product name</span>
+            <input id="community-name" type="text" maxlength="160" data-i18n-ph="name_ph" placeholder="Name on the package" autocomplete="off" />
+          </label>
+          <div class="two-col">
+            <label class="claim-label">
+              <span data-i18n="lbl_reg">Registration ID</span>
+              <input id="community-reg" type="text" maxlength="80" data-i18n-ph="reg_ph" placeholder="Registration code" autocomplete="off" />
+            </label>
+            <label class="claim-label">
+              <span data-i18n="lbl_batch">Batch number</span>
+              <input id="community-batch" type="text" maxlength="80" data-i18n-ph="batch_ph" placeholder="Batch or lot code" autocomplete="off" />
+            </label>
+          </div>
+          <label class="claim-label">
+            <span data-i18n="community_reason_label">Why are you flagging it?</span>
+            <select id="community-reason">
+              <option value="suspected_counterfeit" data-i18n="flag_counterfeit">Suspected counterfeit</option>
+              <option value="packaging_mismatch" data-i18n="flag_packaging">Packaging looks different</option>
+              <option value="batch_not_listed" data-i18n="flag_batch">Batch not on official list</option>
+              <option value="seller_claim" data-i18n="flag_seller">Seller said it was recalled</option>
+            </select>
+          </label>
+          <button type="submit" id="community-submit" class="btn-green" data-i18n="community_submit">Share flag</button>
+          <p id="community-status" class="muted-note" role="status"></p>
+        </form>
+      </div>
+      <h2 class="community-feed-title" data-i18n="community_feed_title">Flags from the community</h2>
+      <div id="community-list" class="community-list"></div>
+      <p id="community-empty" class="muted-note" data-i18n="community_empty">No community flags yet. Share a scan to start.</p>
+      <details class="quiet-details" id="claim-details">
+        <summary data-i18n="rumor_title">Check a forwarded message</summary>
       <div class="page-panel">
         <form id="claim-form" class="claim-form">
           <label class="claim-label">
@@ -333,6 +370,7 @@
         </form>
         <div id="claim-result" class="claim-result hidden" tabindex="-1" aria-live="polite"></div>
       </div>
+      </details>
     </section>
 
     <!-- SCREEN 4: MY CABINET & OFFICIAL LIST -->
@@ -499,7 +537,7 @@
     <p class="muted-note" data-i18n="explain_note">This explanation is grounded in the official record and the checks shown above. It does not change the verdict.</p>
   </dialog>
 
-  <script src="/recall-i18n.js?v=web-33"></script>
-  <script type="module" src="/app.js?v=web-34"></script>
+  <script src="/recall-i18n.js?v=web-34"></script>
+  <script type="module" src="/app.js?v=web-35"></script>
 </body>
 </html>

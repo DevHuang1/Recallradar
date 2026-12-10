@@ -1,0 +1,19 @@
+{
+  "id": "cf_1a2b3c",
+  "product_name": "Example Glow Cream",
+  "registration_no": "REG123",
+  "batch_no": "B9",
+  "flag_type": "suspected_counterfeit",
+  "language": "fil",
+  "created_at_unix": 1796739414,
+  "status": "active",
+  "votes": {
+    "counterfeit": 3,
+    "genuine": 1,
+    "saw_same": 2,
+    "total": 6
+  },
+  "official": {
+    "on_official_list": false
+  }
+}

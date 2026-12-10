@@ -47,10 +47,11 @@ use crate::corrections::{
 };
 use crate::matcher::match_against_registry;
 use crate::models::{
-    AdminState, ClaimVerificationResponse, ExplainRequest, ExplainResponse, MatchResponse,
-    OutcomeReport, OutcomeReportRequest, OutcomeReportStatusRequest, RecallRecord, RecordReport,
-    RecordReportRequest, RegulatorSignoff, RegulatorSignoffRequest, ReportStatusRequest, ScanInput,
-    VerifyClaimRequest,
+    AdminState, ClaimVerificationResponse, CommunityFlag, CommunityFlagRequest,
+    CommunityFlagStatusRequest, CommunityStore, CommunityVote, CommunityVoteRequest,
+    ExplainRequest, ExplainResponse, MatchResponse, OutcomeReport, OutcomeReportRequest,
+    OutcomeReportStatusRequest, RecallRecord, RecordReport, RecordReportRequest, RegulatorSignoff,
+    RegulatorSignoffRequest, ReportStatusRequest, ScanInput, VerifyClaimRequest,
 };
 use crate::passport::EvidencePassport;
 use crate::publish::{activate_publication, build_publication, restore_active_manifest};
@@ -66,6 +67,7 @@ const SIGNOFFS_FILE: &str = "data/regulator_signoffs.json";
 const AUDIT_EVENTS_FILE: &str = "data/audit_events.jsonl";
 const PASSPORTS_FILE: &str = "data/passports.json";
 const CORRECTIONS_FILE: &str = "data/correction_proposals.json";
+const COMMUNITY_FILE: &str = "data/community_flags.json";
 const SOURCE_REGISTRY_FILE: &str = "sources/registry.json";
 const SOURCE_HEALTH_PAGE: &str = "frontend/sources/index.html";
 const PASSPORT_PAGE: &str = "frontend/passport.html";
@@ -585,6 +587,174 @@ fn save_outcome_reports(reports: &[OutcomeReport]) -> Result<(), String> {
     let raw = serde_json::to_string_pretty(reports).map_err(|error| error.to_string())?;
     atomic_write_file(OUTCOME_REPORTS_FILE, &raw)
         .map_err(|error| format!("Failed to save outcome reports: {}", error))
+}
+
+const COMMUNITY_FLAG_TYPES: [&str; 4] = [
+    "suspected_counterfeit",
+    "packaging_mismatch",
+    "batch_not_listed",
+    "seller_claim",
+];
+const COMMUNITY_VOTES: [&str; 3] = ["counterfeit", "genuine", "saw_same"];
+
+fn load_community_store() -> CommunityStore {
+    std::fs::read_to_string(COMMUNITY_FILE)
+        .ok()
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default()
+}
+
+fn save_community_store(store: &CommunityStore) -> Result<(), String> {
+    let raw = serde_json::to_string_pretty(store).map_err(|error| error.to_string())?;
+    atomic_write_file(COMMUNITY_FILE, &raw)
+        .map_err(|error| format!("Failed to save community flags: {}", error))
+}
+
+fn community_dedupe_key(product_name: &str, registration_no: &str, batch_no: &str) -> String {
+    format!(
+        "{}|{}|{}",
+        product_name.trim().to_lowercase(),
+        registration_no.trim().to_lowercase(),
+        batch_no.trim().to_lowercase()
+    )
+}
+
+/// Validate and normalise a community flag submission. The product identity
+/// comes from the submitter's own scan/typing; nothing here asserts that the
+/// product is counterfeit or recalled.
+fn validate_community_flag(req: &CommunityFlagRequest) -> Result<CommunityFlag, String> {
+    let product_name = req.product_name.as_deref().unwrap_or("").trim().to_string();
+    let registration_no = req
+        .registration_no
+        .as_deref()
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let batch_no = req.batch_no.as_deref().unwrap_or("").trim().to_string();
+    if product_name.chars().count() > 160 {
+        return Err("Product name is too long (160 characters maximum).".to_string());
+    }
+    if registration_no.chars().count() > 80 || batch_no.chars().count() > 80 {
+        return Err("Registration and batch numbers are too long.".to_string());
+    }
+    if product_name.is_empty() && registration_no.is_empty() {
+        return Err("Add the product name or registration number.".to_string());
+    }
+    let flag_type = req.flag_type.trim().to_lowercase();
+    if !COMMUNITY_FLAG_TYPES.contains(&flag_type.as_str()) {
+        return Err("Choose a valid reason for this flag.".to_string());
+    }
+    let language = optional_outcome_code(req.language.clone(), 16).unwrap_or_default();
+    Ok(CommunityFlag {
+        id: String::new(),
+        dedupe_key: community_dedupe_key(&product_name, &registration_no, &batch_no),
+        product_name,
+        registration_no,
+        batch_no,
+        flag_type,
+        language,
+        created_at_unix: now_unix(),
+        status: "active".to_string(),
+    })
+}
+
+/// Deterministic official-list lookup for display only: registration number
+/// first, then exact product name. A miss never proves a product is safe or
+/// counterfeit; it only means the synced official registry has no such record.
+fn official_record_for<'a>(
+    records: &'a [RecallRecord],
+    flag: &CommunityFlag,
+) -> Option<&'a RecallRecord> {
+    let registration = flag.registration_no.trim();
+    if !registration.is_empty() {
+        if let Some(record) = records
+            .iter()
+            .find(|record| record.registration_no.eq_ignore_ascii_case(registration))
+        {
+            return Some(record);
+        }
+    }
+    let name = flag.product_name.trim().to_lowercase();
+    if !name.is_empty() {
+        return records
+            .iter()
+            .find(|record| record.product_name.trim().to_lowercase() == name);
+    }
+    None
+}
+
+fn community_flag_json(
+    flag: &CommunityFlag,
+    votes: &[CommunityVote],
+    official: Option<&RecallRecord>,
+) -> Value {
+    let mut counterfeit = 0u64;
+    let mut genuine = 0u64;
+    let mut saw_same = 0u64;
+    for vote in votes.iter().filter(|vote| vote.flag_id == flag.id) {
+        match vote.vote.as_str() {
+            "counterfeit" => counterfeit += 1,
+            "genuine" => genuine += 1,
+            "saw_same" => saw_same += 1,
+            _ => {}
+        }
+    }
+    let official_json = match official {
+        Some(record) => json!({
+            "on_official_list": true,
+            "record_id": record.id,
+            "product_name": record.product_name,
+            "agency": record.agency,
+            "official_source_url": record.official_source_url,
+        }),
+        None => json!({ "on_official_list": false }),
+    };
+    json!({
+        "id": flag.id,
+        "product_name": flag.product_name,
+        "registration_no": flag.registration_no,
+        "batch_no": flag.batch_no,
+        "flag_type": flag.flag_type,
+        "language": flag.language,
+        "created_at_unix": flag.created_at_unix,
+        "status": flag.status,
+        "votes": {
+            "counterfeit": counterfeit,
+            "genuine": genuine,
+            "saw_same": saw_same,
+            "total": counterfeit + genuine + saw_same,
+        },
+        "official": official_json,
+    })
+}
+
+fn community_flags_json(
+    store: &CommunityStore,
+    records: &[RecallRecord],
+    include_hidden: bool,
+) -> Vec<Value> {
+    let mut rows: Vec<Value> = store
+        .flags
+        .iter()
+        .filter(|flag| include_hidden || flag.status != "hidden")
+        .map(|flag| community_flag_json(flag, &store.votes, official_record_for(records, flag)))
+        .collect();
+    rows.sort_by(|a, b| {
+        let total = |row: &Value| {
+            row.pointer("/votes/total")
+                .and_then(Value::as_u64)
+                .unwrap_or(0)
+        };
+        total(b).cmp(&total(a)).then_with(|| {
+            let created = |row: &Value| {
+                row.pointer("/created_at_unix")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0)
+            };
+            created(b).cmp(&created(a))
+        })
+    });
+    rows
 }
 
 fn load_regulator_signoffs() -> Result<Vec<RegulatorSignoff>, String> {
@@ -1936,6 +2106,176 @@ async fn submit_record_report(
     Ok(Json(json!({ "ok": true, "report_id": report_id })))
 }
 
+async fn submit_community_flag(
+    State(state): State<AppState>,
+    Json(req): Json<CommunityFlagRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let mut flag = validate_community_flag(&req)
+        .map_err(|error| (StatusCode::BAD_REQUEST, Json(json!({ "error": error }))))?;
+    let _guard = state.report_lock.lock().await;
+    let mut store = load_community_store();
+    if let Some(existing) = store
+        .flags
+        .iter()
+        .filter(|item| item.status != "hidden")
+        .find(|item| item.dedupe_key == flag.dedupe_key && item.flag_type == flag.flag_type)
+        .cloned()
+    {
+        let records = state.registry.read().await.all();
+        let body = community_flag_json(
+            &existing,
+            &store.votes,
+            official_record_for(&records, &existing),
+        );
+        return Ok(Json(json!({
+            "ok": true,
+            "flag_id": existing.id,
+            "deduplicated": true,
+            "flag": body,
+        })));
+    }
+    flag.id = format!(
+        "cf_{:x}",
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos()
+    );
+    let flag_id = flag.id.clone();
+    store.flags.push(flag.clone());
+    save_community_store(&store).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    let records = state.registry.read().await.all();
+    let body = community_flag_json(&flag, &store.votes, official_record_for(&records, &flag));
+    Ok(Json(json!({
+        "ok": true,
+        "flag_id": flag_id,
+        "deduplicated": false,
+        "flag": body,
+    })))
+}
+
+async fn list_community_flags(
+    State(state): State<AppState>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let store = load_community_store();
+    let records = state.registry.read().await.all();
+    let mut rows = community_flags_json(&store, &records, false);
+    rows.truncate(50);
+    Ok(Json(json!({ "flags": rows, "total": rows.len() })))
+}
+
+async fn submit_community_vote(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    Json(req): Json<CommunityVoteRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let vote = req.vote.trim().to_lowercase();
+    if !COMMUNITY_VOTES.contains(&vote.as_str()) {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Choose a valid vote." })),
+        ));
+    }
+    let _guard = state.report_lock.lock().await;
+    let mut store = load_community_store();
+    let Some(flag) = store
+        .flags
+        .iter()
+        .find(|flag| flag.id == id && flag.status != "hidden")
+        .cloned()
+    else {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "That community flag is no longer available." })),
+        ));
+    };
+    store.votes.push(CommunityVote {
+        id: format!(
+            "cv_{:x}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ),
+        flag_id: flag.id.clone(),
+        vote,
+        language: optional_outcome_code(req.language.clone(), 16).unwrap_or_default(),
+        created_at_unix: now_unix(),
+    });
+    save_community_store(&store).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    let records = state.registry.read().await.all();
+    let body = community_flag_json(&flag, &store.votes, official_record_for(&records, &flag));
+    Ok(Json(json!({ "ok": true, "flag": body })))
+}
+
+async fn admin_list_community_flags(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let _guard = state.report_lock.lock().await;
+    let store = load_community_store();
+    let records = state.registry.read().await.all();
+    let rows = community_flags_json(&store, &records, true);
+    Ok(Json(json!({ "flags": rows, "total": rows.len() })))
+}
+
+async fn admin_update_community_flag(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+    Json(req): Json<CommunityFlagStatusRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let status = req.status.trim().to_lowercase();
+    if !["active", "reviewed", "hidden"].contains(&status.as_str()) {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Choose a valid flag status." })),
+        ));
+    }
+    let _guard = state.report_lock.lock().await;
+    let mut store = load_community_store();
+    let Some(flag) = store.flags.iter_mut().find(|flag| flag.id == id) else {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "That community flag was not found." })),
+        ));
+    };
+    flag.status = status.clone();
+    save_community_store(&store).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    append_best_effort_audit(
+        &state,
+        admin_audit_event(
+            "community_flag_status",
+            &json!({ "flag_id": id, "status": status }),
+            vec![id.clone()],
+            None,
+        ),
+    )
+    .await;
+    Ok(Json(json!({ "ok": true, "flag_id": id, "status": status })))
+}
+
 fn valid_outcome_code(value: &str, max_chars: usize) -> bool {
     !value.is_empty()
         && value.chars().count() <= max_chars
@@ -3173,6 +3513,11 @@ async fn main() {
         .route("/corrections/:id/publish", post(admin_publish_correction))
         .route("/reload", post(admin_reload))
         .route("/reports/:id/status", post(admin_update_report))
+        .route("/community-flags", get(admin_list_community_flags))
+        .route(
+            "/community-flags/:id/status",
+            post(admin_update_community_flag),
+        )
         .layer(axum::middleware::from_fn(admin_no_store));
 
     let app = Router::new()
@@ -3206,6 +3551,19 @@ async fn main() {
                 .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
         )
         .route("/api/verify-claim", post(verify_claim))
+        .route(
+            "/api/community-flags",
+            get(list_community_flags)
+                .post(submit_community_flag)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(REPORT_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
+        )
+        .route(
+            "/api/community-flags/:id/votes",
+            post(submit_community_vote)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(REPORT_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
+        )
         .route(
             "/api/record-reports",
             post(submit_record_report)
@@ -3266,6 +3624,7 @@ mod evaluation;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::LocalizedSummary;
 
     fn seed_records() -> Vec<RecallRecord> {
         RecallRegistry::load_filtered("data/asean_recalls.json", &[])
@@ -3428,5 +3787,149 @@ mod tests {
         let summary = outcome_summary_json(&[report]);
         assert_eq!(summary["total"], 1);
         assert_eq!(summary["by_context"]["RecallCheck"], "suppressed");
+    }
+
+    fn test_record(id: &str, product_name: &str, registration_no: &str) -> RecallRecord {
+        RecallRecord {
+            id: id.to_string(),
+            product_name: product_name.to_string(),
+            brand: "Brand".to_string(),
+            category: "cosmetic".to_string(),
+            registration_no: registration_no.to_string(),
+            batch_no: "B1".to_string(),
+            agency: "NPRA".to_string(),
+            country_code: "MY".to_string(),
+            hazard_substance: "mercury".to_string(),
+            warning_level: "high".to_string(),
+            recall_date: "2026-01-01".to_string(),
+            official_source_url: "https://example.org/notice".to_string(),
+            plain_language_summary: LocalizedSummary {
+                en: "summary".to_string(),
+                my: "summary".to_string(),
+                ms: "summary".to_string(),
+                th: "summary".to_string(),
+                fil: "summary".to_string(),
+            },
+            reporting_steps: vec![],
+            provenance: None,
+            translation_metadata: None,
+        }
+    }
+
+    fn test_flag(
+        id: &str,
+        product_name: &str,
+        registration_no: &str,
+        created: u64,
+    ) -> CommunityFlag {
+        CommunityFlag {
+            id: id.to_string(),
+            dedupe_key: community_dedupe_key(product_name, registration_no, ""),
+            product_name: product_name.to_string(),
+            registration_no: registration_no.to_string(),
+            batch_no: String::new(),
+            flag_type: "suspected_counterfeit".to_string(),
+            language: "en".to_string(),
+            created_at_unix: created,
+            status: "active".to_string(),
+        }
+    }
+
+    #[test]
+    fn community_flag_validation_rejects_bad_input() {
+        let empty = CommunityFlagRequest {
+            product_name: Some("  ".to_string()),
+            registration_no: None,
+            batch_no: None,
+            flag_type: "suspected_counterfeit".to_string(),
+            language: None,
+        };
+        assert!(validate_community_flag(&empty).is_err());
+
+        let bad_type = CommunityFlagRequest {
+            product_name: Some("Glow Cream".to_string()),
+            registration_no: None,
+            batch_no: None,
+            flag_type: "definitely_fake".to_string(),
+            language: None,
+        };
+        assert!(validate_community_flag(&bad_type).is_err());
+
+        let ok = CommunityFlagRequest {
+            product_name: Some("Glow Cream".to_string()),
+            registration_no: Some(" REG123 ".to_string()),
+            batch_no: Some("B9".to_string()),
+            flag_type: "Suspected_Counterfeit".to_string(),
+            language: Some("fil".to_string()),
+        };
+        let flag = validate_community_flag(&ok).expect("valid flag");
+        assert_eq!(flag.registration_no, "REG123");
+        assert_eq!(flag.flag_type, "suspected_counterfeit");
+        assert_eq!(flag.dedupe_key, "glow cream|reg123|b9");
+    }
+
+    #[test]
+    fn community_aggregation_counts_votes_and_marks_official() {
+        let records = vec![test_record("r1", "Glow Cream", "REG123")];
+        let flag = test_flag("cf1", "Other Cream", "REG123", 10);
+        assert_eq!(
+            official_record_for(&records, &flag).map(|record| record.id.as_str()),
+            Some("r1")
+        );
+        let unknown = test_flag("cf2", "Nope Cream", "NOPE1", 20);
+        assert!(official_record_for(&records, &unknown).is_none());
+
+        let store = CommunityStore {
+            flags: vec![flag.clone(), unknown],
+            votes: vec![
+                CommunityVote {
+                    id: "v1".to_string(),
+                    flag_id: "cf1".to_string(),
+                    vote: "counterfeit".to_string(),
+                    language: "en".to_string(),
+                    created_at_unix: 11,
+                },
+                CommunityVote {
+                    id: "v2".to_string(),
+                    flag_id: "cf1".to_string(),
+                    vote: "saw_same".to_string(),
+                    language: "en".to_string(),
+                    created_at_unix: 12,
+                },
+                CommunityVote {
+                    id: "v3".to_string(),
+                    flag_id: "cf1".to_string(),
+                    vote: "genuine".to_string(),
+                    language: "en".to_string(),
+                    created_at_unix: 13,
+                },
+                CommunityVote {
+                    id: "v4".to_string(),
+                    flag_id: "cf2".to_string(),
+                    vote: "counterfeit".to_string(),
+                    language: "en".to_string(),
+                    created_at_unix: 14,
+                },
+            ],
+        };
+        let rows = community_flags_json(&store, &records, false);
+        assert_eq!(rows.len(), 2);
+        // cf1 has 3 votes, so it sorts first despite being older.
+        assert_eq!(rows[0]["id"], "cf1");
+        assert_eq!(rows[0]["votes"]["counterfeit"], 1);
+        assert_eq!(rows[0]["votes"]["saw_same"], 1);
+        assert_eq!(rows[0]["votes"]["genuine"], 1);
+        assert_eq!(rows[0]["votes"]["total"], 3);
+        assert_eq!(rows[0]["official"]["on_official_list"], true);
+        assert_eq!(rows[0]["official"]["record_id"], "r1");
+        assert_eq!(rows[1]["official"]["on_official_list"], false);
+
+        let mut hidden_store = store.clone();
+        hidden_store.flags[0].status = "hidden".to_string();
+        assert_eq!(
+            community_flags_json(&hidden_store, &records, false).len(),
+            1
+        );
+        assert_eq!(community_flags_json(&hidden_store, &records, true).len(), 2);
     }
 }

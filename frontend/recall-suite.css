@@ -1695,3 +1695,95 @@ body.dark-mode .recall-page .verdict-icon {
     gap: 10px;
   }
 }
+
+/* Community counterfeit signals (votes from people's scans) */
+.community-notice {
+  border-inline-start: 3px solid var(--brick, #90442b);
+  background: var(--secondary-soft, #f3eaf0);
+  padding: 0.85rem 1rem;
+  margin: 0 0 1.25rem;
+  font-size: 0.95rem;
+}
+
+.community-feed-title {
+  margin: 1.75rem 0 0.75rem;
+}
+
+.community-list {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.community-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--text);
+  border-radius: 6px;
+  padding: 1rem 1.1rem;
+}
+
+.community-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.community-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.community-badge.is-official {
+  background: var(--cardinal-soft, #ffdfe0);
+  border-color: var(--danger-text, #a22d3c);
+  color: var(--danger-text, #a22d3c);
+}
+
+.community-badge.is-community {
+  color: var(--muted);
+}
+
+.community-meta,
+.community-tally,
+.community-mine {
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.community-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.community-vote-btn.is-mine {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.community-official-link {
+  display: inline-block;
+  margin-top: 0.7rem;
+}
+
+#community-reason {
+  width: 100%;
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  min-height: 44px;
+}

@@ -90,11 +90,12 @@ async function loadAdmin() {
     return;
   }
   try {
-    const [dashboard, outcomes] = await Promise.all([
+    const [dashboard, outcomes, communityFlags] = await Promise.all([
       adminFetch("/api/admin/state"),
       adminFetch("/api/admin/outcome-reports"),
+      adminFetch("/api/admin/community-flags").catch(() => ({ flags: [] })),
     ]);
-    state.data = { ...dashboard, outcomes };
+    state.data = { ...dashboard, outcomes, communityFlags };
     sessionStorage.setItem(TOKEN_KEY, state.token);
     showDashboard();
     renderMeta();
@@ -102,6 +103,7 @@ async function loadAdmin() {
     renderQuality();
     renderReports();
     renderOutcomeReports();
+    renderCommunityFlagsAdmin();
     renderCorrections();
     renderSignoffs();
     renderRecords();
@@ -628,6 +630,57 @@ async function updateReportStatus(id, status) {
   } finally {
     state.loading = false;
   }
+}
+
+function renderCommunityFlagsAdmin() {
+  const container = el("admin-community-flags");
+  if (!container) return;
+  const flags = [...(state.data?.communityFlags?.flags || [])].sort(
+    (a, b) => Number(b.created_at_unix || 0) - Number(a.created_at_unix || 0)
+  );
+  if (el("admin-community-count")) {
+    el("admin-community-count").textContent = at("ad_open_total", "{open} open · {total} total", {
+      open: flags.filter((flag) => flag.status === "active").length,
+      total: flags.length,
+    });
+  }
+  if (!flags.length) {
+    container.innerHTML = `<p class="muted-note">${escapeHtml(at("ad_no_community_flags", "No community flags yet."))}</p>`;
+    return;
+  }
+  const statuses = ["active", "reviewed", "hidden"];
+  container.innerHTML = flags.map((flag) => {
+    const votes = flag.votes || {};
+    const official = flag.official?.on_official_list
+      ? at("ad_community_official_on", "On official list")
+      : at("ad_community_official_off", "Not on official list");
+    return `<article class="admin-report">
+      <div class="admin-report-head">
+        <div>
+          <strong>${escapeHtml(flag.product_name || flag.registration_no)}</strong>
+          <div class="admin-record-sub">${escapeHtml(flag.flag_type)} · ${escapeHtml(flag.registration_no || "–")} · ${escapeHtml(flag.batch_no || "–")} · ${escapeHtml(relativeTime(flag.created_at_unix))}</div>
+        </div>
+        <span class="admin-status ${escapeHtml(flag.status || "active")}">${escapeHtml(flag.status || "active")}</span>
+      </div>
+      <p class="admin-report-message">${escapeHtml(at("ad_usefulness", "Usefulness:"))} ${escapeHtml(String(votes.counterfeit ?? 0))} · ${escapeHtml(official)}</p>
+      <div class="admin-report-actions">${statuses.map((status) => `<button type="button" data-community-status="${escapeHtml(status)}" data-community-id="${escapeHtml(flag.id)}" ${flag.status === status ? "disabled" : ""}>${escapeHtml(status)}</button>`).join("")}</div>
+    </article>`;
+  }).join("");
+  container.querySelectorAll("[data-community-status]").forEach((button) =>
+    button.addEventListener("click", () => updateCommunityFlagStatus(button.dataset.communityId, button.dataset.communityStatus))
+  );
+}
+
+async function updateCommunityFlagStatus(id, status) {
+  if (state.loading) return;
+  state.loading = true;
+  try {
+    await adminFetch(`/api/admin/community-flags/${encodeURIComponent(id)}/status`, { method: "POST", body: JSON.stringify({ status }) });
+    showToast(at("ad_community_updated", "Flag marked {status}.", { status }));
+    await loadAdmin();
+  } catch (error) {
+    showToast(error.message || at("ad_community_update_failed", "Could not update the community flag."));
+  } finally { state.loading = false; }
 }
 
 async function updateOutcomeStatus(id, status) {
