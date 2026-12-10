@@ -45,7 +45,7 @@ const TTS_LOCALE = {
 const UI_STRINGS = {
   en: {
     hero_title: "Check a product",
-    hero_sub: "Scan food, medicine, or cosmetics against official ASEAN recall lists.",
+    hero_sub: "Check food, medicine, cosmetics against official ASEAN recalls.",
     camera_cta: "Scan Label",
     or_type: "or type product name",
     lbl_product: "Product name",
@@ -73,7 +73,7 @@ const UI_STRINGS = {
   },
   my: {
     hero_title: "ထုတ်ကုန်စစ်ဆေးရန်",
-    hero_sub: "အစားအသောက်၊ ဆေးဝါးနှင့် အလှကုန်များကို ASEAN စာရင်းများဖြင့် စစ်ဆေးပါ။",
+    hero_sub: "အစားအသောက်၊ ဆေးဝါး၊ အလှကုန်များကို ASEAN ပြန်သိမ်းစာရင်းဖြင့် စစ်ပါ။",
     camera_cta: "တံဆိပ်ဓာတ်ပုံရိုက်မည်",
     or_type: "သို့မဟုတ် ထုတ်ကုန်အမည် ရိုက်ထည့်မည်",
     lbl_product: "ထုတ်ကုန်အမည်",
@@ -101,7 +101,7 @@ const UI_STRINGS = {
   },
   ms: {
     hero_title: "Semak produk",
-    hero_sub: "Imbas makanan, ubat, atau kosmetik dengan senarai rasmi ASEAN.",
+    hero_sub: "Semak makanan, ubat, kosmetik dengan senarai recall rasmi ASEAN.",
     camera_cta: "Imbas Label",
     or_type: "atau taip nama produk",
     lbl_product: "Nama produk",
@@ -129,7 +129,7 @@ const UI_STRINGS = {
   },
   th: {
     hero_title: "ตรวจสอบสินค้า",
-    hero_sub: "สแกนอาหาร ยา หรือเครื่องสำอางกับรายการเรียกคืนอย่างเป็นทางการอาเซียน",
+    hero_sub: "ตรวจสอบอาหาร ยา เครื่องสำอาง กับรายการเรียกคืนของอาเซียน",
     camera_cta: "สแกนฉลาก",
     or_type: "หรือพิมพ์ชื่อสินค้า",
     lbl_product: "ชื่อสินค้า",
@@ -157,7 +157,7 @@ const UI_STRINGS = {
   },
   fil: {
     hero_title: "Suriin ang produkto",
-    hero_sub: "I-scan ang pagkain, gamot, o kosmetiko laban sa mga opisyal na tala ng recall sa ASEAN.",
+    hero_sub: "I-check ang pagkain, gamot, kosmetiko sa opisyal na recall ng ASEAN.",
     camera_cta: "I-scan ang label",
     or_type: "o i-type ang pangalan ng produkto",
     lbl_product: "Pangalan ng produkto",
@@ -506,6 +506,23 @@ const EXTRA_STRINGS = {
     passport_failed_retry: "Could not create the passport. Try again when connected.",
     passport_created_a: "Evidence passport",
     passport_created_b: "created.",
+    steps_title: "3 steps",
+    steps_pick: "Pick",
+    steps_scan: "Scan",
+    steps_see: "See result",
+    scan_mode_scan: "Scan",
+    scan_mode_type: "Type",
+    scan_mode_aria: "Scan or type",
+    radar_checking: "Checking…",
+    recent_title: "Recent recalls",
+    recent_sub: "Tap one to check it against the official list.",
+    how_title: "How it works",
+    scan_guide: "Point your camera at the label.",
+    settings_title: "Settings",
+    result_details: "Details",
+    verdict_next_red: "Warn your family now.",
+    verdict_next_amber: "Check the details before you use it.",
+    verdict_next_green: "Save it to watch for new recalls.",
   },
   my: {
     nav_rumor: "သတင်းစစ်",
@@ -1918,6 +1935,7 @@ function renderLabelReview() {
     if (missing) input.setAttribute("aria-describedby", note.id);
     else input.removeAttribute("aria-describedby");
   }
+  syncLabelFieldsVisibility();
 }
 
 let attentionTarget;
@@ -1941,6 +1959,14 @@ function showWork(id, message, working = false) {
 
 function setProductCheckBusy(step) {
   productCheckBusy = Boolean(step);
+  const radarWrap = el("radar-wrap");
+  if (radarWrap) {
+    radarWrap.classList.toggle("hidden", !step);
+    if (step) {
+      const radarText = el("radar-text");
+      if (radarText) radarText.textContent = translate("radar_checking", "Checking…");
+    }
+  }
   el("btn-match-submit").disabled = productCheckBusy;
   el("camera-input").disabled = productCheckBusy;
   for (const [, id] of LABEL_FIELDS) el(id).readOnly = productCheckBusy;
@@ -2249,6 +2275,27 @@ function noteEscalationStep(next) {
   }
 }
 
+/* Primary action: one big action first. The verdict decides which button
+   is primary (Warn family for a recall, Save to Cabinet otherwise); the
+   other stays reachable in the Details section. Nodes are moved, never
+   cloned, so their listeners keep working. */
+function placePrimaryAction(res) {
+  const shareBtn = el("btn-share-family");
+  const saveBtn = el("btn-save-cabinet");
+  const primarySlot = el("primary-action");
+  const secondarySlot = el("secondary-actions");
+  if (!shareBtn || !saveBtn || !primarySlot || !secondarySlot) return;
+  const hasRecord = Boolean(res?.matched_record);
+  const primary = res?.verdict === "RED" && hasRecord ? shareBtn : saveBtn;
+  const other = primary === shareBtn ? saveBtn : shareBtn;
+  primarySlot.append(primary);
+  secondarySlot.append(other);
+  primary.classList.add("btn-green");
+  primary.classList.remove("btn-outline");
+  other.classList.add("btn-outline");
+  other.classList.remove("btn-green");
+}
+
 function showVerdict(res, options = {}) {
   lastMatchResult = res;
   el("scanner-home")?.classList.add("hidden");
@@ -2265,6 +2312,17 @@ function showVerdict(res, options = {}) {
       ? translate("verdict_possible", "Possible Match")
       : translate("verdict_not_listed", "Not on Synced List");
   el("verdict-title").textContent = titleText;
+  const verdictIcon = el("verdict-icon");
+  if (verdictIcon) verdictIcon.textContent = res.verdict === "RED" ? "!" : res.verdict === "AMBER" ? "?" : "–";
+  const verdictNext = el("verdict-next");
+  if (verdictNext) {
+    verdictNext.textContent =
+      res.verdict === "RED"
+        ? translate("verdict_next_red", "Warn your family now.")
+        : res.verdict === "AMBER"
+          ? translate("verdict_next_amber", "Check the details before you use it.")
+          : translate("verdict_next_green", "Save it to watch for new recalls.");
+  }
 
   const productLabel =
     res.matched_record?.product_name ||
@@ -2293,6 +2351,7 @@ function showVerdict(res, options = {}) {
   const hasRecord = Boolean(res.matched_record);
   el("btn-share-family")?.classList.toggle("hidden", !hasRecord);
   el("btn-already-used")?.classList.toggle("hidden", !hasRecord);
+  placePrimaryAction(res);
   const sourceLine = el("verdict-source");
   if (sourceLine) {
     if (res.matched_record) {
@@ -2687,6 +2746,85 @@ function renderCabinet() {
       setCabinet(list);
     });
   });
+}
+
+/* --- SCAN MODE (SCAN / TYPE MINI-TABS) + RECENT-RECALL PICKER ---
+   Ported design from the standalone demo page. The picker is built only
+   from the live synced registry (cachedRecalls); no demo data is used. */
+let scanMode = "scan";
+
+/* Scan tab shows only the big scan button: the label fields appear only
+   in Type mode, or in Scan mode once a photo/sample has filled them in
+   for review (reviewingLabel), or after a failed scan so the user can
+   type the label by hand. */
+function syncLabelFieldsVisibility() {
+  const fields = el("label-fields");
+  if (!fields) return;
+  fields.classList.toggle("hidden", !(scanMode === "type" || reviewingLabel));
+}
+
+function switchScanMode(mode) {
+  scanMode = mode === "type" ? "type" : "scan";
+  el("mode-scan-btn")?.setAttribute("aria-pressed", String(scanMode === "scan"));
+  el("mode-type-btn")?.setAttribute("aria-pressed", String(scanMode === "type"));
+  el("match-form")?.classList.toggle("type-mode", scanMode === "type");
+  syncLabelFieldsVisibility();
+}
+
+const RECENT_ICON =
+  '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 3h4M10.5 3v3L8 8.5V19a1.5 1.5 0 0 0 1.5 1.5h5A1.5 1.5 0 0 0 16 19V8.5L13.5 6V3" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 13h8" stroke="currentColor" stroke-width="1.5"/></svg>';
+
+function renderRecentPicker() {
+  const section = el("recent-picker");
+  const grid = el("product-grid");
+  if (!section || !grid) return;
+  const seen = new Set();
+  const items = [];
+  for (const rec of cachedRecalls) {
+    const name = String(rec?.product_name || "").trim();
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    items.push(rec);
+    if (items.length >= 6) break;
+  }
+  grid.textContent = "";
+  if (!items.length) {
+    section.classList.add("hidden");
+    return;
+  }
+  section.classList.remove("hidden");
+  for (const rec of items) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "product-card";
+    btn.setAttribute("aria-pressed", "false");
+    const icon = document.createElement("span");
+    icon.className = "p-icon";
+    icon.innerHTML = RECENT_ICON;
+    const name = document.createElement("b");
+    name.textContent = rec.product_name;
+    const detail = document.createElement("span");
+    detail.className = "p-detail";
+    detail.textContent = [rec.agency, rec.hazard_substance].filter(Boolean).join(" · ");
+    const check = document.createElement("span");
+    check.className = "p-check";
+    check.setAttribute("aria-hidden", "true");
+    btn.append(icon, name, detail, check);
+    btn.addEventListener("click", () => {
+      if (el("input-name")) el("input-name").value = rec.product_name || "";
+      if (el("input-reg")) el("input-reg").value = rec.registration_no || "";
+      if (el("input-batch")) el("input-batch").value = rec.batch_no || "";
+      lastInputSource = "typed";
+      renderLabelReview();
+      switchTab("scanner");
+      runDeterministicMatch({
+        product_name: rec.product_name || "",
+        registration_no: rec.registration_no || "",
+        batch_no: rec.batch_no || "",
+      });
+    });
+    grid.appendChild(btn);
+  }
 }
 
 async function checkCabinetAll() {
@@ -3161,6 +3299,7 @@ async function loadRegistry() {
     );
   }
   renderConnectionStatus();
+  renderRecentPicker();
 
   const container = el("registry-list");
   if (!container) return;
@@ -3267,6 +3406,24 @@ el("text-size-toggle")?.addEventListener("click", () => {
   savePrefs({ largeText: enabled });
 });
 
+el("settings-toggle")?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const menu = el("settings-menu");
+  if (!menu) return;
+  const willOpen = menu.classList.contains("hidden");
+  menu.classList.toggle("hidden", !willOpen);
+  el("settings-toggle")?.setAttribute("aria-expanded", String(willOpen));
+});
+
+document.addEventListener("click", (event) => {
+  const menu = el("settings-menu");
+  if (!menu || menu.classList.contains("hidden")) return;
+  if (!menu.contains(event.target) && event.target !== el("settings-toggle")) {
+    menu.classList.add("hidden");
+    el("settings-toggle")?.setAttribute("aria-expanded", "false");
+  }
+});
+
 el("freshness-badge")?.addEventListener("click", () => switchTab("sources"));
 el("refresh-source-data")?.addEventListener("click", refreshSourceData);
 el("record-report-form")?.addEventListener("submit", submitRecordReport);
@@ -3305,6 +3462,9 @@ for (const [, id] of LABEL_FIELDS) {
   });
 }
 
+el("mode-scan-btn")?.addEventListener("click", () => switchScanMode("scan"));
+el("mode-type-btn")?.addEventListener("click", () => switchScanMode("type"));
+
 el("match-form")?.addEventListener("submit", (e) => {
   e.preventDefault();
   runDeterministicMatch({
@@ -3333,6 +3493,8 @@ el("camera-input")?.addEventListener("change", async (e) => {
       showWork("ocr-status", data.error || translate("photo_read_failed", "Could not read photo."));
       guideAttention(el("ocr-status"));
       el("match-form").classList.remove("hidden");
+      reviewingLabel = true;
+      renderLabelReview();
       return;
     }
     showWork("ocr-status", "");
@@ -3352,6 +3514,8 @@ el("camera-input")?.addEventListener("change", async (e) => {
     showWork("ocr-status", translate("photo_read_retry", "Could not read the photo. Try another photo or enter the label below."));
     guideAttention(el("ocr-status"));
     el("match-form").classList.remove("hidden");
+    reviewingLabel = true;
+    renderLabelReview();
   } finally {
     setProductCheckBusy(null);
   }
@@ -3409,6 +3573,7 @@ el("btn-edit-fields")?.addEventListener("click", () => {
   if (el("input-batch")) el("input-batch").value = input.batch_no || "";
   if (lastInputSource === "photo") lastInputSource = "photo-edited";
   reviewingLabel = false;
+  switchScanMode("type");
   renderLabelReview();
   el("match-form")?.classList.remove("hidden");
   switchTab("scanner");
@@ -3589,5 +3754,9 @@ window.addEventListener("offline", () => {
   renderConnectionStatus();
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeAlertsPanel();
+  if (event.key === "Escape") {
+    closeAlertsPanel();
+    el("settings-menu")?.classList.add("hidden");
+    el("settings-toggle")?.setAttribute("aria-expanded", "false");
+  }
 });

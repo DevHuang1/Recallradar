@@ -1,253 +1,1697 @@
-/* RecallRadar page layout: keeps the app shell inside the same centred,
-   suite-width reading column used by the heat, monitor and home pages.
-   Loaded last so it can correct the legacy full-bleed desktop overrides. */
+/* ==========================================================================
+   RecallRadar — one clean modern design system (Dec 2026)
+   --------------------------------------------------------------------------
+   The page used to run three competing systems at once (Duolingo tokens in
+   styles.css, a teal/brick layer in ui.css, serif demo styling here), which
+   is why it looked incoherent. This file is now the single visual system
+   for RecallRadar only: one token layer redefines every palette variable
+   the base layers consume, plus .recall-page-scoped component overrides.
+   Shared files (styles.css, ui.css) are NOT touched.
 
+   TOKENS (8px grid: 4/8/16/24/32/48; radius 12/16/20/pill; type roles
+   Title 24-28 Bold / Body 16 / Caption 13-14, line-height 1.5 body):
+   - ONE green accent #177245 (5.95:1 vs white — passes AA for white
+     button text). Green is the brand/primary-action accent ONLY. It never
+     means "safe": the no-match verdict is neutral slate, no green tint,
+     no checkmark, words "Not on Synced List".
+   - Verdicts are always colour + icon/shape + words (never colour alone):
+     RED recalled, AMBER possible match, SLATE no match.
+   - Sans-serif everywhere (system stack + Noto Sans Myanmar/Thai
+     fallback). No fixed heights on text boxes; line-height 1.5 so Thai /
+     Burmese stacked marks never clip. Touch targets >= 48px (56-64px for
+     primary actions). One focus ring: 2px solid green, offset 2px.
+   - Dark mode is a second palette (canvas #121212, never pure black),
+     every pair re-checked at 4.5:1 in both themes.
+   ========================================================================== */
+
+/* ---- Token layer: light theme (redefines base variables) ---- */
 :root {
-  --bg: #faf8f2;
-  --surface: #fffefa;
-  --border: #c6cec4;
+  /* Page + surfaces (60-30-10: neutral canvas, white cards, green accent) */
+  --bg: #f8f9f8;
+  --surface: #ffffff;
+  --surface-sub: #f2f4f2;
+  --border: #e3e7e3;
+  --border-strong: #cbd3cb;
+  --line-soft: #edf0ed;
+  --border-pale: #e3e7e3;
+  --text: #1a1f1a;
+  --muted: #5c665c;
+  --field: #f2f4f2;
+
+  /* ONE green accent (AA for white text) */
+  --accent: #177245;
+  --accent-strong: #125c38;
+  --accent-bright: #177245;
+  --accent-soft: #e7f3ec;
+  --accent-ink: #ffffff;
+  --deep: #125c38;
+  --btn-hover: #125c38;
+  --focus: #177245;
+  --green-bg: #e7f3ec;
+  --green-dark: #177245;
+  --success-text: #177245;
+
+  /* Semantic verdict colours (always paired with icon + words) */
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+  --danger-border: #f5c6c2;
+  --danger-text: #b42318;
+  --red: #b42318;
+  --red-dark: #912018;
+  --red-bg: #fef3f2;
+  --red-border: #f5c6c2;
+  --warn: #8a5a00;
+  --warn-soft: #fff7e0;
+  --warn-border: #f0d9a0;
+  --warning-text: #8a5a00;
+  --slate: #475467;
+  --slate-soft: #f2f4f7;
+  --slate-border: #d0d5dd;
+
+  /* Base-layer palette variables, remapped to this system */
+  --snow: #ffffff;
+  --polar: #f9fafb;
+  --swan: #eaecf0;
+  --hare: #98a2b3;
+  --wolf: #667085;
+  --eel: #344054;
+  --owl: #177245;
+  --mask-green: #4cc07e;
+  --tree-frog: #125c38;
+  --owl-soft: #e7f3ec;
+  --macaw: #177245;
+  --macaw-lip: #125c38;
+  --cardinal: #b42318;
+  --fire-ant: #912018;
+  --cardinal-soft: #fef3f2;
+  --bee: #eab308;
+  --bee-lip: #8a5a00;
+  --bee-soft: #fff7e0;
+  --fox: #c2410c;
+  --beetle: #177245;
+  --secondary: #177245;
+  --secondary-soft: #e7f3ec;
+
+  /* ui.css layer tokens */
+  --ui-paper: #f8f9f8;
+  --ui-paper-raised: #ffffff;
+  --ui-ink: #1a1f1a;
+  --ui-muted: #5c665c;
+  --ui-line: #e3e7e3;
+  --ui-accent: #177245;
+  --ui-accent-ink: #ffffff;
+  --ui-brick: #b42318;
+  --ui-warn: #8a5a00;
+  --ui-warn-bg: #fff7e0;
+  --ui-danger: #b42318;
+  --ui-danger-bg: #fef3f2;
+  --ui-ok: #177245;
+  --ui-ok-bg: #e7f3ec;
+  --ui-radius: 16px;
+  --ui-radius-sm: 12px;
+  --ui-shadow: 0 1px 2px rgba(16, 24, 16, 0.06), 0 4px 12px rgba(16, 24, 16, 0.06);
+
+  /* Shape + elevation */
+  --radius-card: 20px;
+  --radius-control: 16px;
+  --radius-sm: 12px;
+  --radius-pill: 999px;
+  --shadow: 0 1px 2px rgba(16, 24, 16, 0.06), 0 4px 12px rgba(16, 24, 16, 0.06);
 }
 
-.shell {
-  max-width: 76rem;
-  min-height: 100vh;
+/* ---- Token layer: dark theme (a second palette, not an inversion) ---- */
+body.dark-mode {
+  --bg: #121212;
+  --surface: #1c1e1c;
+  --surface-sub: #232623;
+  --border: #2e332e;
+  --border-strong: #3d443d;
+  --line-soft: #232823;
+  --border-pale: #2e332e;
+  --text: #edefea;
+  --muted: #a7b0a7;
+  --field: #232623;
+
+  --accent: #4cc07e;
+  --accent-strong: #63d694;
+  --accent-bright: #4cc07e;
+  --accent-soft: #1a2e22;
+  --accent-ink: #0b120d;
+  --deep: #7ed6a5;
+  --btn-hover: #63d694;
+  --focus: #4cc07e;
+  --green-bg: #1a2e22;
+  --green-dark: #7ed6a5;
+  --success-text: #7ed6a5;
+
+  --danger: #ff9d9d;
+  --danger-soft: #3a1d21;
+  --danger-border: #5a2e33;
+  --danger-text: #ff9d9d;
+  --red: #ff9d9d;
+  --red-dark: #ffb3b3;
+  --red-bg: #3a1d21;
+  --red-border: #5a2e33;
+  --warn: #ffd166;
+  --warn-soft: #3a2e14;
+  --warn-border: #574a22;
+  --warning-text: #ffd166;
+  --slate: #d0d5dd;
+  --slate-soft: #23272e;
+  --slate-border: #3a4048;
+
+  --snow: #1c1e1c;
+  --polar: #232623;
+  --swan: #2e332e;
+  --hare: #98a2b3;
+  --wolf: #98a2b3;
+  --eel: #d0d5dd;
+  --owl: #4cc07e;
+  --mask-green: #63d694;
+  --tree-frog: #7ed6a5;
+  --owl-soft: #1a2e22;
+  --macaw: #4cc07e;
+  --macaw-lip: #63d694;
+  --cardinal: #ff9d9d;
+  --fire-ant: #ffb3b3;
+  --cardinal-soft: #3a1d21;
+  --bee: #eab308;
+  --bee-lip: #ffd166;
+  --bee-soft: #3a2e14;
+  --fox: #f59e0b;
+  --beetle: #4cc07e;
+  --secondary: #4cc07e;
+  --secondary-soft: #1a2e22;
+
+  --ui-paper: #121212;
+  --ui-paper-raised: #1c1e1c;
+  --ui-ink: #edefea;
+  --ui-muted: #a7b0a7;
+  --ui-line: #2e332e;
+  --ui-accent: #4cc07e;
+  --ui-accent-ink: #0b120d;
+  --ui-brick: #ff9d9d;
+  --ui-warn: #ffd166;
+  --ui-warn-bg: #3a2e14;
+  --ui-danger: #ff9d9d;
+  --ui-danger-bg: #3a1d21;
+  --ui-ok: #7ed6a5;
+  --ui-ok-bg: #1a2e22;
+  --ui-shadow: none;
+
+  --shadow: none;
+}
+
+/* ---- Page base ---- */
+.recall-page {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
+    "Noto Sans Myanmar", "Noto Sans Thai", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.recall-page h1,
+.recall-page h2,
+.recall-page h3 {
+  font-family: inherit;
+}
+
+.recall-page .shell {
+  max-width: 52rem;
+  min-height: 100dvh;
   margin-inline: auto;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
   background: transparent;
 }
 
-.topbar {
-  gap: 0.75rem 1rem;
-  padding: 1rem clamp(1rem, 4vw, 3rem);
-  border-bottom: 1px solid var(--text);
-  background: transparent;
+.recall-page .screen {
+  padding: clamp(16px, 3vw, 24px) clamp(16px, 3vw, 24px) 24px;
 }
 
-.brand-block {
-  gap: 0.15rem;
+/* One focus ring everywhere: 2px solid green, offset 2px. */
+.recall-page :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
-.brand {
-  font-size: 0.95rem;
-  font-weight: 650;
-  letter-spacing: 0;
-}
-
-.top-chooser {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  min-height: 36px;
-  padding: 0 0.35rem;
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 650;
-  text-decoration: none;
-  margin-left: auto;
-}
-
-.top-chooser:hover,
-.top-chooser:focus-visible {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-
-.top-controls {
-  flex-wrap: wrap;
-}
-
-.lang-select,
-.icon-pill {
-  min-height: 40px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.88rem;
-}
-
-.bottom-nav {
-  justify-content: flex-start;
-  gap: 1.25rem;
-  padding: 0 clamp(1rem, 4vw, 3rem);
-  border-bottom: 1px solid var(--border);
-}
-
-.bnav {
-  min-height: 46px;
-  padding-inline: 0;
-  border-bottom: 2px solid transparent;
-}
-
-.bnav.active {
-  border-bottom-color: var(--text);
-}
-
-.screen {
-  padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem;
-}
-
-.check-heading h1 {
+/* ---- Type scale: Title 24-28 Bold / Body 16 / Caption 13-14 ---- */
+.recall-page .check-heading h1 {
   max-width: 18ch;
-  margin: 1.75rem 0 1rem;
-  color: #183c36;
-  font: 500 clamp(2.6rem, 7vw, 4.5rem) / 1.02 Georgia, "Times New Roman", serif;
-  letter-spacing: -0.045em;
+  margin: 0.75rem 0 0.5rem;
+  color: var(--text);
+  font-size: clamp(1.5rem, 1.25rem + 1.5vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
-body.dark-mode .check-heading h1 {
+.recall-page .check-heading p {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.recall-page .page-heading h1,
+.recall-page #tab-cabinet .head-row h1 {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.recall-page .page-description {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.recall-page .head-row h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.recall-page .card-title {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
   color: var(--text);
 }
 
-body.dark-mode .topbar,
-body.dark-mode .bnav.active {
-  border-color: var(--border);
-}
-
-.check-heading p {
-  max-width: 52ch;
+.recall-page .card-body {
+  margin: 0 0 16px;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
   color: var(--muted);
-  font-size: 1.05rem;
 }
 
-.scan-micro {
+.recall-page .muted-note,
+.recall-page .scan-micro {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.recall-page .scan-micro {
   margin-top: 0.6rem;
-  font-size: 0.88rem !important;
 }
 
-.type-card,
-.page-panel,
-.curved-head,
-.float-card {
-  border-top: 2px solid var(--text);
-  border-radius: 6px;
-  box-shadow: none;
-}
-
-.type-card {
+/* ---- Top bar ---- */
+.recall-page .topbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px clamp(16px, 3vw, 24px);
+  border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
 
-.check-help h2 {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 500;
-  font-size: 1.3rem;
+.recall-page .brand-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
 }
 
-@media (max-width: 599.98px) {
-  .topbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
+.recall-page .brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.recall-page .brand {
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.recall-page .top-chooser {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sub);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.recall-page .top-chooser:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+  text-decoration: none;
+}
+
+.recall-page .freshness-badge {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--muted);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.recall-page .top-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.recall-page .lang-select,
+.recall-page .icon-pill {
+  height: 40px;
+  min-height: 40px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0 10px;
+  box-shadow: none;
+  flex: 0 0 auto;
+}
+
+.recall-page .lang-select {
+  height: auto;
+  border-radius: var(--radius-pill);
+  padding: 9px 12px;
+  line-height: 1.25;
+  max-width: 118px;
+}
+
+.recall-page .icon-pill:active,
+.recall-page .sample-chip:active {
+  transform: none;
+}
+
+.recall-page #text-size-toggle[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Settings menu in the top bar: one button, text size + theme inside. */
+.recall-page .topbar {
+  position: relative;
+}
+
+.recall-page .settings-menu {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: clamp(1rem, 3vw, 2rem);
+  z-index: 60;
+  min-width: 220px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.recall-page .settings-menu-title {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.recall-page .settings-menu .icon-pill {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+/* ---- Navigation: fixed bottom tab bar on mobile, inline top tabs on desktop ---- */
+.recall-page .bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+  background: var(--surface);
+  box-shadow: 0 -2px 10px rgba(16, 24, 16, 0.06);
+  overflow: visible;
+}
+
+body.dark-mode .recall-page .bottom-nav {
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.recall-page .bnav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 2px;
+  border: 0;
+  border-top: 2px solid transparent;
+  border-bottom: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.recall-page .bnav span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recall-page .bnav-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.recall-page .bnav.active {
+  color: var(--accent);
+  font-weight: 700;
+  border-top-color: var(--accent);
+}
+
+/* ---- Buttons: one system (pill primary, 16px secondary) ---- */
+.recall-page .btn-green,
+.recall-page .btn-outline {
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: var(--radius-control);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: none;
+}
+
+.recall-page .btn-green {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 1px solid var(--accent);
+}
+
+.recall-page .btn-green:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  filter: none;
+}
+
+.recall-page .btn-outline {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+
+.recall-page .btn-outline:hover {
+  background: var(--surface-sub);
+  border-color: var(--border-strong);
+}
+
+.recall-page .btn-green:disabled,
+.recall-page .btn-outline:disabled {
+  opacity: 0.55;
+}
+
+.recall-page .text-action {
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--accent);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.recall-page .back-link {
+  min-height: 44px;
+  padding: 8px 12px 8px 0;
+  color: var(--accent);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.recall-page .sample-chip {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* ---- Cards: 1px neutral border, 20px radius, tonal surfaces, no shadow
+   except the single soft shadow on the verdict card. ---- */
+.recall-page .type-card,
+.recall-page .page-panel,
+.recall-page .impact-card,
+.recall-page .settings-card,
+.recall-page .meta-box,
+.recall-page .result-evidence,
+.recall-page .claim-result,
+.recall-page .app-dialog,
+.recall-page .alerts-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.recall-page .type-card {
+  padding: clamp(16px, 3vw, 24px);
+}
+
+.recall-page .page-panel {
+  padding: 20px;
+}
+
+.recall-page .impact-card,
+.recall-page .settings-card {
+  padding: 20px;
+}
+
+.recall-page .app-dialog {
+  padding: 20px;
+  width: min(520px, calc(100% - 28px));
+}
+
+.recall-page .app-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.recall-page .alerts-panel {
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+}
+
+/* ---- Forms: 12px inputs, 48px targets, green double-ring focus ---- */
+.recall-page .type-card input[type="text"],
+.recall-page .filter-bar input,
+.recall-page .filter-bar select,
+.recall-page .chat-bar input,
+.recall-page .claim-form textarea,
+.recall-page .report-form select,
+.recall-page .report-form textarea,
+.recall-page .profile-add input,
+.recall-page .profile-add select {
+  min-height: 48px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.recall-page .type-card input[type="text"]:focus,
+.recall-page .filter-bar input:focus,
+.recall-page .filter-bar select:focus,
+.recall-page .chat-bar input:focus,
+.recall-page .claim-form textarea:focus,
+.recall-page .report-form select:focus,
+.recall-page .report-form textarea:focus,
+.recall-page .profile-add input:focus,
+.recall-page .profile-add select:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus);
+  outline: none;
+}
+
+.recall-page .claim-file-btn {
+  min-height: 48px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  background: var(--surface-sub);
+}
+
+.recall-page .profile-select {
+  min-height: 44px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.recall-page .switch-row input,
+.recall-page .range-row input[type="range"] {
+  accent-color: var(--accent);
+}
+
+.recall-page .chat-user-msg {
+  background: var(--surface-sub);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+}
+
+/* ---- 3-step strip: flat tonal band, one horizontal flow ---- */
+#scanner-home .steps-strip {
+  grid-area: steps;
+}
+
+#scanner-home .how-details {
+  grid-area: how;
+}
+
+#scanner-home .recent-picker {
+  grid-area: recent;
+}
+
+.recall-page .steps-strip {
+  margin-top: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 10px 14px;
+  background: var(--surface-sub);
+}
+
+.recall-page .strip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.recall-page .strip-step {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recall-page .strip-num {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0;
+  flex: none;
+}
+
+.recall-page .strip-step b {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.recall-page .strip-step span {
+  font-size: 0.75rem;
+  color: var(--muted);
+  line-height: 1.35;
+  display: block;
+  margin-top: 1px;
+}
+
+.recall-page .strip-step span:empty {
+  display: none;
+}
+
+/* Step icons: compact picture for each step. */
+.recall-page .strip-icon {
+  display: block;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  margin: 0;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ---- Mini Scan/Type tabs as a segmented control ---- */
+.recall-page .mini-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sub);
+}
+
+.recall-page .mini-tabs button {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  line-height: 1.25;
+  border-radius: var(--radius-pill);
+  box-shadow: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.recall-page .mini-tabs button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(16, 24, 16, 0.08);
+}
+
+body.dark-mode .recall-page .mini-tabs button[aria-pressed="true"] {
+  box-shadow: none;
+}
+
+#match-form.type-mode #scan-zone {
+  display: none;
+}
+
+/* ---- Dropzone scan CTA: calm dashed surface with circular camera badge ---- */
+.recall-page .scan-zone {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.recall-page .scan-icon-ring {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  flex: none;
+}
+
+.recall-page .scan-cta-title {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.recall-page .scan-guide {
+  margin: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.recall-page #tab-scanner .hero-scan-btn.scan-big-btn {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: 168px;
+  margin: 0;
+  padding: 24px 20px;
+  background: var(--accent-soft);
+  border: 2px dashed var(--accent);
+  border-radius: 16px;
+  box-shadow: none;
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.recall-page #tab-scanner .hero-scan-btn.scan-big-btn:hover {
+  background: color-mix(in srgb, var(--accent-soft) 75%, var(--accent) 8%);
+  border-color: var(--accent-strong);
+  filter: none;
+}
+
+.recall-page #tab-scanner .hero-scan-btn.scan-big-btn .scan-cam-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+/* Quick actions row under the Check card */
+.recall-page .quick-actions-bar {
+  grid-area: quick;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 2px 2px 0;
+}
+
+.recall-page .quick-actions-bar .profile-bar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.recall-page .quick-actions-bar .scan-alt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+/* Radar scan animation. Shown while a check or label scan runs. */
+.recall-page .radar-wrap {
+  text-align: center;
+  margin-top: 20px;
+}
+
+.recall-page .radar {
+  width: 110px;
+  height: 110px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  position: relative;
+  overflow: hidden;
+  background: repeating-radial-gradient(circle at center, transparent 0 16px, var(--accent-soft) 16px 17px);
+}
+
+.recall-page .radar-sweep {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(from 0deg, rgba(23, 114, 69, 0.35), transparent 70deg);
+  animation: radarspin 1s linear infinite;
+}
+
+.recall-page .radar-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+@keyframes radarspin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recall-page .radar-sweep { animation: none; }
+}
+
+/* Big pill check button. */
+.recall-page #tab-scanner #btn-match-submit.scan-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 400px;
+  margin: 8px auto 0;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  padding: 14px 20px;
+  border-radius: var(--radius-pill);
+  min-height: 56px;
+  line-height: 1.2;
+}
+
+.recall-page #tab-scanner #btn-match-submit.scan-btn:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+/* ---- Recent-recall picker ---- */
+.recall-page .recent-picker {
+  margin-top: 2rem;
+}
+
+.recall-page .recent-picker h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin: 0 0 4px;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.recall-page .recent-picker .page-sub {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.recall-page .product-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+@media (min-width: 620px) {
+  .recall-page .product-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+.recall-page .product-card {
+  font-family: inherit;
+  text-align: center;
+  padding: 24px 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  width: 100%;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.recall-page .product-card:hover {
+  border-color: var(--border-strong);
+}
+
+.recall-page .product-card .p-icon {
+  display: grid;
+  place-items: center;
+  margin-bottom: 8px;
+  color: var(--accent);
+}
+
+.recall-page .product-card b {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.35;
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.recall-page .product-card .p-detail {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  line-height: 1.4;
+  display: block;
+  margin-top: 3px;
+}
+
+.recall-page .p-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  margin: 10px auto 0;
+  display: grid;
+  place-items: center;
+  color: var(--accent-ink);
+  background: transparent;
+  opacity: 0;
+}
+
+/* ---- Verdict: white card, left accent bar, soft tint, icon + words.
+   No solid-colour header, no overlap, no 60px padding. The no-match
+   (SLATE_GRAY) state is neutral slate — never green, never a checkmark. ---- */
+.recall-page .verdict-view {
+  max-width: 52rem;
+  margin: 0 auto;
+}
+
+.recall-page .verdict-view #verdict-head {
+  --verdict-accent: var(--slate);
+  background: var(--slate-soft);
+  color: var(--text);
+  border: 1px solid var(--slate-border);
+  border-left: 4px solid var(--verdict-accent);
+  border-radius: var(--radius-card);
+  padding: 20px;
+}
+
+.recall-page .verdict-view #verdict-head.RED {
+  --verdict-accent: var(--danger);
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  border-left-color: var(--danger);
+}
+
+.recall-page .verdict-view #verdict-head.AMBER {
+  --verdict-accent: var(--warn);
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+  border-left-color: var(--warn);
+}
+
+.recall-page .verdict-view #verdict-head.SLATE_GRAY {
+  --verdict-accent: var(--slate);
+  background: var(--slate-soft);
+  border-color: var(--slate-border);
+  border-left-color: var(--slate);
+}
+
+.recall-page .curved-head {
+  background: var(--surface);
+  color: var(--text);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.recall-page .verdict-view #verdict-head h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+/* Big verdict icon: colour + shape + words, never colour alone. */
+.recall-page .verdict-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--verdict-accent, var(--accent));
+  color: #ffffff;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+body.dark-mode .recall-page .verdict-icon {
+  color: #0b120d;
+}
+
+.recall-page .verdict-next {
+  margin: 0.5rem 0 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.recall-page .verdict-next:empty {
+  display: none;
+}
+
+/* Result card: the one soft shadow on the page. */
+.recall-page .verdict-view .float-card {
+  margin: 16px 0 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.recall-page .verdict-view .verdict-actions {
+  padding: 0;
+}
+
+.recall-page .verdict-view .result-evidence {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 20px;
+}
+
+/* One primary action, big enough to tap without aiming. */
+.recall-page .primary-action {
+  margin-top: 1rem;
+}
+
+.recall-page .primary-action:empty {
+  display: none;
+}
+
+.recall-page .primary-action .btn-green,
+.recall-page .primary-action .btn-outline {
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 20px;
+  border-radius: var(--radius-pill);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* Provenance strip under the verdict: source, date, lists checked. */
+.recall-page .trust-ribbon {
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.recall-page .trust-chip {
+  min-height: 28px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+}
+
+.recall-page .verdict-source {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* Result tabs: green active underline, 48px targets. */
+.recall-page .result-tabs {
+  margin: 0 0 12px;
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.recall-page .result-tab {
+  min-height: 48px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.recall-page .result-tab[aria-selected="true"] {
+  color: var(--text);
+}
+
+.recall-page .result-tab[aria-selected="true"]::after {
+  background: var(--accent);
+}
+
+/* ---- Disclosures: full-width, 48px tap target, readable text ---- */
+.recall-page .how-details,
+.recall-page .result-details,
+.recall-page .cabinet-settings {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.recall-page .result-details.quiet-details > summary,
+.recall-page .how-details.quiet-details > summary,
+.recall-page .cabinet-settings.quiet-details > summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 12px 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.recall-page .result-details {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  padding: 4px 16px 16px;
+}
+
+.recall-page .result-details .result-tabs {
+  margin-top: 4px;
+}
+
+.recall-page .secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 4px 0 12px;
+}
+
+.recall-page .secondary-actions .btn-outline,
+.recall-page .secondary-actions .btn-green {
+  min-height: 48px;
+}
+
+.recall-page .how-details {
+  margin-top: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 4px 20px 20px;
+}
+
+.recall-page .how-details .check-context {
+  margin-top: 1.25rem;
+}
+
+.recall-page .how-details .scan-alt {
+  margin: 0.75rem 0 0;
+}
+
+.recall-page .cabinet-settings {
+  margin-top: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 4px 16px 16px;
+}
+
+.recall-page .cabinet-settings .impact-card,
+.recall-page .cabinet-settings .settings-card {
+  margin-top: 12px;
+}
+
+.recall-page .cabinet-settings .data-note {
+  margin: 12px 0 0;
+}
+
+/* Batch-number diagram: a picture of where LOT lives on the package. */
+.recall-page .help-diagram {
+  display: block;
+  width: 132px;
+  height: auto;
+  margin-top: 10px;
+  color: var(--text);
+}
+
+.recall-page .help-diagram .lot-strip {
+  fill: var(--accent-soft);
+}
+
+.recall-page .help-diagram text {
+  fill: currentColor;
+  font-weight: 700;
+  font-family: inherit;
+}
+
+.recall-page .check-help h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+/* ---- Claim (message-check) result: semantic tints by state ----
+   VERIFIED = the warning matches an official recall (danger).
+   PARTIAL = recall found, details differ (amber).
+   UNVERIFIED / NOT_A_RECALL_CLAIM = no official match (neutral slate). */
+.recall-page .claim-result {
+  padding: 20px;
+}
+
+.recall-page .claim-result.VERIFIED {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+
+.recall-page .claim-result.PARTIAL {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+}
+
+.recall-page .claim-result.UNVERIFIED,
+.recall-page .claim-result.NOT_A_RECALL_CLAIM {
+  background: var(--slate-soft);
+  border-color: var(--slate-border);
+}
+
+.recall-page .claim-result h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+/* ---- Rows: cards for recall/saved items, flat rows for coverage ---- */
+.recall-page #registry-list .item-row,
+.recall-page #cabinet-list .item-row {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 16px;
+  box-shadow: none;
+  background: var(--surface);
+}
+
+.recall-page #registry-list .item-row.RED,
+.recall-page #cabinet-list .item-row.RED {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+
+.recall-page #registry-list .item-row.AMBER,
+.recall-page #cabinet-list .item-row.AMBER {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+}
+
+.recall-page .item-name {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.recall-page .item-sub {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  font-weight: 400;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.recall-page .status-tag {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.recall-page .alert-item {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.recall-page .alert-item:not(.is-read) {
+  border-left: 4px solid var(--accent);
+}
+
+.recall-page .alert-item.is-read {
+  background: var(--surface-sub);
+}
+
+.recall-page .alert-item .alert-actions button,
+.recall-page .alert-item .alert-actions a {
+  min-height: 44px;
+  font-size: 0.875rem;
+  padding: 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  text-transform: none;
+}
+
+/* ---- Toast + status strips: dark neutral toast, no blue, no bounce ---- */
+.recall-page .toast {
+  margin: 10px 20px 0;
+  padding: 12px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--text);
+  color: var(--surface);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  animation: none;
+}
+
+.recall-page .connection-status {
+  margin: 12px 20px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--warn-border);
+  border-left: 4px solid var(--warn);
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--text);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.recall-page .result-safety-footer {
+  border: 1px solid var(--warn-border);
+  border-left: 4px solid var(--warn);
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--text);
+}
+
+/* ---- Cabinet: impact stats, profile bar, settings cards ---- */
+.recall-page .impact-grid {
+  gap: 0 18px;
+}
+
+.recall-page .impact-tile {
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  padding: 16px 0 4px;
+  margin-top: 16px;
+}
+
+.recall-page .impact-number {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.recall-page .impact-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.recall-page .profile-bar {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.recall-page .profile-bar .text-action {
+  font-size: 0.875rem;
+}
+
+.recall-page .profile-row {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-sub);
+}
+
+.recall-page .profile-row.is-active {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+/* ---- Helper chat + misc ---- */
+.recall-page .chat-bar input {
+  min-height: 48px;
+}
+
+.recall-page .chat-send,
+.recall-page .chat-mic {
+  min-height: 48px;
+}
+
+/* ---- Layout: clean single-column rhythm across all viewports ---- */
+@media (max-width: 520px) {
+  .recall-page .top-chooser-label {
+    display: none;
   }
 
-  .brand-block {
-    grid-column: 1;
-    grid-row: 1;
+  .recall-page .top-chooser {
+    padding: 0 10px;
   }
 
-  .top-chooser {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: start;
-    margin-left: 0;
-    min-height: 32px;
+  .recall-page .lang-select {
+    max-width: 94px;
   }
 
-  .top-controls {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-content: flex-start;
-  }
-
-  .lang-select,
-  .icon-pill {
-    min-height: 34px;
-    padding-inline: 8px;
-  }
-
-  .scan-alt {
+  .recall-page .scan-alt {
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem 1rem;
   }
 
-  .scan-alt > span[aria-hidden="true"] {
+  .recall-page .scan-alt > span[aria-hidden="true"] {
     display: none;
   }
 }
 
 @media (max-width: 25rem) {
-  .two-col {
+  .recall-page .two-col {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Single centered column: heading, form, quick actions, recent, help. */
+#scanner-home {
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "heading"
+    "form"
+    "quick"
+    "recent"
+    "how";
+  gap: 14px;
+  align-items: start;
+}
+
+.recall-page #tab-cabinet .pad-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+.recall-page #tab-cabinet .head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.recall-page #tab-cabinet .head-row h1 {
+  font-family: inherit;
+}
+
+#scanner-home .check-heading {
+  grid-area: heading;
+}
+
+#scanner-home .type-card {
+  grid-area: form;
+  max-width: none;
+  box-shadow: none;
+}
+
+#scanner-home .check-context {
+  display: block;
+  margin-top: 1rem;
+  padding: 0;
+  border: 0;
+}
+
+#scanner-home .check-context .profile-bar {
+  margin-bottom: 1rem;
+}
+
+.recall-page .verdict-view,
+.recall-page #tab-helper .page-heading,
+.recall-page #tab-helper .page-panel,
+.recall-page #tab-rumor .page-heading,
+.recall-page #tab-rumor .page-panel,
+.recall-page #tab-sources .page-heading,
+.recall-page #tab-sources .page-panel,
+.recall-page .pad-page {
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
 }
 
 @media (min-width: 760px) {
-  /* One centred column until there is room for the help rail. */
-  #scanner-home {
-    width: 100%;
-    max-width: 46rem;
-    margin-inline: auto;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "heading"
-      "form"
-      "context";
-    gap: 1.35rem;
-    align-items: start;
+  .recall-page .shell {
+    padding-bottom: 32px;
   }
 
-  #scanner-home .check-heading {
-    grid-area: heading;
-    max-width: 46rem;
+  .recall-page .bottom-nav {
+    position: static;
+    display: flex;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 0 clamp(16px, 3vw, 24px);
+    border-top: 0;
+    border-bottom: 1px solid var(--border);
+    box-shadow: none;
   }
 
-  #scanner-home .type-card {
-    grid-area: form;
-    max-width: none;
+  .recall-page .bnav {
+    flex-direction: row;
+    gap: 7px;
+    min-height: 48px;
+    padding: 0 14px;
+    border-top: 0;
+    border-bottom: 3px solid transparent;
+    font-size: 0.9375rem;
   }
 
-  #scanner-home .check-context {
-    grid-area: context;
-    display: block;
-    margin-top: 0;
-    padding: 0;
-    border: 0;
+  .recall-page .bnav.active {
+    border-top-color: transparent;
+    border-bottom-color: var(--accent);
   }
 
-  #scanner-home .check-context .profile-bar {
-    margin-bottom: 1rem;
+  .recall-page .strip-step:not(:last-child)::after {
+    content: "→";
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 1rem;
   }
 
-  .verdict-view {
-    max-width: 52rem;
+  .recall-page .strip-step b {
+    font-size: 0.9375rem;
   }
 
-  #tab-helper .page-heading,
-  #tab-helper .page-panel,
-  #tab-rumor .page-heading,
-  #tab-rumor .page-panel,
-  #tab-sources .page-heading,
-  #tab-sources .page-panel {
-    max-width: 52rem;
-    margin-inline: auto;
-  }
-
-  .pad-page {
-    max-width: 60rem;
-    margin-inline: auto;
+  .recall-page .how-details .product-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media (min-width: 1024px) {
-  #scanner-home {
-    max-width: 72rem;
-    grid-template-columns: minmax(0, 1.15fr) minmax(17rem, 0.85fr);
-    grid-template-areas:
-      "heading heading"
-      "form context";
-    gap: 1.35rem 2.25rem;
+/* Small screens (360px tweaks). */
+@media (max-width: 360px) {
+  .recall-page .steps-strip {
+    padding: 8px 10px;
+  }
+
+  .recall-page .strip-grid {
+    gap: 6px;
+  }
+
+  .recall-page .strip-icon {
+    display: none;
+  }
+
+  .recall-page .mini-tabs {
+    gap: 4px;
+  }
+
+  .recall-page .product-grid {
+    gap: 10px;
   }
 }
