@@ -1,4 +1,4 @@
-const CACHE_NAME = "recallradar-asean-v88";
+const CACHE_NAME = "recallradar-asean-v90";
 const SHELL_CACHE = CACHE_NAME;
 
 const CORE_ASSETS = [
@@ -67,6 +67,11 @@ const CORE_ASSETS = [
   "/api/community-flags",
   "/api/recalls",
   "/api/meta",
+  "/images/people/supermarket-checkout.jpg",
+  "/images/people/pharmacy.jpg",
+  "/images/people/market-vendor.jpg",
+  "/images/people/family-kitchen.jpg",
+  "/images/people/laboratory.jpg",
 ];
 
 self.addEventListener("install", (event) => {

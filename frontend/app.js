@@ -63,6 +63,24 @@ const UI_STRINGS = {
     community_photo_caption: "Neighbours look out for each other — share what you spot.",
     sources_photo_caption: "Every answer traces back to an official regulator notice.",
     btn_report_product: "Report this product",
+    verify_title: "Verify on official portals",
+    verify_sub:
+      "Registration checks on official government portals. These are not synced into RecallRadar alerts — always confirm on the official source.",
+    verify_open: "Open portal",
+    verify_th_name: "Thailand FDA Search Center",
+    verify_th_desc:
+      "Food, drugs, herbal products, cosmetics, medical devices — search by product name or license number.",
+    verify_ph_name: "Philippines FDA Verification Portal",
+    verify_ph_desc:
+      "Food, medicine, cosmetics and licensed establishments — search by product name, registration number, or company.",
+    verify_id_name: "Indonesia BPOM Cek Produk",
+    verify_id_desc:
+      "Drugs, traditional medicines, supplements, cosmetics and processed foods — search by product name, notification number, or manufacturer.",
+    verify_my_name: "Malaysia QUEST3+",
+    verify_my_desc:
+      "Pharmaceutical, natural and cosmetic products — opens the official portal to verify.",
+    verify_sg_name: "Singapore data.gov.sg — Registered Therapeutic Products",
+    verify_sg_desc: "Download the open dataset of registered therapeutic products in Singapore.",
     hero_sub: "Check food, medicine, cosmetics against official ASEAN recalls.",
     camera_cta: "Scan Label",
     or_type: "or type product name",
@@ -106,6 +124,23 @@ const UI_STRINGS = {
     community_photo_caption: "အိမ်နီးချင်းများက တစ်ဦးကိုတစ်ဦး ကြည့်ရှုစောင့်ရှောက်ကြသည် — သင်တွေ့ရှိသည်ကို မျှဝေပါ။",
     sources_photo_caption: "အဖြေတိုင်းသည် တရားဝင်ထိန်းညှိသူအဖွဲ့၏ ကြေညာချက်သို့ ပြန်လည်ခြေရာခံနိုင်သည်။",
     btn_report_product: "ဤထုတ်ကုန်ကို သတင်းပို့ရန်",
+    verify_title: "တရားဝင် ပေါ်တယ်များတွင် အတည်ပြုရန်",
+    verify_sub:
+      "အစိုးရ တရားဝင်ပေါ်တယ်များတွင် မှတ်ပုံတင်စစ်ဆေးမှုများ။ ဤများကို RecallRadar သတိပေးချက်များတွင် ထည့်သွင်းထားခြင်း မရှိပါ — တရားဝင်ရင်းမြစ်တွင် အမြဲ အတည်ပြုပါ။",
+    verify_open: "ပေါ်တယ်ဖွင့်ရန်",
+    verify_th_name: "Thailand FDA Search Center",
+    verify_th_desc:
+      "အစားအသောက်၊ ဆေးဝါး၊ ဆေးဖက်ဝင် ထုတ်ကုန်များ၊ အလှကုန်၊ ဆေးဘက်ဆိုင်ရာ ကိရိယာများ — ထုတ်ကုန်အမည် သို့မဟုတ် လိုင်စင်နံပါတ်ဖြင့် ရှာဖွေပါ။",
+    verify_ph_name: "Philippines FDA Verification Portal",
+    verify_ph_desc:
+      "အစားအသောက်၊ ဆေးဝါး၊ အလှကုန်နှင့် လိုင်စင်ရ ကုမ္ပဏီများ — ထုတ်ကုန်အမည်၊ မှတ်ပုံတင်နံပါတ် သို့မဟုတ် ကုမ္ပဏီအမည် ဖြင့် ရှာဖွေပါ။",
+    verify_id_name: "Indonesia BPOM Cek Produk",
+    verify_id_desc:
+      "ဆေးဝါးများ၊ ရိုးရာဆေးများ၊ ဖြည့်စွက်စာများ၊ အလှကုန်နှင့် ပြုပြင်ထားသော အစားအစာများ — ထုတ်ကုန်အမည်၊ အသိပေးနံပါတ် သို့မဟုတ် ထုတ်လုပ်သူ အမည်ဖြင့် ရှာဖွေပါ။",
+    verify_my_name: "Malaysia QUEST3+",
+    verify_my_desc: "ဆေးဝါး၊ သဘာဝထုတ်ကုန်နှင့် အလှကုန်ပစ္စည်းများ — အတည်ပြုရန် တရားဝင်ပေါ်တယ်ကို ဖွင့်ပါ။",
+    verify_sg_name: "Singapore data.gov.sg — Registered Therapeutic Products",
+    verify_sg_desc: "စင်ကာပူရှိ မှတ်ပုံတင်ထားသော ကုသထုတ်ကုန်များ၏ ပွင့်လင်းဒေတာအစုံကို ဒေါင်းလုဒ်လုပ်ပါ။",
     hero_sub: "အစားအသောက်၊ ဆေးဝါး၊ အလှကုန်များကို ASEAN ပြန်သိမ်းစာရင်းဖြင့် စစ်ပါ။",
     camera_cta: "တံဆိပ်ဓာတ်ပုံရိုက်မည်",
     or_type: "သို့မဟုတ် ထုတ်ကုန်အမည် ရိုက်ထည့်မည်",
@@ -149,6 +184,24 @@ const UI_STRINGS = {
     community_photo_caption: "Jiran saling menjaga — kongsi apa yang anda jumpa.",
     sources_photo_caption: "Setiap jawapan boleh dikesan kembali kepada notis pengawal selia rasmi.",
     btn_report_product: "Laporkan produk ini",
+    verify_title: "Sahkan di portal rasmi",
+    verify_sub:
+      "Semakan pendaftaran di portal rasmi kerajaan. Ini tidak diselaraskan ke dalam makluman RecallRadar — sentiasa sahkan pada sumber rasmi.",
+    verify_open: "Buka portal",
+    verify_th_name: "Thailand FDA Search Center",
+    verify_th_desc:
+      "Makanan, ubat, produk herba, kosmetik, peranti perubatan — cari mengikut nama produk atau nombor lesen.",
+    verify_ph_name: "Philippines FDA Verification Portal",
+    verify_ph_desc:
+      "Makanan, ubat, kosmetik dan pertubuhan berlesen — cari mengikut nama produk, nombor pendaftaran, atau syarikat.",
+    verify_id_name: "Indonesia BPOM Cek Produk",
+    verify_id_desc:
+      "Ubat, ubat tradisional, suplemen, kosmetik dan makanan diproses — cari mengikut nama produk, nombor notifikasi, atau pengilang.",
+    verify_my_name: "Malaysia QUEST3+",
+    verify_my_desc:
+      "Produk farmaseutikal, semula jadi dan kosmetik — membuka portal rasmi untuk pengesahan.",
+    verify_sg_name: "Singapore data.gov.sg — Registered Therapeutic Products",
+    verify_sg_desc: "Muat turun set data terbuka produk terapeutik berdaftar di Singapura.",
     hero_sub: "Semak makanan, ubat, kosmetik dengan senarai recall rasmi ASEAN.",
     camera_cta: "Imbas Label",
     or_type: "atau taip nama produk",
@@ -192,6 +245,23 @@ const UI_STRINGS = {
     community_photo_caption: "เพื่อนบ้านช่วยดูแลกัน แชร์สิ่งที่คุณพบ",
     sources_photo_caption: "ทุกคำตอบสืบย้อนกลับไปยังประกาศอย่างเป็นทางการของผู้กำกับดูแลได้",
     btn_report_product: "รายงานสินค้านี้",
+    verify_title: "ตรวจสอบบนพอร์ทัลทางการ",
+    verify_sub:
+      "การตรวจทะเบียนบนพอร์ทัลของรัฐ นี่ไม่ถูกซิงค์เข้าในการแจ้งเตือนของ RecallRadar โปรดยืนยันกับแหล่งทางการเสมอ",
+    verify_open: "เปิดพอร์ทัล",
+    verify_th_name: "Thailand FDA Search Center",
+    verify_th_desc:
+      "อาหาร ยา สมุนไพร เครื่องสำอาง อุปกรณ์การแพทย์ ค้นหาด้วยชื่อสินค้าหรือเลขใบอนุญาต",
+    verify_ph_name: "Philippines FDA Verification Portal",
+    verify_ph_desc:
+      "อาหาร ยา เครื่องสำอาง และสถานประกอบการที่ได้รับอนุญาต ค้นหาด้วยชื่อสินค้า เลขทะเบียน หรือชื่อบริษัท",
+    verify_id_name: "Indonesia BPOM Cek Produk",
+    verify_id_desc:
+      "ยา ยาแผนโบราณ อาหารเสริม เครื่องสำอาง และอาหารแปรรูป ค้นหาด้วยชื่อสินค้า เลขแจ้งเตือน หรือผู้ผลิต",
+    verify_my_name: "Malaysia QUEST3+",
+    verify_my_desc: "เภสัชภัณฑ์ ผลิตภัณฑ์ธรรมชาติ และเครื่องสำอาง เปิดพอร์ทัลทางการเพื่อตรวจสอบ",
+    verify_sg_name: "Singapore data.gov.sg — Registered Therapeutic Products",
+    verify_sg_desc: "ดาวน์โหลดชุดข้อมูลเปิดของผลิตภัณฑ์บำบัดที่จดทะเบียนในสิงคโปร์",
     hero_sub: "ตรวจสอบอาหาร ยา เครื่องสำอาง กับรายการเรียกคืนของอาเซียน",
     camera_cta: "สแกนฉลาก",
     or_type: "หรือพิมพ์ชื่อสินค้า",
@@ -235,6 +305,24 @@ const UI_STRINGS = {
     community_photo_caption: "Nagbabantay ang mga kapitbahay sa isa't isa — ibahagi ang nakita mo.",
     sources_photo_caption: "Bawat sagot ay masusundan pabalik sa opisyal na abiso ng regulator.",
     btn_report_product: "I-report ang produktong ito",
+    verify_title: "I-verify sa mga opisyal na portal",
+    verify_sub:
+      "Mga pagsusuri ng rehistrasyon sa mga opisyal na portal ng gobyerno. Hindi ito naka-sync sa mga alerto ng RecallRadar — palaging kumpirmahin sa opisyal na source.",
+    verify_open: "Buksan ang portal",
+    verify_th_name: "Thailand FDA Search Center",
+    verify_th_desc:
+      "Pagkain, gamot, herbal na produkto, kosmetiko, medical device — maghanap ayon sa pangalan ng produkto o numero ng lisensya.",
+    verify_ph_name: "Philippines FDA Verification Portal",
+    verify_ph_desc:
+      "Pagkain, gamot, kosmetiko at mga lisensyadong establisyemento — maghanap ayon sa pangalan, numero ng rehistrasyon, o kumpanya.",
+    verify_id_name: "Indonesia BPOM Cek Produk",
+    verify_id_desc:
+      "Mga gamot, tradisyonal na gamot, supplement, kosmetiko at naprosesong pagkain — maghanap ayon sa pangalan, notification number, o manufacturer.",
+    verify_my_name: "Malaysia QUEST3+",
+    verify_my_desc:
+      "Mga parmasyutiko, natural at kosmetikong produkto — bubuksan ang opisyal na portal para sa verification.",
+    verify_sg_name: "Singapore data.gov.sg — Registered Therapeutic Products",
+    verify_sg_desc: "I-download ang open dataset ng mga rehistradong therapeutic product sa Singapore.",
     hero_sub: "I-check ang pagkain, gamot, kosmetiko sa opisyal na recall ng ASEAN.",
     camera_cta: "I-scan ang label",
     or_type: "o i-type ang pangalan ng produkto",
@@ -3786,6 +3874,16 @@ el("welcome-start")?.addEventListener("click", () => el("welcome-dialog")?.close
 el("welcome-close")?.addEventListener("click", () => el("welcome-dialog")?.close());
 el("welcome-dialog")?.addEventListener("close", markWelcomeSeen);
 el("btn-welcome")?.addEventListener("click", showWelcomeDialog);
+
+// Trust photo cards must never show a broken image (e.g. offline before
+// the service worker has precached them): remove the card instead.
+document
+  .querySelectorAll(".tab-photo-card img, .cabinet-photo-card img")
+  .forEach((img) => {
+    const hideCard = () => img.closest("figure")?.remove();
+    if (img.complete && img.naturalWidth === 0) hideCard();
+    else img.addEventListener("error", hideCard, { once: true });
+  });
 el("profile-add-btn")?.addEventListener("click", addProfile);
 el("profile-dialog")?.addEventListener("close", () => {
   renderProfileBar();

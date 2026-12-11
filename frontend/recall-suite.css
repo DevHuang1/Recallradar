@@ -1345,6 +1345,35 @@ body.dark-mode .recall-page .mini-tabs button[aria-pressed="true"] {
 }
 
 /* Site footer (About/Privacy/Terms) + Cabinet trust photo card */
+.recall-page .verify-panel h2 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+}
+
+.recall-page .verify-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.recall-page .verify-list li {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.recall-page .verify-list strong {
+  color: var(--text);
+}
+
+.recall-page .verify-list a {
+  color: var(--accent);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .recall-page .site-footer {
   border-top: 1px solid var(--border);
   padding: 20px 16px calc(28px + env(safe-area-inset-bottom, 0px));
