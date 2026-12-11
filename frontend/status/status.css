@@ -6,16 +6,18 @@
   --status-action: #2e6047;
   --status-action-text: #fff;
   --status-link: #704d64;
+  --status-surface: #fffefa;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --status-bg: #131f24;
-  --status-text: #f7f9fa;
-  --status-muted: #afafaf;
-  --status-action: #acd6b5;
-  --status-action-text: #122b1c;
-  --status-link: #e2b8d2;
+  --status-bg: #1b1d16;
+  --status-text: #f4f6ec;
+  --status-muted: #b3b8a3;
+  --status-action: #a5d64e;
+  --status-action-text: #26330a;
+  --status-link: #c6ec8f;
+  --status-surface: #24271e;
 }
 
 html.large-text { font-size: 125%; }
@@ -58,12 +60,25 @@ html.large-text { font-size: 125%; }
 }
 
 .status-brand {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   margin-bottom: 1.25rem;
   color: var(--status-text);
-  font-weight: 700;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.3px;
   text-decoration: none;
 }
+
+.status-brand img.brand-logo {
+  height: 34px;
+  width: auto;
+  vertical-align: -9px;
+  margin-right: 6px;
+}
+
+/* Full-color logo image: no dark variant. */
 
 .status-layout h1 {
   margin: 0 0 0.65rem;
@@ -165,3 +180,30 @@ html[data-startup="failed"] #startup-loading { display: none; }
   cursor: pointer;
 }
 .status-theme:focus-visible { outline: 3px solid var(--status-action); outline-offset: 3px; }
+
+/* Main nav: the app topbar, identical on every page. */
+.status-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: nowrap; margin: calc(-1 * clamp(2rem, 12vh, 7rem)) -1.25rem 1.25rem; padding: 16px; background: var(--status-surface); border-bottom: 2px solid color-mix(in srgb, var(--status-muted) 45%, transparent); }
+.status-bar .brand-block { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.status-bar .status-brand { margin-bottom: 0; line-height: 1.2; }
+.status-bar .freshness-badge { font-size: .75rem; font-weight: 600; line-height: 1.3; color: var(--status-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.status-bar .freshness-badge::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: #7ba33a; margin-right: .35rem; }
+.status-bar .freshness-badge.freshness-fresh { color: #47600f; }
+.status-bar .freshness-badge.freshness-aging { color: #c98f1b; }
+.status-bar .freshness-badge.freshness-stale, .status-bar .freshness-badge.freshness-unknown, .status-bar .freshness-badge.freshness-unavailable { color: #9e2b1f; }
+:root[data-theme="dark"] .status-bar .freshness-badge.freshness-fresh { color: #c6ec8f; }
+:root[data-theme="dark"] .status-bar .freshness-badge.freshness-aging { color: #e8c33c; }
+:root[data-theme="dark"] .status-bar .freshness-badge.freshness-stale, :root[data-theme="dark"] .status-bar .freshness-badge.freshness-unknown, :root[data-theme="dark"] .status-bar .freshness-badge.freshness-unavailable { color: #ffb199; }
+.status-bar .alert-count { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #b3261e; color: #fff; font-size: .65rem; font-weight: 700; display: grid; place-items: center; }
+.status-bar .alert-count[hidden] { display: none; }
+.status-top-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.status-bar .icon-btn { position: relative; width: 44px; height: 44px; flex: 0 0 auto; border-radius: 50%; border: 2px solid transparent; background: #eef7d2; display: grid; place-items: center; color: var(--status-text); text-decoration: none; cursor: pointer; padding: 0; }
+:root[data-theme="dark"] .status-bar .icon-btn { background: #26331a; }
+.status-bar .icon-btn svg { width: 20px; height: 20px; }
+.status-bar .status-theme.icon-btn { position: static; min-height: 44px; border: 1px solid transparent; background: #e9f0dc; }
+:root[data-theme="dark"] .status-bar .status-theme.icon-btn { background: #2c3024; }
+.status-bar .site-language.icon-select { position: relative; display: block; width: 44px; height: 44px; flex: 0 0 auto; margin: 0; border-radius: 50%; background: #e9f0dc; }
+:root[data-theme="dark"] .status-bar .site-language.icon-select { background: #2c3024; }
+.status-bar .site-language.icon-select > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.status-bar .site-language.icon-select svg { position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; color: var(--status-text); pointer-events: none; }
+.status-bar .site-language.icon-select select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; border: 0; background: transparent; }
+/* Topbar sizes stay at app values at every width. */

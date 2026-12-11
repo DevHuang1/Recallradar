@@ -63,6 +63,35 @@ const UI_STRINGS = {
     community_photo_caption: "Neighbours look out for each other — share what you spot.",
     sources_photo_caption: "Every answer traces back to an official regulator notice.",
     btn_report_product: "Report this product",
+    home_search_ph: "Search products, recalls, agencies",
+    hero_scan_eyebrow: "Before you scan",
+    hero_scan_title: "How to Scan",
+    hero_scan_action: "Scan a label",
+    hero_type_eyebrow: "No label handy?",
+    hero_type_title: "Type the Name",
+    hero_type_action: "Type now",
+    hero_community_eyebrow: "People helping people",
+    hero_community_title: "Community Flags",
+    hero_community_action: "See flags",
+    cat_section_title: "Category",
+    cat_see_all: "See all",
+    cat_drugs: "Drugs",
+    cat_food: "Food",
+    cat_cosmetics: "Cosmetics",
+    cat_devices: "Medical Devices",
+    cat_drugs_caption: "Pharmacy teams check medicines every day — see how people verify before they buy.",
+    cat_food_caption: "Market shoppers check labels before they buy — join neighbours sharing what they spot.",
+    cat_cosmetics_caption: "People use cosmetics daily at home — check the label before you apply.",
+    cat_devices_caption: "Health workers use devices like blood-pressure cuffs — verified products protect patients.",
+    cat_alerts_word: "official alerts",
+    cat_flags_word: "community flags",
+    cat_official_title: "Official recalls",
+    cat_flags_title: "Community flags",
+    cat_no_flags: "No community flags for this category yet — be the first to share.",
+    cat_no_recalls: "No synced official alerts for this category yet. Verify on an official portal in the footer below.",
+    cat_check_btn: "Check a product",
+    cat_community_btn: "See community flags",
+    settings_display_title: "Display & alerts",
     verify_title: "Verify on official portals",
     verify_sub:
       "Registration checks on official government portals. These are not synced into RecallRadar alerts — always confirm on the official source.",
@@ -124,6 +153,35 @@ const UI_STRINGS = {
     community_photo_caption: "အိမ်နီးချင်းများက တစ်ဦးကိုတစ်ဦး ကြည့်ရှုစောင့်ရှောက်ကြသည် — သင်တွေ့ရှိသည်ကို မျှဝေပါ။",
     sources_photo_caption: "အဖြေတိုင်းသည် တရားဝင်ထိန်းညှိသူအဖွဲ့၏ ကြေညာချက်သို့ ပြန်လည်ခြေရာခံနိုင်သည်။",
     btn_report_product: "ဤထုတ်ကုန်ကို သတင်းပို့ရန်",
+    home_search_ph: "ထုတ်ကုန်များ၊ ပြန်ခေါ်မှုများနှင့် အေဂျင်စီများကို ရှာဖွေပါ",
+    hero_scan_eyebrow: "မစစ်ဆေးမီ",
+    hero_scan_title: "စစ်ဆေးနည်း",
+    hero_scan_action: "တံဆိပ်ကို စကင်ဖတ်ရန်",
+    hero_type_eyebrow: "တံဆိပ် မရှိဘူးလား",
+    hero_type_title: "အမည်ကို ရိုက်ထည့်ပါ",
+    hero_type_action: "ယခုရိုက်ထည့်ပါ",
+    hero_community_eyebrow: "လူသားချင်း ကူညီမှု",
+    hero_community_title: "လူထုအလံများ",
+    hero_community_action: "အလံများကို ကြည့်ရန်",
+    cat_section_title: "အမျိုးအစား",
+    cat_see_all: "အားလုံးကြည့်ရန်",
+    cat_drugs: "ဆေးဝါးများ",
+    cat_food: "အစားအသောက်",
+    cat_cosmetics: "အလှကုန်ပစ္စည်းများ",
+    cat_devices: "ဆေးဘက်ဆိုင်ရာ ကိရိယာများ",
+    cat_drugs_caption: "ဆေးဝါးအဖွဲ့များက ဆေးဝါးများကို နေ့တိုင်းစစ်ဆေးကြသည် — မဝယ်မီ လူများ မည်သို့အတည်ပြုကြသည်ကို ကြည့်ပါ။",
+    cat_food_caption: "ဈေးဝယ်သူများက မဝယ်မီ တံဆိပ်များကို စစ်ဆေးကြသည် — အိမ်နီးချင်းများ မျှဝေသည်များကို ပါဝင်ပါ။",
+    cat_cosmetics_caption: "လူများက အလှကုန်ပစ္စည်းများကို အိမ်တွင် နေ့တိုင်းသုံးကြသည် — မလိမ်းမီ တံဆိပ်ကို စစ်ဆေးပါ။",
+    cat_devices_caption: "ကျန်းမာရေးလုပ်သားများက သွေးပေါင်ချိန်ကိရိယာကဲ့သို့ ကိရိယာများကို အသုံးပြုကြသည် — အတည်ပြုထားသော ထုတ်ကုန်များက လူနာများကို ကာကွယ်ပေးသည်။",
+    cat_alerts_word: "တရားဝင် သတိပေးချက်များ",
+    cat_flags_word: "လူထုအလံများ",
+    cat_official_title: "တရားဝင် ပြန်ခေါ်မှုများ",
+    cat_flags_title: "လူထုအလံများ",
+    cat_no_flags: "ဤအမျိုးအစားအတွက် လူထုအလံ မရှိသေးပါ — ပထမဦးဆုံး မျှဝေသူဖြစ်ပါ။",
+    cat_no_recalls: "ဤအမျိုးအစားအတွက် ထည့်သွင်းထားသော တရားဝင် သတိပေးချက်များ မရှိသေးပါ။ အောက်ရှိ ခြေရင်းရှိ တရားဝင်ပေါ်တယ်မှ အတည်ပြုပါ။",
+    cat_check_btn: "ထုတ်ကုန်တစ်ခုကို စစ်ဆေးရန်",
+    cat_community_btn: "လူထုအလံများကို ကြည့်ရန်",
+    settings_display_title: "ပြသမှုနှင့် သတိပေးချက်များ",
     verify_title: "တရားဝင် ပေါ်တယ်များတွင် အတည်ပြုရန်",
     verify_sub:
       "အစိုးရ တရားဝင်ပေါ်တယ်များတွင် မှတ်ပုံတင်စစ်ဆေးမှုများ။ ဤများကို RecallRadar သတိပေးချက်များတွင် ထည့်သွင်းထားခြင်း မရှိပါ — တရားဝင်ရင်းမြစ်တွင် အမြဲ အတည်ပြုပါ။",
@@ -184,6 +242,35 @@ const UI_STRINGS = {
     community_photo_caption: "Jiran saling menjaga — kongsi apa yang anda jumpa.",
     sources_photo_caption: "Setiap jawapan boleh dikesan kembali kepada notis pengawal selia rasmi.",
     btn_report_product: "Laporkan produk ini",
+    home_search_ph: "Cari produk, panggilan balik, agensi",
+    hero_scan_eyebrow: "Sebelum anda mengimbas",
+    hero_scan_title: "Cara Mengimbas",
+    hero_scan_action: "Imbas label",
+    hero_type_eyebrow: "Tiada label di tangan?",
+    hero_type_title: "Taip Nama",
+    hero_type_action: "Taip sekarang",
+    hero_community_eyebrow: "Rakyat membantu rakyat",
+    hero_community_title: "Bendera Komuniti",
+    hero_community_action: "Lihat bendera",
+    cat_section_title: "Kategori",
+    cat_see_all: "Lihat semua",
+    cat_drugs: "Ubat-ubatan",
+    cat_food: "Makanan",
+    cat_cosmetics: "Kosmetik",
+    cat_devices: "Peranti Perubatan",
+    cat_drugs_caption: "Pasukan farmasi menyemak ubat setiap hari — lihat cara orang mengesahkan sebelum membeli.",
+    cat_food_caption: "Pembeli di pasar menyemak label sebelum membeli — sertai jiran yang berkongsi apa yang mereka jumpa.",
+    cat_cosmetics_caption: "Orang menggunakan kosmetik setiap hari di rumah — semak label sebelum digunakan.",
+    cat_devices_caption: "Petugas kesihatan menggunakan peranti seperti alat tekanan darah — produk yang disahkan melindungi pesakit.",
+    cat_alerts_word: "makluman rasmi",
+    cat_flags_word: "bendera komuniti",
+    cat_official_title: "Panggilan balik rasmi",
+    cat_flags_title: "Bendera komuniti",
+    cat_no_flags: "Belum ada bendera komuniti untuk kategori ini — jadilah yang pertama berkongsi.",
+    cat_no_recalls: "Belum ada makluman rasmi yang diselaraskan untuk kategori ini. Sahkan di portal rasmi dalam footer di bawah.",
+    cat_check_btn: "Semak produk",
+    cat_community_btn: "Lihat bendera komuniti",
+    settings_display_title: "Paparan & makluman",
     verify_title: "Sahkan di portal rasmi",
     verify_sub:
       "Semakan pendaftaran di portal rasmi kerajaan. Ini tidak diselaraskan ke dalam makluman RecallRadar — sentiasa sahkan pada sumber rasmi.",
@@ -245,6 +332,35 @@ const UI_STRINGS = {
     community_photo_caption: "เพื่อนบ้านช่วยดูแลกัน แชร์สิ่งที่คุณพบ",
     sources_photo_caption: "ทุกคำตอบสืบย้อนกลับไปยังประกาศอย่างเป็นทางการของผู้กำกับดูแลได้",
     btn_report_product: "รายงานสินค้านี้",
+    home_search_ph: "ค้นหาสินค้า การเรียกคืน หน่วยงาน",
+    hero_scan_eyebrow: "ก่อนสแกน",
+    hero_scan_title: "วิธีสแกน",
+    hero_scan_action: "สแกนฉลาก",
+    hero_type_eyebrow: "ไม่มีฉลากใช่ไหม?",
+    hero_type_title: "พิมพ์ชื่อ",
+    hero_type_action: "พิมพ์เลย",
+    hero_community_eyebrow: "คนช่วยคน",
+    hero_community_title: "ธงชุมชน",
+    hero_community_action: "ดูธงชุมชน",
+    cat_section_title: "หมวดหมู่",
+    cat_see_all: "ดูทั้งหมด",
+    cat_drugs: "ยา",
+    cat_food: "อาหาร",
+    cat_cosmetics: "เครื่องสำอาง",
+    cat_devices: "อุปกรณ์การแพทย์",
+    cat_drugs_caption: "ทีมเภสัชกรรมตรวจสอบยาทุกวัน ดูวิธีที่ผู้คนยืนยันก่อนซื้อ",
+    cat_food_caption: "ผู้ซื้อที่ตลาดตรวจสอบฉลากก่อนซื้อ มาร่วมกับเพื่อนบ้านที่แบ่งปันสิ่งที่พบ",
+    cat_cosmetics_caption: "ผู้คนใช้เครื่องสำอางทุกวันที่บ้าน ตรวจฉลากก่อนใช้",
+    cat_devices_caption: "บุคลากรสาธารณสุขใช้อุปกรณ์เช่นเครื่องวัดความดัน ผลิตภัณฑ์ที่ยืนยันแล้วช่วยปกป้องผู้ป่วย",
+    cat_alerts_word: "การแจ้งเตือนทางการ",
+    cat_flags_word: "ธงชุมชน",
+    cat_official_title: "การเรียกคืนทางการ",
+    cat_flags_title: "ธงชุมชน",
+    cat_no_flags: "ยังไม่มีธงชุมชนในหมวดนี้ เป็นคนแรกที่แบ่งปัน",
+    cat_no_recalls: "ยังไม่มีการแจ้งเตือนทางการที่ซิงค์ในหมวดนี้ ตรวจสอบบนพอร์ทัลทางการในส่วนท้ายด้านล่าง",
+    cat_check_btn: "ตรวจสอบสินค้า",
+    cat_community_btn: "ดูธงชุมชน",
+    settings_display_title: "การแสดงผลและการแจ้งเตือน",
     verify_title: "ตรวจสอบบนพอร์ทัลทางการ",
     verify_sub:
       "การตรวจทะเบียนบนพอร์ทัลของรัฐ นี่ไม่ถูกซิงค์เข้าในการแจ้งเตือนของ RecallRadar โปรดยืนยันกับแหล่งทางการเสมอ",
@@ -305,6 +421,35 @@ const UI_STRINGS = {
     community_photo_caption: "Nagbabantay ang mga kapitbahay sa isa't isa — ibahagi ang nakita mo.",
     sources_photo_caption: "Bawat sagot ay masusundan pabalik sa opisyal na abiso ng regulator.",
     btn_report_product: "I-report ang produktong ito",
+    home_search_ph: "Maghanap ng produkto, recall, ahensya",
+    hero_scan_eyebrow: "Bago mag-scan",
+    hero_scan_title: "Paano Mag-scan",
+    hero_scan_action: "I-scan ang label",
+    hero_type_eyebrow: "Walang label?",
+    hero_type_title: "I-type ang Pangalan",
+    hero_type_action: "Mag-type na",
+    hero_community_eyebrow: "Tao ang tumutulong sa tao",
+    hero_community_title: "Mga Flag ng Komunidad",
+    hero_community_action: "Tingnan ang mga flag",
+    cat_section_title: "Kategorya",
+    cat_see_all: "Tingnan lahat",
+    cat_drugs: "Mga Gamot",
+    cat_food: "Pagkain",
+    cat_cosmetics: "Kosmetiko",
+    cat_devices: "Mga Medical Device",
+    cat_drugs_caption: "Araw-araw sinusuri ng mga botika ang mga gamot — tingnan kung paano bina-verify ng mga tao bago bumili.",
+    cat_food_caption: "Sinusuri ng mga mamimili sa palengke ang label bago bumili — sumali sa mga kapitbahay na nagbabahagi ng nakikita nila.",
+    cat_cosmetics_caption: "Ginagamit ng mga tao ang kosmetiko araw-araw sa bahay — suriin ang label bago gamitin.",
+    cat_devices_caption: "Gumagamit ang mga health worker ng mga device tulad ng panukat ng presyon ng dugo — pinoprotektahan ng mga beripikadong produkto ang mga pasyente.",
+    cat_alerts_word: "opisyal na alerto",
+    cat_flags_word: "flag ng komunidad",
+    cat_official_title: "Mga opisyal na recall",
+    cat_flags_title: "Mga flag ng komunidad",
+    cat_no_flags: "Wala pang flag ng komunidad para sa kategoryang ito — maging una sa pagbabahagi.",
+    cat_no_recalls: "Wala pang naka-sync na opisyal na alerto para sa kategoryang ito. I-verify sa opisyal na portal sa footer sa ibaba.",
+    cat_check_btn: "Suriin ang produkto",
+    cat_community_btn: "Tingnan ang mga flag ng komunidad",
+    settings_display_title: "Display at mga alerto",
     verify_title: "I-verify sa mga opisyal na portal",
     verify_sub:
       "Mga pagsusuri ng rehistrasyon sa mga opisyal na portal ng gobyerno. Hindi ito naka-sync sa mga alerto ng RecallRadar — palaging kumpirmahin sa opisyal na source.",
@@ -3822,16 +3967,6 @@ el("lang-select")?.addEventListener("change", (e) => {
   }
 });
 
-el("theme-toggle")?.addEventListener("click", () => {
-  const isDark = document.body.classList.toggle("dark-mode");
-  const button = el("theme-toggle");
-  button.textContent = isDark ? translate("light", "Light") : translate("dark", "Dark");
-  button.setAttribute("aria-label", isDark ? translate("switch_light", "Switch to light theme") : translate("switch_dark", "Switch to dark theme"));
-  button.setAttribute("title", isDark ? translate("switch_light", "Switch to light theme") : translate("switch_dark", "Switch to dark theme"));
-  button.setAttribute("aria-pressed", String(isDark));
-  savePrefs({ dark: isDark });
-});
-
 function setLargeText(enabled) {
   document.documentElement.classList.toggle("large-text", enabled);
   const button = el("text-size-toggle");
@@ -3890,7 +4025,219 @@ el("profile-dialog")?.addEventListener("close", () => {
   updateProfileCaution();
 });
 
+const heroSlides = [...document.querySelectorAll("[data-hero-slide]")];
+const heroDots = [...document.querySelectorAll("[data-hero-dot]")];
+let heroIndex = 0;
+function showHero(index) {
+  if (!heroSlides.length) return;
+  heroIndex = (index + heroSlides.length) % heroSlides.length;
+  heroSlides.forEach((slide, i) => slide.classList.toggle("is-active", i === heroIndex));
+  heroDots.forEach((dot, i) => {
+    dot.classList.toggle("is-active", i === heroIndex);
+    dot.setAttribute("aria-selected", String(i === heroIndex));
+  });
+}
+heroDots.forEach((dot, index) => dot.addEventListener("click", () => showHero(index)));
+el("hero-scan-action")?.addEventListener("click", () => el("camera-input")?.click());
+el("hero-type-action")?.addEventListener("click", () => el("input-name")?.focus());
+el("hero-community-action")?.addEventListener("click", () => switchTab("rumor"));
+if (heroSlides.length) showHero(0);
+
+function runHomeSearch(focusAgency) {
+  const query = (el("home-search")?.value || "").trim();
+  switchTab("cabinet");
+  const browse = document.querySelector(".recalls-section");
+  if (browse) browse.open = true;
+  if (!focusAgency && query) {
+    const filter = el("filter-q");
+    if (filter) {
+      filter.value = query;
+      filter.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
+  (focusAgency ? el("filter-agency") : el("filter-q"))?.focus();
+  browse?.scrollIntoView({ block: "start" });
+}
+el("home-search-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  runHomeSearch(false);
+});
+el("home-filter-btn")?.addEventListener("click", () => runHomeSearch(true));
+el("btn-settings")?.addEventListener("click", () => {
+  switchTab("cabinet");
+  const settings = el("cabinet-settings");
+  if (settings) settings.open = true;
+  settings?.scrollIntoView({ block: "start" });
+});
+
+const CATEGORY_PAGES = {
+  drugs: {
+    match: ["medicine", "drug", "pharmaceutical"],
+    img: "/images/people/pharmacy.jpg",
+    w: 675,
+    h: 1200,
+  },
+  food: {
+    match: ["food"],
+    img: "/images/people/market-vendor.jpg",
+    w: 1000,
+    h: 666,
+  },
+  cosmetics: {
+    match: ["cosmetic"],
+    img: "/images/people/cosmetics.jpg",
+    w: 1000,
+    h: 667,
+  },
+  devices: {
+    match: ["medical device", "device"],
+    img: "/images/people/medical-device.jpg",
+    w: 1000,
+    h: 666,
+  },
+};
+
+function categoryMatches(category, key) {
+  const value = String(category || "").toLowerCase();
+  return (CATEGORY_PAGES[key]?.match || []).some((part) => value.includes(part));
+}
+
+function flagCategory(flag) {
+  const recordId = flag.official?.record_id;
+  const record = recordId
+    ? cachedRecalls.find((item) => item.id === recordId)
+    : cachedRecalls.find((item) => item.product_name === flag.product_name);
+  return record?.category || "";
+}
+
+async function openCategory(key) {
+  const meta = CATEGORY_PAGES[key];
+  const dialog = el("category-dialog");
+  if (!meta || !dialog) return;
+  el("cat-title").textContent = translate(`cat_${key}`, key);
+  const img = el("cat-photo");
+  img.src = meta.img;
+  img.width = meta.w;
+  img.height = meta.h;
+  img.alt = "";
+  el("cat-caption").textContent = translate(`cat_${key}_caption`, "");
+  const flags = communityFlags.filter((flag) => categoryMatches(flagCategory(flag), key));
+  let recalls = cachedRecalls.filter((record) => categoryMatches(record.category, key));
+  try {
+    const serverCategory = {
+      drugs: "Medicine",
+      food: "Food",
+      cosmetics: "Cosmetic",
+      devices: "Medical Devices",
+    }[key];
+    const res = await fetch(
+      `/api/recalls?category=${encodeURIComponent(serverCategory)}&limit=200`
+    );
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) recalls = data;
+    }
+  } catch {}
+  el("cat-stats").textContent = `${recalls.length}${recalls.length >= 200 ? "+" : ""} ${translate("cat_alerts_word", "official alerts")} · ${flags.length} ${translate("cat_flags_word", "community flags")}`;
+
+  const recallsBox = el("cat-recalls");
+  recallsBox.textContent = "";
+  if (!recalls.length) {
+    const note = document.createElement("p");
+    note.className = "muted-note";
+    note.textContent = translate("cat_no_recalls", "");
+    recallsBox.appendChild(note);
+  } else {
+    for (const record of recalls.slice(0, 3)) {
+      const row = document.createElement("div");
+      row.className = "item-row";
+      const body = document.createElement("div");
+      const name = document.createElement("div");
+      name.className = "item-name";
+      name.textContent = record.product_name;
+      const sub = document.createElement("div");
+      sub.className = "item-sub";
+      sub.textContent = [record.agency, record.recall_date].filter(Boolean).join(" · ");
+      body.append(name, sub);
+      const url = safeExternalUrl(record.official_source_url || "");
+      if (url) {
+        const link = document.createElement("a");
+        link.className = "registry-source-link";
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = translate("open_notice", "Official notice");
+        body.appendChild(link);
+      }
+      row.appendChild(body);
+      recallsBox.appendChild(row);
+    }
+  }
+
+  const flagsBox = el("cat-flags");
+  flagsBox.textContent = "";
+  if (!flags.length) {
+    const note = document.createElement("p");
+    note.className = "muted-note";
+    note.textContent = translate("cat_no_flags", "");
+    flagsBox.appendChild(note);
+  } else {
+    for (const flag of flags.slice(0, 3)) {
+      const row = document.createElement("div");
+      row.className = "item-row";
+      const body = document.createElement("div");
+      const name = document.createElement("div");
+      name.className = "item-name";
+      name.textContent = flag.product_name;
+      const sub = document.createElement("div");
+      sub.className = "item-sub";
+      sub.textContent = [flag.flag_type, flag.registration_no, flag.batch_no]
+        .filter(Boolean)
+        .join(" · ");
+      body.append(name, sub);
+      row.appendChild(body);
+      flagsBox.appendChild(row);
+    }
+  }
+
+  if (!dialog.open && dialog.showModal) dialog.showModal();
+}
+
+document
+  .querySelectorAll("[data-category]")
+  .forEach((button) =>
+    button.addEventListener("click", () => {
+      window.location.href = "/category.html?c=" + encodeURIComponent(button.dataset.category);
+    })
+  );
+el("category-close")?.addEventListener("click", () => el("category-dialog")?.close());
+el("cat-check-btn")?.addEventListener("click", () => {
+  el("category-dialog")?.close();
+  switchTab("scanner");
+  el("input-name")?.focus();
+});
+el("cat-community-btn")?.addEventListener("click", () => {
+  el("category-dialog")?.close();
+  switchTab("rumor");
+});
+el("cat-see-all")?.addEventListener("click", () => {
+  switchTab("cabinet");
+  const browse = document.querySelector(".recalls-section");
+  if (browse) browse.open = true;
+  browse?.scrollIntoView({ block: "start" });
+});
+
+document
+  .querySelectorAll("[data-back-check]")
+  .forEach((button) =>
+    button.addEventListener("click", () => {
+      switchTab("scanner");
+      window.scrollTo({ top: 0 });
+    })
+  );
+
 el("alerts-toggle")?.addEventListener("click", openAlertsPanel);
+el("alerts-bell")?.addEventListener("click", openAlertsPanel);
 el("alerts-close")?.addEventListener("click", closeAlertsPanel);
 el("alerts-backdrop")?.addEventListener("click", closeAlertsPanel);
 el("alerts-mark-read")?.addEventListener("click", markAllAlertsRead);
@@ -4172,7 +4519,7 @@ if (
   && UI_STRINGS[initialPrefs.lang]
   && [...(el("lang-select")?.options || [])].some((option) => option.value === initialPrefs.lang)
 ) currentLang = initialPrefs.lang;
-if (initialPrefs.dark) document.body.classList.add("dark-mode");
+document.body.classList.remove("dark-mode");
 setLargeText(Boolean(initialPrefs.largeText));
 if (el("lang-select")) el("lang-select").value = currentLang;
 if (el("theme-toggle")) {

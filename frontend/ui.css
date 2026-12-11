@@ -27,13 +27,13 @@
 
 body.dark-mode {
   color-scheme: dark;
-  --ui-paper: #131f24;
-  --ui-paper-raised: #1b2b34;
+  --ui-paper: #1b1d16;
+  --ui-paper-raised: #24271e;
   --ui-ink: #f7f9fa;
   --ui-muted: #afafaf;
-  --ui-line: #37464f;
-  --ui-accent: #7cd4ff;
-  --ui-accent-ink: #08222b;
+  --ui-line: #434838;
+  --ui-accent: #a5d64e;
+  --ui-accent-ink: #26330a;
   --ui-brick: #ffb199;
   --ui-warn: #ffd166;
   --ui-warn-bg: #3a2e14;
@@ -770,8 +770,8 @@ body.monitor-page .workspace aside select {
 
 
 /* Manual dark mode for monitor controls (loaded after suite.css). */
-body.dark-mode.monitor-page .workspace aside { background: #20333e; border-color: var(--line); }
-body.dark-mode .filters select { background: #1b2b34; color: var(--ink); border-color: var(--line); }
+body.dark-mode.monitor-page .workspace aside { background: #2c3024; border-color: var(--line); }
+body.dark-mode .filters select { background: #24271e; color: var(--ink); border-color: var(--line); }
 
 body.dark-mode .home-primary { color: var(--ui-accent-ink); }
 body.dark-mode .home-secondary { color: var(--ui-ink); }

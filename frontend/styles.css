@@ -45,14 +45,14 @@
 }
 
 body.dark-mode {
-  --bg: #131f24;
-  --surface: #1b2b34;
-  --surface-sub: #20333e;
-  --border: #37464f;
-  --text: #f7f9fa;
-  --muted: #afafaf;
-  --accent: #acd6b5;
-  --accent-ink: #122b1c;
+  --bg: #1b1d16;
+  --surface: #24271e;
+  --surface-sub: #2c3024;
+  --border: #434838;
+  --text: #f4f6ec;
+  --muted: #b3b8a3;
+  --accent: #a5d64e;
+  --accent-ink: #26330a;
   --secondary: #e2b8d2;
   --secondary-soft: #382d38;
   --danger-text: #ffadb7;

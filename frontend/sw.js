@@ -1,4 +1,4 @@
-const CACHE_NAME = "recallradar-asean-v90";
+const CACHE_NAME = "recallradar-asean-v106";
 const SHELL_CACHE = CACHE_NAME;
 
 const CORE_ASSETS = [
@@ -8,6 +8,7 @@ const CORE_ASSETS = [
   "/monitor/",
   "/impact.html",
   "/about.html",
+  "/category.html",
   "/outcome-reporting.js?v=web-2",
   "/outcome-reporting.css?v=web-1",
   "/heat/",
@@ -27,6 +28,7 @@ const CORE_ASSETS = [
   "/passport.js",
   "/suite.css",
   "/ui.css",
+  "/motion.css?v=web-1",
   "/monitor/monitor.js",
   "/site-i18n.js",
   "/i18n/common.js",
@@ -37,6 +39,7 @@ const CORE_ASSETS = [
   "/i18n/passport.js",
   "/i18n/impact.js",
   "/i18n/about.js",
+  "/i18n/category.js",
   "/i18n/changelog.js",
   "/i18n/admin.js",
   "/i18n/admin-dynamic.js",
@@ -51,7 +54,7 @@ const CORE_ASSETS = [
   "/styles.css?v=web-27",
   "/app.js?v=web-36",
   "/recall-i18n.js?v=web-35",
-  "/recall-suite.css?v=web-40",
+  "/recall-suite.css?v=web-42",
   "/a2ui.js?v=web-27",
   "/status/status.css?v=web-27",
   "/status/not-found.html",
@@ -63,6 +66,7 @@ const CORE_ASSETS = [
   "/icons/icon-maskable-512.png",
   "/icons/apple-touch-icon.png",
   "/icons/favicon-32.png",
+  "/icons/logo.png",
   "/theme.js",
   "/api/community-flags",
   "/api/recalls",
@@ -72,6 +76,8 @@ const CORE_ASSETS = [
   "/images/people/market-vendor.jpg",
   "/images/people/family-kitchen.jpg",
   "/images/people/laboratory.jpg",
+  "/images/people/cosmetics.jpg",
+  "/images/people/medical-device.jpg",
 ];
 
 self.addEventListener("install", (event) => {

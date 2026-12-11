@@ -266,9 +266,9 @@ body.heat-page .heat-side-note {
 /* Manual dark mode */
 body.dark-mode .heat-disclaimer { background: #2c2118; }
 body.dark-mode .heat-form input,
-body.dark-mode .heat-form select { background: #1b2b34; border-color: var(--line); color: var(--ink); }
+body.dark-mode .heat-form select { background: #24271e; border-color: var(--line); color: var(--ink); }
 body.dark-mode .official-link,
 body.dark-mode .heat-metric { background: #20333e; border-color: var(--line); }
 body.dark-mode.heat-page .workspace aside { background: #20333e; border-color: var(--line); }
 
-body.dark-mode .official-country select { background: #1b2b34; border-color: var(--line); color: var(--ink); }
+body.dark-mode .official-country select { background: #24271e; border-color: var(--line); color: var(--ink); }

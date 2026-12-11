@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #f7f6f1;
   --surface: #ffffff;
   --border: #d9ddd2;
@@ -12,19 +12,6 @@
   --radius: 18px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #131f24;
-    --surface: #1b2b34;
-    --border: #37464f;
-    --text: #f7f9fa;
-    --muted: #afafaf;
-    --accent: #acd6b5;
-    --accent-ink: #122b1c;
-    --danger: #ffadb7;
-    --warning: #f4cf89;
-  }
-}
 
 * {
   box-sizing: border-box;
@@ -191,13 +178,13 @@ a {
 
 /* Manual dark mode */
 body.dark-mode {
-  --bg: #131f24;
-  --surface: #1b2b34;
-  --border: #37464f;
-  --text: #f7f9fa;
-  --muted: #afafaf;
-  --accent: #acd6b5;
-  --accent-ink: #122b1c;
+  --bg: #1b1d16;
+  --surface: #24271e;
+  --border: #434838;
+  --text: #f4f6ec;
+  --muted: #b3b8a3;
+  --accent: #a5d64e;
+  --accent-ink: #26330a;
   --danger: #ffadb7;
   --warning: #f4cf89;
   background: var(--bg);
@@ -207,3 +194,32 @@ body.dark-mode {
 .theme-toggle { font: inherit; font-size: .85rem; font-weight: 700; min-height: 40px; padding: .35rem .75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
 .theme-toggle:hover { border-color: var(--accent); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* Main nav: the app topbar, identical on every page. */
+.top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: nowrap; margin: -40px -16px 1rem; padding: 16px; background: var(--surface); border-bottom: 2px solid var(--border); }
+.brand-block { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.top-bar .brand { color: var(--text); font-size: 1.1875rem; font-weight: 600; letter-spacing: -0.3px; line-height: 1.2; text-decoration: none; white-space: nowrap; }
+.top-bar .brand img.brand-logo { height: 34px; width: auto; vertical-align: -9px; margin-right: 6px; }
+/* Full-color logo image: no dark variant. */
+.freshness-badge { font-size: .75rem; font-weight: 600; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.freshness-badge::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: #7ba33a; margin-right: .35rem; }
+.freshness-badge.freshness-fresh { color: #47600f; }
+.freshness-badge.freshness-aging { color: #c98f1b; }
+.freshness-badge.freshness-stale, .freshness-badge.freshness-unknown, .freshness-badge.freshness-unavailable { color: #9e2b1f; }
+body.dark-mode .freshness-badge.freshness-fresh { color: #c6ec8f; }
+body.dark-mode .freshness-badge.freshness-aging { color: #e8c33c; }
+body.dark-mode .freshness-badge.freshness-stale, body.dark-mode .freshness-badge.freshness-unknown, body.dark-mode .freshness-badge.freshness-unavailable { color: #ffb199; }
+.alert-count { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #b3261e; color: #fff; font-size: .65rem; font-weight: 700; display: grid; place-items: center; }
+.alert-count[hidden] { display: none; }
+.top-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.icon-btn { position: relative; width: 44px; height: 44px; flex: 0 0 auto; border-radius: 50%; border: 2px solid transparent; background: #eef7d2; display: grid; place-items: center; color: var(--text); text-decoration: none; cursor: pointer; padding: 0; }
+.icon-btn svg { width: 20px; height: 20px; }
+body.dark-mode .icon-btn { background: #26331a; }
+.site-language.icon-select { position: relative; width: 44px; height: 44px; flex: 0 0 auto; border-radius: 50%; background: #e9f0dc; }
+body.dark-mode .site-language.icon-select { background: #2c3024; }
+.site-language.icon-select > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.site-language.icon-select svg { position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; color: var(--text); pointer-events: none; }
+.site-language.icon-select select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; border: 0; background: transparent; }
+.theme-toggle.icon-btn { border: 1px solid transparent; background: #e9f0dc; font-weight: 600; }
+body.dark-mode .theme-toggle.icon-btn { background: #2c3024; }
+/* Topbar sizes stay at app values at every width. */
