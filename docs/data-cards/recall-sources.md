@@ -3,9 +3,9 @@
 ## Sources
 
 - Malaysia NPRA — retained snapshot; live HTML scraping disabled by source policy pending an official API/feed/permission.
-- Philippines FDA — official RSS advisory feeds; direct requests may be blocked by the publisher WAF, and failed syncs retain existing records.
+- Philippines FDA — retained snapshot imported 2026-12-10 from the official WordPress REST API (14,492 advisory records, 2018–2026, fetched via Firecrawl); RSS sync disabled so recent-window syncs cannot overwrite the back-catalog.
 - Singapore HSA — retained snapshot; live HTML scraping disabled by source policy pending an official API/feed/permission.
-- Myanmar FDA — **quarantined on 2026-12-08** after the previous domain returned unrelated content. No live records are ingested from it until an official replacement URL is verified.
+- Myanmar FDA — **recall coverage removed entirely on 2026-12-10**: the registry entry, demo records, and scraper parser were deleted, and MM is dropped from the citizen coverage list in `src/main.rs`. The source was quarantined on 2026-12-08 after a probe found hidden casino-spam links injected into the `fda.gov.mm` homepage and an incomplete TLS chain, and it never loaded a live record. Reintroduction requires a verified official source under the policy in `scrapers/README.md`. The World Bank Myanmar RTFP price source (`world_bank_mmr_rtfp`, MM) is a separate food-price source and is unaffected.
 
 The reviewed catalog is `sources/registry.json`; the active import is wrapped in an immutable snapshot and manifest.
 
@@ -15,26 +15,28 @@ The reviewed catalog is `sources/registry.json`; the active import is wrapped in
 
 ## Modes
 
-- **Demo:** 8 seeded records across four agencies; no network or key required.
+- **Demo:** 6 seeded records across three agencies; no network or key required.
 - **Live:** the current `data/live_recalls.json` import. The default live path is limited to permitted official APIs/feeds; retained snapshots remain for sources whose live route is disabled.
 - **Snapshot:** records with per-record provenance and a manifest hash. Snapshot mode is the auditable path.
 
 ## Freshness
 
-Per-source SLAs are declared in `sources/registry.json` (48–72 hours). Source health is exposed at `/api/sources` and `/sources`. A missing, failed, disabled, or quarantined source must be shown, not hidden. Only permitted official APIs, RSS feeds, bulk downloads, or written-permission imports are enabled for live ingestion.
+Per-source SLAs are declared in `sources/registry.json` (48–72 hours). Source health is exposed at `/api/sources` and `/sources`. A failed or disabled source must be shown, not hidden. Only permitted official APIs, RSS feeds, bulk downloads, or written-permission imports are enabled for live ingestion.
 
-## Measured coverage (2026-12-08)
+## Measured coverage (2026-12-10)
 
 Reproduce with `python3 scripts/measure_data_card.py`:
 
-- 8 demo records across 4 countries (2 each for MM, MY, PH, SG) and 4 agencies;
-- 8/8 records contain every required field (no missing product, registration,
+- 6 demo records across 3 countries (2 each for MY, PH, SG) and 3 agencies;
+- 6/6 records contain every required field (no missing product, registration,
   batch, agency, hazard, source URL, summary, or reporting steps);
-- 0/8 demo seed records carry per-record provenance; snapshot builds add it
+- 0/6 demo seed records carry per-record provenance; snapshot builds add it
   (the snapshot round-trip is checked by `./benchmarks/run.sh`);
-- 0/8 demo seed records carry translation metadata, so the UI reports
+- 0/6 demo seed records carry translation metadata, so the UI reports
   `not_available` for non-English summaries rather than implying review;
-- 6 configured sources: 4 recall sources and 2 price sources.
+- 5 configured sources: 3 recall sources and 2 price sources. The demo
+  record counts above describe the offline demo seed file, not current
+  public coverage.
 
 These are demo-seed coverage facts, not live ASEAN coverage. Live coverage is
 whatever the active manifest contains and is exposed at `/api/sources`.

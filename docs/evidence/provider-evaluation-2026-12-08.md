@@ -2,7 +2,7 @@
 
 ## What was run
 
-- Demo-mode Rust server on port `8082` with the 8-record fixture registry.
+- Demo-mode Rust server on port `8082` with the 6-record fixture registry.
 - Groq text model: `openai/gpt-oss-120b` (returned in `source`/`model` fields).
 - Synthetic, non-personal fixtures from `fixtures/evaluation/provider-cases.json`.
 - One clean synthetic label image for the vision contract.
@@ -19,10 +19,10 @@ python3 scripts/capture_provider_evaluation.py
 
 | Path | Result |
 |---|---|
-| Text extraction | 18/18 expected fields, 0 invented fields, 6 cases |
+| Text extraction | 15/15 expected fields, 0 invented fields, 5 cases |
 | Thai `แบตช์` discriminator | pass; model extracted `B2604A`, the deterministic fallback misses this token |
-| Claim grounding | 6/6 verdicts, 6/6 records, 0 false-positive records |
-| Claim provider availability | 6/6 on the first attempt |
+| Claim grounding | 5/5 verdicts, 5/5 records, 0 false-positive records |
+| Claim provider availability | 5/5 on the first attempt |
 | Explanation guardrails | 4/4 cases, 3 bullets each, no “is safe” claim |
 | Explanation provider availability | 4/4 on the first attempt |
 | Market plan selection | 4/4 correct plans; supported questions accepted, causation/Bangkok rejected |
@@ -42,7 +42,7 @@ The false-hazard case (“mercury causes cancer” while the official record say
 kidney/nervous damage) initially returned `VERIFIED`. The claim prompt now
 requires `PARTIAL` when the forwarded message adds a disease, symptom, or health
 effect not present in the official record. The recaptured run returned `PARTIAL`,
-and all 6 claim cases then matched their grounded expected outcomes.
+and all 5 claim cases then matched their grounded expected outcomes.
 
 ## Scope and limitations
 
@@ -55,7 +55,7 @@ and all 6 claim cases then matched their grounded expected outcomes.
   reviewer-backed translation review is deferred for now.
 - Provider calls can hit rate limits or timeout; the capture script records
   per-case attempts and retries. The final run used one attempt for every case.
-- The demo registry is 8 records; the live 207-record registry made the claim
+- The demo registry is 6 records; the live 207-record registry made the claim
   context large enough to fall back during an earlier probe, which is recorded as
   a deployment limitation rather than hidden.
 

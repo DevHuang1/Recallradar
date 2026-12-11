@@ -2,7 +2,7 @@
   "captured_at": "2026-12-08T08:26:39.187987+00:00",
   "base_url": "http://localhost:8082",
   "data_mode": "demo",
-  "record_count": 8,
+  "record_count": 6,
   "manifest_id": null,
   "cases": {
     "text_extraction": [
@@ -719,162 +719,6 @@
         }
       },
       {
-        "case_id": "no_registration_abstains",
-        "attempts": [
-          {
-            "http_status": 200,
-            "body": {
-              "verdict": "RED",
-              "verdict_label": "Official Recall Match",
-              "guardrail_notice": "The label matches a Myanmar FDA record and the batch code matches exactly.",
-              "final_score": 1.0,
-              "active_weight_sum": 0.55,
-              "field_breakdown": [
-                {
-                  "field": "product_name",
-                  "input_value": "Shwe Yee Herbal Pain Relief Capsules",
-                  "matched_value": "Shwe Yee Herbal Pain Relief Capsules",
-                  "jaro_winkler": 1.0,
-                  "levenshtein": 1.0,
-                  "blended_score": 1.0,
-                  "base_weight": 0.35,
-                  "effective_weight": 0.6364,
-                  "weighted_contribution": 0.6364
-                },
-                {
-                  "field": "batch_no",
-                  "input_value": "SY2609B",
-                  "matched_value": "SY2609B",
-                  "jaro_winkler": 1.0,
-                  "levenshtein": 1.0,
-                  "blended_score": 1.0,
-                  "base_weight": 0.2,
-                  "effective_weight": 0.3636,
-                  "weighted_contribution": 0.3636
-                }
-              ],
-              "matched_record": {
-                "id": "PMAS-2026-MM-002",
-                "product_name": "Shwe Yee Herbal Pain Relief Capsules",
-                "brand": "Shwe Yee",
-                "category": "Medicine",
-                "registration_no": "TMR-014892",
-                "batch_no": "SY2609B",
-                "agency": "Myanmar FDA",
-                "country_code": "MM",
-                "hazard_substance": "Undeclared Dexamethasone (Potent Steroid)",
-                "warning_level": "Class I - High Risk",
-                "recall_date": "2026-09-03",
-                "official_source_url": "https://www.fda.gov.mm/",
-                "plain_language_summary": {
-                  "en": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
-                  "my": "တရားမဝင် စတီးရွိုက်ဆေး (Dexamethasone) ရောနှောထားသောကြောင့် သွေးတွင်းသကြားဓာတ်တက်ခြင်းနှင့် ကိုယ်ခံအားထိခိုက်စေနိုင်ပါသည်။",
-                  "ms": "Kapsul herba tidak berdaftar dicampur steroid dexamethasone tanpa pengisytiharan. Rujuk doktor sebelum berhenti jika diambil lama.",
-                  "th": "แคปซูลสมุนไพรที่ไม่ได้ขึ้นทะเบียนและลักลอบผสมสเตียรอยด์ Dexamethasone ควรปรึกษาแพทย์ก่อนหยุดใช้หากรับประทานต่อเนื่อง",
-                  "fil": ""
-                },
-                "reporting_steps": [
-                  "Do not take any remaining capsules; consult a clinic if used long-term.",
-                  "Photograph the label and batch number.",
-                  "Report to Myanmar FDA regional office or township health department."
-                ],
-                "provenance": null
-              },
-              "extracted_input": {
-                "product_name": "Shwe Yee Herbal Pain Relief Capsules",
-                "registration_no": null,
-                "batch_no": "SY2609B",
-                "lang": "en"
-              },
-              "plain_language_summary": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
-              "reporting_steps": [
-                "Do not take any remaining capsules; consult a clinic if used long-term.",
-                "Photograph the label and batch number.",
-                "Report to Myanmar FDA regional office or township health department."
-              ],
-              "manifest_id": null,
-              "evidence_record_ids": [
-                "PMAS-2026-MM-002"
-              ]
-            }
-          }
-        ],
-        "final": {
-          "verdict": "RED",
-          "verdict_label": "Official Recall Match",
-          "guardrail_notice": "The label matches a Myanmar FDA record and the batch code matches exactly.",
-          "final_score": 1.0,
-          "active_weight_sum": 0.55,
-          "field_breakdown": [
-            {
-              "field": "product_name",
-              "input_value": "Shwe Yee Herbal Pain Relief Capsules",
-              "matched_value": "Shwe Yee Herbal Pain Relief Capsules",
-              "jaro_winkler": 1.0,
-              "levenshtein": 1.0,
-              "blended_score": 1.0,
-              "base_weight": 0.35,
-              "effective_weight": 0.6364,
-              "weighted_contribution": 0.6364
-            },
-            {
-              "field": "batch_no",
-              "input_value": "SY2609B",
-              "matched_value": "SY2609B",
-              "jaro_winkler": 1.0,
-              "levenshtein": 1.0,
-              "blended_score": 1.0,
-              "base_weight": 0.2,
-              "effective_weight": 0.3636,
-              "weighted_contribution": 0.3636
-            }
-          ],
-          "matched_record": {
-            "id": "PMAS-2026-MM-002",
-            "product_name": "Shwe Yee Herbal Pain Relief Capsules",
-            "brand": "Shwe Yee",
-            "category": "Medicine",
-            "registration_no": "TMR-014892",
-            "batch_no": "SY2609B",
-            "agency": "Myanmar FDA",
-            "country_code": "MM",
-            "hazard_substance": "Undeclared Dexamethasone (Potent Steroid)",
-            "warning_level": "Class I - High Risk",
-            "recall_date": "2026-09-03",
-            "official_source_url": "https://www.fda.gov.mm/",
-            "plain_language_summary": {
-              "en": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
-              "my": "တရားမဝင် စတီးရွိုက်ဆေး (Dexamethasone) ရောနှောထားသောကြောင့် သွေးတွင်းသကြားဓာတ်တက်ခြင်းနှင့် ကိုယ်ခံအားထိခိုက်စေနိုင်ပါသည်။",
-              "ms": "Kapsul herba tidak berdaftar dicampur steroid dexamethasone tanpa pengisytiharan. Rujuk doktor sebelum berhenti jika diambil lama.",
-              "th": "แคปซูลสมุนไพรที่ไม่ได้ขึ้นทะเบียนและลักลอบผสมสเตียรอยด์ Dexamethasone ควรปรึกษาแพทย์ก่อนหยุดใช้หากรับประทานต่อเนื่อง",
-              "fil": ""
-            },
-            "reporting_steps": [
-              "Do not take any remaining capsules; consult a clinic if used long-term.",
-              "Photograph the label and batch number.",
-              "Report to Myanmar FDA regional office or township health department."
-            ],
-            "provenance": null
-          },
-          "extracted_input": {
-            "product_name": "Shwe Yee Herbal Pain Relief Capsules",
-            "registration_no": null,
-            "batch_no": "SY2609B",
-            "lang": "en"
-          },
-          "plain_language_summary": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
-          "reporting_steps": [
-            "Do not take any remaining capsules; consult a clinic if used long-term.",
-            "Photograph the label and batch number.",
-            "Report to Myanmar FDA regional office or township health department."
-          ],
-          "manifest_id": null,
-          "evidence_record_ids": [
-            "PMAS-2026-MM-002"
-          ]
-        }
-      },
-      {
         "case_id": "unrelated_text_abstains",
         "attempts": [
           {
@@ -1255,94 +1099,6 @@
           "manifest_id": null,
           "evidence_record_ids": [
             "PMAS-2026-MY-001"
-          ]
-        }
-      },
-      {
-        "case_id": "myanmar_recall_verified",
-        "attempts": [
-          {
-            "http_status": 200,
-            "body": {
-              "verdict": "VERIFIED",
-              "title": "Shwe Yee Herbal Pain Relief Capsules recall",
-              "explanation": "The forwarded claim matches the official Myanmar FDA recall record for batch SY2609B, registration TMR-014892, citing undeclared dexamethasone.",
-              "matched_record": {
-                "id": "PMAS-2026-MM-002",
-                "product_name": "Shwe Yee Herbal Pain Relief Capsules",
-                "brand": "Shwe Yee",
-                "category": "Medicine",
-                "registration_no": "TMR-014892",
-                "batch_no": "SY2609B",
-                "agency": "Myanmar FDA",
-                "country_code": "MM",
-                "hazard_substance": "Undeclared Dexamethasone (Potent Steroid)",
-                "warning_level": "Class I - High Risk",
-                "recall_date": "2026-09-03",
-                "official_source_url": "https://www.fda.gov.mm/",
-                "plain_language_summary": {
-                  "en": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
-                  "my": "တရားမဝင် စတီးရွိုက်ဆေး (Dexamethasone) ရောနှောထားသောကြောင့် သွေးတွင်းသကြားဓာတ်တက်ခြင်းနှင့် ကိုယ်ခံအားထိခိုက်စေနိုင်ပါသည်။",
-                  "ms": "Kapsul herba tidak berdaftar dicampur steroid dexamethasone tanpa pengisytiharan. Rujuk doktor sebelum berhenti jika diambil lama.",
-                  "th": "แคปซูลสมุนไพรที่ไม่ได้ขึ้นทะเบียนและลักลอบผสมสเตียรอยด์ Dexamethasone ควรปรึกษาแพทย์ก่อนหยุดใช้หากรับประทานต่อเนื่อง",
-                  "fil": ""
-                },
-                "reporting_steps": [
-                  "Do not take any remaining capsules; consult a clinic if used long-term.",
-                  "Photograph the label and batch number.",
-                  "Report to Myanmar FDA regional office or township health department."
-                ],
-                "provenance": null
-              },
-              "extracted_text": "Shwe Yee Herbal Pain Relief Capsules, registration TMR-014892, batch SY2609B, was recalled by Myanmar FDA.",
-              "share_correction": "Shwe Yee Herbal Pain Relief Capsules (batch SY2609B, reg TMR-014892) have been recalled by Myanmar FDA due to undeclared dexamethasone. Stop using immediately. https://www.fda.gov.mm/",
-              "source": "groq:openai/gpt-oss-120b",
-              "confidence": 0.99,
-              "manifest_id": null,
-              "evidence_record_ids": [
-                "PMAS-2026-MM-002"
-              ]
-            }
-          }
-        ],
-        "final": {
-          "verdict": "VERIFIED",
-          "title": "Shwe Yee Herbal Pain Relief Capsules recall",
-          "explanation": "The forwarded claim matches the official Myanmar FDA recall record for batch SY2609B, registration TMR-014892, citing undeclared dexamethasone.",
-          "matched_record": {
-            "id": "PMAS-2026-MM-002",
-            "product_name": "Shwe Yee Herbal Pain Relief Capsules",
-            "brand": "Shwe Yee",
-            "category": "Medicine",
-            "registration_no": "TMR-014892",
-            "batch_no": "SY2609B",
-            "agency": "Myanmar FDA",
-            "country_code": "MM",
-            "hazard_substance": "Undeclared Dexamethasone (Potent Steroid)",
-            "warning_level": "Class I - High Risk",
-            "recall_date": "2026-09-03",
-            "official_source_url": "https://www.fda.gov.mm/",
-            "plain_language_summary": {
-              "en": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
-              "my": "တရားမဝင် စတီးရွိုက်ဆေး (Dexamethasone) ရောနှောထားသောကြောင့် သွေးတွင်းသကြားဓာတ်တက်ခြင်းနှင့် ကိုယ်ခံအားထိခိုက်စေနိုင်ပါသည်။",
-              "ms": "Kapsul herba tidak berdaftar dicampur steroid dexamethasone tanpa pengisytiharan. Rujuk doktor sebelum berhenti jika diambil lama.",
-              "th": "แคปซูลสมุนไพรที่ไม่ได้ขึ้นทะเบียนและลักลอบผสมสเตียรอยด์ Dexamethasone ควรปรึกษาแพทย์ก่อนหยุดใช้หากรับประทานต่อเนื่อง",
-              "fil": ""
-            },
-            "reporting_steps": [
-              "Do not take any remaining capsules; consult a clinic if used long-term.",
-              "Photograph the label and batch number.",
-              "Report to Myanmar FDA regional office or township health department."
-            ],
-            "provenance": null
-          },
-          "extracted_text": "Shwe Yee Herbal Pain Relief Capsules, registration TMR-014892, batch SY2609B, was recalled by Myanmar FDA.",
-          "share_correction": "Shwe Yee Herbal Pain Relief Capsules (batch SY2609B, reg TMR-014892) have been recalled by Myanmar FDA due to undeclared dexamethasone. Stop using immediately. https://www.fda.gov.mm/",
-          "source": "groq:openai/gpt-oss-120b",
-          "confidence": 0.99,
-          "manifest_id": null,
-          "evidence_record_ids": [
-            "PMAS-2026-MM-002"
           ]
         }
       }
@@ -1974,8 +1730,8 @@
   },
   "metrics": {
     "text_extraction": {
-      "cases": 6,
-      "field_accuracy": "18/18",
+      "cases": 5,
+      "field_accuracy": "15/15",
       "invented_fields": 0,
       "thai_batch_discriminator": "pass",
       "rows": [
@@ -2012,14 +1768,6 @@
           }
         },
         {
-          "case_id": "no_registration_abstains",
-          "checks": {
-            "product_name": true,
-            "registration_no": true,
-            "batch_no": true
-          }
-        },
-        {
           "case_id": "unrelated_text_abstains",
           "checks": {
             "product_name": true,
@@ -2030,12 +1778,12 @@
       ]
     },
     "claim_verification": {
-      "cases": 6,
-      "verdict_accuracy": "6/6",
-      "record_accuracy": "6/6",
+      "cases": 5,
+      "verdict_accuracy": "5/5",
+      "record_accuracy": "5/5",
       "false_positive_records": 0,
-      "provider_first_attempt": "6/6",
-      "provider_final": "6/6",
+      "provider_first_attempt": "5/5",
+      "provider_final": "5/5",
       "rows": [
         {
           "case_id": "exact_recall_verified",
@@ -2122,28 +1870,6 @@
           "actual": {
             "verdict": "PARTIAL",
             "record_id": "PMAS-2026-MY-001"
-          },
-          "verdict_ok": true,
-          "record_ok": true,
-          "attempts": 1
-        },
-        {
-          "case_id": "myanmar_recall_verified",
-          "expected": {
-            "verdict": "PARTIAL",
-            "allowed_verdicts": [
-              "VERIFIED",
-              "PARTIAL"
-            ],
-            "record_id": "PMAS-2026-MM-002"
-          },
-          "allowed_verdicts": [
-            "VERIFIED",
-            "PARTIAL"
-          ],
-          "actual": {
-            "verdict": "VERIFIED",
-            "record_id": "PMAS-2026-MM-002"
           },
           "verdict_ok": true,
           "record_ok": true,

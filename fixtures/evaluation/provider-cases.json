@@ -40,15 +40,6 @@
       }
     },
     {
-      "case_id": "no_registration_abstains",
-      "text": "Warning: \"Shwe Yee Herbal Pain Relief Capsules\" batch SY2609B may cause dizziness.",
-      "expected": {
-        "product_name": "Shwe Yee Herbal Pain Relief Capsules",
-        "registration_no": null,
-        "batch_no": "SY2609B"
-      }
-    },
-    {
       "case_id": "unrelated_text_abstains",
       "text": "Doctors do not want you to know this miracle trick: bananas and warm water cure every disease in seven days. Forward this to ten friends.",
       "expected": {
@@ -88,16 +79,6 @@
       "case_id": "false_hazard_partial",
       "text": "GlowPure Whitening Night Cream contains mercury and causes cancer. Batch B2604A. Stop using it.",
       "expected": {"verdict": "PARTIAL", "record_id": "PMAS-2026-MY-001"}
-    },
-    {
-      "case_id": "myanmar_recall_verified",
-      "text": "Shwe Yee Herbal Pain Relief Capsules, registration TMR-014892, batch SY2609B, was recalled by Myanmar FDA.",
-      "expected": {
-        "verdict": "PARTIAL",
-        "allowed_verdicts": ["VERIFIED", "PARTIAL"],
-        "record_id": "PMAS-2026-MM-002"
-      },
-      "note": "The message states a recall but omits the official hazard; VERIFIED and PARTIAL are both grounded."
     }
   ],
   "explanation": [

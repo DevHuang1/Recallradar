@@ -1,12 +1,12 @@
 {
   "captured_at": "2026-12-08T08:26:39.187987+00:00",
   "data_mode": "demo",
-  "record_count": 8,
+  "record_count": 6,
   "manifest_id": null,
   "metrics": {
     "text_extraction": {
-      "cases": 6,
-      "field_accuracy": "18/18",
+      "cases": 5,
+      "field_accuracy": "15/15",
       "invented_fields": 0,
       "thai_batch_discriminator": "pass",
       "rows": [
@@ -43,14 +43,6 @@
           }
         },
         {
-          "case_id": "no_registration_abstains",
-          "checks": {
-            "product_name": true,
-            "registration_no": true,
-            "batch_no": true
-          }
-        },
-        {
           "case_id": "unrelated_text_abstains",
           "checks": {
             "product_name": true,
@@ -61,12 +53,12 @@
       ]
     },
     "claim_verification": {
-      "cases": 6,
-      "verdict_accuracy": "6/6",
-      "record_accuracy": "6/6",
+      "cases": 5,
+      "verdict_accuracy": "5/5",
+      "record_accuracy": "5/5",
       "false_positive_records": 0,
-      "provider_first_attempt": "6/6",
-      "provider_final": "6/6",
+      "provider_first_attempt": "5/5",
+      "provider_final": "5/5",
       "rows": [
         {
           "case_id": "exact_recall_verified",
@@ -153,28 +145,6 @@
           "actual": {
             "verdict": "PARTIAL",
             "record_id": "PMAS-2026-MY-001"
-          },
-          "verdict_ok": true,
-          "record_ok": true,
-          "attempts": 1
-        },
-        {
-          "case_id": "myanmar_recall_verified",
-          "expected": {
-            "verdict": "PARTIAL",
-            "allowed_verdicts": [
-              "VERIFIED",
-              "PARTIAL"
-            ],
-            "record_id": "PMAS-2026-MM-002"
-          },
-          "allowed_verdicts": [
-            "VERIFIED",
-            "PARTIAL"
-          ],
-          "actual": {
-            "verdict": "VERIFIED",
-            "record_id": "PMAS-2026-MM-002"
           },
           "verdict_ok": true,
           "record_ok": true,

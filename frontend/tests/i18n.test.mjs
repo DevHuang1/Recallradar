@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import * as heatModel from "../heat/heat-model.mjs";
 
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const LANGS = ["en", "fil", "my", "ms", "th"];
+const LANGS = ["en", "fil", "ms", "th"];
 const SKIP_JS = new Set(["app.js", "outcome-reporting.js", "a2ui.js", "sw.js", "site-i18n.js"]);
 
 function walk(dir, predicate, out = []) {
@@ -35,7 +35,7 @@ const dictionaries = Object.fromEntries(dictionaryFiles.map((file) => [path.base
 const common = dictionaries.common;
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort().join(",");
 
-test("every i18n dictionary covers all five languages with the same keys", () => {
+test("every i18n dictionary covers all four listed languages with the same keys", () => {
   for (const [name, dictionary] of Object.entries(dictionaries)) {
     for (const lang of LANGS) assert.ok(dictionary[lang], `${name}: missing language ${lang}`);
     const keys = Object.keys(dictionary.en).sort();
@@ -54,6 +54,8 @@ test("every public page has the language switch and loads the shared runtime", (
   assert.ok(pages.length >= 10, "expected the full set of public pages");
   for (const page of pages) {
     const html = fs.readFileSync(page, "utf8");
+    // The root redirect stub forwards to recall.html (which has the switch).
+    if (/http-equiv="refresh"/.test(html)) continue;
     const usesRecallSwitch = /id="lang-select"/.test(html);
     const usesSiteSwitch = /data-site-lang\b/.test(html);
     assert.ok(usesRecallSwitch || usesSiteSwitch, `${rel(page)} has no language switch`);

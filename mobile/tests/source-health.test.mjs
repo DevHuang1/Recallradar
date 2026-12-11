@@ -80,7 +80,7 @@ test("renders the shared source-health fixture without dropping provenance", () 
   assert.match(sourceHealthLine(healthy), /8 records/);
   assert.match(sourceHealthLine(healthy), /1h ago/);
   assert.match(sourceHealthLine(stale), /7d ago/);
-  assert.match(sourceProvenanceLine(stale), /snap-fixture-myanmar-fda/);
+  assert.match(sourceProvenanceLine(stale), /snap-fixture-singapore-hsa/);
   assert.equal(sourceNeedsAttention(healthy), false);
   assert.equal(sourceNeedsAttention(stale), true);
 });

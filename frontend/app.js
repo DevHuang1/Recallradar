@@ -48,6 +48,21 @@ const TTS_LOCALE = {
 const UI_STRINGS = {
   en: {
     hero_title: "Check a product",
+    welcome_title: "Welcome to RecallRadar",
+    welcome_lead:
+      "Check food, medicine, and cosmetics against official ASEAN recall lists in three easy steps:",
+    welcome_start: "Start checking",
+    help_aria: "How to use RecallRadar",
+    footer_about: "About us",
+    footer_privacy: "Privacy policy",
+    footer_terms: "Terms",
+    footer_note: "Official recall lists from Malaysia NPRA, Philippines FDA, and Singapore HSA.",
+    cabinet_photo_caption: "Cooking for family? Check the label first — it takes seconds.",
+    check_photo_caption: "Shopping for family? Check the label before you buy.",
+    helper_photo_caption: "Not sure about a product? Ask before you use or share it.",
+    community_photo_caption: "Neighbours look out for each other — share what you spot.",
+    sources_photo_caption: "Every answer traces back to an official regulator notice.",
+    btn_report_product: "Report this product",
     hero_sub: "Check food, medicine, cosmetics against official ASEAN recalls.",
     camera_cta: "Scan Label",
     or_type: "or type product name",
@@ -76,6 +91,21 @@ const UI_STRINGS = {
   },
   my: {
     hero_title: "ထုတ်ကုန်စစ်ဆေးရန်",
+    welcome_title: "RecallRadar သို့ ကြိုဆိုပါတယ်",
+    welcome_lead:
+      "ASEAN တရားဝင်ပြန်ခေါ်စာရင်းများနှင့် အစားအသောက်၊ ဆေးဝါးနှင့် အလှကုန်ပစ္စည်းများကို လွယ်ကူသောအဆင့် ၃ ဆင့်ဖြင့် စစ်ဆေးပါ-",
+    welcome_start: "စစ်ဆေးရန် စတင်ပါ",
+    help_aria: "RecallRadar အသုံးပြုနည်း",
+    footer_about: "ကျွန်ုပ်တို့အကြောင်း",
+    footer_privacy: "ကိုယ်ရေးကိုယ်တာမူဝါဒ",
+    footer_terms: "စည်းကမ်းသတ်မှတ်ချက်များ",
+    footer_note: "မလေးရှား NPRA၊ ဖိလစ်ပိုင် FDA နှင့် စင်ကာပူ HSA မှ တရားဝင်ပြန်ခေါ်စာရင်းများ။",
+    cabinet_photo_caption: "မိသားစုအတွက် ချက်ပြုတ်နေပါသလား။ တံဆိပ်ကို အရင်စစ်ဆေးပါ — စက္ကန့်ပိုင်းသာ ကြာပါတယ်။",
+    check_photo_caption: "မိသားစုအတွက် ဈေးဝယ်နေပါသလား။ မဝယ်မီ တံဆိပ်ကို စစ်ဆေးပါ။",
+    helper_photo_caption: "ထုတ်ကုန်တစ်ခုအပေါ် မသေချာပါသလား။ မသုံးမီ၊ မမျှဝေမီ မေးမြန်းပါ။",
+    community_photo_caption: "အိမ်နီးချင်းများက တစ်ဦးကိုတစ်ဦး ကြည့်ရှုစောင့်ရှောက်ကြသည် — သင်တွေ့ရှိသည်ကို မျှဝေပါ။",
+    sources_photo_caption: "အဖြေတိုင်းသည် တရားဝင်ထိန်းညှိသူအဖွဲ့၏ ကြေညာချက်သို့ ပြန်လည်ခြေရာခံနိုင်သည်။",
+    btn_report_product: "ဤထုတ်ကုန်ကို သတင်းပို့ရန်",
     hero_sub: "အစားအသောက်၊ ဆေးဝါး၊ အလှကုန်များကို ASEAN ပြန်သိမ်းစာရင်းဖြင့် စစ်ပါ။",
     camera_cta: "တံဆိပ်ဓာတ်ပုံရိုက်မည်",
     or_type: "သို့မဟုတ် ထုတ်ကုန်အမည် ရိုက်ထည့်မည်",
@@ -104,6 +134,21 @@ const UI_STRINGS = {
   },
   ms: {
     hero_title: "Semak produk",
+    welcome_title: "Selamat datang ke RecallRadar",
+    welcome_lead:
+      "Semak makanan, ubat dan kosmetik berbanding senarai panggilan balik rasmi ASEAN dalam tiga langkah mudah:",
+    welcome_start: "Mula menyemak",
+    help_aria: "Cara menggunakan RecallRadar",
+    footer_about: "Tentang kami",
+    footer_privacy: "Dasar privasi",
+    footer_terms: "Terma",
+    footer_note: "Senarai panggilan balik rasmi daripada NPRA Malaysia, FDA Filipina dan HSA Singapura.",
+    cabinet_photo_caption: "Memasak untuk keluarga? Semak label dahulu — hanya mengambil beberapa saat.",
+    check_photo_caption: "Membeli untuk keluarga? Semak label sebelum membeli.",
+    helper_photo_caption: "Tidak pasti tentang produk? Tanya sebelum digunakan atau dikongsi.",
+    community_photo_caption: "Jiran saling menjaga — kongsi apa yang anda jumpa.",
+    sources_photo_caption: "Setiap jawapan boleh dikesan kembali kepada notis pengawal selia rasmi.",
+    btn_report_product: "Laporkan produk ini",
     hero_sub: "Semak makanan, ubat, kosmetik dengan senarai recall rasmi ASEAN.",
     camera_cta: "Imbas Label",
     or_type: "atau taip nama produk",
@@ -132,6 +177,21 @@ const UI_STRINGS = {
   },
   th: {
     hero_title: "ตรวจสอบสินค้า",
+    welcome_title: "ยินดีต้อนรับสู่ RecallRadar",
+    welcome_lead:
+      "ตรวจสอบอาหาร ยา และเครื่องสำอางกับรายการเรียกคืนอย่างเป็นทางการของอาเซียนใน 3 ขั้นตอนง่าย ๆ",
+    welcome_start: "เริ่มตรวจสอบ",
+    help_aria: "วิธีใช้ RecallRadar",
+    footer_about: "เกี่ยวกับเรา",
+    footer_privacy: "นโยบายความเป็นส่วนตัว",
+    footer_terms: "ข้อกำหนด",
+    footer_note: "รายการเรียกคืนอย่างเป็นทางการจาก NPRA มาเลเซีย FDA ฟิลิปปินส์ และ HSA สิงคโปร์",
+    cabinet_photo_caption: "ทำอาหารให้ครอบครัวไหม? ตรวจฉลากก่อน — ใช้เวลาเพียงไม่กี่วินาที",
+    check_photo_caption: "ซื้อของให้ครอบครัวไหม? ตรวจฉลากก่อนซื้อ",
+    helper_photo_caption: "ไม่แน่ใจเกี่ยวกับสินค้าไหม? ถามก่อนใช้หรือแชร์",
+    community_photo_caption: "เพื่อนบ้านช่วยดูแลกัน แชร์สิ่งที่คุณพบ",
+    sources_photo_caption: "ทุกคำตอบสืบย้อนกลับไปยังประกาศอย่างเป็นทางการของผู้กำกับดูแลได้",
+    btn_report_product: "รายงานสินค้านี้",
     hero_sub: "ตรวจสอบอาหาร ยา เครื่องสำอาง กับรายการเรียกคืนของอาเซียน",
     camera_cta: "สแกนฉลาก",
     or_type: "หรือพิมพ์ชื่อสินค้า",
@@ -160,6 +220,21 @@ const UI_STRINGS = {
   },
   fil: {
     hero_title: "Suriin ang produkto",
+    welcome_title: "Maligayang pagdating sa RecallRadar",
+    welcome_lead:
+      "Suriin ang pagkain, gamot, at kosmetiko laban sa opisyal na listahan ng recall ng ASEAN sa tatlong madaling hakbang:",
+    welcome_start: "Magsimulang suriin",
+    help_aria: "Paano gamitin ang RecallRadar",
+    footer_about: "Tungkol sa amin",
+    footer_privacy: "Patakaran sa privacy",
+    footer_terms: "Mga tuntunin",
+    footer_note: "Mga opisyal na listahan ng recall mula sa Malaysia NPRA, Philippines FDA, at Singapore HSA.",
+    cabinet_photo_caption: "Magluluto para sa pamilya? Suriin muna ang label — ilang segundo lang.",
+    check_photo_caption: "Namimili para sa pamilya? Suriin ang label bago bumili.",
+    helper_photo_caption: "Hindi sigurado sa produkto? Magtanong bago gamitin o ibahagi.",
+    community_photo_caption: "Nagbabantay ang mga kapitbahay sa isa't isa — ibahagi ang nakita mo.",
+    sources_photo_caption: "Bawat sagot ay masusundan pabalik sa opisyal na abiso ng regulator.",
+    btn_report_product: "I-report ang produktong ito",
     hero_sub: "I-check ang pagkain, gamot, kosmetiko sa opisyal na recall ng ASEAN.",
     camera_cta: "I-scan ang label",
     or_type: "o i-type ang pangalan ng produkto",
@@ -462,6 +537,13 @@ const EXTRA_STRINGS = {
     no_saved_records: "No saved recall records are available.",
     no_match_recalls: "No matching recalls found.",
     registry_unavailable: "The recall registry is unavailable and there are no saved records to check. Try again when connected.",
+    registry_shown: "shown",
+    registry_load_more: "Load more recalls",
+    registry_saved_subset: "Saved subset — connect for the full registry.",
+    add_numbers_optional: "Add numbers (optional)",
+    guide_step_photo: "Take a photo",
+    guide_step_type: "Type the name",
+    guide_step_check: "Press Check",
     checking_records: "Checking recall records…",
     enter_field_first: "Enter a product name, registration ID, or batch number first.",
     report_thanks: "Thanks. Your report was sent for review.",
@@ -991,6 +1073,11 @@ let lastInputSource = "typed";
 let lastSpeakText = "";
 let lastSpeakLang = "en";
 let cachedRecalls = [];
+const REGISTRY_PAGE_SIZE = 50;
+let registryItems = [];
+let registryHasMore = false;
+let registryAbort = null;
+let registryTimer = null;
 let activeRecognition = null;
 let chatHistory = [];
 let voicePrefs = { autoRead: false, rate: 1 };
@@ -1986,6 +2073,10 @@ function renderLabelReview() {
     else input.removeAttribute("aria-describedby");
   }
   syncLabelFieldsVisibility();
+  const moreFields = el("more-fields");
+  if (moreFields && (reviewingLabel || el("input-reg")?.value.trim() || el("input-batch")?.value.trim())) {
+    moreFields.open = true;
+  }
 }
 
 let attentionTarget;
@@ -2352,7 +2443,7 @@ function showVerdict(res, options = {}) {
       : translate("verdict_not_listed", "Not on Synced List");
   el("verdict-title").textContent = titleText;
   const verdictIcon = el("verdict-icon");
-  if (verdictIcon) verdictIcon.textContent = res.verdict === "RED" ? "!" : res.verdict === "AMBER" ? "?" : "–";
+  if (verdictIcon) verdictIcon.textContent = res.verdict === "RED" ? "✗" : res.verdict === "AMBER" ? "?" : "✓";
   const verdictNext = el("verdict-next");
   if (verdictNext) {
     verdictNext.textContent =
@@ -2391,6 +2482,7 @@ function showVerdict(res, options = {}) {
   el("btn-share-family")?.classList.toggle("hidden", !hasRecord);
   el("btn-already-used")?.classList.toggle("hidden", !hasRecord);
   placePrimaryAction(res);
+  el("btn-report-product")?.classList.toggle("hidden", res.verdict !== "SLATE_GRAY");
   const sourceLine = el("verdict-source");
   if (sourceLine) {
     if (res.matched_record) {
@@ -2586,17 +2678,17 @@ function buildSampleLabelDataUrl(record) {
   canvas.height = 680;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error(translate("sample_create_failed", "Could not create the sample label."));
-  ctx.fillStyle = "#f7f1e3";
+  ctx.fillStyle = "#eef4ef";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "#fffdf8";
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(35, 35, 930, 610);
-  ctx.strokeStyle = "#2b2b2b";
+  ctx.strokeStyle = "#183c36";
   ctx.lineWidth = 6;
   ctx.strokeRect(35, 35, 930, 610);
-  ctx.fillStyle = "#90442b";
+  ctx.fillStyle = "#9e2b1f";
   ctx.font = "700 22px Arial, sans-serif";
   ctx.fillText(translate("sample_label_heading", "SAMPLE LABEL"), 80, 95);
-  ctx.fillStyle = "#1c1c1c";
+  ctx.fillStyle = "#183c36";
   ctx.font = "700 38px Arial, sans-serif";
   wrapCanvasText(ctx, record.product_name, 80, 165, 840, 46);
   ctx.font = "28px Arial, sans-serif";
@@ -2609,10 +2701,10 @@ function buildSampleLabelDataUrl(record) {
     ctx.fillText(`${translate("sample_batch_no", "Batch No:")} ${record.batch_no}`, 80, y);
     y += 62;
   }
-  ctx.fillStyle = "#52615c";
+  ctx.fillStyle = "#4f6455";
   ctx.font = "24px Arial, sans-serif";
   ctx.fillText(translate("sample_footer", "Illustrative sample generated from the active registry"), 80, 565);
-  ctx.strokeStyle = "#1c1c1c";
+  ctx.strokeStyle = "#183c36";
   for (let x = 690; x < 900; x += 12) {
     ctx.lineWidth = x % 36 === 0 ? 5 : 2;
     ctx.beginPath();
@@ -2795,6 +2887,19 @@ function syncLabelFieldsVisibility() {
   el("label-fields")?.classList.remove("hidden");
 }
 
+// Static category pictograms (no user data interpolated).
+function categoryIconSvg(category) {
+  const open = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+  if (category === "Food") {
+    return `${open}<path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>`;
+  }
+  if (category === "Medicine") {
+    return `${open}<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>`;
+  }
+  // Cosmetic (default) and anything else: a serum droplet.
+  return `${open}<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
+}
+
 function renderRecentPicker() {
   const section = el("recent-picker");
   const grid = el("product-grid");
@@ -2819,12 +2924,16 @@ function renderRecentPicker() {
     btn.type = "button";
     btn.className = "product-card";
     btn.setAttribute("aria-pressed", "false");
+    const recIcon = document.createElement("span");
+    recIcon.className = "rec-icon";
+    recIcon.setAttribute("aria-hidden", "true");
+    recIcon.innerHTML = categoryIconSvg(rec.category);
     const name = document.createElement("b");
     name.textContent = rec.product_name;
     const detail = document.createElement("span");
     detail.className = "p-detail";
     detail.textContent = [rec.agency, rec.hazard_substance].filter(Boolean).join(" · ");
-    btn.append(name, detail);
+    btn.append(recIcon, name, detail);
     btn.addEventListener("click", () => {
       if (el("input-name")) el("input-name").value = rec.product_name || "";
       if (el("input-reg")) el("input-reg").value = rec.registration_no || "";
@@ -3474,42 +3583,74 @@ function renderConnectionStatus() {
     : `${message} ${translate("conn_saved_no", "Product checks need a connection. Your Cabinet is still available.")}`;
 }
 
-async function loadRegistry() {
+async function loadRegistry({ append = false } = {}) {
   const params = new URLSearchParams();
   const q = el("filter-q")?.value.trim() || "";
   const agency = el("filter-agency")?.value || "";
   if (q) params.set("q", q);
   if (agency) params.set("agency", agency);
+  params.set("limit", String(REGISTRY_PAGE_SIZE));
+  const offset = append ? registryItems.length : 0;
+  if (offset) params.set("offset", String(offset));
 
-  let items = [];
+  registryAbort?.abort();
+  const ctrl = new AbortController();
+  registryAbort = ctrl;
+  const timer = setTimeout(() => ctrl.abort(), 6000);
   try {
-    const query = params.size ? `?${params}` : "";
-    const res = await fetch(`/api/recalls${query}`, { signal: AbortSignal.timeout(6000) });
+    const res = await fetch(`/api/recalls?${params}`, { signal: ctrl.signal });
+    if (registryAbort !== ctrl) return;
     if (!res.ok) throw new Error(translate("registry_unavailable", "Registry unavailable"));
-    items = await res.json();
-    if (!Array.isArray(items)) throw new Error(translate("registry_invalid", "Invalid registry response"));
+    const page = await res.json();
+    if (!Array.isArray(page)) throw new Error(translate("registry_invalid", "Invalid registry response"));
     registryConnection = res.headers.has("X-RecallRadar-Cache") ? "cached" : "live";
-    if (!q && !agency) {
-      cachedRecalls = items;
-      try {
-        localStorage.setItem(CACHE_RECALLS_KEY, JSON.stringify(items));
-        if (registryConnection === "live") localStorage.setItem(CACHE_RECALLS_META_KEY, String(Date.now()));
-      } catch {}
+    registryHasMore = page.length === REGISTRY_PAGE_SIZE;
+    if (append) {
+      const seen = new Set(registryItems.map((r) => r.id));
+      registryItems = registryItems.concat(page.filter((r) => !seen.has(r.id)));
+    } else {
+      registryItems = page;
+      if (!q && !agency) {
+        // Cache only the first page locally; the full registry is far
+        // too large for localStorage at 14k+ records.
+        cachedRecalls = page;
+        try {
+          localStorage.setItem(CACHE_RECALLS_KEY, JSON.stringify(page));
+          if (registryConnection === "live") localStorage.setItem(CACHE_RECALLS_META_KEY, String(Date.now()));
+        } catch {}
+      }
     }
   } catch {
+    if (registryAbort !== ctrl) return;
     registryConnection = "cached";
+    registryHasMore = false;
     try {
       const saved = JSON.parse(localStorage.getItem(CACHE_RECALLS_KEY) || "null");
       if (Array.isArray(saved)) cachedRecalls = saved;
     } catch {}
-    items = cachedRecalls.filter((item) =>
-      (!agency || item.agency === agency)
-      && (!q || [item.product_name, item.registration_no, item.batch_no, item.hazard_substance]
-        .some((value) => value?.toLowerCase().includes(q.toLowerCase())))
-    );
+    if (!append) {
+      registryItems = cachedRecalls.filter((item) =>
+        (!agency || item.agency === agency)
+        && (!q || [item.product_name, item.registration_no, item.batch_no, item.hazard_substance]
+          .some((value) => value?.toLowerCase().includes(q.toLowerCase())))
+      );
+    }
+  } finally {
+    clearTimeout(timer);
   }
+  const items = registryItems;
   renderConnectionStatus();
   renderRecentPicker();
+
+  const countNode = el("registry-count");
+  if (countNode) {
+    const total = dataMeta?.record_count;
+    countNode.textContent = registryConnection !== "live"
+      ? `${translate("registry_saved_subset", "Saved subset — connect for the full registry.")} ${items.length} ${translate("registry_shown", "shown")}.`
+      : `${items.length} ${translate("registry_shown", "shown")}${!q && !agency && total ? ` / ${total}` : registryHasMore ? "+" : ""}.`;
+  }
+  const moreBtn = el("registry-more");
+  if (moreBtn) moreBtn.hidden = !registryHasMore || registryConnection !== "live";
 
   const container = el("registry-list");
   if (!container) return;
@@ -3527,7 +3668,7 @@ async function loadRegistry() {
         return `
       <div class="item-row RED">
         <div>
-          <div class="item-name">${escapeHtml(r.product_name)}</div>
+          <div class="item-name"><span class="registry-icon" aria-hidden="true">${categoryIconSvg(r.category)}</span>${escapeHtml(r.product_name)}</div>
           <div class="item-sub">${escapeHtml(r.agency)} · ${escapeHtml(r.hazard_substance)}</div>
           ${officialUrl ? `<a class="registry-source-link" href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml((UI_STRINGS[currentLang] || UI_STRINGS.en).claim_official || "Official notice")}</a>` : ""}
         </div>
@@ -3623,6 +3764,28 @@ el("record-report-close")?.addEventListener("click", () => el("record-report-dia
 el("profile-select")?.addEventListener("click", openProfileDialog);
 el("profile-manage")?.addEventListener("click", openProfileDialog);
 el("profile-close")?.addEventListener("click", () => el("profile-dialog")?.close());
+
+const WELCOME_SEEN_KEY = "recallradar_welcome_seen_v1";
+function welcomeSeen() {
+  try {
+    return localStorage.getItem(WELCOME_SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function markWelcomeSeen() {
+  try {
+    localStorage.setItem(WELCOME_SEEN_KEY, "1");
+  } catch {}
+}
+function showWelcomeDialog() {
+  const dialog = el("welcome-dialog");
+  if (dialog && !dialog.open && dialog.showModal) dialog.showModal();
+}
+el("welcome-start")?.addEventListener("click", () => el("welcome-dialog")?.close());
+el("welcome-close")?.addEventListener("click", () => el("welcome-dialog")?.close());
+el("welcome-dialog")?.addEventListener("close", markWelcomeSeen);
+el("btn-welcome")?.addEventListener("click", showWelcomeDialog);
 el("profile-add-btn")?.addEventListener("click", addProfile);
 el("profile-dialog")?.addEventListener("close", () => {
   renderProfileBar();
@@ -3720,6 +3883,17 @@ el("explain-close")?.addEventListener("click", () => el("explain-dialog")?.close
 
 el("btn-speak")?.addEventListener("click", () => speakText(lastSpeakText, lastSpeakLang));
 
+el("btn-report-product")?.addEventListener("click", () => {
+  const src = lastMatchResult?.extracted_input || {};
+  if (el("community-name")) {
+    el("community-name").value =
+      src.product_name || el("verdict-product")?.textContent?.trim() || "";
+  }
+  if (el("community-reg")) el("community-reg").value = src.registration_no || "";
+  if (el("community-batch")) el("community-batch").value = src.batch_no || "";
+  switchTab("rumor");
+  el("community-reason")?.focus();
+});
 el("btn-share-family")?.addEventListener("click", () => {
   if (lastMatchResult?.matched_record) {
     shareFamilyWarning(
@@ -3881,10 +4055,13 @@ el("chat-form")?.addEventListener("submit", (e) => {
   sendA2uiChat(msg);
 });
 
-["filter-q", "filter-agency"].forEach((id) => {
-  el(id)?.addEventListener("input", loadRegistry);
-  el(id)?.addEventListener("change", loadRegistry);
+el("filter-q")?.addEventListener("input", () => {
+  clearTimeout(registryTimer);
+  registryTimer = setTimeout(() => loadRegistry(), 250);
 });
+el("filter-q")?.addEventListener("change", () => loadRegistry());
+el("filter-agency")?.addEventListener("change", () => loadRegistry());
+el("registry-more")?.addEventListener("click", () => loadRegistry({ append: true }));
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
@@ -3892,7 +4069,11 @@ if ("serviceWorker" in navigator) {
 
 // Init saved accessibility preferences
 const initialPrefs = loadPrefs();
-if (initialPrefs.lang && UI_STRINGS[initialPrefs.lang]) currentLang = initialPrefs.lang;
+if (
+  initialPrefs.lang
+  && UI_STRINGS[initialPrefs.lang]
+  && [...(el("lang-select")?.options || [])].some((option) => option.value === initialPrefs.lang)
+) currentLang = initialPrefs.lang;
 if (initialPrefs.dark) document.body.classList.add("dark-mode");
 setLargeText(Boolean(initialPrefs.largeText));
 if (el("lang-select")) el("lang-select").value = currentLang;
@@ -3958,6 +4139,9 @@ loadRegistry().then(() => {
     }
   }
   if (location.hash === "#rumor") switchTab("rumor");
+  if (!welcomeSeen() && !params.get("demo") && params.get("sample") !== "auto") {
+    showWelcomeDialog();
+  }
 });
 sendA2uiChat("help", null, { silent: true });
 

@@ -17,8 +17,8 @@ A reviewer should be able to answer:
 | Check | Command | Last result |
 |---|---|---|
 | Rust tests | `cargo test --locked` | 24 passed |
-| Deterministic evaluation | `cargo test --locked deterministic_evaluation_report -- --nocapture` | extraction 5/6 reg, 6/7 batch, 7/7 product; claim 6/6; matcher 8/8; explanation 5/5; market guard 9/9 |
-| Provider-path evaluation | `python3 scripts/capture_provider_evaluation.py` | synthetic: extraction 18/18, claim 6/6, explanation 4/4, market 4/4, OCR 3/3; real food-pack OCR 3/3 product names, 0 invented reg/batch |
+| Deterministic evaluation | `cargo test --locked deterministic_evaluation_report -- --nocapture` | extraction 4/5 reg, 4/5 batch, 5/5 product; claim 5/5; matcher 7/7; explanation 5/5; market guard 9/9 |
+| Provider-path evaluation | `python3 scripts/capture_provider_evaluation.py` | synthetic: extraction 15/15, claim 5/5, explanation 4/4, market 4/4, OCR 3/3; real food-pack OCR 3/3 product names, 0 invented reg/batch |
 | Data-card counts | `python3 scripts/measure_data_card.py` | 8 records, 4 agencies, 8/8 complete required fields |
 | Heat/haze model | `node --test frontend/tests/heat.test.mjs` | 7 passed |
 | Official heat/haze links | `node --test frontend/tests/heat-official-links.test.mjs` | 3 passed |
@@ -114,9 +114,9 @@ These are targets in `docs/pilot/PROTOCOL.md`; the field pilot is deferred, so t
 
 ## 7. Known limitations
 
-- Limited source coverage; absence of a record does not prove safety. The Myanmar FDA domain is quarantined after returning unrelated content, and the Philippines FDA direct feed can be WAF-blocked even though Firecrawl verified the official category feeds.
+- Limited source coverage; absence of a record does not prove safety. Myanmar FDA recall coverage was removed entirely on 2026-12-10 after its domain was found serving injected unrelated content, and the Philippines FDA direct feed can be WAF-blocked even though Firecrawl verified the official category feeds.
 - Provider measurements use synthetic text, one clean generated OCR image, and three Open Food Facts food front-of-pack photos. Medicine/cosmetic recall labels, visible batch/registration extraction, and latency/cost still need review. Reviewer-backed translation review is deferred for now.
-- The live 207-record registry made an earlier claim-verification provider call fall back; the controlled 8-record demo registry is what the provider evaluation measures.
+- The live 207-record registry made an earlier claim-verification provider call fall back; the controlled 6-record demo registry is what the provider evaluation measures.
 - Mobile covers RecallRadar, Heat & haze, Food prices & floods, the Evidence Passport, local escalation and source health. The TSX typechecks, 17 Node tests cover the shared models and source-health formatting, and the full-suite Android emulator smoke test passed. iOS simulator/device rendering is still unverified because only Command Line Tools are installed.
 - Heat & haze is English-only and uses screening bands, not national thresholds.
 - Audit events are append-only application logs, not tamper-evident storage.

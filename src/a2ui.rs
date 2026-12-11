@@ -506,7 +506,7 @@ fn build_reporting_help_surface(surface_id: String, lang: &str) -> A2uiChatRespo
             "How to report a recalled or suspicious product",
             "1. Stop using the item right away and keep the package and receipt.",
             "2. Take clear photos of the front label, registration number, and batch code.",
-            "3. Report it to your national FDA (Myanmar FDA, Malaysia NPRA, Philippines FDA, or Singapore HSA).",
+            "3. Report it to your national FDA (Malaysia NPRA, Philippines FDA, or Singapore HSA).",
             "Stop using the product right away. Keep the package and receipt, take clear photos of the label and batch number, and report it to your national FDA.",
         ),
     };
@@ -920,7 +920,7 @@ fn build_zero_typing_welcome(surface_id: String, lang: &str) -> A2uiChatResponse
         ),
         _ => (
             "What kind of product are you checking?",
-            "No typing needed — tap a category below, speak aloud, or type a label name. We check Myanmar, Malaysia, Philippines, and Singapore registries at once.",
+            "No typing needed — tap a category below, speak aloud, or type a label name. We check Malaysia, Philippines, and Singapore registries at once.",
         ),
     };
 
@@ -931,7 +931,7 @@ fn build_zero_typing_welcome(surface_id: String, lang: &str) -> A2uiChatResponse
         text_node("w_title", literal(title), "h3"),
         text_node("w_body", literal(body), "body"),
         row("w_row1", vec!["c_cosmetic", "c_medicine", "c_food"]),
-        row("w_row2", vec!["c_photo", "c_myanmar", "c_report"]),
+        row("w_row2", vec!["c_photo", "c_report"]),
         button(
             "c_cosmetic",
             "Skin Cream / Cosmetic",
@@ -959,13 +959,6 @@ fn build_zero_typing_welcome(surface_id: String, lang: &str) -> A2uiChatResponse
             "open_tab",
             json!({ "tab": "scanner" }),
             "primary",
-        ),
-        button(
-            "c_myanmar",
-            "Myanmar FDA Alerts",
-            "send_prompt",
-            json!({ "message": "Show Myanmar FDA alerts" }),
-            "secondary",
         ),
         button(
             "c_report",
@@ -1044,17 +1037,6 @@ pub async fn handle_chat(
         return build_verdict_surface(surface_id, &rec.product_name, registry, lang);
     }
 
-    if lower.contains("myanmar") || lower.contains("burma") || lower.contains("မြန်မာ")
-    {
-        let recs = registry.filter(Some("Myanmar"), None, None);
-        return build_record_list_surface(
-            surface_id,
-            "Myanmar FDA Recall Alerts",
-            "Cross-border synced notices — tap Warn My Family to share.",
-            &recs,
-            lang,
-        );
-    }
     if lower.contains("malaysia") || lower.contains("npra") {
         let recs = registry.filter(Some("Malaysia"), None, None);
         return build_record_list_surface(
@@ -1120,7 +1102,7 @@ pub async fn handle_chat(
         return build_record_list_surface(
             surface_id,
             "Recent ASEAN Recall Alerts",
-            "Synced notices across Myanmar, Malaysia, Philippines, and Singapore.",
+            "Synced notices across Malaysia, Philippines, and Singapore.",
             &recs,
             lang,
         );

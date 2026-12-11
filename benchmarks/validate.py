@@ -119,7 +119,7 @@ def main() -> int:
                 errors.append(f"{case['case_id']}: unknown manifest {inp['manifest_id']}")
             for rid in exp.get("evidence_record_ids", []):
                 prefix = rid.split("-")[2] if rid.startswith("PMAS-") else None
-                country = {"MY": "malaysia_npra", "MM": "myanmar_fda", "PH": "philippines_fda", "SG": "singapore_hsa"}.get(prefix or "")
+                country = {"MY": "malaysia_npra", "PH": "philippines_fda", "SG": "singapore_hsa"}.get(prefix or "")
                 if country and country not in manifest_record_sources:
                     errors.append(f"{case['case_id']}: evidence record {rid} has no source in the fixture manifest")
 

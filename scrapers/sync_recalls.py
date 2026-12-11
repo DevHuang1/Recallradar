@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import html
-import io
 import json
 import logging
 import os
@@ -236,15 +235,6 @@ class SourceResult:
 
 SOURCES: List[Source] = [
     Source(
-        agency="Myanmar FDA",
-        country_code="MM",
-        source_url="https://www.fda.gov.mm/",
-        parser="myanmar",
-        default_category="Medicine",
-        reporting_url="https://www.fda.gov.mm/",
-        enabled=False,
-    ),
-    Source(
         agency="Malaysia NPRA",
         country_code="MY",
         source_url=(
@@ -268,6 +258,9 @@ SOURCES: List[Source] = [
             "https://www.fda.gov.ph/category/drugs-advisories/feed/",
             "https://www.fda.gov.ph/category/food-advisories/feed/",
         ),
+        # Retained WP-API back-catalog (imported 2026-12-10 via Firecrawl);
+        # RSS-window syncs would overwrite it with ~27 recent records.
+        enabled=False,
     ),
     Source(
         agency="Singapore HSA",
@@ -319,18 +312,6 @@ def fetch_text(url: str, timeout: int = 40, retries: int = 1) -> str:
             if attempt < retries:
                 time.sleep(1.5 * (attempt + 1))
     raise ParserError(f"Could not fetch {url}: {last_error}") from last_error
-
-
-def fetch_bytes(url: str, timeout: int = 40) -> bytes:
-    request = urllib.request.Request(
-        url,
-        headers={"User-Agent": USER_AGENT, "Accept": "application/pdf,*/*"},
-        method="GET",
-    )
-    with urllib.request.urlopen(
-        request, timeout=timeout, context=tls_context()
-    ) as response:
-        return response.read(20 * 1024 * 1024)
 
 
 def clean_text(value: str) -> str:
@@ -400,7 +381,7 @@ def infer_category(*texts: str, default: str) -> str:
     # Agency boilerplate contains both "food" and "drug" and must not decide the category.
     haystack = re.sub(
         r"(food and drug administration|food and drug action centers?|philippines fda|"
-        r"myanmar fda|malaysia npra|singapore hsa|\bfda\b|\bnpra\b|\bhsa\b)",
+        r"malaysia npra|singapore hsa|\bfda\b|\bnpra\b|\bhsa\b)",
         " ",
         haystack,
         flags=re.I,
@@ -582,34 +563,6 @@ def extract_tables(raw_html: str) -> List[List[List[dict]]]:
     parser = TableParser()
     parser.feed(raw_html)
     return parser.tables
-
-
-class LinkParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.links: List[dict] = []
-        self._link: Optional[dict] = None
-
-    def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
-        if tag == "a":
-            self._link = {"href": dict(attrs).get("href") or "", "text": []}
-            self.links.append(self._link)
-
-    def handle_data(self, data: str) -> None:
-        if self._link is not None:
-            self._link["text"].append(data)
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag == "a":
-            if self._link is not None:
-                self._link["text"] = clean_text(" ".join(self._link["text"]))
-            self._link = None
-
-
-def extract_links(raw_html: str) -> List[dict]:
-    parser = LinkParser()
-    parser.feed(raw_html)
-    return parser.links
 
 
 def first_column(header: List[str], aliases: Iterable[str]) -> Optional[int]:
@@ -882,218 +835,6 @@ def enrich_hsa_notice(record: dict, raw_html: str, source: Source) -> List[dict]
     return [record]
 
 
-def is_myanmar_recall_link(text: str, href: str) -> bool:
-    haystack = f"{text} {href}".lower()
-    return any(
-        term in haystack
-        for term in (
-            "ပြန်လည်ရုပ်သိမ်း",
-            "သတိပေးချက်",
-            "အသိပေးကြေညာချက်",
-            "recall",
-            "warning",
-            "alert",
-        )
-    ) and "feed" not in haystack
-
-
-def parse_myanmar_listing(raw_html: str, source: Source) -> List[dict]:
-    announcements: List[dict] = []
-    seen: set = set()
-    for link in extract_links(raw_html):
-        href = clean_text(link.get("href", ""))
-        text = clean_text(link.get("text", ""))
-        if not href or not text:
-            continue
-        if "fda.gov.mm" not in href and not href.startswith("/"):
-            continue
-        if not is_myanmar_recall_link(text, href):
-            continue
-        absolute = urllib.parse.urljoin(source.source_url, href)
-        if absolute in seen:
-            continue
-        seen.add(absolute)
-        announcements.append({"title": text, "url": absolute})
-    return announcements
-
-
-def extract_myanmar_detail(raw_html: str) -> Tuple[str, str, List[str]]:
-    title_match = re.search(r"<h1\b[^>]*>(.*?)</h1>", raw_html, flags=re.I | re.S)
-    title = clean_text(title_match.group(1)) if title_match else ""
-    date_match = re.search(
-        r"\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\b",
-        clean_text(raw_html),
-        flags=re.I,
-    )
-    pdf_urls = sorted(
-        set(
-            urllib.parse.urljoin(
-                "https://www.fda.gov.mm/", match.group(0)
-            )
-            for match in re.finditer(
-                r"https?://www\.fda\.gov\.mm/wp-content/uploads/[^\"'<> ]+\.pdf",
-                raw_html,
-                flags=re.I,
-            )
-        )
-    )
-    return title, (date_match.group(0) if date_match else ""), pdf_urls
-
-
-def parse_myanmar_alert_text(
-    text: str,
-    *,
-    source: Source,
-    source_url: str,
-    title: str,
-    recall_date: str,
-    extra_key: str = "",
-) -> Optional[dict]:
-    raw = (text or "").replace("\r\n", "\n").replace("\r", "\n")
-    cleaned_flat = clean_text(raw)
-    if not cleaned_flat:
-        return None
-
-    def labeled_value(patterns: Iterable[str]) -> str:
-        for pattern in patterns:
-            match = re.search(
-                rf"(?im)^\s*(?:{pattern})\s*[:\-–—]\s*([^\n]{{1,240}})",
-                raw,
-            )
-            if match:
-                value = clean_text(match.group(1))
-                if value and not value.lower().startswith(("none", "nil", "မရှိ")):
-                    return value
-        return ""
-
-    explicit_product = labeled_value(
-        [
-            r"product\s*name",
-            r"name\s*of\s*product",
-            r"brand\s*name",
-            r"ထုတ်ကုန်အမည်",
-            r"ကုန်ပစ္စည်းအမည်",
-        ]
-    )
-    brand = labeled_value([r"brand", r"အမှတ်တံဆိပ်"])
-    product_type = labeled_value(
-        [
-            r"food\s*type",
-            r"product\s*type",
-            r"အစားအသောက်အမျ.*",
-            r"အစားအရသာက်အမျ.*",
-        ]
-    )
-    product = explicit_product or brand or product_type
-    if not product:
-        # Do not guess from company names, addresses, or hotline lines: those produce
-        # misleading "product" records. A PDF without a product/brand label is skipped.
-        return None
-    product = product[:220]
-
-    hazard = labeled_value(
-        [
-            r"ရေးကွက်မှရုပ်သိမ်းရစသည့်အရကကာင်း",
-            r"ဈေးကွက်မှပြန်လည်ရုပ်သိမ်းစေခြင်း",
-            r"reason",
-            r"hazard",
-            r"substance",
-            r"contains",
-            r"ပါဝင်သော",
-            r"အန္တရာယ်",
-        ]
-    )[:220]
-    hazard = hazard or infer_hazard(cleaned_flat)
-    registration = ""
-    registration_match = re.search(
-        r"(?i)(?:registration(?:\s*(?:no\.?|number|id))?|reg\.?\s*(?:no\.?)?|မှတ်ပုံတင်အမှတ်)\s*[:\-]?\s*([A-Z0-9][A-Z0-9/-]{3,24})",
-        raw,
-    )
-    if registration_match:
-        registration = registration_match.group(1)
-    batch = ""
-    batch_match = re.search(
-        r"(?i)(?:batch|lot|လက်အမှတ်|အသုတ်အမှတ်|က်စွဲအမှတ်အသား)\s*(?:no\.?|number|code)?\s*[:\-]?\s*([A-Z0-9][A-Z0-9/-]{2,20})",
-        raw,
-    )
-    if batch_match:
-        batch = batch_match.group(1)
-    return build_record(
-        source=source,
-        product_name=product,
-        hazard=hazard,
-        recall_date=parse_date_text(recall_date, date.today()),
-        source_url=source_url,
-        registration_no=registration,
-        batch_no=batch,
-        brand=brand,
-        category=infer_category(
-            product, product_type, cleaned_flat, title, default=source.default_category
-        ),
-        warning_level=extract_warning_level(title, cleaned_flat),
-        extra_key=extra_key,
-    )
-
-
-def extract_pdf_text(pdf_bytes: bytes) -> str:
-    try:
-        from pypdf import PdfReader  # type: ignore
-    except ImportError as error:
-        raise ParserError(
-            "Myanmar FDA alerts are PDF-based. Install the optional pypdf dependency: "
-            "python3 -m pip install -r scrapers/requirements.txt"
-        ) from error
-    reader = PdfReader(io.BytesIO(pdf_bytes))
-    pages = []
-    for page in reader.pages:
-        try:
-            pages.append(page.extract_text() or "")
-        except Exception:  # noqa: BLE001
-            continue
-    return "\n".join(pages)
-
-
-def parse_myanmar_source(source: Source, timeout: int, max_items: int) -> List[dict]:
-    listing = fetch_text(source.source_url, timeout=timeout)
-    announcements = parse_myanmar_listing(listing, source)[:max_items]
-    if not announcements:
-        # An empty, successfully parsed listing is a healthy zero-record run.
-        return []
-    records: List[dict] = []
-    errors: List[str] = []
-    for announcement in announcements:
-        try:
-            detail = fetch_text(announcement["url"], timeout=timeout)
-        except Exception as error:  # noqa: BLE001
-            errors.append(f"{announcement['url']}: {error}")
-            continue
-        title, detail_date, pdf_urls = extract_myanmar_detail(detail)
-        if not pdf_urls:
-            errors.append(f"{announcement['url']}: no official PDF link found")
-            continue
-        for index, pdf_url in enumerate(pdf_urls):
-            try:
-                pdf_text = extract_pdf_text(fetch_bytes(pdf_url, timeout=timeout))
-                record = parse_myanmar_alert_text(
-                    pdf_text,
-                    source=source,
-                    source_url=pdf_url,
-                    title=title or announcement.get("title", ""),
-                    recall_date=detail_date or announcement.get("date", ""),
-                    extra_key=str(index),
-                )
-                if record:
-                    records.append(record)
-                else:
-                    errors.append(f"{pdf_url}: no product fields extracted from PDF text")
-            except Exception as error:  # noqa: BLE001
-                errors.append(f"{pdf_url}: {error}")
-    if not records and errors:
-        detail = "; ".join(errors[:4]) if errors else "no records parsed"
-        raise ParserError(detail)
-    return records
-
-
 def parse_source(source: Source, timeout: int, max_items: int) -> List[dict]:
     today = date.today()
     if source.parser == "philippines":
@@ -1129,8 +870,6 @@ def parse_source(source: Source, timeout: int, max_items: int) -> List[dict]:
             except Exception as error:
                 raise ParserError(f"Could not load HSA notice {detail_url}: {error}") from error
             records.extend(enrich_hsa_notice(notice, detail, source))
-    elif source.parser == "myanmar":
-        return parse_myanmar_source(source, timeout, max_items)
     else:
         raise ParserError(f"Unknown parser: {source.parser}")
     # Empty results are valid: the source can be healthy while publishing no

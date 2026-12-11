@@ -9,30 +9,12 @@
     }
   },
   {
-    "case_id": "label_multiline_fields",
-    "text": "Product: Shwe Yee Herbal Pain Relief Capsules\nRegistration No: TMR-014892\nBatch No: SY2609B\nMyanmar FDA recall",
-    "expected": {
-      "registration_no": "TMR-014892",
-      "batch_no": "SY2609B",
-      "product_contains": "Shwe Yee"
-    }
-  },
-  {
     "case_id": "quoted_product_with_lot",
     "text": "The agency recalled \"GlowPure Whitening Night Cream\" after tests found mercury. Registration number NOT230104567K and lot B2604A.",
     "expected": {
       "registration_no": "NOT230104567K",
       "batch_no": "B2604A",
       "product_contains": "GlowPure"
-    }
-  },
-  {
-    "case_id": "product_and_batch_without_registration",
-    "text": "Warning: \"Shwe Yee Herbal Pain Relief Capsules\" batch SY2609B may cause dizziness.",
-    "expected": {
-      "registration_no": null,
-      "batch_no": "SY2609B",
-      "product_contains": "Shwe Yee"
     }
   },
   {

@@ -11,15 +11,12 @@ written permission**. Direct HTML/PDF scraping is disabled in the default sync.
 
 | Source | Live ingestion | Reason |
 |---|---|---|
-| Philippines FDA | Official RSS feeds | The main feed and category feeds are published by the agency. Direct requests may still be blocked by the publisher WAF; failed syncs retain existing records. |
+| Philippines FDA | Disabled (retained snapshot) | WP-API back-catalog imported 2026-12-10 (14,492 records via Firecrawl from the official WordPress API, categories 5/6/13). RSS sync is disabled so recent-window syncs cannot overwrite the back-catalog; refresh by repeating the WP-API pull and rebuilding the snapshot. The published RSS feeds remain the fallback channel. |
 | Malaysia NPRA | Disabled | HTML table scraping is not an official API/feed. Existing normalized snapshot is retained until a permitted route is verified. |
 | Singapore HSA | Disabled | HTML card/detail scraping is not an official API/feed. Existing normalized snapshot is retained until a permitted route is verified. |
-| Myanmar FDA | Quarantined | The previous domain returned unrelated content on 2026-12-08. Do not ingest until an official replacement URL is verified. |
 
 HTML/PDF parsers remain in the repository for fixture tests and manually
 permissioned snapshot imports. They are not part of the default live run.
-
-ASEAN PMAS and WHO alerts can be added as further permitted `Source` entries in `sync_recalls.py`.
 
 ## Usage
 
@@ -110,4 +107,4 @@ python3 -m unittest discover -s scrapers -p "test_*.py"
 ```
 
 Fixtures under `scrapers/fixtures/` cover NPRA tables, the Philippines RSS feed,
-HSA announcement cards, Myanmar listing/detail extraction, and Myanmar alert text.
+and HSA announcement cards.

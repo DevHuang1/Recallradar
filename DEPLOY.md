@@ -452,6 +452,34 @@ grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -
 
 ---
 
+## Load balancing and multiple replicas
+
+The server is stateless per request (no accounts, no server-side sessions);
+chat history and cabinet data live on citizens' devices. To run more than
+one replica behind a load balancer:
+
+- **Health checks:** use `GET /healthz` for liveness (cheap, no state
+  access) and `GET /api/readiness` for deployment preflight (snapshot,
+  sync status, admin token). Remove replicas from rotation on non-200.
+- **Shared state:** replicas must share the `data/` directory (shared
+  volume) for the JSON stores, **or** set `DATABASE_URL` so record reports
+  use PostgreSQL. JSON writes are serialized across processes with
+  advisory file locks plus save-time merge, and the in-memory registry
+  auto-reloads within ~5s when another replica activates a new snapshot
+  manifest — no sticky sessions are required for citizen traffic.
+- **Behind a proxy:** set `TRUST_PROXY=1` so per-IP rate limiting uses
+  `X-Forwarded-For` instead of the proxy's address. `Strict-Transport-Security`
+  is sent automatically when `X-Forwarded-Proto: https` is present.
+- **Rolling deploys:** the server drains in-flight requests on SIGTERM
+  (bounded by the 60s API request timeout), so stops are safe mid-flight.
+- **Limits are per replica:** expensive endpoints allow 4 concurrent
+  executions and burst 10 requests/min per client IP per replica;
+  aggregate capacity scales with replica count.
+- **Admin traffic:** ops mutations refresh state from disk before writing,
+  but still avoid simultaneous admin writes from two consoles.
+
+---
+
 ## Security checklist
 
 - [ ] `ADMIN_TOKEN` replaced with `openssl rand -hex 24`

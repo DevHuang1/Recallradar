@@ -5,107 +5,30 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#faf8f2">
   <link rel="manifest" href="/manifest.json">
-  <title data-site-i18n="brand">ASEAN public tools</title>
+  <link rel="canonical" href="/recall.html">
+  <meta http-equiv="refresh" content="0; url=/recall.html">
+  <title>RecallRadar — ASEAN public tools</title>
   <meta name="description" content="A label photo or forwarded warning is read into structured fields. Official evidence checks it against ASEAN sources. Get a source-backed next action, even offline.">
-  <meta property="og:title" content="ASEAN public tools">
+  <meta property="og:title" content="RecallRadar — ASEAN public tools">
   <meta property="og:description" content="Read the label. Check the evidence. Act.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="/icons/icon-512.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="ASEAN public tools">
+  <meta name="twitter:card" content="summary_large">
+  <meta name="twitter:title" content="RecallRadar — ASEAN public tools">
   <meta name="twitter:description" content="Read the label. Check the evidence. Act.">
-  <link rel="stylesheet" href="/suite.css">
-  <link rel="stylesheet" href="/ui.css">
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #faf8f2; color: #15232f; }
+    main { max-width: 36rem; margin: 4rem auto; padding: 0 1rem; }
+    a { color: #1e5c50; }
+  </style>
 </head>
-<body class="home">
-  <script>
-    try {
-      const prefs = JSON.parse(localStorage.getItem("recallradar_prefs_v1") || "{}");
-      if (prefs.dark) document.body.classList.add("dark-mode");
-    } catch {}
-  </script>
-  <main class="home-shell">
-    <header class="home-top">
-      <a class="home-brand" href="/" data-site-i18n="brand">ASEAN public tools</a>
-      <div class="home-top-actions">
-        <span class="home-status" data-site-i18n="homeStatus">Offline-first · no accounts · no trackers</span>
-        <label class="site-language"><span data-site-i18n="language">Language</span><select data-site-lang data-site-i18n-aria="language"></select></label>
-      </div>
-    </header>
-
-    <section class="home-hero" aria-labelledby="home-title">
-      <div>
-        <p class="home-kicker" data-site-i18n="kicker">Public warnings, clearly sourced</p>
-        <h1 id="home-title" data-site-i18n="heroTitle">Check a product. Understand a warning. Act.</h1>
-        <p class="home-lede" data-site-i18n="heroLede">Photograph a label or paste a forwarded message. Official evidence checks it against ASEAN sources. You get a source-backed next action, even when the network is down.</p>
-        <div class="home-actions">
-          <a class="home-primary" href="/recall.html?sample=auto"><span data-site-i18n="ctaCheck">See a label check</span> <span aria-hidden="true">→</span></a>
-          <a class="home-secondary" href="/recall.html#rumor" data-site-i18n="ctaRumor">Paste a forwarded warning</a>
-        </div>
-        <p class="home-trust" data-site-i18n="heroTrust">Fields read · Evidence checked · Works offline</p>
-      </div>
-    </section>
-
-    <section class="home-steps" data-site-i18n-aria="stepsAria" aria-label="How it works">
-      <div>
-        <span aria-hidden="true">1</span>
-        <strong data-site-i18n="stepRead">Read</strong>
-        <p data-site-i18n="stepReadBody">A label photo or a forwarded message.</p>
-      </div>
-      <div>
-        <span aria-hidden="true">2</span>
-        <strong data-site-i18n="stepEvidence">Evidence checks</strong>
-        <p data-site-i18n="stepEvidenceBody">Registry, official source, snapshot, parser.</p>
-      </div>
-      <div>
-        <span aria-hidden="true">3</span>
-        <strong data-site-i18n="stepAct">You act</strong>
-        <p data-site-i18n="stepActBody">Stop use, warn family, report, or verify.</p>
-      </div>
-    </section>
-
-    <nav class="home-grid" data-site-i18n-aria="toolsAria" aria-label="Public tools">
-      <a class="home-card home-card--recall" href="/recall.html">
-        <div class="home-card-top">
-          <span class="home-card-kicker" data-site-i18n="cardRecallKicker">Product safety</span>
-        </div>
-        <h2>RecallRadar</h2>
-        <p data-site-i18n="cardRecallBody">Check a food, medicine, or cosmetic label—or a forwarded warning—against official ASEAN recall lists.</p>
-        <span class="home-card-note" data-site-i18n="cardRecallNote">Label and message checks. Registry evidence decides.</span>
-        <span class="home-card-open" data-site-i18n="cardOpen">Open →</span>
-      </a>
-      <a class="home-card home-card--heat" href="/heat/">
-        <div class="home-card-top">
-          <span class="home-card-kicker" data-site-i18n="cardHeatKicker">Climate &amp; health</span>
-        </div>
-        <h2 data-site-i18n="cardHeatTitle">Heat &amp; haze</h2>
-        <p data-site-i18n="cardHeatBody">Estimate heat stress and PM2.5 exposure, then get a profile-aware action card for the next few hours.</p>
-        <span class="home-card-ai" data-site-i18n="cardHeatNote">Offline rule-based screening, not an official alert.</span>
-        <span class="home-card-open" data-site-i18n="cardOpen">Open →</span>
-      </a>
-      <a class="home-card home-card--food" href="/monitor/">
-        <div class="home-card-top">
-          <span class="home-card-kicker" data-site-i18n="cardFoodKicker">Food &amp; floods</span>
-        </div>
-        <h2 data-site-i18n="cardFoodTitle">Food prices &amp; floods</h2>
-        <p data-site-i18n="cardFoodBody">Compare observed Malaysian flood-market prices and modeled Myanmar estimates with missing-data caveats.</p>
-        <span class="home-card-note" data-site-i18n="cardFoodNote">Questions select filters. Recorded prices decide.</span>
-        <span class="home-card-open" data-site-i18n="cardOpen">Open →</span>
-      </a>
-    </nav>
-
-    <footer class="home-foot">
-      <span data-site-i18n="footerLine">4 ASEAN regulators · 5 languages · offline-first · Evidence Passport</span>
-      <span><a href="/sources/" data-site-i18n="footerSources">Source health</a> · <a href="/recall.html#sources" data-site-i18n="footerCoverage">Coverage</a></span>
-    </footer>
+<body>
+  <main>
+    <h1>RecallRadar</h1>
+    <p>Opening RecallRadar… <a href="/recall.html">Continue to RecallRadar</a></p>
   </main>
-  <script src="/i18n/common.js"></script>
-  <script src="/i18n/home.js"></script>
-  <script src="/site-i18n.js"></script>
   <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
-    }
+    location.replace("/recall.html" + location.search + location.hash);
   </script>
 </body>
 </html>

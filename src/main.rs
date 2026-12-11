@@ -4,6 +4,7 @@ mod bots;
 mod corrections;
 mod db;
 mod evidence_passport;
+mod file_lock;
 mod groq;
 mod matcher;
 mod models;
@@ -12,19 +13,20 @@ mod publish;
 mod registry;
 mod sources;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::convert::Infallible;
 use std::io::Write;
 use std::net::SocketAddr;
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use regex::Regex;
 
 use axum::{
     body::Bytes,
-    extract::{DefaultBodyLimit, Multipart, Path as AxumPath, Query, Request, State},
+    extract::{ConnectInfo, DefaultBodyLimit, Multipart, Path as AxumPath, Query, Request, State},
     http::{header, HeaderMap, HeaderValue, Method, StatusCode},
     middleware::Next,
     response::{Html, IntoResponse, Response},
@@ -115,6 +117,14 @@ async fn browser_error_page(request: Request, next: Next) -> Response {
 }
 
 async fn security_headers(request: Request, next: Next) -> Response {
+    // HSTS is only meaningful over HTTPS; behind a TLS-terminating load
+    // balancer the original scheme arrives as X-Forwarded-Proto.
+    let https = request
+        .headers()
+        .get("x-forwarded-proto")
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|proto| proto.eq_ignore_ascii_case("https"))
+        || std::env::var("FORCE_HTTPS").is_ok_and(|value| value == "1");
     let mut response = next.run(request).await;
     let headers = response.headers_mut();
     headers.insert(
@@ -127,8 +137,29 @@ async fn security_headers(request: Request, next: Next) -> Response {
     );
     headers.insert(
         header::HeaderName::from_static("permissions-policy"),
-        HeaderValue::from_static("camera=(self), microphone=(), geolocation=()"),
+        HeaderValue::from_static("camera=(self), microphone=(self), geolocation=()"),
     );
+    headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    // 'unsafe-inline' for script/style is required by the shared inline
+    // theme-initialisation block on every page; everything else is locked
+    // to this origin (no CDN scripts, plugins, or external connections).
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(
+            "default-src 'self'; base-uri 'self'; form-action 'self'; \
+             frame-ancestors 'none'; object-src 'none'; \
+             script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; \
+             img-src 'self' data: blob:; font-src 'self' data:; \
+             connect-src 'self'; media-src 'self' blob:; \
+             worker-src 'self' blob:; manifest-src 'self'",
+        ),
+    );
+    if https {
+        headers.insert(
+            header::STRICT_TRANSPORT_SECURITY,
+            HeaderValue::from_static("max-age=31536000; includeSubDomains"),
+        );
+    }
     response
 }
 
@@ -163,6 +194,143 @@ async fn api_request_observability(request: Request, next: Next) -> Response {
     response
 }
 
+struct RateBucket {
+    tokens: f64,
+    last: Instant,
+}
+
+/// Per-client token buckets for POST /api/* abuse control. In-memory by
+/// design: limits are per replica, which is sufficient behind a load
+/// balancer (aggregate limit scales with replica count); persisted state
+/// is never keyed by this limiter.
+struct RateLimiter {
+    buckets: std::sync::Mutex<HashMap<String, RateBucket>>,
+}
+
+impl RateLimiter {
+    fn new() -> Self {
+        Self {
+            buckets: std::sync::Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn allow(&self, key: &str, capacity: f64, refill_per_sec: f64) -> bool {
+        self.allow_at(key, capacity, refill_per_sec, Instant::now())
+    }
+
+    fn allow_at(&self, key: &str, capacity: f64, refill_per_sec: f64, now: Instant) -> bool {
+        let mut buckets = self.buckets.lock().unwrap_or_else(|p| p.into_inner());
+        if buckets.len() > 8192 {
+            buckets.retain(|_, bucket| now.duration_since(bucket.last) < Duration::from_secs(600));
+        }
+        let bucket = buckets.entry(key.to_string()).or_insert(RateBucket {
+            tokens: capacity,
+            last: now,
+        });
+        let elapsed = now.duration_since(bucket.last).as_secs_f64();
+        bucket.tokens = (bucket.tokens + elapsed * refill_per_sec).min(capacity);
+        bucket.last = now;
+        if bucket.tokens >= 1.0 {
+            bucket.tokens -= 1.0;
+            true
+        } else {
+            false
+        }
+    }
+}
+
+fn forwarded_client_ip(x_forwarded_for: &str) -> Option<&str> {
+    x_forwarded_for
+        .split(',')
+        .next()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+}
+
+fn client_ip_key(request: &Request) -> String {
+    // X-Forwarded-For is spoofable; only trust it when the deployment
+    // explicitly sits behind a proxy that sets it (TRUST_PROXY=1).
+    let trust_proxy = std::env::var("TRUST_PROXY")
+        .is_ok_and(|value| value == "1" || value.eq_ignore_ascii_case("true"));
+    if trust_proxy {
+        if let Some(xff) = request
+            .headers()
+            .get("x-forwarded-for")
+            .and_then(|value| value.to_str().ok())
+        {
+            if let Some(first) = forwarded_client_ip(xff) {
+                return first.to_string();
+            }
+        }
+    }
+    request
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|info| info.0.ip().to_string())
+        .unwrap_or_else(|| "unknown".to_string())
+}
+
+fn rate_tier(path: &str) -> (&'static str, f64, f64) {
+    const EXPENSIVE: [&str; 8] = [
+        "/api/scan",
+        "/api/scan-json",
+        "/api/label-fields",
+        "/api/parse-text",
+        "/api/a2ui/chat",
+        "/api/match",
+        "/api/explain",
+        "/api/verify-claim",
+    ];
+    if EXPENSIVE.contains(&path)
+        || path.starts_with("/api/monitor/")
+        || path.starts_with("/api/bots/")
+    {
+        ("expensive", 10.0, 0.5)
+    } else if path.starts_with("/api/record-reports")
+        || path.starts_with("/api/outcome-reports")
+        || path.starts_with("/api/community-flags")
+        || path == "/api/passports"
+    {
+        ("write", 4.0, 0.2)
+    } else {
+        ("api", 30.0, 1.0)
+    }
+}
+
+async fn rate_limit(State(state): State<AppState>, request: Request, next: Next) -> Response {
+    if request.method() != Method::POST || !request.uri().path().starts_with("/api/") {
+        return next.run(request).await;
+    }
+    let (tier, capacity, refill) = rate_tier(request.uri().path());
+    let key = format!("{}|{}", tier, client_ip_key(&request));
+    if state.rate_limiter.allow(&key, capacity, refill) {
+        next.run(request).await
+    } else {
+        (
+            StatusCode::TOO_MANY_REQUESTS,
+            [(header::RETRY_AFTER, "5")],
+            Json(json!({"error": "Too many requests. Please wait and try again."})),
+        )
+            .into_response()
+    }
+}
+
+/// Bound every API request so a hung upstream or slow client cannot hold
+/// a handler (and its concurrency permit / file locks) forever.
+async fn api_request_timeout(request: Request, next: Next) -> Response {
+    if !request.uri().path().starts_with("/api/") {
+        return next.run(request).await;
+    }
+    match tokio::time::timeout(Duration::from_secs(60), next.run(request)).await {
+        Ok(response) => response,
+        Err(_) => (
+            StatusCode::REQUEST_TIMEOUT,
+            Json(json!({"error": "Request timed out. Please try again."})),
+        )
+            .into_response(),
+    }
+}
+
 #[derive(Clone)]
 struct AppState {
     registry: Arc<RwLock<RecallRegistry>>,
@@ -174,6 +342,8 @@ struct AppState {
     correction_lock: Arc<tokio::sync::Mutex<()>>,
     publication_lock: Arc<tokio::sync::Mutex<()>>,
     http_client: reqwest::Client,
+    registry_watch: Arc<std::sync::Mutex<RegistryWatch>>,
+    rate_limiter: Arc<RateLimiter>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -181,6 +351,8 @@ struct RecallFilterQuery {
     agency: Option<String>,
     category: Option<String>,
     q: Option<String>,
+    limit: Option<usize>,
+    offset: Option<usize>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -245,8 +417,11 @@ fn data_source_label() -> String {
     )
 }
 
-const COVERED_AGENCIES: [(&str, &str); 4] = [
-    ("Myanmar FDA", "MM"),
+/// Agencies with live record coverage, shown in the citizen coverage list.
+/// Myanmar FDA recall coverage was removed entirely on 2026-12-10 (the
+/// quarantined fda.gov.mm source never loaded a live record). Re-add an
+/// agency here only together with a verified source and first snapshot.
+const COVERED_AGENCIES: [(&str, &str); 3] = [
     ("Malaysia NPRA", "MY"),
     ("Philippines FDA", "PH"),
     ("Singapore HSA", "SG"),
@@ -354,12 +529,25 @@ fn admin_token_is_usable(configured_token: &str, mode: &str) -> bool {
         && !(mode.eq_ignore_ascii_case("live") && configured_token.trim() == "dev-admin")
 }
 
+/// Constant-time string equality for secret comparison: running time does
+/// not depend on where (or whether) the inputs differ.
+fn constant_time_eq(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    let mut diff = (a.len() ^ b.len()) as u32;
+    for index in 0..a.len().max(b.len()) {
+        let x = a.get(index).copied().unwrap_or(0);
+        let y = b.get(index).copied().unwrap_or(0);
+        diff |= (x ^ y) as u32;
+    }
+    diff == 0
+}
+
 fn admin_authorized(headers: &HeaderMap) -> bool {
     headers
         .get("x-admin-token")
         .and_then(|value| value.to_str().ok())
         .filter(|_| admin_token_is_usable(&admin_token(), &data_mode()))
-        .map(|value| value.trim() == admin_token())
+        .map(|value| constant_time_eq(value.trim(), &admin_token()))
         .unwrap_or(false)
 }
 
@@ -408,6 +596,15 @@ fn load_admin_state() -> AdminState {
 /// Write a file through a unique sibling temp file, then rename it into place.
 /// A crash or failed write never leaves a partially written JSON document behind.
 fn atomic_write_file(path: &str, contents: &str) -> Result<(), String> {
+    // Serialize writers across load-balanced replicas sharing this
+    // filesystem; reentrant within a process (see file_lock module).
+    let _guard = crate::file_lock::acquire(path)?;
+    atomic_write_unlocked(path, contents)
+}
+
+static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+fn atomic_write_unlocked(path: &str, contents: &str) -> Result<(), String> {
     let target = Path::new(path);
     let parent = target.parent().unwrap_or_else(|| Path::new("."));
     let file_name = target
@@ -419,10 +616,11 @@ fn atomic_write_file(path: &str, contents: &str) -> Result<(), String> {
         .map(|duration| duration.as_nanos())
         .unwrap_or(0);
     let temp_path = parent.join(format!(
-        ".{}.{}.{}.tmp",
+        ".{}.{}.{}.{}.tmp",
         file_name,
         std::process::id(),
-        nonce
+        nonce,
+        TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)
     ));
 
     let write_result = (|| -> std::io::Result<()> {
@@ -453,11 +651,70 @@ fn load_registry(admin: &AdminState) -> Result<RecallRegistry, String> {
     RecallRegistry::load_active_or_fallback("data", registry_path(), &admin.delisted_ids)
 }
 
+/// Tracks the mtimes of the active manifest and registry source file so
+/// read handlers can notice when another replica (or the publisher)
+/// activated a new snapshot and reload without an explicit admin call.
+struct RegistryWatch {
+    last_check: Instant,
+    manifest_mtime: Option<SystemTime>,
+    source_mtime: Option<SystemTime>,
+}
+
+impl RegistryWatch {
+    fn new(registry: &RecallRegistry) -> Self {
+        Self {
+            last_check: Instant::now(),
+            manifest_mtime: file_mtime("data/live/active_manifest.json"),
+            source_mtime: file_mtime(&registry.source_path()),
+        }
+    }
+}
+
+fn file_mtime(path: &str) -> Option<SystemTime> {
+    std::fs::metadata(path)
+        .and_then(|metadata| metadata.modified())
+        .ok()
+}
+
 async fn reload_registry(state: &AppState) -> Result<(), String> {
-    let admin = state.admin_state.read().await.clone();
+    // Always reload admin state from disk so replicas converge on the
+    // shared file instead of trusting only this process's memory.
+    let admin = load_admin_state();
+    *state.admin_state.write().await = admin.clone();
     let registry = load_registry(&admin)?;
     *state.registry.write().await = registry;
     Ok(())
+}
+
+async fn maybe_reload_registry(state: &AppState) {
+    let (stored_manifest, stored_source) = {
+        let mut watch = state
+            .registry_watch
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if watch.last_check.elapsed() < Duration::from_secs(5) {
+            return;
+        }
+        watch.last_check = Instant::now();
+        (watch.manifest_mtime, watch.source_mtime)
+    };
+    let source_path = state.registry.read().await.source_path();
+    let manifest_mtime = file_mtime("data/live/active_manifest.json");
+    let source_mtime = file_mtime(&source_path);
+    if manifest_mtime == stored_manifest && source_mtime == stored_source {
+        return;
+    }
+    match reload_registry(state).await {
+        Ok(()) => {
+            let mut watch = state
+                .registry_watch
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            watch.manifest_mtime = manifest_mtime;
+            watch.source_mtime = source_mtime;
+        }
+        Err(error) => warn!("registry auto-reload failed: {}", error),
+    }
 }
 
 fn data_meta_json(registry: &RecallRegistry) -> Value {
@@ -563,6 +820,21 @@ fn sync_status_json() -> Value {
     }
 }
 
+/// Union two append-mostly store snapshots by id: the caller's entries win
+/// for ids both sides contain; entries only on disk (written by another
+/// replica since the caller loaded) are preserved. Callers hold the file
+/// lock so the re-read and the write are atomic across processes.
+fn merge_by_id<T: Clone>(incoming: &[T], disk: Vec<T>, id_of: impl Fn(&T) -> &str) -> Vec<T> {
+    let mut merged = incoming.to_vec();
+    let known: HashSet<String> = merged.iter().map(|item| id_of(item).to_string()).collect();
+    for item in disk {
+        if !known.contains(id_of(&item)) {
+            merged.push(item);
+        }
+    }
+    merged
+}
+
 fn load_record_reports() -> Vec<RecordReport> {
     std::fs::read_to_string(REPORTS_FILE)
         .ok()
@@ -571,8 +843,10 @@ fn load_record_reports() -> Vec<RecordReport> {
 }
 
 fn save_record_reports(reports: &[RecordReport]) -> Result<(), String> {
-    let raw = serde_json::to_string_pretty(reports).map_err(|error| error.to_string())?;
-    atomic_write_file(REPORTS_FILE, &raw)
+    let _guard = crate::file_lock::acquire(REPORTS_FILE)?;
+    let merged = merge_by_id(reports, load_record_reports(), |report| &report.id);
+    let raw = serde_json::to_string_pretty(&merged).map_err(|error| error.to_string())?;
+    atomic_write_unlocked(REPORTS_FILE, &raw)
         .map_err(|error| format!("Failed to save record reports: {}", error))
 }
 
@@ -584,8 +858,10 @@ fn load_outcome_reports() -> Vec<OutcomeReport> {
 }
 
 fn save_outcome_reports(reports: &[OutcomeReport]) -> Result<(), String> {
-    let raw = serde_json::to_string_pretty(reports).map_err(|error| error.to_string())?;
-    atomic_write_file(OUTCOME_REPORTS_FILE, &raw)
+    let _guard = crate::file_lock::acquire(OUTCOME_REPORTS_FILE)?;
+    let merged = merge_by_id(reports, load_outcome_reports(), |report| &report.id);
+    let raw = serde_json::to_string_pretty(&merged).map_err(|error| error.to_string())?;
+    atomic_write_unlocked(OUTCOME_REPORTS_FILE, &raw)
         .map_err(|error| format!("Failed to save outcome reports: {}", error))
 }
 
@@ -605,8 +881,14 @@ fn load_community_store() -> CommunityStore {
 }
 
 fn save_community_store(store: &CommunityStore) -> Result<(), String> {
-    let raw = serde_json::to_string_pretty(store).map_err(|error| error.to_string())?;
-    atomic_write_file(COMMUNITY_FILE, &raw)
+    let _guard = crate::file_lock::acquire(COMMUNITY_FILE)?;
+    let disk = load_community_store();
+    let merged = CommunityStore {
+        flags: merge_by_id(&store.flags, disk.flags, |flag| &flag.id),
+        votes: merge_by_id(&store.votes, disk.votes, |vote| &vote.id),
+    };
+    let raw = serde_json::to_string_pretty(&merged).map_err(|error| error.to_string())?;
+    atomic_write_unlocked(COMMUNITY_FILE, &raw)
         .map_err(|error| format!("Failed to save community flags: {}", error))
 }
 
@@ -767,8 +1049,11 @@ fn load_regulator_signoffs() -> Result<Vec<RegulatorSignoff>, String> {
 }
 
 fn save_regulator_signoffs(signoffs: &[RegulatorSignoff]) -> Result<(), String> {
-    let raw = serde_json::to_string_pretty(signoffs).map_err(|error| error.to_string())?;
-    atomic_write_file(SIGNOFFS_FILE, &raw)
+    let _guard = crate::file_lock::acquire(SIGNOFFS_FILE)?;
+    let disk = load_regulator_signoffs().unwrap_or_default();
+    let merged = merge_by_id(signoffs, disk, |signoff| &signoff.id);
+    let raw = serde_json::to_string_pretty(&merged).map_err(|error| error.to_string())?;
+    atomic_write_unlocked(SIGNOFFS_FILE, &raw)
         .map_err(|error| format!("Failed to save regulator sign-offs: {}", error))
 }
 
@@ -782,8 +1067,15 @@ fn load_passports() -> Result<BTreeMap<String, EvidencePassport>, String> {
 }
 
 fn save_passports(passports: &BTreeMap<String, EvidencePassport>) -> Result<(), String> {
-    let raw = serde_json::to_string_pretty(passports).map_err(|error| error.to_string())?;
-    atomic_write_file(PASSPORTS_FILE, &raw)
+    let _guard = crate::file_lock::acquire(PASSPORTS_FILE)?;
+    let mut merged = load_passports().unwrap_or_default();
+    merged.extend(
+        passports
+            .iter()
+            .map(|(code, passport)| (code.clone(), passport.clone())),
+    );
+    let raw = serde_json::to_string_pretty(&merged).map_err(|error| error.to_string())?;
+    atomic_write_unlocked(PASSPORTS_FILE, &raw)
         .map_err(|error| format!("Failed to save evidence passports: {}", error))
 }
 
@@ -797,8 +1089,11 @@ fn load_corrections() -> Result<Vec<CorrectionProposal>, String> {
 }
 
 fn save_corrections(proposals: &[CorrectionProposal]) -> Result<(), String> {
-    let raw = serde_json::to_string_pretty(proposals).map_err(|error| error.to_string())?;
-    atomic_write_file(CORRECTIONS_FILE, &raw)
+    let _guard = crate::file_lock::acquire(CORRECTIONS_FILE)?;
+    let disk = load_corrections().unwrap_or_default();
+    let merged = merge_by_id(proposals, disk, |proposal| &proposal.id);
+    let raw = serde_json::to_string_pretty(&merged).map_err(|error| error.to_string())?;
+    atomic_write_unlocked(CORRECTIONS_FILE, &raw)
         .map_err(|error| format!("Failed to save correction proposals: {}", error))
 }
 
@@ -968,6 +1263,7 @@ fn collect_record_ids(value: &Value, found: &mut Vec<String>) {
 }
 
 async fn health(State(state): State<AppState>) -> Json<Value> {
+    maybe_reload_registry(&state).await;
     let registry = state.registry.read().await;
     Json(json!({
         "status": "ok",
@@ -979,6 +1275,7 @@ async fn health(State(state): State<AppState>) -> Json<Value> {
 }
 
 async fn readiness(State(state): State<AppState>) -> impl IntoResponse {
+    maybe_reload_registry(&state).await;
     let mode = data_mode();
     let registry = state.registry.read().await;
     let snapshot_present = Path::new(registry_path()).is_file();
@@ -1016,19 +1313,42 @@ async fn readiness(State(state): State<AppState>) -> impl IntoResponse {
 }
 
 async fn meta(State(state): State<AppState>) -> Json<Value> {
+    maybe_reload_registry(&state).await;
     let registry = state.registry.read().await;
     Json(data_meta_json(&registry))
+}
+
+/// Slice a filtered registry page. With neither `limit` nor `offset`
+/// present the full filtered list is returned (back-compatible for
+/// existing clients); otherwise limit defaults to 50 and is clamped
+/// to 1..=200 so browsers never download the whole registry at once.
+fn paginate_records(
+    records: Vec<RecallRecord>,
+    limit: Option<usize>,
+    offset: Option<usize>,
+) -> Vec<RecallRecord> {
+    if limit.is_none() && offset.is_none() {
+        return records;
+    }
+    let limit = limit.unwrap_or(50).clamp(1, 200);
+    let offset = offset.unwrap_or(0);
+    records.into_iter().skip(offset).take(limit).collect()
 }
 
 async fn list_recalls(
     State(state): State<AppState>,
     Query(params): Query<RecallFilterQuery>,
 ) -> Json<Vec<RecallRecord>> {
+    maybe_reload_registry(&state).await;
     let registry = state.registry.read().await;
-    Json(registry.filter(
-        params.agency.as_deref(),
-        params.category.as_deref(),
-        params.q.as_deref(),
+    Json(paginate_records(
+        registry.filter(
+            params.agency.as_deref(),
+            params.category.as_deref(),
+            params.q.as_deref(),
+        ),
+        params.limit,
+        params.offset,
     ))
 }
 
@@ -2118,7 +2438,11 @@ async fn submit_community_flag(
         .flags
         .iter()
         .filter(|item| item.status != "hidden")
-        .find(|item| item.dedupe_key == flag.dedupe_key && item.flag_type == flag.flag_type)
+        .find(|item| {
+            item.dedupe_key == flag.dedupe_key
+                && item.flag_type == flag.flag_type
+                && (data_mode() == "demo" || !item.id.starts_with("cf_demo_"))
+        })
         .cloned()
     {
         let records = state.registry.read().await.all();
@@ -2162,7 +2486,11 @@ async fn submit_community_flag(
 async fn list_community_flags(
     State(state): State<AppState>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    let store = load_community_store();
+    let mut store = load_community_store();
+    if data_mode() != "demo" {
+        // Demo seeds must never surface as real community signals.
+        store.flags.retain(|flag| !flag.id.starts_with("cf_demo_"));
+    }
     let records = state.registry.read().await.all();
     let mut rows = community_flags_json(&store, &records, false);
     rows.truncate(50);
@@ -2230,6 +2558,95 @@ async fn admin_list_community_flags(
     let records = state.registry.read().await.all();
     let rows = community_flags_json(&store, &records, true);
     Ok(Json(json!({ "flags": rows, "total": rows.len() })))
+}
+
+/// Authority-ready export of citizen community flags. The ops team can
+/// forward this CSV to the relevant regulator through official channels;
+/// nothing is sent anywhere automatically.
+async fn admin_export_community_flags(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Response, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    let _guard = state.report_lock.lock().await;
+    let store = load_community_store();
+    let records = state.registry.read().await.all();
+    fn csv_escape(value: &str) -> String {
+        if value.contains(',') || value.contains('"') || value.contains('\n') {
+            format!("\"{}\"", value.replace('"', "\"\""))
+        } else {
+            value.to_string()
+        }
+    }
+    let mut out = String::from(
+        "flag_id,product_name,registration_no,batch_no,flag_type,status,\
+         votes_counterfeit,votes_genuine,votes_saw_same,first_seen_unix,\
+         last_vote_unix,official_match\n",
+    );
+    for flag in store
+        .flags
+        .iter()
+        .filter(|flag| flag.status != "hidden")
+        .filter(|flag| data_mode() == "demo" || !flag.id.starts_with("cf_demo_"))
+    {
+        let count = |kind: &str| {
+            store
+                .votes
+                .iter()
+                .filter(|vote| vote.flag_id == flag.id && vote.vote == kind)
+                .count()
+        };
+        let (counterfeit, genuine, saw_same) = (
+            count("counterfeit").to_string(),
+            count("genuine").to_string(),
+            count("saw_same").to_string(),
+        );
+        let last_vote = store
+            .votes
+            .iter()
+            .filter(|vote| vote.flag_id == flag.id)
+            .map(|vote| vote.created_at_unix)
+            .max()
+            .unwrap_or(0)
+            .to_string();
+        let official = official_record_for(&records, flag)
+            .map(|record| format!("{} ({})", record.agency, record.country_code))
+            .unwrap_or_default();
+        let row = [
+            flag.id.as_str(),
+            flag.product_name.as_str(),
+            flag.registration_no.as_str(),
+            flag.batch_no.as_str(),
+            flag.flag_type.as_str(),
+            flag.status.as_str(),
+            counterfeit.as_str(),
+            genuine.as_str(),
+            saw_same.as_str(),
+            &flag.created_at_unix.to_string(),
+            last_vote.as_str(),
+            official.as_str(),
+        ];
+        out.push_str(
+            &row.iter()
+                .map(|value| csv_escape(value))
+                .collect::<Vec<_>>()
+                .join(","),
+        );
+        out.push('\n');
+    }
+    Ok((
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8"),
+            (
+                header::CONTENT_DISPOSITION,
+                "attachment; filename=\"community-flags-export.csv\"",
+            ),
+        ],
+        out,
+    )
+        .into_response())
 }
 
 async fn admin_update_community_flag(
@@ -3229,7 +3646,7 @@ async fn admin_delist(
         return Err(unauthorized());
     }
     let _publication_guard = state.publication_lock.lock().await;
-    let mut admin = state.admin_state.read().await.clone();
+    let mut admin = load_admin_state();
     if !admin.delisted_ids.contains(&id) {
         admin.delisted_ids.push(id.clone());
     }
@@ -3267,7 +3684,7 @@ async fn admin_approve(
         return Err(unauthorized());
     }
     let _publication_guard = state.publication_lock.lock().await;
-    let mut admin = state.admin_state.read().await.clone();
+    let mut admin = load_admin_state();
     admin.delisted_ids.retain(|delisted| delisted != &id);
     admin.last_updated_unix = now_unix();
     save_admin_state(&admin).map_err(|error| {
@@ -3302,7 +3719,8 @@ async fn admin_reload(
         return Err(unauthorized());
     }
     let _publication_guard = state.publication_lock.lock().await;
-    let admin = state.admin_state.read().await.clone();
+    let admin = load_admin_state();
+    *state.admin_state.write().await = admin.clone();
     let registry = load_registry(&admin).map_err(|error| {
         (
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -3460,6 +3878,113 @@ async fn viber_webhook(
     Ok(Json(json!({ "status": 0 })))
 }
 
+/// Demo-mode seed data for the Community tab so reviewers see a populated
+/// feed without submitting anything. Written only when the store is empty
+/// and only in demo mode; live responses filter `cf_demo_` ids out.
+fn seed_demo_community_flags() {
+    if data_mode() != "demo" {
+        return;
+    }
+    let mut store = load_community_store();
+    if !store.flags.is_empty() {
+        return;
+    }
+    let now = now_unix();
+    let day = 86_400;
+    store.flags = vec![
+        CommunityFlag {
+            id: "cf_demo_1".to_string(),
+            dedupe_key: community_dedupe_key(
+                "La Bliss Skin Brightening Cream",
+                "NOT100200697K",
+                "",
+            ),
+            product_name: "La Bliss Skin Brightening Cream".to_string(),
+            registration_no: "NOT100200697K".to_string(),
+            batch_no: String::new(),
+            flag_type: "suspected_counterfeit".to_string(),
+            language: "en".to_string(),
+            created_at_unix: now.saturating_sub(2 * day),
+            status: "active".to_string(),
+        },
+        CommunityFlag {
+            id: "cf_demo_2".to_string(),
+            dedupe_key: community_dedupe_key("Bao Fu Ling Snow Lotus Cream 15g", "", ""),
+            product_name: "Bao Fu Ling Snow Lotus Cream 15g".to_string(),
+            registration_no: String::new(),
+            batch_no: String::new(),
+            flag_type: "packaging_mismatch".to_string(),
+            language: "th".to_string(),
+            created_at_unix: now.saturating_sub(5 * day),
+            status: "active".to_string(),
+        },
+        CommunityFlag {
+            id: "cf_demo_3".to_string(),
+            dedupe_key: community_dedupe_key(
+                "GlowPure Whitening Night Cream",
+                "NOT230104567K",
+                "B2604A",
+            ),
+            product_name: "GlowPure Whitening Night Cream".to_string(),
+            registration_no: "NOT230104567K".to_string(),
+            batch_no: "B2604A".to_string(),
+            flag_type: "batch_not_listed".to_string(),
+            language: "ms".to_string(),
+            created_at_unix: now.saturating_sub(9 * day),
+            status: "active".to_string(),
+        },
+    ];
+    let vote = |id: &str, flag_id: &str, vote: &str, language: &str, days_ago: u64| CommunityVote {
+        id: id.to_string(),
+        flag_id: flag_id.to_string(),
+        vote: vote.to_string(),
+        language: language.to_string(),
+        created_at_unix: now.saturating_sub(days_ago * day),
+    };
+    store.votes = vec![
+        vote("cv_demo_1", "cf_demo_1", "counterfeit", "en", 2),
+        vote("cv_demo_2", "cf_demo_1", "counterfeit", "ms", 1),
+        vote("cv_demo_3", "cf_demo_1", "counterfeit", "fil", 1),
+        vote("cv_demo_4", "cf_demo_1", "genuine", "en", 0),
+        vote("cv_demo_5", "cf_demo_2", "saw_same", "th", 4),
+        vote("cv_demo_6", "cf_demo_2", "saw_same", "en", 3),
+        vote("cv_demo_7", "cf_demo_3", "counterfeit", "ms", 8),
+        vote("cv_demo_8", "cf_demo_3", "genuine", "fil", 7),
+        vote("cv_demo_9", "cf_demo_3", "genuine", "en", 6),
+    ];
+    if let Err(error) = save_community_store(&store) {
+        warn!("failed to seed demo community flags: {}", error);
+    }
+}
+
+/// Drain in-flight requests on SIGTERM/ctrl-c so a load balancer can
+/// roll replicas without dropping citizen requests mid-flight.
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        tokio::signal::ctrl_c()
+            .await
+            .expect("failed to install ctrl-c handler");
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+            .expect("failed to install SIGTERM handler")
+            .recv()
+            .await;
+    };
+    #[cfg(unix)]
+    {
+        tokio::select! {
+            _ = ctrl_c => {}
+            _ = terminate => {}
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        ctrl_c.await;
+    }
+}
+
 #[tokio::main]
 async fn main() {
     dotenvy::dotenv().ok();
@@ -3484,6 +4009,8 @@ async fn main() {
         warn!("ADMIN_TOKEN is using the development default; set a strong token before public deployment.");
     }
 
+    seed_demo_community_flags();
+    let registry_watch = RegistryWatch::new(&registry);
     let state = AppState {
         registry: Arc::new(RwLock::new(registry)),
         admin_state: Arc::new(RwLock::new(admin_state)),
@@ -3494,6 +4021,8 @@ async fn main() {
         correction_lock: Arc::new(tokio::sync::Mutex::new(())),
         publication_lock: Arc::new(tokio::sync::Mutex::new(())),
         http_client: reqwest::Client::new(),
+        registry_watch: Arc::new(std::sync::Mutex::new(registry_watch)),
+        rate_limiter: Arc::new(RateLimiter::new()),
     };
 
     let admin_routes = Router::new()
@@ -3514,6 +4043,7 @@ async fn main() {
         .route("/reload", post(admin_reload))
         .route("/reports/:id/status", post(admin_update_report))
         .route("/community-flags", get(admin_list_community_flags))
+        .route("/community-flags/export", get(admin_export_community_flags))
         .route(
             "/community-flags/:id/status",
             post(admin_update_community_flag),
@@ -3522,35 +4052,63 @@ async fn main() {
 
     let app = Router::new()
         .route("/api/health", get(health))
+        .route(
+            "/healthz",
+            get(|| async { Json(json!({"status": "ok", "service": "recallradar-asean"})) }),
+        )
         .route("/api/readiness", get(readiness))
         .route("/api/meta", get(meta))
-        .route("/api/monitor/query", post(market_query))
+        .route(
+            "/api/monitor/query",
+            post(market_query)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+        )
         .route("/api/recalls", get(list_recalls))
         .route(
             "/api/match",
-            post(run_match).layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
+            post(run_match)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
         )
         .route(
             "/api/parse-text",
-            post(parse_label_text).layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+            post(parse_label_text)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
         )
         .route(
             "/api/scan-json",
             post(scan_label_json).layer(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT)),
         )
-        .route("/api/label-fields", post(scan_label_fields))
+        .route(
+            "/api/label-fields",
+            post(scan_label_fields)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+        )
         .route(
             "/api/scan",
             post(scan_label_image).layer(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT)),
         )
-        .route("/api/explain", post(explain))
+        .route(
+            "/api/explain",
+            post(explain)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+        )
         .route(
             "/api/a2ui/chat",
             post(a2ui_chat)
                 .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
                 .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
         )
-        .route("/api/verify-claim", post(verify_claim))
+        .route(
+            "/api/verify-claim",
+            post(verify_claim)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+        )
         .route(
             "/api/community-flags",
             get(list_community_flags)
@@ -3577,7 +4135,12 @@ async fn main() {
                 .layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
         )
         .route("/api/records/:id/history", get(record_history))
-        .route("/api/passports", post(create_passport))
+        .route(
+            "/api/passports",
+            post(create_passport)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(REPORT_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
+        )
         .route("/api/passports/:code", get(get_passport))
         .route("/p/:code", get(passport_page))
         .route("/api/sources", get(source_health))
@@ -3595,6 +4158,11 @@ async fn main() {
         .nest_service("/", ServeDir::new("frontend"))
         .layer(axum::middleware::from_fn(api_no_store))
         .layer(axum::middleware::from_fn(api_request_observability))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            rate_limit,
+        ))
+        .layer(axum::middleware::from_fn(api_request_timeout))
         .layer(axum::middleware::from_fn(security_headers))
         .layer(axum::middleware::from_fn(browser_error_page))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
@@ -3614,9 +4182,13 @@ async fn main() {
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .expect("Failed to bind TCP listener");
-    axum::serve(listener, app)
-        .await
-        .expect("Axum server exited with error");
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown_signal())
+    .await
+    .expect("Axum server exited with error");
 }
 
 #[cfg(test)]
@@ -3763,6 +4335,49 @@ mod tests {
         assert!(!admin_token_is_usable("dev-admin", "live"));
         assert!(admin_token_is_usable("rotated-secret", "live"));
         assert!(admin_token_is_usable("dev-admin", "demo"));
+    }
+
+    #[test]
+    fn constant_time_eq_compares_without_early_exit() {
+        assert!(constant_time_eq("rotated-secret", "rotated-secret"));
+        assert!(!constant_time_eq("rotated-secret", "rotated-secrer"));
+        assert!(!constant_time_eq("rotated-secret", "rotated-secret!"));
+        assert!(!constant_time_eq("rotated-secret", "short"));
+        assert!(constant_time_eq("", ""));
+    }
+
+    #[test]
+    fn forwarded_client_ip_takes_first_hop_only() {
+        assert_eq!(
+            forwarded_client_ip("203.0.113.7, 70.41.3.18"),
+            Some("203.0.113.7")
+        );
+        assert_eq!(forwarded_client_ip(" 203.0.113.7 "), Some("203.0.113.7"));
+        assert_eq!(forwarded_client_ip(""), None);
+        assert_eq!(forwarded_client_ip(", 70.41.3.18"), None);
+    }
+
+    #[test]
+    fn rate_limiter_bursts_then_refills() {
+        let limiter = RateLimiter::new();
+        let start = Instant::now();
+        assert!(limiter.allow_at("ip", 2.0, 1.0, start));
+        assert!(limiter.allow_at("ip", 2.0, 1.0, start));
+        assert!(!limiter.allow_at("ip", 2.0, 1.0, start));
+        assert!(!limiter.allow_at("ip", 2.0, 1.0, start + Duration::from_millis(500)));
+        assert!(limiter.allow_at("ip", 2.0, 1.0, start + Duration::from_secs(1)));
+        // A different client has its own bucket.
+        assert!(limiter.allow_at("other", 2.0, 1.0, start));
+    }
+
+    #[test]
+    fn merge_by_id_preserves_disk_only_entries() {
+        let merged = merge_by_id(
+            &["a".to_string()],
+            vec!["a".to_string(), "b".to_string()],
+            |value| value.as_str(),
+        );
+        assert_eq!(merged, vec!["a".to_string(), "b".to_string()]);
     }
 
     #[test]
@@ -3931,5 +4546,27 @@ mod tests {
             1
         );
         assert_eq!(community_flags_json(&hidden_store, &records, true).len(), 2);
+    }
+
+    #[test]
+    fn paginate_records_defaults_clamps_and_slices() {
+        let records = seed_records();
+        let total = records.len();
+        assert!(total >= 3);
+        // No params: back-compatible full list.
+        assert_eq!(paginate_records(records.clone(), None, None).len(), total);
+        // Explicit limit slices from the start.
+        assert_eq!(paginate_records(records.clone(), Some(2), None).len(), 2);
+        // Offset without limit uses the default page size.
+        assert_eq!(
+            paginate_records(records.clone(), None, Some(1)).len(),
+            total - 1
+        );
+        // Limit is clamped to 200 and offset past the end is empty.
+        assert_eq!(
+            paginate_records(records.clone(), Some(10_000), None).len(),
+            total
+        );
+        assert!(paginate_records(records, Some(50), Some(10_000)).is_empty());
     }
 }

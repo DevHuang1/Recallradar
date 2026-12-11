@@ -325,18 +325,19 @@ mod tests {
     fn sync_status_matches_by_agency_not_country_code() {
         let sync = json!({
             "sources": {
-                "Myanmar FDA": {
-                    "agency": "Myanmar FDA",
-                    "country_code": "MM",
+                "Malaysia NPRA": {
+                    "agency": "Malaysia NPRA",
+                    "country_code": "MY",
                     "status": "error"
                 }
             }
         });
-        assert!(sync_source(&sync, "myanmar_fda", "Myanmar FDA safety alerts").is_some());
+        assert!(sync_source(&sync, "malaysia_npra", "Malaysia NPRA safety information").is_some());
+        // Same country code must not match a different agency's source.
         assert!(sync_source(
             &sync,
-            "world_bank_mmr_rtfp",
-            "World Bank Myanmar RTFP modeled food prices"
+            "malaysia_pricecatcher",
+            "Malaysia PriceCatcher observations"
         )
         .is_none());
     }

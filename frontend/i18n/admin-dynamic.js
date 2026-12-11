@@ -4,6 +4,9 @@
   en: {
     ad_total: "total",
     ad_community_title: "Community counterfeit flags",
+    ad_community_export: "Export for regulators (CSV)",
+    ad_community_exported: "Community flags exported as CSV.",
+    ad_community_export_failed: "Could not export community flags.",
     ad_community_note: "Unverified votes from people's scans. Hide flags that are abusive or wrong; hiding removes them from the public list.",
     ad_no_community_flags: "No community flags yet.",
     ad_community_updated: "Flag marked {status}.",
@@ -106,6 +109,9 @@
   fil: {
     ad_total: "kabuuan",
     ad_community_title: "Mga flag ng komunidad sa mga peke",
+    ad_community_export: "I-export para sa mga regulator (CSV)",
+    ad_community_exported: "Na-export ang mga flag ng komunidad bilang CSV.",
+    ad_community_export_failed: "Hindi ma-export ang mga flag ng komunidad.",
     ad_community_note: "Hindi beripikadong boto mula sa mga scan ng tao. Itago ang mga mapang-abuso o maling flag; inaalis sila ng pagtatago sa pampublikong listahan.",
     ad_no_community_flags: "Wala pang community flag.",
     ad_community_updated: "Markado ang flag bilang {status}.",
@@ -208,6 +214,9 @@
   my: {
     ad_total: "စုစုပေါင်း",
     ad_community_title: "လူထု အတုအယောင် အလံများ",
+    ad_community_export: "ထိန်းညှိသူများအတွက် တင်ပို့ရန် (CSV)",
+    ad_community_exported: "လူထုအလံများကို CSV အဖြစ် တင်ပို့ပြီးပါပြီ။",
+    ad_community_export_failed: "လူထုအလံများကို တင်ပို့၍ မရပါ။",
     ad_community_note: "လူများ၏ စကင်များမှ မှတ်တမ်းတင်ထားသော မဲများ။ မဟုတ်မမှန် သို့မဟုတ် မသင့်လျော်သော အလံများကို ဖျောက်ပါ။ ဖျောက်ခြင်းဖြင့် အများပြည်သူစာရင်းမှ ဖယ်ရှားသည်။",
     ad_no_community_flags: "လူထုအလံ မရှိသေးပါ။",
     ad_community_updated: "အလံကို {status} အဖြစ် မှတ်ထားသည်။",
@@ -310,6 +319,9 @@
   ms: {
     ad_total: "jumlah",
     ad_community_title: "Bendera tiruan palsu komuniti",
+    ad_community_export: "Eksport untuk pengawal selia (CSV)",
+    ad_community_exported: "Bendera komuniti telah dieksport sebagai CSV.",
+    ad_community_export_failed: "Tidak dapat mengeksport bendera komuniti.",
     ad_community_note: "Undi belum disahkan daripada imbasan orang ramai. Sembunyikan bendera yang menyalahgunakan atau salah; menyembunyikan mengalihkannya daripada senarai awam.",
     ad_no_community_flags: "Tiada bendera komuniti lagi.",
     ad_community_updated: "Bendera ditandakan {status}.",
@@ -412,6 +424,9 @@
   th: {
     ad_total: "ทั้งหมด",
     ad_community_title: "การแจ้งเตือนสินค้าปลอมจากชุมชน",
+    ad_community_export: "ส่งออกสำหรับผู้กำกับดูแล (CSV)",
+    ad_community_exported: "ส่งออกธงชุมชนเป็น CSV แล้ว",
+    ad_community_export_failed: "ไม่สามารถส่งออกธงชุมชนได้",
     ad_community_note: "คะแนนโหวตที่ยังไม่ยืนยันจากการสแกนของผู้คน ซ่อนการแจ้งเตือนที่ละเมิดหรือผิด การซ่อนจะลบออกจากรายการสาธารณะ",
     ad_no_community_flags: "ยังไม่มีการแจ้งเตือนจากชุมชน",
     ad_community_updated: "ทำเครื่องหมายการแจ้งเตือนเป็น {status} แล้ว",

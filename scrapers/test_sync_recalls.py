@@ -45,7 +45,7 @@ class RecordContractMixin:
         self.assertIsInstance(record["product_name"], str)
         self.assertTrue(record["product_name"].strip())
         self.assertIn(record["category"], {"Food", "Medicine", "Cosmetic"})
-        self.assertIn(record["country_code"], {"MM", "MY", "PH", "SG"})
+        self.assertIn(record["country_code"], {"MY", "PH", "SG"})
         self.assertTrue(record["official_source_url"].startswith("http"))
         self.assertRegex(record["recall_date"], r"^\d{4}-\d{2}-\d{2}$")
         summary = record["plain_language_summary"]
@@ -109,60 +109,6 @@ class HSAParserTests(RecordContractMixin, unittest.TestCase):
         self.assertEqual(record["registration_no"], "SIN00726P")
         self.assertEqual(record["recall_date"], "2026-11-19")
         self.assertTrue(record["official_source_url"].endswith("/announcements/recall-of-test-eye-drops/"))
-
-
-class MyanmarParserTests(RecordContractMixin, unittest.TestCase):
-    def test_listing_and_detail_extraction(self):
-        source = source_for("Myanmar FDA")
-        listing = (FIXTURES / "myanmar_listing.html").read_text(encoding="utf-8")
-        announcements = sync.parse_myanmar_listing(listing, source)
-        self.assertEqual(len(announcements), 1)
-        self.assertIn("?p=14342", announcements[0]["url"])
-
-        detail = (FIXTURES / "myanmar_detail.html").read_text(encoding="utf-8")
-        title, date_text, pdfs = sync.extract_myanmar_detail(detail)
-        self.assertIn("သတိပေးချက်", title)
-        self.assertEqual(date_text, "November 19, 2026")
-        self.assertEqual(
-            pdfs,
-            ["https://www.fda.gov.mm/wp-content/uploads/2026/11/ShweNyarThu-1.pdf"],
-        )
-
-    def test_parses_brand_and_food_type_when_product_label_is_absent(self):
-        source = source_for("Myanmar FDA")
-        text = (FIXTURES / "myanmar_alert_brand.txt").read_text(encoding="utf-8")
-        record = sync.parse_myanmar_alert_text(
-            text,
-            source=source,
-            source_url="https://www.fda.gov.mm/wp-content/uploads/2026/11/test.pdf",
-            title="ဈေးကွက်မှ ပြန်လည်ရုပ်သိမ်းစေခြင်း သတိပေးချက်",
-            recall_date="November 19, 2026",
-        )
-        self.assertIsNotNone(record)
-        self.assert_record_contract(record)
-        self.assertEqual(record["product_name"], "Golden Snack")
-        self.assertEqual(record["brand"], "Golden Snack")
-        self.assertEqual(record["category"], "Food")
-        self.assertEqual(record["batch_no"], "SN2609")
-        self.assertIn("Benzoic", record["hazard_substance"])
-
-    def test_parses_alert_pdf_text_into_record(self):
-        source = source_for("Myanmar FDA")
-        text = (FIXTURES / "myanmar_alert.txt").read_text(encoding="utf-8")
-        record = sync.parse_myanmar_alert_text(
-            text,
-            source=source,
-            source_url="https://www.fda.gov.mm/wp-content/uploads/2026/11/ShweNyarThu-1.pdf",
-            title="ဈေးကွက်မှပြန်လည်ရုပ်သိမ်းစေခြင်း သတိပေးချက်",
-            recall_date="November 19, 2026",
-        )
-        self.assertIsNotNone(record)
-        self.assert_record_contract(record)
-        self.assertEqual(record["product_name"], "Shwe Nyar Thu Whitening Cream")
-        self.assertEqual(record["registration_no"], "NOT230104567K")
-        self.assertEqual(record["batch_no"], "SNT2609B")
-        self.assertEqual(record["category"], "Cosmetic")
-        self.assertEqual(record["recall_date"], "2026-11-19")
 
 
 class CategoryInferenceTests(unittest.TestCase):

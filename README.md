@@ -1,10 +1,10 @@
 # ASEAN public tools
 
-The web entry point is an app chooser with three public tools. Open **RecallRadar** for product checks, **Heat & haze** for offline heat-index/PM2.5 screening and profile-aware action cards, or **Food prices & floods** for two documented October 2025 events, four markets in Kedah and 239 observed prices, or the Myanmar panel for a 24-month snapshot of modeled monthly estimates. The remaining five country entries link to World Bank price estimates. Malaysia has the first matched event comparison.
+The web entry point opens **RecallRadar** directly (`GET /` redirects to `/recall.html`) for product checks. **Heat & haze** (`/heat/`, offline heat-index/PM2.5 screening and profile-aware action cards) and **Food prices & floods** (`/monitor/`, two documented October 2025 events, four markets in Kedah and 239 observed prices, plus the Myanmar panel for a 24-month snapshot of modeled monthly estimates) remain in the codebase and reachable by direct URL, but are dormant: they are no longer linked from the main views. The remaining five country entries link to World Bank price estimates. Malaysia has the first matched event comparison.
 
 In the Rust web app, **Ask AI** maps a market question to a supported event, staple, market pair and metric. The chart and answer use the same recorded observations. Configure the server-side `GROQ_API_KEY` for the live AI demo. Offline users can operate the filters directly.
 
-For the reviewer walkthrough and evidence, see [the submission brief](submission/README.md). The live app chooser also links to an offline-friendly [Impact, evidence & safeguards page](frontend/impact.html) that makes the theory of change, evidence limits, responsible-AI controls, pilot metrics, and scale pathway visible. For a shared server, use [the VPS deployment guide](DEPLOY.md).
+For the reviewer walkthrough and evidence, see [the submission brief](submission/README.md). An offline-friendly [Impact, evidence & safeguards page](frontend/impact.html) makes the theory of change, evidence limits, responsible-AI controls, pilot metrics, and scale pathway visible. For a shared server, use [the VPS deployment guide](DEPLOY.md).
 
 ### Auditability layer
 
@@ -81,7 +81,7 @@ Built for the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (Deadline: Decem
 
 ## Citizen-First Features (Built for Real ASEAN Needs)
 
-1. **Cross-Border Migrant Mode**: Scan a label and check Myanmar FDA, Malaysia NPRA, Philippines FDA, and Singapore HSA at once — with interface and voice support for English, Filipino, Burmese, Malay, and Thai. Recall summaries without a reviewed Filipino translation are clearly shown in English.
+1. **Cross-Border Migrant Mode**: Scan a label and check Malaysia NPRA, Philippines FDA, and Singapore HSA at once — with interface and voice support for English, Filipino, Burmese, Malay, and Thai. Recall summaries without a reviewed Filipino translation are clearly shown in English.
 2. **1-Tap "Warn My Family" Card**: Generates a verified, rumor-proof alert (product, batch, hazard, official FDA link) ready to share straight to Viber, WhatsApp, Messenger, or Line.
 3. **"Already Used It?" 2-Tap Guided A2UI Triage**: Interactive A2UI decision flow (`triage_used` vs. `triage_unused`) giving hazard-specific health steps (e.g., steroid tapering warnings for undeclared Dexamethasone, infant Cronobacter red flags) or safe disposal & FDA reporting steps.
 4. **Offline-First "Home Cabinet" Watchlist**: Caches the official recall list locally (`sw.js` + `localStorage` on web; `AsyncStorage` on iOS/Android) with zero login so families can re-check household items in low-signal areas.
@@ -125,13 +125,13 @@ Open `http://localhost:8080` in your browser.
 `frontend/sw.js` precaches the app shell and the `/api/recalls` + `/api/meta` snapshots, with a cached shell fallback for offline navigation. Local icons live in `frontend/icons/` and are referenced by `frontend/manifest.json` (192, 512, maskable, Apple touch, favicon). `/api/admin/*` is always network-only and is never written to the cache.
 
 ### Live data ingestion
-The scraper pipeline fetches Myanmar FDA, Malaysia NPRA, Philippines FDA, and Singapore HSA notices into `data/live_recalls.json` and records coverage in `data/sync_status.json`. A failed source retains its last imported records. Each importer covers the notices available from its configured pages or feed, so use the Sources view to inspect coverage.
+The scraper pipeline fetches Malaysia NPRA, Philippines FDA, and Singapore HSA notices into `data/live_recalls.json` and records coverage in `data/sync_status.json`. A failed source retains its last imported records. Each importer covers the notices available from its configured pages or feed, so use the Sources view to inspect coverage.
 
 ```bash
 # Safe preview: fetch and parse without writing anything
 python3 scrapers/sync_recalls.py --dry-run --verbose
 
-# Full run; install optional pypdf first if Myanmar PDF text should be extracted
+# Full run (installs the optional certifi trust store first)
 python3 -m pip install -r scrapers/requirements.txt
 python3 scrapers/sync_recalls.py
 
@@ -156,7 +156,6 @@ Open `http://localhost:8080/admin.html` and enter `ADMIN_TOKEN` (default: `dev-a
     "last_run_unix": 1795440000,
     "errors": [],
     "sources": {
-      "Myanmar FDA": { "status": "ok", "last_success_unix": 1795440000, "source_url": "https://agency.example/alerts", "errors": [] },
       "Malaysia NPRA": { "status": "ok", "last_success_unix": 1795440000, "source_url": "https://agency.example/alerts", "errors": [] },
       "Philippines FDA": { "status": "ok", "last_success_unix": 1795440000, "source_url": "https://agency.example/alerts", "errors": [] },
       "Singapore HSA": { "status": "ok", "last_success_unix": 1795440000, "source_url": "https://agency.example/alerts", "errors": [] }
@@ -185,6 +184,9 @@ The bots return official recall matches, possible-match warnings, grounded answe
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/meta` | Data freshness and record count |
+| `GET /healthz` | Liveness probe for load balancers |
+| `GET /api/health` | Service and registry status |
+| `GET /api/readiness` | Deployment preflight checks |
 | `POST /api/match` | Deterministic product match |
 | `POST /api/scan-json` | Label OCR + match |
 | `POST /api/a2ui/chat` | A2UI helper chat (profile-aware) |

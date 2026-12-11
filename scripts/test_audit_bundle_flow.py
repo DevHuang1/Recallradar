@@ -628,7 +628,7 @@ def main() -> int:
 
             _, new_meta = request(base, "GET", "/api/meta")
             assert new_meta["manifest_id"] == new_manifest_id, new_meta
-            assert new_meta["record_count"] == 8, new_meta
+            assert new_meta["record_count"] == 6, new_meta
 
             _, published_history = request(
                 base, "GET", "/api/records/PMAS-2026-MY-001/history"

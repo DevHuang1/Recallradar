@@ -4,7 +4,7 @@
 
 Households need to identify official product warnings and act on heat and haze risks, while local planners need to see how staple prices move around a flood or regional shock. A single low-bandwidth, offline-first web entry point offers three tools aligned with the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (*Digital Public Services*, *Climate Adaptation*, *Disaster Risk Reduction*, and *Accessibility & Inclusion*):
 
-1. **RecallRadar** uses optional AI to extract label fields or check forwarded Viber/WhatsApp/LINE messages for a person to verify before matching them deterministically against four ASEAN regulators (Malaysia NPRA, Philippines FDA, Singapore HSA, Myanmar FDA).
+1. **RecallRadar** uses optional AI to extract label fields or check forwarded Viber/WhatsApp/LINE messages for a person to verify before matching them deterministically against three ASEAN regulators (Malaysia NPRA, Philippines FDA, Singapore HSA).
 2. **Food prices & floods** pairs dated ADINet disaster reports with observed PriceCatcher retail prices in Malaysia, and pairs a 24-month World Bank RTFP snapshot across 205 Myanmar markets with data-coverage and confidence indicators. A planner can ask a natural-language question; a language model selects a supported flood, staple, pair of markets and calculation, and the app validates that selection before computing the answer from recorded observations.
 3. **Heat & haze** estimates heat index, screens PM2.5 against WHO guideline bands, and generates profile-aware action cards for children, older adults, pregnant people, and outdoor workers. It runs offline and does not send location or health data.
 
@@ -42,17 +42,17 @@ Field sessions are deferred by project decision on 2026-12-08. No pilot results 
 4. **Solution Overview:** Three low-bandwidth tools in one offline-first PWA + Rust/A2UI backend.
 5. **Responsible AI Architecture:** AI as bounded parameter/label extractor; deterministic registry & price math.
 6. **Live Demo Highlights:** Malaysia PriceCatcher + ADINet flood comparison, RecallRadar 2-tap triage, and the Heat & haze action card.
-7. **Implementation & Evaluation Evidence:** Working MVP, 239 verified Malaysia quotes, 205 Myanmar markets, 207+ recall notices, synthetic provider evaluation (18/18 extraction fields, 6/6 grounded claim verdicts, 4/4 market plans, one synthetic OCR contract check), real food-pack OCR (3/3 product names, no invented reg/batch), and an Android emulator full-suite smoke test covering RecallRadar, Heat & haze, Food prices & floods, the Evidence Passport summary and source health. No pilot/field metrics are claimed.
+7. **Implementation & Evaluation Evidence:** Working MVP, 239 verified Malaysia quotes, 205 Myanmar markets, 14,697 recall notices, synthetic provider evaluation (15/15 extraction fields, 5/5 grounded claim verdicts, 4/4 market plans, one synthetic OCR contract check), real food-pack OCR (3/3 product names, no invented reg/batch), and an Android emulator full-suite smoke test covering RecallRadar, Heat & haze, Food prices & floods, the Evidence Passport summary and source health. No pilot/field metrics are claimed.
 8. **SDG Impact & Inclusion:** SDG 2 (Zero Hunger), SDG 3 (Good Health), SDG 11 (Resilient Cities), SDG 13 (Climate Action), SDG 16 (Transparent Institutions).
 9. **Sustainability & Scaling:** Open government/World Bank feeds, zero-login privacy, municipal/NGO adoption path.
 10. **Team & Ask:** Youth founders (18–35), March 2027 learning program readiness, US$5k–$10k grant use for Malaysia/ASEAN field pilots.
 
 ## Two-minute product walkthrough
 
-- **0:00–0:20** Open the chooser. Explain the household and planner decisions. Enter the monitor.
+- **0:00–0:20** Open RecallRadar. Explain the household decision it supports. Then open Food prices & floods directly (`/monitor/`) for the planner decision.
 - **0:20–0:55** Press **Ask AI** with the example onion question. Show how the model selects the 23 October 2025 report, imported onions, Pasar Besar Alor Star and Pasar Awam Jitra. Point to the three-day baseline and the seven-day follow-up. Alor Star falls from RM4.50 to RM4.29/kg. Jitra stays at RM4.50/kg.
 - **0:55–1:15** Expand the daily table. Follow the ADINet report and PriceCatcher source links. These are prices observed around a regional flood. Establishing the cause or measuring affordability would require additional evidence.
-- **1:15–1:40** Return to the chooser. In RecallRadar, type a product name. Show the matched fields and registry mode. In a demo deployment use the seeded GlowPure Whitening Night Cream example.
+- **1:15–1:40** Return to RecallRadar (`/`). Type a product name. Show the matched fields and registry mode. In a demo deployment use the seeded GlowPure Whitening Night Cream example.
 - **1:40–2:00** Explain that field piloting is deferred and describe the next step: matching events and market records in another country. Add the applicant’s own motivation and team experience for the video essay.
 
 ## Validate the Malaysian extract
@@ -80,7 +80,7 @@ Use the following claims and evidence discipline in the form and pitch:
 
 - **Primary outcome:** help households verify official product warnings and help local planners act on food-price and shock signals through source-grounded, low-bandwidth tools.
 - **Additionality:** AI is bounded to label extraction, question routing, and language assistance. Recall matching, price calculations, source links, and uncertainty labels are deterministic and inspectable.
-- **Current evidence:** working prototype; four regulator sources; 239 verified Malaysian price observations; a 24-month Myanmar market snapshot; multilingual and offline-first workflows. These are prototype and reach indicators, not causal impact claims.
+- **Current evidence:** working prototype; three regulator sources; 239 verified Malaysian price observations; a 24-month Myanmar market snapshot; multilingual and offline-first workflows. These are prototype and reach indicators, not causal impact claims.
 - **Impact proof still needed:** household time-to-verify and correct identification; planner ability to interpret missing observations and compare markets; subgroup and language performance; action completion; privacy and safety incidents; and evidence that a local institution will own recurring operations.
 - **Safeguards:** source coverage is shown; modeled estimates are separated from observed prices; missingness and non-causation are disclosed; users can inspect sources, re-check extracted fields, report record issues, and use human escalation paths.
 - **Scale model:** combine public or development-partner ownership of outcomes and data governance with local implementation partners and open interfaces. Budget for maintenance, documentation, security, training, monitoring, and an exit plan—not only model development.

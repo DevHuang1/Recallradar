@@ -671,6 +671,37 @@ function renderCommunityFlagsAdmin() {
   );
 }
 
+async function exportCommunityFlags() {
+  if (state.loading) return;
+  state.loading = true;
+  try {
+    const response = await fetch("/api/admin/community-flags/export", {
+      headers: { "x-admin-token": state.token },
+    });
+    if (response.status === 401) {
+      throw new Error(at("ad_invalid_token", "Invalid admin token."));
+    }
+    if (!response.ok) {
+      throw new Error(at("ad_request_failed", "Request failed ({status})", { status: response.status }));
+    }
+    const text = await response.text();
+    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "community-flags-export.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showToast(at("ad_community_exported", "Community flags exported as CSV."));
+  } catch (error) {
+    showToast(error.message || at("ad_community_export_failed", "Could not export community flags."));
+  } finally {
+    state.loading = false;
+  }
+}
+el("admin-export-flags")?.addEventListener("click", exportCommunityFlags);
+
 async function updateCommunityFlagStatus(id, status) {
   if (state.loading) return;
   state.loading = true;

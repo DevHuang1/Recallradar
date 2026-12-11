@@ -28,7 +28,6 @@ sources/
   registry.json
   source-registry.schema.json
   adapters/
-    myanmar-fda.yaml
     malaysia-npra.yaml
     philippines-fda.yaml
     singapore-hsa.yaml

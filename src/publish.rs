@@ -23,6 +23,7 @@ fn sha256_bytes(bytes: &[u8]) -> String {
 }
 
 fn atomic_write_bytes(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let _guard = crate::file_lock::acquire_path(path)?;
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)
             .map_err(|error| format!("Could not create {}: {}", parent.display(), error))?;

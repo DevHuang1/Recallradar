@@ -13,19 +13,6 @@
     }
   },
   {
-    "case_id": "exact_name_registration_and_batch",
-    "input": {
-      "product_name": "Shwe Yee Herbal Pain Relief Capsules",
-      "registration_no": "TMR-014892",
-      "batch_no": "SY2609B",
-      "lang": "en"
-    },
-    "expected": {
-      "verdict": "RED",
-      "record_id": "PMAS-2026-MM-002"
-    }
-  },
-  {
     "case_id": "wrong_batch_stays_amber",
     "input": {
       "product_name": "GlowPure Whitening Night Cream",

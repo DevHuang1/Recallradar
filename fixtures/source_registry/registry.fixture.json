@@ -3,21 +3,6 @@
   "generated_at": "2026-12-07T02:00:00Z",
   "sources": [
     {
-      "source_id": "myanmar_fda",
-      "name": "Myanmar FDA safety alerts",
-      "provider": "Myanmar Food and Drug Administration",
-      "country_code": "MM",
-      "dataset_kind": "recall",
-      "canonical_url": "https://www.fda.gov.mm/",
-      "access_method": "pdf",
-      "parser": "myanmar-fda@1.0.0",
-      "contract_version": "1.0.0",
-      "freshness_sla_hours": 72,
-      "enabled": true,
-      "retention_class": "public_metadata_only",
-      "license_or_access_note": "Official public notices; retain normalized metadata and source links."
-    },
-    {
       "source_id": "malaysia_npra",
       "name": "Malaysia NPRA safety information",
       "provider": "National Pharmaceutical Regulatory Agency",

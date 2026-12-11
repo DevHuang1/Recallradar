@@ -23,19 +23,19 @@
       "limitation": "Coverage is limited to notices available from the configured source page or feed."
     },
     {
-      "source_id": "myanmar_fda",
-      "agency": "Myanmar FDA safety alerts",
-      "country_code": "MM",
+      "source_id": "singapore_hsa",
+      "agency": "Singapore HSA announcements",
+      "country_code": "SG",
       "dataset_kind": "recall",
-      "source_url": "https://www.fda.gov.mm/",
+      "source_url": "https://www.hsa.gov.sg/announcements",
       "status": "stale",
       "last_success_unix": 1796000000,
       "last_success_at": "2026-11-30T00:00:00Z",
       "freshness_age_hours": 169,
-      "freshness_sla_hours": 72,
-      "snapshot_id": "snap-fixture-myanmar-fda",
+      "freshness_sla_hours": 48,
+      "snapshot_id": "snap-fixture-singapore-hsa",
       "record_count": 1,
-      "parser_version": "myanmar-fda@1.0.0",
+      "parser_version": "singapore-hsa@1.0.0",
       "errors": [],
       "limitation": "Coverage is limited to notices available from the configured source page or feed."
     }

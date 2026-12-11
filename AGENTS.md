@@ -161,8 +161,8 @@ CI runs four jobs: `rust`, `contracts-and-benchmarks`, `offline-demo`,
   no new runtime dependencies; defer non-critical work.
 - **Accessible by default.** Large text, dark mode, screen readers, focus
   management, no colour-only signals.
-- **Five languages, English fallback.** `en`, `fil`, `my`, `ms`, `th`; never ship
-  a missing key without a fallback.
+- **Four languages, English fallback.** `en`, `fil`, `ms`, `th`; never ship
+  a missing key without a fallback. (Burmese dicts remain in code, dormant.)
 - **Plain language.** Short sentences, no jargon, no hedging that hides a hazard.
 - **Shareable.** Any page a user forwards should stand alone and preview
   correctly — the forward is the distribution channel.

@@ -25,31 +25,6 @@
     ]
   },
   {
-    "id": "PMAS-2026-MM-002",
-    "product_name": "Shwe Yee Herbal Pain Relief Capsules",
-    "brand": "Shwe Yee",
-    "category": "Medicine",
-    "registration_no": "TMR-014892",
-    "batch_no": "SY2609B",
-    "agency": "Myanmar FDA",
-    "country_code": "MM",
-    "hazard_substance": "Undeclared Dexamethasone (Potent Steroid)",
-    "warning_level": "Class I - High Risk",
-    "recall_date": "2026-09-03",
-    "official_source_url": "https://www.fda.gov.mm/",
-    "plain_language_summary": {
-      "en": "Unregistered herbal capsule adulterated with undeclared steroid dexamethasone, risking blood sugar spikes and adrenal suppression.",
-      "my": "တရားမဝင် စတီးရွိုက်ဆေး (Dexamethasone) ရောနှောထားသောကြောင့် သွေးတွင်းသကြားဓာတ်တက်ခြင်းနှင့် ကိုယ်ခံအားထိခိုက်စေနိုင်ပါသည်။",
-      "ms": "Kapsul herba tidak berdaftar dicampur steroid dexamethasone tanpa pengisytiharan. Rujuk doktor sebelum berhenti jika diambil lama.",
-      "th": "แคปซูลสมุนไพรที่ไม่ได้ขึ้นทะเบียนและลักลอบผสมสเตียรอยด์ Dexamethasone ควรปรึกษาแพทย์ก่อนหยุดใช้หากรับประทานต่อเนื่อง"
-    },
-    "reporting_steps": [
-      "Do not take any remaining capsules; consult a clinic if used long-term.",
-      "Photograph the label and batch number.",
-      "Report to Myanmar FDA regional office or township health department."
-    ]
-  },
-  {
     "id": "PMAS-2026-PH-003",
     "product_name": "VitaKids Infant Milk Formula Stage 1",
     "brand": "VitaKids",
@@ -122,31 +97,6 @@
       "Stop consuming the coffee sachets immediately.",
       "Seek medical advice if you experience palpitations, dizziness, or chest pain.",
       "Report online listings to Singapore HSA Enforcement Branch."
-    ]
-  },
-  {
-    "id": "PMAS-2026-MM-006",
-    "product_name": "Golden Lotus Whitening Day Cream",
-    "brand": "Golden Lotus",
-    "category": "Cosmetic",
-    "registration_no": "COS-MM-260311",
-    "batch_no": "GL2605F",
-    "agency": "Myanmar FDA",
-    "country_code": "MM",
-    "hazard_substance": "Lead & Mercury Above Safe Limits",
-    "warning_level": "Class I - High Risk",
-    "recall_date": "2026-05-29",
-    "official_source_url": "https://www.fda.gov.mm/",
-    "plain_language_summary": {
-      "en": "Lab testing detected unsafe levels of lead and mercury. Prolonged skin application risks heavy metal toxicity.",
-      "my": "ဓာတ်ခွဲစစ်ဆေးချက်အရ ခဲဓာတ်နှင့် ပြဒါးဓာတ် လွန်ကဲစွာ ပါဝင်နေပါသည်။ အသုံးပြုခြင်းမှ ရှောင်ကြဉ်ပါ။",
-      "ms": "Ujian makmal mengesan plumbum dan merkuri melebihi had selamat. Elakkan penggunaan.",
-      "th": "ตรวจพบสารตะกั่วและปรอทเกินมาตรฐานความปลอดภัย ห้ามใช้โดยเด็ดขาด"
-    },
-    "reporting_steps": [
-      "Stop applying the cream and seal the jar for disposal.",
-      "Do not resell or pass the product to others.",
-      "Notify local Myanmar FDA consumer safety desk."
     ]
   },
   {

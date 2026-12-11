@@ -3,7 +3,6 @@
 const SITE_PREFS_KEY = "recallradar_prefs_v1";
 const SITE_LANG_OPTIONS = [
   { code: "en", label: "English", locale: "en-US" },
-  { code: "my", label: "မြန်မာ", locale: "my-MM" },
   { code: "ms", label: "Bahasa Melayu", locale: "ms-MY" },
   { code: "th", label: "ไทย", locale: "th-TH" },
   { code: "fil", label: "Filipino", locale: "fil-PH" },

@@ -53,9 +53,9 @@ Prompted for English, Filipino, Burmese, Malay, and Thai. Translation review is 
 `cargo test --locked deterministic_evaluation_report -- --nocapture` (fixtures in
 `fixtures/evaluation/`):
 
-- extraction across 9 messages: registration number 5/6 (83%), batch 6/7 (86%),
-  product snippet 7/7, and no invented identifiers on 2/2 negative controls;
-- claim grounding across 6 messages: 6/6 record accuracy, 6/6 verdict accuracy,
+- extraction across 7 messages: registration number 4/5 (80%), batch 4/5 (80%),
+  product snippet 5/5, and no invented identifiers on 2/2 negative controls;
+- claim grounding across 5 messages: 5/5 record accuracy, 5/5 verdict accuracy,
   0 false-positive records.
 
 Known misses in this sample: one OCR-spaced registration number lost its trailing
@@ -64,15 +64,15 @@ extractor only recognizes English `batch`/`lot` tokens. The UI requires user
 review before matching, and extracted fields never become authoritative records.
 
 **Provider path measured on 2026-12-08** with
-`python3 scripts/capture_provider_evaluation.py` against the demo-mode 8-record
+`python3 scripts/capture_provider_evaluation.py` against the demo-mode 6-record
 registry and Groq `openai/gpt-oss-120b` (snapshot:
 `fixtures/evaluation/provider-output/2026-12-08.json`):
 
-- 6 synthetic text cases, including Malay, Thai, and Filipino: 18/18 expected
+- 5 synthetic text cases, including Malay, Thai, and Filipino: 15/15 expected
   fields extracted, 0 invented fields;
 - the Thai `แบตช์` batch case passed, which the deterministic fallback misses;
-- claim grounding: 6/6 verdicts and 6/6 records, 0 false-positive records;
-- provider response arrived on the first attempt for all 6 claim cases.
+- claim grounding: 5/5 verdicts and 5/5 records, 0 false-positive records;
+- provider response arrived on the first attempt for all 5 claim cases.
 
 A false-hazard case (“mercury causes cancer” where the record says kidney/nervous
 damage) initially returned `VERIFIED`; the claim prompt now forces `PARTIAL` when

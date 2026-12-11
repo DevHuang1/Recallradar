@@ -1,4 +1,4 @@
-export type LangCode = "en" | "fil" | "my" | "ms" | "th";
+export type LangCode = "en" | "fil" | "ms" | "th";
 export type VerdictLevel = "RED" | "AMBER" | "SLATE_GRAY";
 
 export interface LocalizedSummary {

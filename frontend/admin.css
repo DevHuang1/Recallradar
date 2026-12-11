@@ -2,6 +2,12 @@ body.admin-body {
   background: var(--surface-sub);
 }
 
+body.admin-body h1,
+body.admin-body h2,
+body.admin-body h3 {
+  font-family: Georgia, "Noto Sans Thai", "Noto Sans Myanmar", serif;
+}
+
 .admin-shell {
   min-height: 100vh;
   max-width: 1180px;

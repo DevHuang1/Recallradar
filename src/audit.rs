@@ -40,6 +40,8 @@ pub fn append_event(path: impl AsRef<Path>, event: &AuditEvent) -> Result<(), St
         std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
     }
     let line = serde_json::to_string(event).map_err(|error| error.to_string())?;
+    // Serialize appends across replicas sharing this log file.
+    let _guard = crate::file_lock::acquire_path(path)?;
     let mut file = OpenOptions::new()
         .create(true)
         .append(true)

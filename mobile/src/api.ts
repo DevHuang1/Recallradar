@@ -29,7 +29,6 @@ export async function getCachedRecallsSavedAt(): Promise<number | null> {
 export const TTS_LOCALE: Record<LangCode, string> = {
   en: "en-US",
   fil: "fil-PH",
-  my: "my-MM",
   ms: "ms-MY",
   th: "th-TH",
 };

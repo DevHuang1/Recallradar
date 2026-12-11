@@ -329,7 +329,7 @@ export default function App() {
       const savedLargeText = await AsyncStorage.getItem(LARGE_TEXT_STORAGE_KEY);
       if (savedLargeText !== null) setLargeText(savedLargeText === "true");
       const savedLang = await AsyncStorage.getItem(LANG_STORAGE_KEY);
-      const preferredLang = (["en", "fil", "my", "ms", "th"] as string[]).includes(savedLang || "")
+      const preferredLang = (["en", "fil", "ms", "th"] as string[]).includes(savedLang || "")
         ? (savedLang as LangCode)
         : "en";
       setLang(preferredLang);
@@ -894,7 +894,7 @@ export default function App() {
         </View>
 
         <View style={styles.langRow}>
-          {(["en", "fil", "my", "ms", "th"] as LangCode[]).map((code) => {
+          {(["en", "fil", "ms", "th"] as LangCode[]).map((code) => {
             const active = lang === code;
             return (
               <Pressable
@@ -904,7 +904,7 @@ export default function App() {
                   await AsyncStorage.setItem(LANG_STORAGE_KEY, code);
                 }}
                 accessibilityRole="radio"
-                accessibilityLabel={`Language ${code === "my" ? "Burmese" : code.toUpperCase()}`}
+                accessibilityLabel={`Language ${code.toUpperCase()}`}
                 accessibilityState={{ selected: active }}
                 style={[
                   styles.langBtn,
@@ -922,7 +922,7 @@ export default function App() {
                     fontSize: 13 * fs,
                   }}
                 >
-                  {code === "my" ? "မြန်မာ" : code.toUpperCase()}
+                  {code.toUpperCase()}
                 </Text>
               </Pressable>
             );

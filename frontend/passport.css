@@ -55,12 +55,14 @@ body {
 
 h1 {
   margin: 0 0 12px;
+  font-family: Georgia, "Noto Sans Thai", "Noto Sans Myanmar", serif;
   font-size: clamp(2rem, 5vw, 3rem);
   line-height: 1.1;
 }
 
 h2 {
   margin: 0 0 8px;
+  font-family: Georgia, "Noto Sans Thai", "Noto Sans Myanmar", serif;
   font-size: 1.25rem;
 }
 
