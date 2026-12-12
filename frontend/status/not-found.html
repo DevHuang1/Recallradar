@@ -3,28 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <title data-site-i18n="notfound_page_title">Page not found | RecallRadar</title>
-  <link rel="stylesheet" href="/status/status.css?v=web-27">
-  <link rel="stylesheet" href="/motion.css?v=web-1">
-  <script>
-    try {
-      const prefs = JSON.parse(localStorage.getItem("recallradar_prefs_v1") || "{}");
-      document.documentElement.dataset.theme = "light";
-      document.documentElement.classList.toggle("large-text", Boolean(prefs.largeText));
-    } catch {}
-  </script>
+  <title>Not found · RecallRadar</title>
+  <link rel="stylesheet" href="/style.css">
 </head>
-<body class="status-page">
-  <main class="status-layout">
-    <header class="status-bar"><span class="brand-block"><a class="status-brand" href="/recall.html"><img class="brand-logo" src="/icons/logo.png" alt="" width="226" height="180">RecallRadar</a><span class="freshness-badge" data-meta-freshness>Official data</span></span><span class="status-top-actions"><a class="icon-btn" href="/recall.html" aria-label="Recall alerts" title="Recall alerts"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="alert-count" data-alerts-count hidden>0</span></a><a class="icon-btn" href="/recall.html" aria-label="Settings" title="Settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></a></span></header>
-    <h1 data-site-i18n="notfound_title">Page not found</h1>
-    <p data-site-i18n="notfound_body">This address may have changed. Go back to RecallRadar to check a product.</p>
-    <div class="status-actions"><a class="status-action" href="/recall.html" data-site-i18n="notfound_go_app">Go to RecallRadar</a></div>
+<body>
+  <main class="center">
+    <p><a class="brand" href="/recall.html"><img class="brand-logo" src="/icons/logo.png" alt="" width="226" height="180">RecallRadar</a></p>
+    <h1>Page not found</h1>
+    <p class="muted">That page doesn’t exist. Check the link, or head back to check a product.</p>
+    <p><a class="btn" href="/recall.html">Open RecallRadar</a></p>
   </main>
-  <script src="/theme.js"></script>
-  <script src="/i18n/common.js"></script>
-  <script src="/i18n/status.js"></script>
-  <script src="/site-i18n.js"></script>
 </body>
 </html>

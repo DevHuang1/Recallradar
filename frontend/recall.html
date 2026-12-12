@@ -1,698 +1,88 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RecallRadar ASEAN</title>
-  <meta name="description" content="Check food, medicine, and cosmetic labels against official ASEAN recall lists. Offline-first, multilingual, and evidence-backed." />
-  <meta property="og:title" content="RecallRadar · ASEAN public tools" />
-  <meta property="og:description" content="Check a product label against official ASEAN recall lists, with source evidence and next actions." />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://ai4sdg.huangbuilds.tech/recall.html" />
-  <meta property="og:image" content="https://ai4sdg.huangbuilds.tech/icons/icon-512.png" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="RecallRadar · ASEAN public tools" />
-  <meta name="twitter:description" content="Check a product label against official ASEAN recall lists, with source evidence and next actions." />
-  <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#ffffff" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/styles.css?v=web-27" />
-  <link rel="stylesheet" href="/status/status.css?v=web-27">
-  <link rel="stylesheet" href="/ui.css">
-  <link rel="stylesheet" href="/recall-suite.css?v=web-42">
-  <link rel="stylesheet" href="/motion.css?v=web-1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Check food, medicine, and cosmetic labels against official ASEAN recall lists.">
+  <meta name="theme-color" content="#faf8f2">
+  <title>RecallRadar</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
 </head>
-<body class="recall-page">
-  <script>
-    document.documentElement.dataset.startup = "loading";
-    setTimeout(() => {
-      if (document.documentElement.dataset.startup === "loading") {
-        document.documentElement.dataset.startup = "failed";
-      }
-    }, 10000);
-    try {
-      const prefs = JSON.parse(localStorage.getItem("recallradar_prefs_v1") || "{}");
-      if (prefs.largeText) document.documentElement.classList.add("large-text");
-      document.documentElement.dataset.theme = "light";
-    } catch {}
-  </script>
-  <section class="startup" aria-label="App startup" data-i18n-aria="startup_aria">
-    <div class="status-layout">
-      <span class="status-brand">RecallRadar</span>
-      <div id="startup-loading" role="status">
-        <h1 data-i18n="startup_loading_title">Loading RecallRadar</h1>
-        <p data-i18n="startup_loading_sub">Opening the recall registry.</p>
-        <div class="startup-progress" aria-hidden="true"></div>
-      </div>
-      <div id="startup-failure" role="alert">
-        <h1 data-i18n="startup_failed_title">RecallRadar couldn’t start</h1>
-        <p data-i18n="startup_failed_sub">Reload the page to try again.</p>
-        <div class="status-actions"><a class="status-action" href="/recall.html" data-i18n="startup_reload">Reload RecallRadar</a></div>
-      </div>
+<body>
+  <header class="topbar">
+    <div class="brand-block">
+      <a class="brand" href="/recall.html"><img class="brand-logo" src="/icons/logo.png" alt="" width="226" height="180">RecallRadar</a>
+      <span class="fresh" data-meta-freshness>Official data</span>
     </div>
-  </section>
-  <div class="shell">
-    <header class="topbar">
-      <div class="brand-block">
-        <div class="brand-row">
-          <div class="brand"><img class="brand-logo" src="/icons/logo.png" alt="" width="226" height="180">RecallRadar</div>
-        </div>
-        <button id="freshness-badge" class="freshness-badge" type="button" data-i18n-title="freshness_title" title="Data freshness">Checking data…</button>
-      </div>
-      <div class="top-controls">
-        <button id="alerts-bell" class="icon-pill alerts-bell" type="button" data-i18n-aria="alerts_title" aria-label="Recall alerts"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="alerts-count" class="alert-count hidden">0</span></button>
-        <button id="btn-settings" class="icon-pill" type="button" data-i18n-aria="settings_title" aria-label="Settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button>
-      </div>
-    </header>
-
-    <nav class="bottom-nav" role="tablist" data-i18n-aria="main_nav_aria" aria-label="Main navigation">
-      <button class="bnav active" data-tab="scanner" type="button" role="tab" aria-selected="true" aria-controls="tab-scanner">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <span data-i18n="nav_check">Check</span>
-      </button>
-      <button class="bnav" data-tab="helper" type="button" role="tab" aria-selected="false" aria-controls="tab-helper">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
-        <span data-i18n="nav_helper">Helper</span>
-      </button>
-      <button class="bnav" data-tab="rumor" type="button" role="tab" aria-selected="false" aria-controls="tab-rumor">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <span data-i18n="nav_community">Community</span>
-      </button>
-      <button class="bnav" data-tab="cabinet" type="button" role="tab" aria-selected="false" aria-controls="tab-cabinet">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
-        <span data-i18n="nav_cabinet">Cabinet</span>
-      </button>
-      <button class="bnav" data-tab="sources" type="button" role="tab" aria-selected="false" aria-controls="tab-sources">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11.5 11.5 14 15 9.5"/></svg>
-        <span data-i18n="nav_sources">Sources</span>
-      </button>
-    </nav>
-
-    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-    <p id="connection-status" class="connection-status hidden" role="status"></p>
-
-    <!-- SCREEN 1: CHECK A PRODUCT -->
-    <section id="tab-scanner" class="screen active">
-      <form id="home-search-form" class="home-search" role="search">
-        <div class="home-search-box">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-          <input id="home-search" type="search" data-i18n-ph="home_search_ph" data-i18n-aria="home_search_ph" placeholder="Search products, recalls, agencies" aria-label="Search products, recalls, agencies" autocomplete="off">
-        </div>
-        <button id="home-filter-btn" class="home-filter-btn" type="button" data-i18n-aria="cat_see_all" aria-label="See all recalls"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></button>
-      </form>
-
-      <div class="hero-carousel" data-hero-carousel>
-        <div class="hero-slide is-active" data-hero-slide>
-          <div class="hero-copy">
-            <p class="hero-eyebrow" data-i18n="hero_scan_eyebrow">Before you scan</p>
-            <h2 data-i18n="hero_scan_title">How to Scan</h2>
-            <button id="hero-scan-action" class="text-action hero-action" type="button" data-i18n="hero_scan_action">Scan a label</button>
-          </div>
-          <div class="hero-art hero-art-person" aria-hidden="true"><svg viewBox="0 0 140 120" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="46" cy="30" r="13"/><path d="M36 20a8 8 0 0 1 8-4"/><path d="M46 43c-1 6-4 10-9 12"/><path d="M28 108v-14c0-16 7-27 19-31"/><path d="M47 63c8 1 15 5 20 11l14-14"/><path d="M81 60l7 8"/><rect x="89" y="16" width="17" height="30" rx="3" transform="rotate(8 97 31)"/><path d="M94 23h7" opacity=".65"/><path d="M52 78c10 6 22 8 34 6"/><path d="M86 84l9-14"/><rect x="102" y="44" width="20" height="25" rx="4"/><path d="M106 44v-6h12v6"/><path d="M107 56h10" opacity=".65"/><path d="M28 108h84" opacity=".45"/></svg></div>
-        </div>
-        <div class="hero-slide" data-hero-slide>
-          <div class="hero-copy">
-            <p class="hero-eyebrow" data-i18n="hero_type_eyebrow">No label handy?</p>
-            <h2 data-i18n="hero_type_title">Type the Name</h2>
-            <button id="hero-type-action" class="text-action hero-action" type="button" data-i18n="hero_type_action">Type now</button>
-          </div>
-          <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></div>
-        </div>
-        <div class="hero-slide" data-hero-slide>
-          <div class="hero-copy">
-            <p class="hero-eyebrow" data-i18n="hero_community_eyebrow">People helping people</p>
-            <h2 data-i18n="hero_community_title">Community Flags</h2>
-            <button id="hero-community-action" class="text-action hero-action" type="button" data-i18n="hero_community_action">See flags</button>
-          </div>
-          <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-        </div>
-        <div class="hero-dots" role="tablist" aria-label="How to check">
-          <button type="button" class="hero-dot is-active" data-hero-dot data-i18n-aria="guide_step_photo" aria-label="Take a photo"></button>
-          <button type="button" class="hero-dot" data-hero-dot data-i18n-aria="guide_step_type" aria-label="Type the name"></button>
-          <button type="button" class="hero-dot" data-hero-dot data-i18n-aria="guide_step_check" aria-label="Press Check"></button>
-        </div>
-      </div>
-
-      <div class="category-head">
-        <h2 data-i18n="cat_section_title">Category</h2>
-        <button id="cat-see-all" class="text-action" type="button" data-i18n="cat_see_all">See all</button>
-      </div>
-      <div class="category-row" role="group" aria-label="Category">
-        <button type="button" class="category-tile" data-category="drugs"><span class="cat-circle"><svg aria-hidden="true" viewBox="0 0 64 64"><rect x="10" y="26" width="15" height="24" rx="3" fill="#7fb3d9"/><rect x="15" y="19" width="5" height="8" rx="1.5" fill="#b8d7ee"/><rect x="28" y="34" width="26" height="17" rx="2" fill="#f4a9c0"/><circle cx="34" cy="42" r="2.6" fill="#fff"/><circle cx="41" cy="42" r="2.6" fill="#fff"/><circle cx="48" cy="42" r="2.6" fill="#fff"/><rect x="30" y="24" width="18" height="10" rx="2" fill="#fff" stroke="#7fb3d9" stroke-width="2"/><path d="M39 26.5v5M36.5 29h5" stroke="#e5484d" stroke-width="2" stroke-linecap="round"/></svg></span><span data-i18n="cat_drugs">Drugs</span></button>
-        <button type="button" class="category-tile" data-category="food"><span class="cat-circle"><svg aria-hidden="true" viewBox="0 0 64 64"><rect x="26" y="12" width="13" height="30" rx="3" fill="#7fb3d9"/><rect x="29" y="7" width="7" height="7" rx="1.5" fill="#b8d7ee"/><rect x="36" y="30" width="17" height="21" rx="3" fill="#e5484d"/><rect x="39" y="25" width="11" height="6" rx="1.5" fill="#f4a9a9"/><circle cx="47" cy="48" r="6.5" fill="#f2c14e"/><circle cx="18" cy="47" r="7" fill="#8bc34a"/><path d="M18 40c0-4 3-7 7-7" stroke="#558b2f" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></span><span data-i18n="cat_food">Food</span></button>
-        <button type="button" class="category-tile" data-category="cosmetics"><span class="cat-circle"><svg aria-hidden="true" viewBox="0 0 64 64"><rect x="18" y="30" width="10" height="20" rx="2" fill="#d96c47"/><rect x="20" y="20" width="6" height="11" fill="#f4a9a9"/><path d="M20 20l3-8v8z" fill="#e5484d"/><rect x="34" y="38" width="16" height="12" rx="3" fill="#8d5a3b"/><rect x="37" y="33" width="10" height="6" rx="2" fill="#a9714b"/><path d="M52 14l4 10M56 12l2 8" stroke="#8d5a3b" stroke-width="3" stroke-linecap="round"/></svg></span><span data-i18n="cat_cosmetics">Cosmetics</span></button>
-        <button type="button" class="category-tile" data-category="devices"><span class="cat-circle"><svg aria-hidden="true" viewBox="0 0 64 64"><rect x="14" y="18" width="30" height="24" rx="4" fill="#7fb3d9"/><rect x="18" y="22" width="22" height="14" rx="2" fill="#dff1ff"/><path d="M29 25.5v7M25.5 29h7" stroke="#e5484d" stroke-width="2.4" stroke-linecap="round"/><rect x="38" y="36" width="16" height="13" rx="2" fill="#b8d7ee"/><path d="M44 39.5v6M41 42.5h6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></span><span data-i18n="cat_devices">Medical Devices</span></button>
-      </div>
-
-      <div id="scanner-home">
-        <header class="check-heading">
-          <h1 data-i18n="hero_title">Check a product</h1>
-          <p data-i18n="hero_sub">Scan food, medicine, or cosmetics against official ASEAN recall lists.</p>
-        </header>
-
-        <form id="match-form" class="type-card">
-          <div class="scan-row">
-            <div class="check-toolbar scan-toolbar">
-              <h2 data-i18n="label_details">Label details</h2>
-              <label class="scan-pill" for="camera-input">
-                <span data-i18n="camera_cta">Scan Label</span>
-                <input id="camera-input" type="file" accept="image/*" capture="environment" />
-              </label>
-            </div>
-            <span class="scan-guide muted-note" data-i18n="scan_guide">Point your camera at the product label.</span>
-          </div>
-          <p id="ocr-status" class="hero-status" role="status"></p>
-          <div id="label-fields" class="label-fields">
-            <p id="label-review" class="label-review hidden" tabindex="-1" data-i18n="check_details">Check these details against your package.</p>
-            <label>
-              <span data-i18n="lbl_product">Product name</span>
-              <input id="input-name" type="text" data-i18n-ph="name_ph" placeholder="Name on the package" autocomplete="off" />
-              <small id="input-name-missing" class="label-missing hidden" data-i18n="missing_photo">Not read from photo</small>
-            </label>
-            <details id="more-fields" class="more-fields">
-              <summary data-i18n="add_numbers_optional">Add numbers (optional)</summary>
-            <div class="two-col">
-              <label>
-                <span data-i18n="lbl_reg">Registration ID</span>
-                <input id="input-reg" type="text" data-i18n-ph="reg_ph" placeholder="Registration code" autocomplete="off" />
-                <small id="input-reg-missing" class="label-missing hidden" data-i18n="missing_photo">Not read from photo</small>
-              </label>
-              <label>
-                <span data-i18n="lbl_batch">Batch number</span>
-                <input id="input-batch" type="text" data-i18n-ph="batch_ph" placeholder="Batch or lot code" autocomplete="off" />
-                <small id="input-batch-missing" class="label-missing hidden" data-i18n="missing_photo">Not read from photo</small>
-              </label>
-            </div>
-            </details>
-            <div class="btn-row">
-              <button id="btn-match-submit" type="submit" class="btn-green" data-i18n="btn_verify">Check Product</button>
-            </div>
-          </div>
-        </form>
-
-        <div class="quick-actions-bar">
-          <div class="profile-bar">
-            <span class="profile-prefix" data-i18n="profile_checking_for">Checking for</span>
-            <button id="profile-select" class="profile-select" type="button" aria-haspopup="dialog">General</button>
-            <button id="profile-manage" class="text-action" type="button" data-i18n="profile_manage">Manage</button>
-          </div>
-          <div class="scan-alt">
-            <button id="btn-sample-label" class="sample-chip" type="button" data-i18n="sample_label_btn">Try a sample label</button>
-            <button id="btn-goto-rumor" class="text-action" type="button" data-i18n="scan_goto_rumor">See community counterfeit flags →</button>
-          </div>
-        </div>
-
-        <section id="recent-picker" class="recent-picker hidden" aria-labelledby="recent-title">
-          <h2 id="recent-title" data-i18n="recent_title">Recent recalls</h2>
-          <p class="page-sub" data-i18n="recent_sub">Tap one to check it against the official list.</p>
-          <div class="product-grid" id="product-grid" role="group" data-i18n-aria="recent_title" aria-label="Recent recalls"></div>
-        </section>
-
-        <details id="how-details" class="how-details quiet-details">
-          <summary data-i18n="how_title">How it works</summary>
-          <aside class="check-context" data-i18n-aria="check_help_aria" aria-label="Product check help">
-            <div class="check-help">
-              <h2 data-i18n="batch_help_title">Finding the batch number</h2>
-              <p data-i18n="batch_help">Look for “LOT” or “Batch” near the expiry date, on the bottom of the package, or along a seam.</p>
-            </div>
-            <div class="check-help">
-              <h2 data-i18n="coverage_heading">Coverage</h2>
-              <p data-i18n="coverage_help">Check which agencies have synced and when their records were last updated.</p>
-              <button id="check-sources" class="text-action" type="button" data-i18n="coverage_title">Source coverage</button>
-            </div>
-          </aside>
-        </details>
-
-        <figure class="tab-photo-card">
-          <img src="/images/people/supermarket-checkout.jpg" alt="" loading="lazy" width="900" height="1200">
-          <figcaption><span data-i18n="check_photo_caption">Shopping for family? Check the label before you buy.</span> <a href="/about.html" data-i18n="footer_about">About us</a></figcaption>
-        </figure>
-      </div>
-
-      <!-- RESULT VIEW -->
-      <div id="verdict-view" class="verdict-view hidden" data-result-tab="overview">
-        <div id="verdict-head" class="curved-head">
-          <button id="btn-back-scan" class="back-link" type="button"><span aria-hidden="true">‹</span> <span data-i18n="back">Back</span></button>
-          <span id="verdict-icon" class="verdict-icon" aria-hidden="true"></span>
-          <h1 id="verdict-title" tabindex="-1" data-i18n="verdict_not_listed">Not on Synced List</h1>
-        </div>
-
-        <div class="float-card" id="result-panel-overview" data-result-section="overview" role="tabpanel" aria-labelledby="result-tab-overview">
-          <div id="trust-ribbon" class="trust-ribbon" data-i18n-aria="evidence_status_aria" aria-label="Evidence status"></div>
-          <h2 id="verdict-product" class="card-title" data-i18n="field_product">Product</h2>
-          <p id="verdict-summary" class="card-body"></p>
-          <p id="verdict-next" class="verdict-next"></p>
-          <p id="summary-status" class="translation-status"></p>
-          <p id="profile-caution" class="profile-caution hidden"></p>
-          <p id="verdict-source" class="verdict-source"></p>
-          <div id="primary-action" class="primary-action"></div>
-          <button id="btn-report-product" class="btn-outline report-product-btn hidden" type="button" data-i18n="btn_report_product">Report this product</button>
-          <button id="btn-speak" class="btn-outline btn-speak-big" type="button">
-            <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span data-i18n="btn_speak">Read aloud</span>
-          </button>
-        </div>
-
-        <details id="result-details" class="result-details quiet-details">
-          <summary data-i18n="result_details">Details</summary>
-          <div id="secondary-actions" class="secondary-actions">
-            <button id="btn-share-family" class="btn-green hidden" type="button" data-i18n="btn_share_family">Warn My Family</button>
-            <button id="btn-save-cabinet" class="btn-outline" type="button" data-i18n="btn_save_cabinet">Save to Cabinet</button>
-            <button id="btn-explain-result" class="btn-outline" type="button" data-i18n="explain_result">Explain this result</button>
-          </div>
-        <nav class="result-tabs" role="tablist" data-i18n-aria="result_tabs_aria" aria-label="Result details">
-          <button id="result-tab-overview" class="result-tab" type="button" role="tab" aria-controls="result-panel-overview" aria-selected="true" data-result-tab-target="overview" data-i18n="tab_overview">Overview</button>
-          <button id="result-tab-ai" class="result-tab" type="button" role="tab" aria-controls="ai-read" aria-selected="false" data-result-tab-target="ai" data-i18n="tab_extracted">Extracted</button>
-          <button id="result-tab-evidence" class="result-tab" type="button" role="tab" aria-controls="result-panel-evidence" aria-selected="false" data-result-tab-target="evidence" data-i18n="tab_evidence">Evidence</button>
-          <button id="result-tab-action" class="result-tab" type="button" role="tab" aria-controls="result-panel-action" aria-selected="false" data-result-tab-target="action" data-i18n="tab_action">Action</button>
-        </nav>
-
-        <div class="verdict-actions">
-          <section id="ai-read" class="ai-read hidden" data-result-section="ai" role="tabpanel" aria-labelledby="result-tab-ai">
-            <div class="ai-read-head">
-              <h2 id="ai-read-title" data-i18n="ai_read_title">Extracted fields</h2>
-              <span id="ai-read-source" class="ai-read-source" data-i18n="src_photo">From photo</span>
-            </div>
-            <p data-i18n="ai_read_sub">Check these fields against the package. Edit anything that looks wrong, then check again.</p>
-            <dl id="ai-read-fields"></dl>
-          </section>
-          <section class="result-evidence" id="result-panel-evidence" data-result-section="evidence" role="tabpanel" aria-labelledby="result-tab-evidence">
-            <h2 id="result-evidence-title" data-i18n="evidence_title">What we checked</h2>
-            <div id="label-comparison"></div>
-            <p id="guardrail-notice" class="muted-note"></p>
-            <div id="matched-meta" class="meta-box hidden"></div>
-            <div id="result-provenance" class="meta-box hidden"></div>
-            <button id="btn-passport" class="btn-outline" type="button" data-i18n="btn_passport">Create evidence passport</button>
-            <button id="btn-edit-fields" class="btn-outline" type="button" data-i18n="btn_edit_fields">Edit fields &amp; re-check</button>
-          </section>
-          <div class="result-action-panel" id="result-panel-action" data-result-section="action" role="tabpanel" aria-labelledby="result-tab-action">
-            <section id="escalation-card" class="settings-card hidden" aria-labelledby="escalation-title">
-              <div class="head-row">
-                <h2 id="escalation-title" data-i18n="escalation_title">Next steps</h2>
-                <span id="escalation-status" class="status-tag"></span>
-              </div>
-              <p class="muted-note" data-i18n="escalation_sub">This local checklist tracks what you did next. It stays on this device and is not sent to an agency.</p>
-              <div id="escalation-actions" class="btn-row"></div>
-              <details class="quiet-details">
-                <summary data-i18n="escalation_history">Escalation history</summary>
-                <ol id="escalation-history" class="muted-note"></ol>
-                          <button id="outcome-manual-btn" class="text-action" type="button" data-i18n="outcome_share_btn">Share outcome (anonymous)</button>
-            <div id="recall-outcome-report-slot"></div>
-</details>
-            </section>
-            <button id="btn-already-used" class="btn-outline hidden" type="button" data-i18n="btn_already_used">Already used it?</button>
-
-            <details class="quiet-details" id="field-details">
-              <summary data-i18n="details_fields">Fields used &amp; match confidence</summary>
-              <p id="field-source-note" class="muted-note"></p>
-              <div id="field-breakdown" class="field-breakdown"></div>
-            </details>
-          </div>
-        </div>
-        </details>
-      </div>
-    </section>
-
-    <!-- SCREEN 2: ASK HELPER (A2UI) -->
-    <section id="tab-helper" class="screen">
-      <button type="button" class="back-link dormant-back" data-back-check><span aria-hidden="true">‹</span> <span data-i18n="back">Back</span></button>
-      <div class="page-heading">
-        <h1 data-i18n="tab_helper">Ask Helper</h1>
-        <p class="page-description" data-i18n="helper_side_note">Ask about an ingredient, a batch number, or what to do after using a product. Answers stay grounded in official ASEAN recall notices.</p>
-      </div>
-
-      <div class="page-panel">
-        <div id="chat-feed" class="chat-feed" role="log" aria-live="polite" data-i18n-aria="helper_log_aria" aria-label="Helper conversation"></div>
-
-        <form id="chat-form" class="chat-bar">
-          <button type="button" id="btn-voice-in" class="btn-outline chat-mic" data-i18n="btn_voice_in">Speak</button>
-          <input
-            id="chat-input"
-            type="text"
-            placeholder="Type a product or ask a question"
-            data-i18n-ph="chat_placeholder"
-            autocomplete="off"
-            enterkeyhint="send"
-            maxlength="400"
-            data-i18n-aria="chat_aria"
-            aria-label="Message the helper"
-          />
-          <button type="submit" class="btn-green chat-send" data-i18n="btn_send">Ask</button>
-        </form>
-      </div>
-
-      <figure class="tab-photo-card">
-        <img src="/images/people/pharmacy.jpg" alt="" loading="lazy" width="675" height="1200">
-        <figcaption><span data-i18n="helper_photo_caption">Not sure about a product? Ask before you use or share it.</span> <a href="/about.html" data-i18n="footer_about">About us</a></figcaption>
-      </figure>
-    </section>
-
-    <!-- SCREEN 3: COMMUNITY COUNTERFEIT SIGNALS (votes from people's scans) -->
-    <section id="tab-rumor" class="screen">
-      <button type="button" class="back-link dormant-back" data-back-check><span aria-hidden="true">‹</span> <span data-i18n="back">Back</span></button>
-      <div class="page-heading">
-        <h1 data-i18n="community_title">Community counterfeit signals</h1>
-        <p class="page-description" data-i18n="community_sub">Scans and flags shared by other people. Unverified — this is not an official recall.</p>
-      </div>
-      <p class="community-notice" data-i18n="community_unverified">Community signal, not official evidence. Verify on the official list before acting.</p>
-      <h2 class="community-feed-title" data-i18n="community_feed_title">Flags from the community</h2>
-      <div id="community-list" class="community-list"></div>
-      <p id="community-empty" class="muted-note" data-i18n="community_empty">No community flags yet. Share a scan to start.</p>
-      <div class="page-panel">
-        <div class="check-toolbar">
-          <h2 data-i18n="community_share_title">Share your scan</h2>
-          <button id="community-use-scan" class="text-action" type="button" data-i18n="community_use_scan">Use my last scan</button>
-        </div>
-        <form id="community-form" class="claim-form">
-          <label class="claim-label">
-            <span data-i18n="lbl_product">Product name</span>
-            <input id="community-name" type="text" maxlength="160" data-i18n-ph="name_ph" placeholder="Name on the package" autocomplete="off" />
-          </label>
-          <div class="two-col">
-            <label class="claim-label">
-              <span data-i18n="lbl_reg">Registration ID</span>
-              <input id="community-reg" type="text" maxlength="80" data-i18n-ph="reg_ph" placeholder="Registration code" autocomplete="off" />
-            </label>
-            <label class="claim-label">
-              <span data-i18n="lbl_batch">Batch number</span>
-              <input id="community-batch" type="text" maxlength="80" data-i18n-ph="batch_ph" placeholder="Batch or lot code" autocomplete="off" />
-            </label>
-          </div>
-          <label class="claim-label">
-            <span data-i18n="community_reason_label">Why are you flagging it?</span>
-            <select id="community-reason">
-              <option value="suspected_counterfeit" data-i18n="flag_counterfeit">Suspected counterfeit</option>
-              <option value="packaging_mismatch" data-i18n="flag_packaging">Packaging looks different</option>
-              <option value="batch_not_listed" data-i18n="flag_batch">Batch not on official list</option>
-              <option value="seller_claim" data-i18n="flag_seller">Seller said it was recalled</option>
-            </select>
-          </label>
-          <button type="submit" id="community-submit" class="btn-green" data-i18n="community_submit">Share flag</button>
-          <p id="community-status" class="muted-note" role="status"></p>
-        </form>
-      </div>
-      <details class="quiet-details" id="claim-details">
-        <summary data-i18n="rumor_title">Check a forwarded message</summary>
-      <div class="page-panel">
-        <form id="claim-form" class="claim-form">
-          <label class="claim-label">
-            <span data-i18n="claim_label">Forwarded message</span>
-            <textarea id="claim-input" rows="5" maxlength="4000" placeholder="Paste the forwarded message here…" data-i18n-ph="claim_placeholder"></textarea>
-          </label>
-          <div class="claim-file-row">
-            <label class="claim-file-btn">
-              <span data-i18n="claim_upload">Upload screenshot</span>
-              <input id="claim-image" type="file" accept="image/*" />
-            </label>
-            <span id="claim-file-name" class="muted-note"></span>
-          </div>
-          <button type="submit" id="claim-submit" class="btn-green" data-i18n="claim_submit">Check message</button>
-        </form>
-        <div id="claim-result" class="claim-result hidden" tabindex="-1" aria-live="polite"></div>
-        <button id="claim-outcome-btn" class="text-action hidden" type="button" data-i18n="outcome_share_btn">Share outcome (anonymous)</button>
-        <div id="claim-outcome-report-slot"></div>
-      </div>
-      </details>
-
-      <figure class="tab-photo-card">
-        <img src="/images/people/market-vendor.jpg" alt="" loading="lazy" width="1000" height="666">
-        <figcaption><span data-i18n="community_photo_caption">Neighbours look out for each other — share what you spot.</span> <a href="/about.html" data-i18n="footer_about">About us</a></figcaption>
-      </figure>
-    </section>
-
-    <!-- SCREEN 4: MY CABINET & OFFICIAL LIST -->
-    <section id="tab-cabinet" class="screen">
-      <button type="button" class="back-link dormant-back" data-back-check><span aria-hidden="true">‹</span> <span data-i18n="back">Back</span></button>
-      <div class="pad-page">
-        <div class="head-row">
-          <h1 data-i18n="tab_cabinet">My Cabinet</h1>
-          <button id="btn-check-cabinet" class="text-action" type="button" data-i18n="btn_check_cabinet">Check All</button>
-        </div>
-
-        <div class="cabinet-column">
-          <div id="cabinet-list" class="list-stack"></div>
-
-          <details class="quiet-details alerts-section" id="alerts-section" open>
-            <summary>
-              <span data-i18n="alerts_title">Recall alerts</span>
-              <span id="alerts-inline-count" class="alerts-inline-count"></span>
-            </summary>
-            <div id="alerts-inline-list" class="list-stack"></div>
-            <button id="btn-scan-alerts" class="text-action" type="button" data-i18n="alerts_rescan">Check now</button>
-          </details>
-
-          <figure class="cabinet-photo-card">
-            <img src="/images/people/family-kitchen.jpg" alt="" loading="lazy" width="1200" height="800">
-            <figcaption><span data-i18n="cabinet_photo_caption">Cooking for family? Check the label first — it takes seconds.</span> <a href="/about.html" data-i18n="footer_about">About us</a></figcaption>
-          </figure>
-
-          <details id="cabinet-settings" class="cabinet-settings quiet-details">
-            <summary data-i18n="settings_title">Settings</summary>
-            <section class="settings-card" id="display-settings">
-              <h2 data-i18n="settings_display_title">Display &amp; alerts</h2>
-              <div class="settings-row">
-                <span data-i18n="lang_label">Language</span>
-                <select id="lang-select" class="lang-select" data-i18n-aria="lang_label" aria-label="Language">
-                  <option value="en">English</option>
-                  <option value="ms">Bahasa Melayu</option>
-                  <option value="th">ไทย</option>
-                  <option value="fil">Filipino</option>
-                </select>
-              </div>
-              <div class="settings-row">
-                <span data-i18n="larger_text">Larger text</span>
-                <button id="text-size-toggle" class="icon-pill" type="button" data-i18n-aria="larger_text" data-i18n-title="larger_text" aria-label="Larger text" aria-pressed="false" title="Larger text">A+</button>
-              </div>
-              <div class="settings-row">
-                <span data-i18n="alerts_title">Recall alerts</span>
-                <button id="alerts-toggle" class="icon-pill alerts-toggle" type="button" data-i18n-aria="alerts_title" aria-label="Recall alerts">
-                  <span data-i18n="alerts_nav">Alerts</span>
-                </button>
-              </div>
-              <div class="settings-row">
-                <span data-i18n="help_aria">How to use RecallRadar</span>
-                <button id="btn-welcome" class="icon-pill" type="button" data-i18n-aria="help_aria" aria-label="How to use RecallRadar">?</button>
-              </div>
-            </section>
-            <section class="impact-card" id="impact-card">
-              <div class="head-row">
-                <h2 data-i18n="impact_title">Your impact</h2>
-                <button id="impact-reset" class="text-action" type="button" data-i18n="impact_reset">Reset</button>
-              </div>
-              <p class="muted-note" data-i18n="impact_sub">Private counts on this device. Nothing is uploaded.</p>
-              <div id="impact-stats" class="impact-grid"></div>
-            </section>
-
-            <section class="settings-card" id="voice-card">
-              <h2 data-i18n="voice_title">Voice &amp; reading</h2>
-              <label class="switch-row">
-                <input id="voice-auto" type="checkbox" data-i18n-aria="voice_auto" aria-label="Auto-read results and helper answers" />
-                <span data-i18n="voice_auto">Auto-read results and helper answers</span>
-              </label>
-              <label class="range-row">
-                <span data-i18n="voice_speed">Speech speed</span>
-                <input id="voice-rate" type="range" min="0.6" max="1.4" step="0.05" value="1" data-i18n-aria="voice_speed" aria-label="Speech speed" />
-                <span id="voice-rate-label" class="rate-label">1.0×</span>
-              </label>
-            </section>
-
-            <section class="settings-card" id="watchlist-alert-settings">
-              <h2 data-i18n="auto_alerts_title">Automatic Cabinet checks</h2>
-              <p class="muted-note" data-i18n="auto_alerts_sub">Requires live data and at least one successful agency sync. Checks run every 10 minutes while this app is open and online.</p>
-              <label class="switch-row">
-                <input id="watchlist-auto-check" type="checkbox" />
-                <span data-i18n="auto_alerts_enable">Enable automatic checks</span>
-              </label>
-              <p class="muted-note" data-i18n="auto_alerts_note">Browser notifications are optional. Each check sends saved product fields to your configured server for matching; the Cabinet list stays on this device.</p>
-            </section>
-
-            <p class="muted-note data-note">
-              <a href="/admin.html" data-i18n="data_ops_link">Data &amp; ops console</a>
-            </p>
-          </details>
-        </div>
-
-        <details class="quiet-details recalls-section">
-          <summary data-i18n="browse_recalls">Browse official ASEAN recall list</summary>
-          <div class="filter-bar">
-            <input id="filter-q" type="search" data-i18n-ph="search_recalls" placeholder="Search recalls" />
-            <select id="filter-agency" data-i18n-aria="agency_label" aria-label="Agency">
-              <option value="" data-i18n="all_agencies">All Agencies</option>
-              <option value="Malaysia NPRA">Malaysia NPRA</option>
-              <option value="Philippines FDA">Philippines FDA</option>
-              <option value="Singapore HSA">Singapore HSA</option>
-            </select>
-          </div>
-          <div id="registry-list" class="list-stack"></div>
-          <p id="registry-count" class="muted-note" role="status"></p>
-          <button id="registry-more" class="btn-outline" type="button" data-i18n="registry_load_more" hidden>Load more recalls</button>
-        </details>
-      </div>
-    </section>
-
-    <!-- SOURCE COVERAGE -->
-    <section id="tab-sources" class="screen">
-      <button type="button" class="back-link dormant-back" data-back-check><span aria-hidden="true">‹</span> <span data-i18n="back">Back</span></button>
-      <div class="page-heading">
-        <h1 data-i18n="coverage_title">Source coverage</h1>
-        <p class="page-description" data-i18n="coverage_sub">See which agencies are represented, how many records are loaded, and when each source last reported a successful update.</p>
-      </div>
-      <div class="page-panel">
-        <p id="coverage-summary" class="muted-note"></p>
-        <button id="refresh-source-data" class="btn-outline" type="button" data-i18n="coverage_refresh">Refresh source status</button>
-        <p id="source-refresh-status" class="hero-status" role="status"></p>
-        <div id="source-coverage-list" class="source-coverage-list" aria-live="polite"></div>
-        <p class="muted-note" data-i18n="coverage_guardrail">A missing match is not proof that a product is safe. Coverage depends on the sources shown here.</p>
-        <p><a class="text-action" href="/sources/" data-i18n="sources_observatory_link">Open the public source-health observatory</a></p>
-      </div>
-
-      <div class="page-panel verify-panel">
-        <h2 data-i18n="verify_title">Verify on official portals</h2>
-        <p class="muted-note" data-i18n="verify_sub">Registration checks on official government portals. These are not synced into RecallRadar alerts — always confirm on the official source.</p>
-        <ul class="verify-list">
-          <li><strong data-i18n="verify_th_name">Thailand FDA Search Center</strong> <span data-i18n="verify_th_desc">Food, drugs, herbal products, cosmetics, medical devices — search by product name or license number.</span> <a href="https://porta.fda.moph.go.th/fda_search_center_new/" target="_blank" rel="noopener noreferrer" data-i18n="verify_open">Open portal</a></li>
-          <li><strong data-i18n="verify_ph_name">Philippines FDA Verification Portal</strong> <span data-i18n="verify_ph_desc">Food, medicine, cosmetics and licensed establishments — search by product name, registration number, or company.</span> <a href="https://verification.fda.gov.ph/" target="_blank" rel="noopener noreferrer" data-i18n="verify_open">Open portal</a></li>
-          <li><strong data-i18n="verify_id_name">Indonesia BPOM Cek Produk</strong> <span data-i18n="verify_id_desc">Drugs, traditional medicines, supplements, cosmetics and processed foods — search by product name, notification number, or manufacturer.</span> <a href="https://cekbpom.pom.go.id/" target="_blank" rel="noopener noreferrer" data-i18n="verify_open">Open portal</a></li>
-          <li><strong data-i18n="verify_my_name">Malaysia QUEST3+</strong> <span data-i18n="verify_my_desc">Pharmaceutical, natural and cosmetic products — opens the official portal to verify.</span> <a href="https://quest3plus.bpfk.gov.my/pmo2/index.php" target="_blank" rel="noopener noreferrer" data-i18n="verify_open">Open portal</a></li>
-          <li><strong data-i18n="verify_sg_name">Singapore data.gov.sg — Registered Therapeutic Products</strong> <span data-i18n="verify_sg_desc">Download the open dataset of registered therapeutic products in Singapore.</span> <a href="https://data.gov.sg/datasets?query=Listing+of+Registered+Therapeutic+Products+&amp;resultId=d_767279312753558cbf19d48344577084" target="_blank" rel="noopener noreferrer" data-i18n="verify_open">Open portal</a></li>
-        </ul>
-      </div>
-
-      <figure class="tab-photo-card">
-        <img src="/images/people/laboratory.jpg" alt="" loading="lazy" width="1000" height="666">
-        <figcaption><span data-i18n="sources_photo_caption">Every answer traces back to an official regulator notice.</span> <a href="/about.html" data-i18n="footer_about">About us</a></figcaption>
-      </figure>
-    </section>
-
-  </div>
-
-  <footer class="site-footer">
-    <nav aria-label="About, privacy and terms">
-      <a href="/about.html" data-i18n="footer_about">About us</a>
-      <a href="/about.html#privacy" data-i18n="footer_privacy">Privacy policy</a>
-      <a href="/about.html#terms" data-i18n="footer_terms">Terms</a>
-    </nav>
-    <div class="footer-verify">
-      <a href="https://porta.fda.moph.go.th/fda_search_center_new/" target="_blank" rel="noopener noreferrer">TH FDA</a>
-      <a href="https://verification.fda.gov.ph/" target="_blank" rel="noopener noreferrer">PH FDA</a>
-      <a href="https://cekbpom.pom.go.id/" target="_blank" rel="noopener noreferrer">BPOM</a>
-      <a href="https://quest3plus.bpfk.gov.my/pmo2/index.php" target="_blank" rel="noopener noreferrer">QUEST3+</a>
-      <a href="https://data.gov.sg/datasets?query=Listing+of+Registered+Therapeutic+Products+&amp;resultId=d_767279312753558cbf19d48344577084" target="_blank" rel="noopener noreferrer">data.gov.sg</a>
+    <div class="top-actions">
+      <a class="icon-btn" href="#check" aria-label="Check a product" title="Check a product"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></a>
+      <a class="icon-btn" href="#sources" aria-label="Sources" title="Sources"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></a>
     </div>
-    <p data-i18n="footer_note">Official recall lists from Malaysia NPRA, Philippines FDA, and Singapore HSA.</p>
-  </footer>
+  </header>
 
-  <div id="alerts-backdrop" class="modal-backdrop hidden"></div>
-  <aside id="alerts-panel" class="alerts-panel hidden" role="dialog" aria-modal="true" aria-labelledby="alerts-panel-title">
-    <div class="alerts-head">
-      <h2 id="alerts-panel-title" data-i18n="alerts_title">Recall alerts</h2>
-      <button id="alerts-close" class="icon-pill" type="button" data-i18n-aria="close_alerts" aria-label="Close alerts">×</button>
-    </div>
-    <p class="muted-note" data-i18n="alerts_sub">Generated when a saved Cabinet item matches an official recall.</p>
-    <div id="alerts-list" class="list-stack"></div>
-    <div class="alerts-actions">
-      <button id="alerts-mark-read" class="btn-outline" type="button" data-i18n="alerts_mark_read">Mark all read</button>
-      <button id="alerts-rescan" class="btn-green" type="button" data-i18n="alerts_rescan">Check now</button>
-    </div>
-  </aside>
+  <main class="wrap">
+    <h1>Check a product</h1>
+    <p class="muted">Type the name on the package, or scan the label. We check it against official ASEAN recall lists.</p>
 
-  <dialog id="profile-dialog" class="app-dialog">
-    <div class="dialog-head">
-      <h2 data-i18n="profiles_title">Household profiles</h2>
-      <button id="profile-close" class="icon-pill" type="button" data-i18n-aria="close_profiles" aria-label="Close profiles">×</button>
-    </div>
-    <p class="muted-note" data-i18n="profiles_sub">Choose who you are checking for. Triage adds extra guidance for children, pregnancy, and older adults.</p>
-    <div id="profile-list" class="profile-list"></div>
-    <div class="profile-add">
-      <input id="profile-name" type="text" maxlength="40" placeholder="Name (optional)" data-i18n-ph="profile_name_ph" />
-      <select id="profile-role" data-i18n-aria="profile_type_aria" aria-label="Profile type">
-        <option value="general" data-i18n="profile_general">General</option>
-        <option value="child" data-i18n="profile_child">Child</option>
-        <option value="pregnant" data-i18n="profile_pregnant">Pregnant / breastfeeding</option>
-        <option value="elderly" data-i18n="profile_elderly">Older adult</option>
-      </select>
-      <button id="profile-add-btn" class="btn-green" type="button" data-i18n="profile_add">Add profile</button>
-    </div>
-  </dialog>
+    <form id="check-form" class="card">
+      <label class="btn btn-secondary" for="photo">Scan a label</label>
+      <input id="photo" type="file" accept="image/*" capture="environment" class="hidden">
+      <p class="status-msg" id="photo-status" role="status"></p>
 
-  <dialog id="record-report-dialog" class="app-dialog">
-    <form id="record-report-form" class="report-form">
-      <div class="dialog-head">
-        <h2 data-i18n="report_title">Report a record issue</h2>
-        <button id="record-report-close" class="icon-pill" type="button" data-i18n-aria="close_report" aria-label="Close report">×</button>
+      <label class="field" for="input-name">Product name</label>
+      <input id="input-name" type="text" placeholder="Name on the package" autocomplete="off">
+      <div class="grid2">
+        <div>
+          <label class="field" for="input-reg">Registration no.</label>
+          <input id="input-reg" type="text" placeholder="Product registration number" autocomplete="off">
+        </div>
+        <div>
+          <label class="field" for="input-batch">Batch no.</label>
+          <input id="input-batch" type="text" placeholder="Batch or lot code" autocomplete="off">
+        </div>
       </div>
-      <p id="report-record-label" class="muted-note"></p>
-      <label class="claim-label">
-        <span data-i18n="report_type">Issue type</span>
-        <select id="report-category" required>
-          <option value="broken_source" data-i18n="report_broken">Broken or incorrect source link</option>
-          <option value="wrong_match" data-i18n="report_match">Product or batch does not match</option>
-          <option value="missing_details" data-i18n="report_missing">Important details are missing</option>
-          <option value="other" data-i18n="report_other">Other issue</option>
-        </select>
-      </label>
-      <label class="claim-label">
-        <span data-i18n="report_details">What should we review?</span>
-        <textarea id="report-message" rows="4" maxlength="1200" required data-i18n-ph="report_placeholder" placeholder="Describe the issue. Please do not include personal or health information."></textarea>
-      </label>
-      <p class="muted-note" data-i18n="report_privacy">Your report is sent to the RecallRadar review console. Do not include names, contact details, or personal health information.</p>
-      <button id="record-report-submit" class="btn-green" type="submit" data-i18n="report_send">Send report</button>
+      <p class="status-msg" id="check-status" role="status"></p>
+      <button class="btn check-btn" id="check-btn" type="submit">Check</button>
     </form>
-  </dialog>
 
-  <dialog id="category-dialog" class="app-dialog category-dialog" aria-labelledby="cat-title">
-    <div class="dialog-head">
-      <h2 id="cat-title">Food</h2>
-      <button id="category-close" class="icon-pill" type="button" data-i18n-aria="help_aria" aria-label="Close">×</button>
-    </div>
-    <img id="cat-photo" class="cat-photo" src="" alt="" width="1000" height="666">
-    <p id="cat-caption" class="muted-note"></p>
-    <p id="cat-stats" class="cat-stats"></p>
-    <h3 data-i18n="cat_official_title">Official recalls</h3>
-    <div id="cat-recalls" class="list-stack"></div>
-    <h3 data-i18n="cat_flags_title">Community flags</h3>
-    <div id="cat-flags" class="list-stack"></div>
-    <div class="category-actions">
-      <button id="cat-check-btn" class="btn-green" type="button" data-i18n="cat_check_btn">Check a product</button>
-      <button id="cat-community-btn" class="btn-outline" type="button" data-i18n="cat_community_btn">See community flags</button>
-    </div>
-  </dialog>
+    <section id="verdict" class="card verdict hidden" aria-live="polite">
+      <div class="verdict-symbol" id="v-symbol" aria-hidden="true">?</div>
+      <div class="verdict-body">
+        <h2 id="v-title"></h2>
+        <p id="v-summary"></p>
+        <div id="v-record"></div>
+        <p id="v-guardrail" class="small muted"></p>
+        <p id="v-manifest" class="small muted"></p>
+      </div>
+    </section>
 
-  <dialog id="welcome-dialog" class="app-dialog welcome-dialog" aria-labelledby="welcome-title">
-    <div class="dialog-head">
-      <h2 id="welcome-title" data-i18n="welcome_title">Welcome to RecallRadar</h2>
-      <button id="welcome-close" class="icon-pill" type="button" data-i18n-aria="help_aria" aria-label="How to use RecallRadar">×</button>
+    <h2 id="registry-heading">Official recalls</h2>
+    <div class="controls">
+      <input id="q" type="search" placeholder="Search products, agencies…" aria-label="Search recalls" autocomplete="off">
+      <select id="agency" aria-label="Filter by agency"><option value="">All agencies</option></select>
     </div>
-    <p class="welcome-lead" data-i18n="welcome_lead">Check food, medicine, and cosmetics against official ASEAN recall lists in three easy steps:</p>
-    <ol class="guide-steps welcome-steps" aria-label="How to check">
-      <li>
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        <span data-i18n="guide_step_photo">Take a photo</span>
-      </li>
-      <li>
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
-        <span data-i18n="guide_step_type">Type the name</span>
-      </li>
-      <li>
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/><path d="M8.5 11l2 2 3.5-3.5"/></svg>
-        <span data-i18n="guide_step_check">Press Check</span>
-      </li>
-    </ol>
-    <button id="welcome-start" class="btn-green welcome-start" type="button" data-i18n="welcome_start">Start checking</button>
-  </dialog>
+    <p class="status-msg" id="reg-status" role="status"></p>
+    <div id="rows"></div>
+    <button id="more" class="btn btn-secondary hidden" type="button">Load more</button>
 
-  <dialog id="explain-dialog" class="app-dialog" aria-labelledby="explain-title">
-    <div class="dialog-head">
-      <h2 id="explain-title" data-i18n="explain_title">Why this answer</h2>
-      <button id="explain-close" class="icon-pill" type="button" data-i18n-aria="explain_close_aria" aria-label="Close explanation">×</button>
-    </div>
-    <p id="explain-source" class="explain-source"></p>
-    <ul id="explain-list" class="explain-list"></ul>
-    <p class="muted-note" data-i18n="explain_note">This explanation is grounded in the official record and the checks shown above. It does not change the verdict.</p>
-  </dialog>
+    <footer class="footer" id="sources">
+      <h2>Verify on the official portal</h2>
+      <ul>
+        <li><a href="https://verification.fda.gov.ph/" target="_blank" rel="noopener noreferrer">Philippines FDA</a></li>
+        <li><a href="https://cekbpom.pom.go.id/" target="_blank" rel="noopener noreferrer">Indonesia BPOM</a></li>
+        <li><a href="https://quest3plus.bpfk.gov.my/pmo2/index.php" target="_blank" rel="noopener noreferrer">Malaysia QUEST3+</a></li>
+        <li><a href="https://porta.fda.moph.go.th/fda_search_center_new/" target="_blank" rel="noopener noreferrer">Thailand FDA</a></li>
+        <li><a href="https://www.hsa.gov.sg/announcements" target="_blank" rel="noopener noreferrer">Singapore HSA</a></li>
+      </ul>
+      <p>“Not on the synced list” means no match was found in the snapshots we hold. It is not a guarantee that a product is safe. Always open the official notice linked in the result.</p>
+      <p><a href="/about.html">About, privacy &amp; terms</a> · <a href="/sources">Source health</a></p>
+    </footer>
+  </main>
 
-  <script src="/recall-i18n.js?v=web-35"></script>
-  <script type="module" src="/app.js?v=web-36"></script>
+  <script src="/ui.js" defer></script>
+  <script src="/app.js" defer></script>
 </body>
 </html>

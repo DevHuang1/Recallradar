@@ -1,40 +1,19 @@
 {
   "id": "/",
-  "name": "ASEAN public tools",
-  "short_name": "ASEAN tools",
-  "description": "Verify ASEAN product recalls, screen heat and haze risk, and compare flood-related food prices.",
+  "name": "RecallRadar",
+  "short_name": "RecallRadar",
+  "description": "Check food, medicine, and cosmetic labels against official ASEAN recall lists.",
   "lang": "en",
   "dir": "ltr",
-  "start_url": "/",
+  "start_url": "/recall.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#faf8f2",
   "theme_color": "#faf8f2",
-  "categories": ["health", "medical", "weather", "utilities"],
-  "shortcuts": [
-    {"name": "RecallRadar", "url": "/recall.html"},
-    {"name": "Heat & haze", "url": "/heat/"},
-    {"name": "Food prices & floods", "url": "/monitor/"}
-  ],
   "icons": [
-    {
-      "src": "/icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icons/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
