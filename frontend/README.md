@@ -13,7 +13,7 @@ The previous UI is archived locally in `archive/frontend-2026-12-12/` (not shipp
 | `passport.html` | Evidence Passport from `/api/passports/:code` |
 | `status/*.html` | Offline / not-found / server-error pages (server references) |
 | `heat/index.html`, `monitor/index.html`, `admin.html` | Dormant placeholders while tools are rebuilt |
-| `sw.js` | Offline shell (`CACHE_NAME = "recallradar-asean-v107"`) |
+| `sw.js` | Offline shell (`CACHE_NAME = "recallradar-asean-v108"`) |
 | `manifest.json`, `icons/` | PWA manifest and icons (incl. `icons/logo.png`, the mascot logo) |
 | `escalation-model.mjs`, `translation-status.mjs`, `heat/heat-model.mjs`, `heat/official-alerts.json`, `tests/` | Logic modules kept for the benchmark gate (`./benchmarks/run.sh`) |
 

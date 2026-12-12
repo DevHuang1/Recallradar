@@ -12,6 +12,7 @@
   let registryOffset = 0;
   let registryBusy = false;
   let searchTimer = null;
+  let activeCategory = "";
 
   const setStatus = (id, message) => { $(id).textContent = message || ""; };
 
@@ -36,6 +37,12 @@
     const title = document.createElement("strong");
     title.textContent = record.product_name || "Unnamed product";
     row.appendChild(title);
+    if (record.category) {
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = record.category;
+      row.appendChild(tag);
+    }
     const sub = document.createElement("div");
     sub.className = "sub";
     sub.textContent = [record.agency, record.recall_date].filter(Boolean).join(" · ");
@@ -62,6 +69,7 @@
     const agency = $("agency").value;
     if (q) params.set("q", q);
     if (agency) params.set("agency", agency);
+    if (activeCategory) params.set("category", activeCategory);
     params.set("limit", String(PAGE_SIZE));
     if (append && registryOffset) params.set("offset", String(registryOffset));
     try {
@@ -182,6 +190,14 @@
     }
   });
 
+  document.querySelectorAll(".cat").forEach((tile) => {
+    tile.addEventListener("click", () => {
+      const category = tile.dataset.cat || "";
+      activeCategory = activeCategory === category ? "" : category;
+      document.querySelectorAll(".cat").forEach((t) => t.classList.toggle("active", t === tile && !!activeCategory));
+      loadRegistry(false);
+    });
+  });
   $("q").addEventListener("input", () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => loadRegistry(false), 300);

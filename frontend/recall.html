@@ -26,9 +26,21 @@
   <main class="wrap">
     <h1>Check a product</h1>
     <p class="muted">Type the name on the package, or scan the label. We check it against official ASEAN recall lists.</p>
+    <div class="chips" aria-hidden="true">
+      <span class="chip">Official sources</span>
+      <span class="chip">No account</span>
+      <span class="chip">Works offline</span>
+    </div>
+
+    <nav class="cats" aria-label="Browse by category">
+      <button class="cat" type="button" data-cat="Medicine"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>Drugs</button>
+      <button class="cat" type="button" data-cat="Food"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>Food</button>
+      <button class="cat" type="button" data-cat="Cosmetic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2Z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9Z"/></svg>Cosmetics</button>
+      <button class="cat" type="button" data-cat="Medical Devices"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Devices</button>
+    </nav>
 
     <form id="check-form" class="card">
-      <label class="btn btn-secondary" for="photo">Scan a label</label>
+      <label class="btn btn-secondary scan-btn" for="photo"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Scan a label</label>
       <input id="photo" type="file" accept="image/*" capture="environment" class="hidden">
       <p class="status-msg" id="photo-status" role="status"></p>
 
