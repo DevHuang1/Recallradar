@@ -1,4 +1,4 @@
-const CACHE_NAME = "recallradar-asean-v108";
+const CACHE_NAME = "recallradar-asean-v110";
 const PRECACHE = [
   "/",
   "/index.html",

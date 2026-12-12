@@ -198,6 +198,10 @@
       loadRegistry(false);
     });
   });
+  $("top-filter")?.addEventListener("click", () => {
+    $("agency").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("agency").focus();
+  });
   $("q").addEventListener("input", () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => loadRegistry(false), 300);

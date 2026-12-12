@@ -18,44 +18,57 @@
       <span class="fresh" data-meta-freshness>Official data</span>
     </div>
     <div class="top-actions">
-      <a class="icon-btn" href="#check" aria-label="Check a product" title="Check a product"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></a>
       <a class="icon-btn" href="#sources" aria-label="Sources" title="Sources"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></a>
+      <a class="icon-btn" href="#check" aria-label="Check a product" title="Check a product"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="alert-dot" aria-hidden="true"></span></a>
     </div>
   </header>
 
   <main class="wrap">
-    <h1>Check a product</h1>
-    <p class="muted">Type the name on the package, or scan the label. We check it against official ASEAN recall lists.</p>
-    <div class="chips" aria-hidden="true">
-      <span class="chip">Official sources</span>
-      <span class="chip">No account</span>
-      <span class="chip">Works offline</span>
+    <div class="search-row">
+      <label class="search-box">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="q" type="search" placeholder="Search" aria-label="Search recalls" autocomplete="off">
+      </label>
+      <button class="icon-btn filter-btn" id="top-filter" type="button" aria-label="Filter recalls" title="Filter recalls"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="12"/><line x1="20" y1="8" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></button>
     </div>
 
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="hero-eyebrow">Before you scan</p>
+        <h2>How to Scan</h2>
+      </div>
+      <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 140 120" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="46" cy="30" r="13"/><path d="M36 20a8 8 0 0 1 8-4"/><path d="M46 43c-1 6-4 10-9 12"/><path d="M28 108v-14c0-16 7-27 19-31"/><path d="M47 63c8 1 15 5 20 11l14-14"/><path d="M81 60l7 8"/><rect x="89" y="16" width="17" height="30" rx="3" transform="rotate(8 97 31)"/><path d="M94 23h7" opacity=".65"/><path d="M52 78c10 6 22 8 34 6"/><path d="M86 84l9-14"/><rect x="102" y="44" width="20" height="25" rx="4"/><path d="M106 44v-6h12v6"/><path d="M107 56h10" opacity=".65"/><path d="M28 108h84" opacity=".45"/></svg></div>
+    </section>
+    <div class="dots" aria-hidden="true"><span></span><span class="on"></span><span></span></div>
+
+    <div class="section-head">
+      <h2>Category</h2>
+      <a class="see-all" href="#registry-heading">See All ›</a>
+    </div>
     <nav class="cats" aria-label="Browse by category">
-      <button class="cat" type="button" data-cat="Medicine"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>Drugs</button>
-      <button class="cat" type="button" data-cat="Food"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>Food</button>
-      <button class="cat" type="button" data-cat="Cosmetic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2Z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9Z"/></svg>Cosmetics</button>
-      <button class="cat" type="button" data-cat="Medical Devices"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Devices</button>
+      <button class="cat" type="button" data-cat="Medicine"><span class="cat-circle"><svg aria-hidden="true" viewBox="0 0 64 64"><rect x="10" y="26" width="15" height="24" rx="3" fill="#7fb3d9"/><rect x="15" y="19" width="5" height="8" rx="1.5" fill="#b8d7ee"/><rect x="28" y="34" width="26" height="17" rx="2" fill="#f4a9c0"/><circle cx="34" cy="42" r="2.6" fill="#fff"/><circle cx="41" cy="42" r="2.6" fill="#fff"/><circle cx="48" cy="42" r="2.6" fill="#fff"/><rect x="30" y="24" width="18" height="10" rx="2" fill="#fff" stroke="#7fb3d9" stroke-width="2"/><path d="M39 26.5v5M36.5 29h5" stroke="#e5484d" stroke-width="2" stroke-linecap="round"/></svg></span><span class="cat-label">Drugs</span></button>
+      <button class="cat" type="button" data-cat="Food"><span class="cat-circle"><svg aria-hidden="true" viewBox="0 0 64 64"><rect x="26" y="12" width="13" height="30" rx="3" fill="#7fb3d9"/><rect x="29" y="7" width="7" height="7" rx="1.5" fill="#b8d7ee"/><rect x="36" y="30" width="17" height="21" rx="3" fill="#e5484d"/><rect x="39" y="25" width="11" height="6" rx="1.5" fill="#f4a9a9"/><circle cx="47" cy="48" r="6.5" fill="#f2c14e"/><circle cx="18" cy="47" r="7" fill="#8bc34a"/><path d="M18 40c0-4 3-7 7-7" stroke="#558b2f" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></span><span class="cat-label">Food</span></button>
+      <button class="cat" type="button" data-cat="Cosmetic"><span class="cat-circle"><svg aria-hidden="true" viewBox="0 0 64 64"><rect x="18" y="30" width="10" height="20" rx="2" fill="#d96c47"/><rect x="20" y="20" width="6" height="11" fill="#f4a9a9"/><path d="M20 20l3-8v8z" fill="#e5484d"/><rect x="34" y="38" width="16" height="12" rx="3" fill="#8d5a3b"/><rect x="37" y="33" width="10" height="6" rx="2" fill="#a9714b"/><path d="M52 14l4 10M56 12l2 8" stroke="#8d5a3b" stroke-width="3" stroke-linecap="round"/></svg></span><span class="cat-label">Cosmetics</span></button>
+      <button class="cat" type="button" data-cat="Medical Devices"><span class="cat-circle"><svg aria-hidden="true" viewBox="0 0 64 64"><rect x="14" y="18" width="30" height="24" rx="4" fill="#7fb3d9"/><rect x="18" y="22" width="22" height="14" rx="2" fill="#dff1ff"/><path d="M29 25.5v7M25.5 29h7" stroke="#e5484d" stroke-width="2.4" stroke-linecap="round"/><rect x="38" y="36" width="16" height="13" rx="2" fill="#b8d7ee"/><path d="M44 39.5v6M41 42.5h6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></span><span class="cat-label">Medical Devices</span></button>
     </nav>
 
-    <form id="check-form" class="card">
-      <label class="btn btn-secondary scan-btn" for="photo"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Scan a label</label>
-      <input id="photo" type="file" accept="image/*" capture="environment" class="hidden">
+    <h2 class="check-heading">Check Product</h2>
+    <p class="check-sub">Check against ASEAN recall lists</p>
+
+    <form id="check-form" class="card check-card">
+      <div class="check-head">
+        <span class="t">Label</span>
+        <label class="scan-pill" for="photo">Scan Label</label>
+        <input id="photo" type="file" accept="image/*" capture="environment" class="hidden">
+      </div>
       <p class="status-msg" id="photo-status" role="status"></p>
 
-      <label class="field" for="input-name">Product name</label>
-      <input id="input-name" type="text" placeholder="Name on the package" autocomplete="off">
-      <div class="grid2">
-        <div>
-          <label class="field" for="input-reg">Registration no.</label>
-          <input id="input-reg" type="text" placeholder="Product registration number" autocomplete="off">
-        </div>
-        <div>
-          <label class="field" for="input-batch">Batch no.</label>
-          <input id="input-batch" type="text" placeholder="Batch or lot code" autocomplete="off">
-        </div>
-      </div>
+      <label class="field" for="input-name">Name</label>
+      <input id="input-name" type="text" placeholder="Package Name" autocomplete="off">
+      <label class="field" for="input-reg">ID</label>
+      <input id="input-reg" type="text" placeholder="Code" autocomplete="off">
+      <label class="field" for="input-batch">Batch</label>
+      <input id="input-batch" type="text" placeholder="Lot Code" autocomplete="off">
       <p class="status-msg" id="check-status" role="status"></p>
       <button class="btn check-btn" id="check-btn" type="submit">Check</button>
     </form>
@@ -73,7 +86,6 @@
 
     <h2 id="registry-heading">Official recalls</h2>
     <div class="controls">
-      <input id="q" type="search" placeholder="Search products, agencies…" aria-label="Search recalls" autocomplete="off">
       <select id="agency" aria-label="Filter by agency"><option value="">All agencies</option></select>
     </div>
     <p class="status-msg" id="reg-status" role="status"></p>
