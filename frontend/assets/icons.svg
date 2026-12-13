@@ -117,4 +117,12 @@
     <circle cx="12" cy="12" r="9"/>
     <path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1Z"/>
   </symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="5.4" stroke-width="1.75"/>
+    <circle cx="12" cy="12" r="2.1" stroke-width="1.75"/>
+    <g stroke-width="2.8" stroke-linecap="butt">
+      <path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2"/>
+      <path d="M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"/>
+    </g>
+  </symbol>
 </svg>

@@ -1,6 +1,7 @@
 mod a2ui;
 mod audit;
 mod bots;
+mod community;
 mod corrections;
 mod db;
 mod evidence_passport;
@@ -4065,6 +4066,11 @@ async fn main() {
                 .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
         )
         .route("/api/recalls", get(list_recalls))
+        .route(
+            "/api/community/scan",
+            post(community::record_scan).layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
+        )
+        .route("/api/community/trending", get(community::trending))
         .route(
             "/api/match",
             post(run_match)

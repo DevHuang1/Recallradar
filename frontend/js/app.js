@@ -1,5 +1,16 @@
 (() => {
   const $ = (id) => document.getElementById(id);
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  const icon = (href, cls = "icon") => {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", cls);
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS(SVG_NS, "use");
+    use.setAttribute("href", href);
+    svg.appendChild(use);
+    return svg;
+  };
 
   const views = {
     scan: $("view-scan"),
@@ -7,6 +18,35 @@
     profile: $("view-profile"),
   };
   const navItems = [...document.querySelectorAll(".app-nav__item")];
+
+  /* ---------- Preferences ---------- */
+
+  const PREFS_KEY = "recallradar_app_v1";
+  const COUNTRIES = [
+    ["SG", "Singapore"],
+    ["MY", "Malaysia"],
+    ["TH", "Thailand"],
+    ["ID", "Indonesia"],
+    ["PH", "Philippines"],
+  ];
+  const defaults = { country: "SG", category: "", lang: "en-SG" };
+  let prefs = { ...defaults };
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+    if (saved && typeof saved === "object") prefs = { ...defaults, ...saved };
+  } catch {}
+  if (prefs.category === "Cosmetics") prefs.category = "Cosmetic";
+  const CATEGORY_LABELS = {
+    Medicine: "Medicine",
+    Cosmetic: "Cosmetics",
+    Food: "Food",
+    "Medical Devices": "Devices",
+  };
+  const savePrefs = () => {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    } catch {}
+  };
 
   /* ---------- Routing ---------- */
 
@@ -19,34 +59,36 @@
       else item.removeAttribute("aria-current");
     }
     if (active !== "scan") stopCamera();
+    if (active === "community") loadTrending();
   }
 
   addEventListener("hashchange", route);
 
   /* ---------- Freshness + app meta ---------- */
 
+  function setFreshness(meta) {
+    const badge = document.querySelector("[data-meta-freshness]");
+    if (!badge) return;
+    const now = Math.floor(Date.now() / 1000);
+    const age = Math.max(0, now - (meta.last_synced_unix || now));
+    const state = meta.data_mode === "demo" ? "demo" : age < 86400 ? "fresh" : age < 604800 ? "aging" : "stale";
+    const when = !meta.last_synced_unix ? "unknown" : age < 60 ? "just now" : age < 3600 ? `${Math.floor(age / 60)}m ago` : age < 86400 ? `${Math.floor(age / 3600)}h ago` : `${Math.floor(age / 86400)}d ago`;
+    badge.classList.remove("freshness-fresh", "freshness-aging", "freshness-stale", "freshness-demo", "freshness-unknown", "freshness-unavailable");
+    badge.classList.add(`freshness-${state}`);
+    badge.textContent = `${meta.data_mode === "demo" ? "Demo data" : "Official data"} · ${state} · ${meta.record_count} records · ${when}`;
+  }
+
   async function loadMeta() {
     try {
       const res = await fetch("/api/meta");
       if (!res.ok) return;
       const meta = await res.json();
-      const badge = document.querySelector("[data-meta-freshness]");
-      if (badge) {
-        const now = Math.floor(Date.now() / 1000);
-        const age = Math.max(0, now - (meta.last_synced_unix || now));
-        const state = meta.data_mode === "demo" ? "demo" : age < 86400 ? "fresh" : age < 604800 ? "aging" : "stale";
-        const when = !meta.last_synced_unix ? "unknown" : age < 60 ? "just now" : age < 3600 ? `${Math.floor(age / 60)}m ago` : age < 86400 ? `${Math.floor(age / 3600)}h ago` : `${Math.floor(age / 86400)}d ago`;
-        badge.classList.remove("freshness-fresh", "freshness-aging", "freshness-stale", "freshness-demo", "freshness-unknown", "freshness-unavailable");
-        badge.classList.add(`freshness-${state}`);
-        badge.textContent = `${meta.data_mode === "demo" ? "Demo data" : "Official data"} · ${state} · ${meta.record_count} records · ${when}`;
-      }
+      setFreshness(meta);
       const appMeta = $("app-meta");
       if (appMeta) {
         appMeta.textContent = `${meta.record_count.toLocaleString()} official records from ${meta.agencies?.length || 0} agencies. English (Singapore).`;
       }
-    } catch {
-      /* Header keeps its neutral default. */
-    }
+    } catch {}
   }
 
   /* ---------- Saved scans ---------- */
@@ -66,10 +108,9 @@
   function persistScans() {
     try {
       localStorage.setItem(SCANS_KEY, JSON.stringify(scans.slice(0, 30)));
-    } catch {
-      /* Storage can be unavailable in private mode. */
-    }
+    } catch {}
     renderScans();
+    syncAlerts();
   }
 
   function addScan(entry) {
@@ -89,13 +130,7 @@
       mark.textContent = "?";
     } else {
       mark.className = "saved__mark";
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("class", "icon");
-      svg.setAttribute("aria-hidden", "true");
-      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-      use.setAttribute("href", "/assets/icons.svg#i-unverified");
-      svg.appendChild(use);
-      mark.appendChild(svg);
+      mark.appendChild(icon("/assets/icons.svg#i-unverified"));
     }
     return mark;
   }
@@ -122,7 +157,7 @@
       name.textContent = scan.name;
       const meta = document.createElement("div");
       meta.className = "saved__meta";
-      meta.textContent = [scan.agency, scan.date].filter(Boolean).join(" · ") || "Checked on this device";
+      meta.textContent = [scan.agency, scan.date, scan.category ? (CATEGORY_LABELS[scan.category] || scan.category) : ""].filter(Boolean).join(" · ") || "Checked on this device";
       body.append(name, meta);
       row.appendChild(body);
 
@@ -133,6 +168,413 @@
 
       list.appendChild(row);
     }
+  }
+
+  /* ---------- Alerts ---------- */
+
+  const ALERTS_KEY = "recallradar_alerts_v1";
+  let alerts = [];
+
+  function loadAlerts() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(ALERTS_KEY) || "[]");
+      return Array.isArray(raw) ? raw : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function persistAlerts() {
+    try {
+      localStorage.setItem(ALERTS_KEY, JSON.stringify(alerts.slice(0, 40)));
+    } catch {}
+    renderBell();
+  }
+
+  function syncAlerts() {
+    const known = new Set(alerts.map((alert) => alert.key));
+    let changed = false;
+    for (const scan of scans) {
+      if (scan.verdict !== "RED" && scan.verdict !== "AMBER") continue;
+      const key = `${scan.name}|${scan.verdict}`;
+      if (known.has(key)) continue;
+      alerts.unshift({
+        key,
+        name: scan.name,
+        verdict: scan.verdict,
+        agency: scan.agency,
+        date: scan.date,
+        at: Date.now(),
+        read: false,
+      });
+      known.add(key);
+      changed = true;
+    }
+    if (changed) persistAlerts();
+    renderBell();
+  }
+
+  function renderBell() {
+    const dot = $("notif-dot");
+    if (!dot) return;
+    dot.hidden = !alerts.some((alert) => !alert.read);
+  }
+
+  /* ---------- Toast ---------- */
+
+  let toastTimer = null;
+  function showToast(message) {
+    const toast = $("toast");
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add("is-on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("is-on"), 2400);
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {}
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {}
+    area.remove();
+    return ok;
+  }
+
+  /* ---------- Sheets ---------- */
+
+  const layer = $("sheet-layer");
+  const sheetTitle = $("sheet-title");
+  const sheetBody = $("sheet-body");
+  let lastTrigger = null;
+  let closeTimer = null;
+
+  function openSheet(title, build, trigger) {
+    clearTimeout(closeTimer);
+    lastTrigger = trigger || null;
+    sheetTitle.textContent = title;
+    sheetBody.replaceChildren();
+    build(sheetBody);
+    layer.hidden = false;
+    document.body.style.overflow = "hidden";
+    requestAnimationFrame(() => layer.classList.add("is-open"));
+    layer.querySelector(".sheet-head .icon-btn")?.focus();
+  }
+
+  function closeSheet() {
+    if (!layer || layer.hidden) return;
+    layer.classList.remove("is-open");
+    document.body.style.overflow = "";
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    closeTimer = setTimeout(() => {
+      layer.hidden = true;
+      lastTrigger?.focus();
+      lastTrigger = null;
+    }, reduce ? 0 : 340);
+  }
+
+  layer?.addEventListener("click", (event) => {
+    if (event.target.closest("[data-close-sheet]")) closeSheet();
+  });
+
+  addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && layer && !layer.hidden) closeSheet();
+  });
+
+  function buildSettings(body) {
+    const field = document.createElement("div");
+    field.className = "field";
+    const label = document.createElement("label");
+    label.className = "field__label";
+    label.htmlFor = "set-country";
+    label.textContent = "Country";
+    const select = document.createElement("select");
+    select.className = "select";
+    select.id = "set-country";
+    for (const [code, name] of COUNTRIES) {
+      const option = document.createElement("option");
+      option.value = code;
+      option.textContent = name;
+      option.selected = prefs.country === code;
+      select.appendChild(option);
+    }
+    select.addEventListener("change", () => {
+      prefs.country = select.value;
+      savePrefs();
+      trendingLoaded = false;
+      if (views.community && !views.community.hidden) loadTrending(true);
+    });
+    field.append(label, select);
+    body.appendChild(field);
+
+    const lang = document.createElement("div");
+    lang.className = "settings-row";
+    const left = document.createElement("div");
+    const name = document.createElement("div");
+    name.className = "settings-row__label";
+    name.textContent = "Language";
+    const note = document.createElement("div");
+    note.className = "settings-note";
+    note.textContent = "English (Singapore)";
+    left.append(name, note);
+    lang.appendChild(left);
+    body.appendChild(lang);
+
+    const links = document.createElement("div");
+    links.className = "link-list";
+    const mine = document.createElement("a");
+    mine.href = "#profile";
+    mine.textContent = "My scans";
+    mine.addEventListener("click", () => closeSheet());
+    const lab = document.createElement("a");
+    lab.href = "/lab.html";
+    lab.textContent = "Design lab";
+    links.append(mine, lab);
+    body.appendChild(links);
+
+    const privacy = document.createElement("p");
+    privacy.className = "settings-note";
+    privacy.textContent = "No account. Scans, alerts and preferences stay on this device.";
+    body.appendChild(privacy);
+  }
+
+  function buildNotifications(body) {
+    syncAlerts();
+    if (!alerts.length) {
+      const empty = document.createElement("div");
+      empty.className = "notif-empty";
+      empty.appendChild(icon("/assets/icons.svg#i-bell"));
+      const title = document.createElement("h3");
+      title.textContent = "No alerts yet";
+      const text = document.createElement("p");
+      text.textContent = "When a product you checked is recalled, it will appear here.";
+      const action = document.createElement("a");
+      action.className = "btn btn--secondary";
+      action.href = "#scan";
+      action.textContent = "Scan a product";
+      action.addEventListener("click", () => closeSheet());
+      empty.append(title, text, action);
+      body.appendChild(empty);
+      return;
+    }
+
+    const list = document.createElement("div");
+    list.className = "saved";
+    for (const alert of alerts) {
+      const row = document.createElement("div");
+      row.className = "saved__row";
+      row.appendChild(markFor(alert.verdict));
+      const detail = document.createElement("div");
+      detail.className = "saved__body";
+      const name = document.createElement("div");
+      name.className = "saved__name";
+      name.textContent = alert.name;
+      const meta = document.createElement("div");
+      meta.className = "saved__meta";
+      meta.textContent = [alert.verdict === "RED" ? "On an official recall list" : "Possible match", alert.agency, alert.date].filter(Boolean).join(" · ");
+      detail.append(name, meta);
+      row.appendChild(detail);
+      list.appendChild(row);
+    }
+    body.appendChild(list);
+
+    for (const alert of alerts) alert.read = true;
+    persistAlerts();
+  }
+
+  function shareMessage() {
+    const result = lastResult;
+    if (!result) return "Check this product on RecallRadar.";
+    const verdict = result.verdict === "RED"
+      ? "is on an official recall list"
+      : result.verdict === "AMBER"
+        ? "may match an official recall notice"
+        : "is not on the synced recall lists";
+    const url = result.url || `${location.origin}/recall.html`;
+    return `RecallRadar: ${result.name} ${verdict}. ${url}`;
+  }
+
+  function buildShare(body) {
+    const message = shareMessage();
+    const url = lastResult?.url || `${location.origin}/recall.html`;
+    const text = shareMessage().replace(url, "").trim();
+
+    const note = document.createElement("p");
+    note.className = "settings-note";
+    note.textContent = "Send the product name and the official link.";
+    body.appendChild(note);
+
+    const list = document.createElement("div");
+    list.className = "link-list";
+    const links = [
+      ["WhatsApp", `https://wa.me/?text=${encodeURIComponent(message)}`],
+      ["Telegram", `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`],
+      ["SMS", `sms:?&body=${encodeURIComponent(message)}`],
+      ["Email", `mailto:?subject=${encodeURIComponent("RecallRadar alert")}&body=${encodeURIComponent(message)}`],
+    ];
+    for (const [name, href] of links) {
+      const link = document.createElement("a");
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = name;
+      list.appendChild(link);
+    }
+    body.appendChild(list);
+
+    const copy = document.createElement("button");
+    copy.className = "btn btn--primary btn--block";
+    copy.type = "button";
+    copy.textContent = "Copy message";
+    copy.addEventListener("click", async () => {
+      const ok = await copyText(message);
+      showToast(ok ? "Copied the alert and link" : "Could not copy. Select the message manually.");
+    });
+    body.appendChild(copy);
+  }
+
+  async function shareResult() {
+    if (!lastResult) return;
+    const message = shareMessage();
+    const url = lastResult.url || `${location.origin}/recall.html`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "RecallRadar", text: message, url });
+        return;
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+      }
+    }
+    await copyText(message);
+    showToast("Copied the alert and link");
+    openSheet("Alert others", buildShare, $("v-share"));
+  }
+
+  /* ---------- Community ---------- */
+
+  const COUNTRY_NAMES = Object.fromEntries(COUNTRIES.map(([code, name]) => [code, name]));
+  let trending = [];
+  let trendingLoaded = false;
+
+  function renderTrending() {
+    const list = $("trending-list");
+    if (!list) return;
+    const query = ($("community-search")?.value || "").trim().toLowerCase();
+    const rows = trending.filter((item) => {
+      if (!query) return true;
+      return (item.product_name || "").toLowerCase().includes(query)
+        || (item.agency || "").toLowerCase().includes(query);
+    });
+
+    const status = $("community-status");
+    const empty = $("community-empty");
+    const meta = $("community-meta");
+    const total = trending.reduce((sum, item) => sum + item.count, 0);
+    if (meta) {
+      const scansWord = total === 1 ? "scan" : "scans";
+      const productsWord = trending.length === 1 ? "product" : "products";
+      meta.textContent = trending.length
+        ? `${total} ${scansWord} across ${trending.length} ${productsWord} in ${COUNTRY_NAMES[prefs.country] || prefs.country}`
+        : `No scans yet in ${COUNTRY_NAMES[prefs.country] || prefs.country}`;
+    }
+
+    list.replaceChildren();
+    if (!rows.length) {
+      if (empty) empty.hidden = false;
+      if (status) status.textContent = query ? "Nothing matches that search." : "";
+      return;
+    }
+    if (empty) empty.hidden = true;
+    if (status) status.textContent = "";
+
+    rows.forEach((item, index) => {
+      const row = document.createElement("div");
+      row.className = "saved__row";
+
+      const rank = document.createElement("span");
+      rank.className = "saved__rank";
+      rank.textContent = String(index + 1);
+      row.appendChild(rank);
+
+      const body = document.createElement("div");
+      body.className = "saved__body";
+      const name = document.createElement("div");
+      name.className = "saved__name";
+      name.textContent = item.product_name;
+      const detail = document.createElement("div");
+      detail.className = "saved__meta";
+      detail.textContent = [item.agency, item.category ? (CATEGORY_LABELS[item.category] || item.category) : ""].filter(Boolean).join(" · ");
+      body.append(name, detail);
+      row.appendChild(body);
+
+      const count = document.createElement("span");
+      count.className = "saved__count";
+      count.textContent = `${item.count} scan${item.count === 1 ? "" : "s"}`;
+      row.appendChild(count);
+
+      list.appendChild(row);
+    });
+  }
+
+  async function loadTrending(force = false) {
+    if (trendingLoaded && !force) return;
+    const status = $("community-status");
+    if (status) status.textContent = "Loading community scans…";
+    const params = new URLSearchParams();
+    params.set("country", prefs.country);
+    if (prefs.category) params.set("category", prefs.category);
+    params.set("limit", "20");
+    try {
+      const res = await fetch(`/api/community/trending?${params}`);
+      if (!res.ok) throw new Error("unavailable");
+      const data = await res.json();
+      trending = Array.isArray(data) ? data : [];
+      trendingLoaded = true;
+      renderTrending();
+    } catch {
+      trending = [];
+      if (status) status.textContent = "Community scans are unavailable right now.";
+      if ($("community-empty")) $("community-empty").hidden = true;
+    }
+  }
+
+  $("community-search")?.addEventListener("input", renderTrending);
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mic = $("community-mic");
+  if (SpeechRecognition && mic) {
+    mic.hidden = false;
+    mic.addEventListener("click", () => {
+      const recognition = new SpeechRecognition();
+      recognition.lang = prefs.lang || "en-SG";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onstart = () => showToast("Listening…");
+      recognition.onresult = (event) => {
+        const text = event.results?.[0]?.[0]?.transcript || "";
+        if (text) {
+          $("community-search").value = text;
+          renderTrending();
+        }
+      };
+      recognition.onerror = () => showToast("Could not hear that. Try again.");
+      try {
+        recognition.start();
+      } catch {}
+    });
   }
 
   /* ---------- Camera ---------- */
@@ -283,6 +725,8 @@
     }
   }
 
+  let lastResult = null;
+
   function renderResult(data, payload) {
     const verdict = data.verdict || "SLATE_GRAY";
     const copy = {
@@ -299,13 +743,7 @@
     seal.replaceChildren();
     if (verdict === "SLATE_GRAY") {
       seal.classList.add("verdict__seal--icon");
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("class", "verdict__mark");
-      svg.setAttribute("aria-hidden", "true");
-      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-      use.setAttribute("href", "/assets/icons.svg#i-unverified");
-      svg.appendChild(use);
-      seal.appendChild(svg);
+      seal.appendChild(icon("/assets/icons.svg#i-unverified", "verdict__mark"));
     } else {
       seal.textContent = copy.symbol;
     }
@@ -317,6 +755,7 @@
     const record = $("v-record");
     const matched = data.matched_record;
     record.replaceChildren();
+    let recordText = "";
     if (matched) {
       const title = document.createElement("strong");
       title.textContent = matched.product_name || "";
@@ -331,6 +770,7 @@
       line.textContent = details.join(" · ");
       record.append(title, line);
       record.hidden = false;
+      recordText = `${title.textContent}. ${details.join(". ")}`;
     } else {
       record.hidden = true;
     }
@@ -345,19 +785,52 @@
       notice.removeAttribute("href");
     }
 
-    $("v-meta").textContent = data.manifest_id ? `Evidence manifest: ${data.manifest_id}` : "";
+    $("v-listen").hidden = !("speechSynthesis" in window);
+    const shownCategory = matched?.category || prefs.category;
+    $("v-meta").textContent = [
+      data.manifest_id ? `Evidence manifest: ${data.manifest_id}` : "",
+      shownCategory ? `Category: ${CATEGORY_LABELS[shownCategory] || shownCategory}` : "",
+    ].filter(Boolean).join(" · ");
+
+    lastResult = {
+      name: matched?.product_name || payload.product_name || "Unnamed product",
+      verdict,
+      title: copy.title,
+      text: $("v-text").textContent,
+      record: recordText,
+      url,
+    };
 
     const result = $("result");
     result.hidden = false;
     result.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
     addScan({
-      name: matched?.product_name || payload.product_name || "Unnamed product",
+      name: lastResult.name,
       verdict,
       agency: matched?.agency || "",
       date: matched?.recall_date || "",
+      category: prefs.category,
       url,
     });
+
+    if (matched?.id) {
+      fetch("/api/community/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          record_id: matched.id,
+          product_name: matched.product_name || lastResult.name,
+          agency: matched.agency || "",
+          category: matched.category || prefs.category,
+          country: prefs.country,
+        }),
+      })
+        .then(() => {
+          trendingLoaded = false;
+        })
+        .catch(() => {});
+    }
   }
 
   async function runMatch(payload) {
@@ -394,11 +867,42 @@
 
   $("v-again")?.addEventListener("click", () => {
     $("result").hidden = true;
+    lastResult = null;
     showForm(false);
     setStatus("");
     for (const id of ["input-name", "input-reg", "input-batch"]) $(id).value = "";
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+
+  $("v-share")?.addEventListener("click", shareResult);
+
+  $("v-listen")?.addEventListener("click", () => {
+    if (!("speechSynthesis" in window) || !lastResult) return;
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(
+      [lastResult.title, lastResult.text, lastResult.record].filter(Boolean).join(". ")
+    );
+    utterance.lang = prefs.lang || "en-SG";
+    speechSynthesis.speak(utterance);
+  });
+
+  /* ---------- Category chips ---------- */
+
+  const chips = [...document.querySelectorAll(".category-row .chip")];
+  function renderChips() {
+    for (const chip of chips) {
+      chip.setAttribute("aria-pressed", String((chip.dataset.category || "") === prefs.category));
+    }
+  }
+  for (const chip of chips) {
+    chip.addEventListener("click", () => {
+      prefs.category = chip.dataset.category || "";
+      savePrefs();
+      renderChips();
+      trendingLoaded = false;
+      if (views.community && !views.community.hidden) loadTrending(true);
+    });
+  }
 
   /* ---------- Data controls ---------- */
 
@@ -419,17 +923,32 @@
     clearArmed = false;
     button.textContent = "Clear all my data";
     scans = [];
+    alerts = [];
     try {
       localStorage.removeItem(SCANS_KEY);
+      localStorage.removeItem(ALERTS_KEY);
     } catch {}
     renderScans();
-    setStatus("Your saved scans were removed from this device.");
+    renderBell();
+    showToast("Your scans and alerts were removed from this device.");
+  });
+
+  /* ---------- Header actions ---------- */
+
+  $("settings-btn")?.addEventListener("click", () => {
+    openSheet("Settings", buildSettings, $("settings-btn"));
+  });
+  $("notif-btn")?.addEventListener("click", () => {
+    openSheet("Notifications", buildNotifications, $("notif-btn"));
   });
 
   /* ---------- Boot ---------- */
 
   scans = loadScans();
+  alerts = loadAlerts();
   renderScans();
+  syncAlerts();
+  renderChips();
   route();
   loadMeta();
 

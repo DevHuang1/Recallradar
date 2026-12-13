@@ -29,3 +29,6 @@ mobile/.expo/
 
 # archived previous UI (local only, not shipped)
 archive/
+
+# runtime community scan counts
+/data/community_scans.json
