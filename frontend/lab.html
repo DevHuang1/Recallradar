@@ -141,6 +141,31 @@
     }
     .art-linework svg { width: 136px; height: 136px; color: var(--green-700); opacity: 0.5; }
     .art-linework figcaption { font-size: var(--text-xs); color: var(--ink-3); }
+
+    /* Scroll motion demo */
+    .scroll-demo {
+      position: relative; overflow: hidden;
+      padding: var(--space-12) 0;
+      border: 1px solid var(--line); border-radius: var(--radius-card);
+      background: var(--paper);
+    }
+    .scroll-demo .page-art { opacity: 0.14; }
+    .scroll-demo__inner {
+      position: relative; z-index: 1;
+      display: grid; gap: var(--space-8);
+      max-width: 420px; margin: 0 auto; padding-inline: var(--space-5);
+    }
+    .scroll-card {
+      display: grid; gap: var(--space-2); align-content: center;
+      min-height: 180px; padding: var(--space-6);
+      border: 1px solid var(--line); border-radius: var(--radius-card);
+      background: var(--surface);
+    }
+    .scroll-card .step {
+      font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--green-700);
+    }
+    .scroll-card h3 { font-size: var(--text-xl); }
+    .scroll-card p { color: var(--ink-2); font-size: var(--text-sm); }
   </style>
 </head>
 <body>
@@ -170,6 +195,7 @@
       <a href="#nav">Navigation</a>
       <a href="#sheet">Sheet</a>
       <a href="#feedback">Feedback</a>
+      <a href="#scroll">Scroll motion</a>
       <a href="#motion">Motion</a>
     </nav>
 
@@ -601,6 +627,36 @@
         </div>
       </section>
 
+      <section class="sec" id="scroll">
+        <h2>Scroll motion</h2>
+        <p class="lede">Cards rise as they enter and drift out as they leave. The sketch behind moves at a slower speed, so the page has depth without anything chasing the cursor. All of it is switched off under reduced motion.</p>
+        <div class="demo">
+          <div class="scroll-demo">
+            <div class="page-art page-art--scan" data-parallax="0.16" aria-hidden="true">
+              <svg class="art-a"><use href="/assets/sketches.svg#sk-camera"></use></svg>
+              <svg class="art-b"><use href="/assets/sketches.svg#sk-label"></use></svg>
+            </div>
+            <div class="scroll-demo__inner">
+              <article class="scroll-card" data-reveal style="--d:0ms">
+                <span class="step">Step 1</span>
+                <h3>Point at the label</h3>
+                <p>The camera reads the product name, registration number and batch, then drops them into the form.</p>
+              </article>
+              <article class="scroll-card" data-reveal style="--d:70ms">
+                <span class="step">Step 2</span>
+                <h3>We check the lists</h3>
+                <p>The match runs against published regulator notices. No guessing, no invented recalls.</p>
+              </article>
+              <article class="scroll-card" data-reveal style="--d:140ms">
+                <span class="step">Step 3</span>
+                <h3>One clear answer</h3>
+                <p>A seal, one sentence, and the official notice if there is one. Then you decide what to do.</p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="sec" id="motion">
         <h2>Motion</h2>
         <p class="lede">Motion confirms a change, never decorates one. 200ms for state, 320ms for the verdict seal. Reduced-motion turns it all off.</p>
@@ -625,6 +681,7 @@
     </main>
   </div>
 
+  <script src="/js/motion.js" defer></script>
   <script>
     (() => {
       const replay = (el, cls) => {

@@ -10,7 +10,8 @@ previous interface is reused; the only carried asset is the logo.
 | `lab.html` | **Design system reference** — colour, type, space, icons, components, states, motion. Nothing here is a screen. |
 | `css/tokens.css` | The single source of truth: type scale, 4px space scale, radius roles, green ramp, semantic colours, motion, layout. |
 | `css/base.css` | Reset, typography defaults, focus, reduced motion. |
-| `css/components.css` | Buttons, fields, search, chips, verdict seal, lists, tabs/rail, sheet, feedback. All interactive states defined. |
+| `css/components.css` | Buttons, fields, search, chips, verdict seal, lists, tabs/rail, sheet, feedback, page sketches, scroll motion. All interactive states defined. |
+| `js/motion.js` | Scroll motion: `[data-parallax]` drifts sketches, `[data-reveal]` enters/leaves cards. Skipped under reduced motion. |
 | `assets/icons.svg` | One original 24px icon sprite (1.75 stroke). |
 | `assets/sketches.svg` | Pencil-style page motifs (camera, label, people, shelf, document, lab, magnifier). Use with `.page-art` at 13%. |
 | `assets/logo.png` | Brand mark (the only asset carried over). |
