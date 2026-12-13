@@ -152,7 +152,8 @@
       "ui.startCamera": "Buka kamera",
       "ui.takePhoto": "Ambil foto",
       "ui.typeInstead": "Taip nama sebaliknya",
-      "ui.hideFields": "Sembunyikan ruang"
+      "ui.hideFields": "Sembunyikan ruang",
+      "assistant.scope": "Hanya RecallRadar. Tiada soalan peribadi."
     },
     th: {
       "result.official": "ประกาศทางการ",
@@ -187,7 +188,8 @@
       "ui.startCamera": "เปิดกล้อง",
       "ui.takePhoto": "ถ่ายภาพ",
       "ui.typeInstead": "พิมพ์ชื่อแทน",
-      "ui.hideFields": "ซ่อนช่อง"
+      "ui.hideFields": "ซ่อนช่อง",
+      "assistant.scope": "เฉพาะ RecallRadar ไม่มีคำถามส่วนตัว"
     }
   };
 

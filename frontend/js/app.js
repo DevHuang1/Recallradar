@@ -1197,10 +1197,8 @@
 
   /* ---------- Assistant ---------- */
 
-  const assistantHistory = [];
   let assistantThread = null;
   let assistantInput = null;
-
   function assistantContext() {
     return {
       lang: prefs.lang,
@@ -1288,6 +1286,11 @@
       : "Ask about a product, a category, or what a result means.";
     body.appendChild(intro);
 
+    const scope = document.createElement("p");
+    scope.className = "settings-note";
+    scope.textContent = t("assistant.scope", "RecallRadar only. No personal questions.");
+    body.appendChild(scope);
+
     const suggestions = document.createElement("div");
     suggestions.className = "assistant-suggestions";
     for (const prompt of [
@@ -1374,7 +1377,6 @@
         body: JSON.stringify({
           message,
           context: assistantContext(),
-          history: assistantHistory.slice(-6),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -1382,10 +1384,6 @@
       if (!res.ok) throw new Error("unavailable");
       const blocks = Array.isArray(data.blocks) ? data.blocks : [];
       appendAssistantBlocks(assistantThread, blocks);
-      assistantHistory.push(
-        { role: "user", content: message },
-        { role: "assistant", content: blocks.map((block) => block.text || block.title || "").join(" ") }
-      );
     } catch {
       thinking.remove();
       const error = document.createElement("p");
