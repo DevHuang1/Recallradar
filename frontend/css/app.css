@@ -581,6 +581,22 @@
   font-size: var(--text-sm);
 }
 
+.community-sort {
+  width: max-content;
+  margin-top: var(--space-3);
+}
+.community-hint {
+  margin-top: var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+.saved__reason {
+  margin-top: 3px;
+  color: var(--green-700);
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+}
+
 .home-recalls {
   margin-top: var(--space-8);
 }

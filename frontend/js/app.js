@@ -1,7 +1,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const t = (key, fallback) => window.RRi18n?.t(key, fallback) ?? fallback;
-  const voiceLang = () => (prefs.lang === "ms" ? "ms-MY" : prefs.lang === "th" ? "th-TH" : "en-SG");
+  const voiceLang = () => (prefs.lang === "ms" ? "ms-MY" : prefs.lang === "th" ? "th-TH" : prefs.lang === "zh" ? "zh-CN" : "en-SG");
+  const apiLang = () => (prefs.lang === "en-SG" ? "en" : prefs.lang);
   const fmt = (template, vars) => template.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? "");
   const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -44,6 +45,12 @@
     Cosmetic: "Cosmetics",
     Food: "Food",
     "Medical Devices": "Devices",
+  };
+  const CATEGORY_LABELS_ZH = {
+    Medicine: "药品",
+    Cosmetic: "化妆品",
+    Food: "食品",
+    "Medical Devices": "医疗器械",
   };
   const savePrefs = () => {
     try {
@@ -346,7 +353,7 @@
     for (const [code, name] of COUNTRIES) {
       const option = document.createElement("option");
       option.value = code;
-      option.textContent = name;
+      option.textContent = countryLabel(code);
       option.selected = prefs.country === code;
       select.appendChild(option);
     }
@@ -369,7 +376,7 @@
     segmented.id = "set-language";
     segmented.setAttribute("role", "group");
     segmented.setAttribute("aria-label", "Language");
-    for (const [code, label] of [["en-SG", "English"], ["ms", "Melayu"]]) {
+    for (const [code, label] of [["en-SG", "English"], ["ms", "Melayu"], ["zh", "中文"]]) {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = label;
@@ -529,8 +536,47 @@
   /* ---------- Community ---------- */
 
   const COUNTRY_NAMES = Object.fromEntries(COUNTRIES.map(([code, name]) => [code, name]));
+  const COUNTRY_NAMES_ZH = { SG: "新加坡", MY: "马来西亚", PH: "菲律宾" };
+  const countryLabel = (code) =>
+    prefs.lang === "zh" ? COUNTRY_NAMES_ZH[code] || COUNTRY_NAMES[code] || code : COUNTRY_NAMES[code] || code;
   let trending = [];
   let trendingLoaded = false;
+  let communitySort = "foryou";
+
+  function topValue(values) {
+    const counts = new Map();
+    for (const value of values) counts.set(value, (counts.get(value) || 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+  }
+
+  function personalised(rows) {
+    const topCategory = topValue(scans.map((scan) => scan.category).filter(Boolean));
+    const topAgency = topValue(scans.map((scan) => scan.agency).filter(Boolean));
+    const own = new Set(scans.map((scan) => (scan.name || "").toLowerCase()));
+    return rows
+      .map((row) => {
+        let score = Math.log2((row.count || 0) + 1);
+        let reason = "";
+        if (row.category && row.category === topCategory) {
+          score += 2;
+          reason = fmt(t("community.reasonCategory", "Because you check {category}"), {
+            category: CATEGORY_LABELS[row.category] || row.category,
+          });
+        }
+        if (row.agency && row.agency === topAgency) {
+          score += 1;
+          if (!reason) {
+            reason = fmt(t("community.reasonAgency", "Because you check {agency}"), { agency: row.agency });
+          }
+        }
+        if (own.has((row.product_name || "").toLowerCase())) {
+          score += 3;
+          reason = t("community.reasonOwn", "You checked this");
+        }
+        return { ...row, _score: score, _reason: reason };
+      })
+      .sort((a, b) => b._score - a._score || b.count - a.count);
+  }
 
   function renderTrending() {
     const list = $("trending-list");
@@ -547,7 +593,7 @@
     const meta = $("community-meta");
     const total = trending.reduce((sum, item) => sum + item.count, 0);
     if (meta) {
-      const countryName = COUNTRY_NAMES[prefs.country] || prefs.country;
+      const countryName = countryLabel(prefs.country);
       if (!trending.length) {
         meta.textContent = fmt(t("community.empty", "No scans yet in {country}"), { country: countryName });
       } else if (prefs.lang === "en-SG") {
@@ -563,8 +609,23 @@
       }
     }
 
+    const hint = $("community-hint");
+    if (hint) {
+      if (communitySort !== "foryou") {
+        hint.textContent = "";
+      } else if (!scans.length) {
+        hint.textContent = t("community.hintNone", "Scan a product to personalise this list.");
+      } else if (prefs.lang === "en-SG") {
+        hint.textContent = `Personalised from your ${scans.length} check${scans.length === 1 ? "" : "s"}.`;
+      } else {
+        hint.textContent = fmt(t("community.hint", "Personalised from {n} checks."), { n: scans.length });
+      }
+    }
+
+    const display = communitySort === "foryou" && scans.length ? personalised(rows) : rows;
+
     list.replaceChildren();
-    if (!rows.length) {
+    if (!display.length) {
       if (empty) empty.hidden = false;
       if (status) status.textContent = query ? t("community.noMatch", "Nothing matches that search.") : "";
       return;
@@ -572,7 +633,7 @@
     if (empty) empty.hidden = true;
     if (status) status.textContent = "";
 
-    rows.forEach((item, index) => {
+    display.forEach((item, index) => {
       const row = document.createElement("div");
       row.className = "saved__row";
 
@@ -590,6 +651,12 @@
       detail.className = "saved__meta";
       detail.textContent = [item.agency, item.category ? (CATEGORY_LABELS[item.category] || item.category) : ""].filter(Boolean).join(" · ");
       body.append(name, detail);
+      if (item._reason) {
+        const reason = document.createElement("div");
+        reason.className = "saved__reason";
+        reason.textContent = item._reason;
+        body.appendChild(reason);
+      }
       row.appendChild(body);
 
       const count = document.createElement("span");
@@ -602,7 +669,10 @@
   }
 
   async function loadTrending(force = false) {
-    if (trendingLoaded && !force) return;
+    if (trendingLoaded && !force) {
+      renderTrending();
+      return;
+    }
     const status = $("community-status");
     if (status) status.textContent = t("community.loading", "Loading community scans…");
     const params = new URLSearchParams();
@@ -624,6 +694,15 @@
   }
 
   $("community-search")?.addEventListener("input", renderTrending);
+
+  const sortButtons = [...document.querySelectorAll(".community-sort button")];
+  for (const button of sortButtons) {
+    button.addEventListener("click", () => {
+      communitySort = button.dataset.sort;
+      for (const sibling of sortButtons) sibling.setAttribute("aria-pressed", String(sibling === button));
+      renderTrending();
+    });
+  }
 
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const mic = $("community-mic");
@@ -1101,6 +1180,7 @@
   let lastResult = null;
 
   function renderResult(data, payload) {
+    const zh = prefs.lang === "zh";
     const verdict = data.verdict || "SLATE_GRAY";
     const copy = {
       RED: { cls: "red", label: t("result.official", "Official notice"), title: t("result.red", "On the official list"), symbol: "✗" },
@@ -1135,9 +1215,9 @@
       const details = [
         matched.agency,
         matched.recall_date,
-        matched.hazard_substance ? `Hazard: ${matched.hazard_substance}` : "",
-        matched.registration_no ? `Reg. ${matched.registration_no}` : "",
-        matched.batch_no ? `Batch ${matched.batch_no}` : "",
+        matched.hazard_substance ? `${zh ? "危害" : "Hazard"}: ${matched.hazard_substance}` : "",
+        matched.registration_no ? `${zh ? "注册" : "Reg."} ${matched.registration_no}` : "",
+        matched.batch_no ? `${zh ? "批号" : "Batch"} ${matched.batch_no}` : "",
       ].filter(Boolean);
       const line = document.createElement("div");
       line.textContent = details.join(" · ");
@@ -1160,9 +1240,11 @@
 
     $("v-listen").hidden = !("speechSynthesis" in window);
     const shownCategory = matched?.category || prefs.category;
+    const summaryNote = zh && matched && !matched.plain_language_summary?.zh ? "官方摘要暂无中文版本，显示英文" : "";
     $("v-meta").textContent = [
-      data.manifest_id ? `Evidence manifest: ${data.manifest_id}` : "",
-      shownCategory ? `Category: ${CATEGORY_LABELS[shownCategory] || shownCategory}` : "",
+      data.manifest_id ? `${zh ? "证据清单" : "Evidence manifest"}: ${data.manifest_id}` : "",
+      shownCategory ? `${zh ? "类别" : "Category"}: ${(zh ? CATEGORY_LABELS_ZH[shownCategory] : CATEGORY_LABELS[shownCategory]) || shownCategory}` : "",
+      summaryNote,
     ].filter(Boolean).join(" · ");
 
     lastResult = {
@@ -1213,7 +1295,7 @@
       const res = await fetch("/api/match", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, lang: "en" }),
+        body: JSON.stringify({ ...payload, lang: apiLang() }),
       });
       if (!res.ok) throw new Error("Match failed");
       const data = await res.json();
@@ -1254,10 +1336,9 @@
   $("v-listen")?.addEventListener("click", () => {
     if (!("speechSynthesis" in window) || !lastResult) return;
     speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(
-      [lastResult.title, lastResult.text, lastResult.record].filter(Boolean).join(". ")
-    );
-    utterance.lang = voiceLang();
+    const spoken = [lastResult.title, lastResult.text, lastResult.record].filter(Boolean).join(". ");
+    const utterance = new SpeechSynthesisUtterance(spoken);
+    utterance.lang = /[\u4e00-\u9fff]/.test(spoken) ? "zh-CN" : voiceLang();
     speechSynthesis.speak(utterance);
   });
 

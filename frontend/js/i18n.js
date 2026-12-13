@@ -32,6 +32,7 @@
       "What people near you are checking. Counts are anonymous — no account, no device ID.": "Apa yang orang berhampiran anda semak. Kiraan tanpa nama — tiada akaun, tiada ID peranti.",
       "Search products or agencies": "Cari produk atau agensi",
       "All": "Semua",
+      "For you": "Untuk anda",
       "Medicine": "Ubat",
       "Devices": "Peranti",
       "No scans yet": "Belum ada imbasan",
@@ -90,6 +91,7 @@
       "What people near you are checking. Counts are anonymous — no account, no device ID.": "สิ่งที่คนใกล้คุณกำลังตรวจสอบ จำนวนไม่ระบุตัวตน — ไม่มีบัญชี ไม่มี ID อุปกรณ์",
       "Search products or agencies": "ค้นหาผลิตภัณฑ์หรือหน่วยงาน",
       "All": "ทั้งหมด",
+      "For you": "สำหรับคุณ",
       "Medicine": "ยา",
       "Devices": "อุปกรณ์",
       "No scans yet": "ยังไม่มีการสแกน",
@@ -115,6 +117,65 @@
       "Copy message": "คัดลอกข้อความ",
       "Send the product name and the official link.": "ส่งชื่อผลิตภัณฑ์และลิงก์ทางการ",
       "No account. Scans, alerts and preferences stay on this device.": "ไม่มีบัญชี การสแกน การแจ้งเตือน และการตั้งค่าอยู่บนอุปกรณ์นี้"
+    },
+    zh: {
+      "Scan": "扫描",
+      "Community": "社区",
+      "Profile": "我的",
+      "Search": "搜索",
+      "Before you scan": "扫描之前",
+      "How to Scan": "如何扫描",
+      "Point the camera at the label. Keep the name and batch in frame.": "将相机对准标签，确保品名和批号在画面内。",
+      "Step two": "第二步",
+      "Check the batch": "核对批号",
+      "Compare the batch on your pack with the one in the notice.": "将包装上的批号与公告中的批号进行比对。",
+      "Step three": "第三步",
+      "Act on the result": "按结果行动",
+      "Read the official notice, then alert the people you shop for.": "阅读官方公告，然后通知你代为购物的人。",
+      "Category": "类别",
+      "See All ›": "查看全部 ›",
+      "Drugs": "药品",
+      "Food": "食品",
+      "Cosmetics": "化妆品",
+      "Medical Devices": "医疗器械",
+      "Scan a label": "扫描标签",
+      "Start camera": "开启相机",
+      "Choose a photo": "选择照片",
+      "Type the name instead": "改为输入名称",
+      "Hide the fields": "隐藏输入栏",
+      "Product name": "产品名称",
+      "Registration number": "注册编号",
+      "Batch number": "批号",
+      "Check": "查询",
+      "What people near you are checking. Counts are anonymous — no account, no device ID.": "你附近的人在查询什么。计数是匿名的——无需账号，也没有设备标识。",
+      "Search products or agencies": "搜索产品或机构",
+      "All": "全部",
+      "For you": "为你推荐",
+      "Medicine": "药品",
+      "Devices": "器械",
+      "No scans yet": "还没有扫描记录",
+      "Community trends appear as people scan. Your scans stay anonymous — no account, no device ID.": "当人们扫描时，社区趋势就会出现。你的扫描记录保持匿名——无需账号，也没有设备标识。",
+      "Scan a product": "扫描产品",
+      "Everything here stays on this device.": "这里的一切都保存在此设备上。",
+      "My scans": "我的扫描",
+      "Clear all my data": "清除我的所有数据",
+      "App": "应用",
+      "About, privacy & terms": "关于、隐私与条款",
+      "Source health": "数据源状态",
+      "Design lab": "设计实验室",
+      "Settings": "设置",
+      "Country": "国家",
+      "Language": "语言",
+      "Notifications": "通知",
+      "No alerts yet": "暂无提醒",
+      "When a product you checked is recalled, it will appear here.": "当你查询过的产品被召回时，会显示在这里。",
+      "Alert others": "通知他人",
+      "Listen": "朗读",
+      "Check another": "再查一件",
+      "Official notice": "官方公告",
+      "Copy message": "复制消息",
+      "Send the product name and the official link.": "发送产品名称和官方链接。",
+      "No account. Scans, alerts and preferences stay on this device.": "无需账号。扫描记录、提醒和偏好设置都保存在此设备上。"
     }
   };
 
@@ -136,6 +197,11 @@
       "status.unavailable": "Senarai rekod tidak tersedia sekarang. Cuba lagi apabila bersambung.",
       "status.readFailed": "Tidak dapat membaca label. Taip butiran sebaliknya.",
       "community.summary": "{n} imbasan merentas {m} produk di {country}",
+      "community.hintNone": "Imbas produk untuk memperibadikan senarai ini.",
+      "community.hint": "Diperibadikan daripada {n} imbasan anda.",
+      "community.reasonCategory": "Kerana anda menyemak {category}",
+      "community.reasonAgency": "Kerana anda menyemak {agency}",
+      "community.reasonOwn": "Anda menyemak ini",
       "community.empty": "Belum ada imbasan di {country}",
       "community.noMatch": "Tiada padanan untuk carian itu.",
       "community.unavailable": "Imbasan komuniti tidak tersedia sekarang.",
@@ -172,6 +238,11 @@
       "status.unavailable": "รายการเรียกคืนไม่พร้อมใช้งานในขณะนี้ ลองอีกครั้งเมื่อเชื่อมต่อ",
       "status.readFailed": "อ่านฉลากไม่ได้ พิมพ์รายละเอียดแทน",
       "community.summary": "{n} การสแกนจาก {m} ผลิตภัณฑ์ใน{country}",
+      "community.hintNone": "สแกนผลิตภัณฑ์เพื่อปรับรายการนี้ให้เหมาะกับคุณ",
+      "community.hint": "ปรับจาก {n} การสแกนของคุณ",
+      "community.reasonCategory": "เพราะคุณตรวจ {category}",
+      "community.reasonAgency": "เพราะคุณตรวจ {agency}",
+      "community.reasonOwn": "คุณตรวจสอบสิ่งนี้",
       "community.empty": "ยังไม่มีการสแกนใน{country}",
       "community.noMatch": "ไม่พบรายการที่ตรงกับการค้นหา",
       "community.unavailable": "การสแกนชุมชนไม่พร้อมใช้งานในขณะนี้",
@@ -190,6 +261,47 @@
       "ui.typeInstead": "พิมพ์ชื่อแทน",
       "ui.hideFields": "ซ่อนช่อง",
       "assistant.scope": "เฉพาะ RecallRadar ไม่มีคำถามส่วนตัว"
+    },
+    zh: {
+      "result.official": "官方公告",
+      "result.red": "在官方召回名单中",
+      "result.possible": "可能匹配",
+      "result.possibleLabel": "核对包装",
+      "result.none": "未找到匹配",
+      "result.noneLabel": "不在已同步名单中",
+      "status.reading": "正在读取标签…",
+      "status.checking": "正在核对官方名单…",
+      "status.read": "标签已读取，正在核对官方名单…",
+      "status.cameraUnavailable": "此浏览器无法使用相机。请选择照片或输入名称。",
+      "status.cameraDenied": "未获得相机权限。请选择照片或输入名称。",
+      "status.cameraHint": "请让产品名称和批号保持在画面内。",
+      "status.needFields": "请先输入产品名称、注册编号或批号。",
+      "status.unavailable": "召回名单暂时不可用。联网后请重试。",
+      "status.readFailed": "无法读取标签。请改为输入信息。",
+      "community.summary": "{country}共 {n} 次扫描，涉及 {m} 件产品",
+      "community.hintNone": "扫描产品以个性化此列表。",
+      "community.hint": "根据你的 {n} 次扫描个性化。",
+      "community.reasonCategory": "因为你检查过{category}",
+      "community.reasonAgency": "因为你检查过{agency}",
+      "community.reasonOwn": "你检查过此产品",
+      "community.empty": "{country}还没有扫描记录",
+      "community.noMatch": "没有符合该搜索的结果。",
+      "community.unavailable": "社区扫描目前不可用。",
+      "community.loading": "正在加载社区扫描…",
+      "notif.noAlerts": "暂无提醒",
+      "notif.body": "当你查询过的产品被召回时，会显示在这里。",
+      "share.note": "发送产品名称和官方链接。",
+      "share.copy": "复制消息",
+      "share.copied": "已复制提醒和链接",
+      "share.copyFailed": "无法复制。",
+      "clear.confirm": "再次点击以清除",
+      "clear.done": "你的扫描记录和提醒已从本设备清除。",
+      "saved.empty": "还没有扫描记录。你查询过的产品会显示在这里。",
+      "ui.startCamera": "开启相机",
+      "ui.takePhoto": "拍照",
+      "ui.typeInstead": "改为输入名称",
+      "ui.hideFields": "隐藏输入栏",
+      "assistant.scope": "仅限 RecallRadar，不回答私人问题。"
     }
   };
 
@@ -207,13 +319,20 @@
       "#input-name": "ชื่อบนบรรจุภัณฑ์",
       "#input-reg": "เลขทะเบียนผลิตภัณฑ์",
       "#input-batch": "รหัสแบตช์หรือล็อต"
+    },
+    zh: {
+      "#app-search": "搜索",
+      "#community-search": "搜索产品或机构",
+      "#input-name": "包装上的名称",
+      "#input-reg": "产品注册编号",
+      "#input-batch": "批号或批次代码"
     }
   };
 
   const originals = new WeakMap();
   let lang = "en-SG";
 
-  const base = () => (lang === "ms" ? "ms" : lang === "th" ? "th" : "");
+  const base = () => (lang === "ms" ? "ms" : lang === "th" ? "th" : lang === "zh" ? "zh" : "");
 
   function translateText() {
     const map = STATIC[base()] || null;
@@ -249,7 +368,7 @@
   }
 
   function apply() {
-    document.documentElement.lang = lang === "ms" ? "ms" : lang === "th" ? "th" : "en-SG";
+    document.documentElement.lang = lang === "ms" ? "ms" : lang === "th" ? "th" : lang === "zh" ? "zh-Hans" : "en-SG";
     translateText();
     applyPlaceholders();
   }

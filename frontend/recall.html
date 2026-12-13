@@ -226,6 +226,12 @@
           <p class="lede">What people near you are checking. Counts are anonymous — no account, no device ID.</p>
           <p class="community-meta" id="community-meta"></p>
 
+          <div class="segmented community-sort" role="group" aria-label="Sort community">
+            <button type="button" data-sort="foryou" aria-pressed="true">For you</button>
+            <button type="button" data-sort="all" aria-pressed="false">All</button>
+          </div>
+          <p class="community-hint" id="community-hint"></p>
+
           <div class="search" style="margin-top: var(--space-4)">
             <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-search"></use></svg>
             <input class="search__input" id="community-search" type="search" placeholder="Search products or agencies" aria-label="Search community" autocomplete="off">
