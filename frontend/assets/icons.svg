@@ -104,6 +104,15 @@
     <path d="M12 7v6"/>
     <circle cx="12" cy="16.5" r="0.9" fill="currentColor" stroke="none"/>
   </symbol>
+  <symbol id="i-unverified" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="32" cy="32" r="27"/>
+    <path d="M20 29h24v16a2.5 2.5 0 0 1-2.5 2.5h-19A2.5 2.5 0 0 1 20 45V29Z"/>
+    <path d="M20 29l-5-5M44 29l5-5"/>
+    <path d="M25 29V20h12"/>
+    <path d="M37 20l5-5"/>
+    <path d="M28.4 36.2a4 4 0 1 1 5.7 3.7c-1 .4-1.6 1.2-1.6 2.3"/>
+    <circle cx="32.4" cy="45.4" r="1.25" fill="currentColor" stroke="none"/>
+  </symbol>
   <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="12" cy="12" r="9"/>
     <path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1Z"/>

@@ -398,6 +398,21 @@
 
 .verdict--neutral .verdict__label { color: var(--ink-3); }
 
+/* Neutral verdict uses the open-box mark instead of a tick. */
+.verdict__seal--icon {
+  border: 0;
+  background: transparent;
+  color: var(--neutral);
+}
+.verdict__mark {
+  width: 72px;
+  height: 72px;
+}
+.verdict--compact .verdict__seal--icon .verdict__mark {
+  width: 52px;
+  height: 52px;
+}
+
 .verdict--compact { padding: var(--space-4); }
 .verdict--compact .verdict__seal {
   width: 52px;
