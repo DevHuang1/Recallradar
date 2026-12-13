@@ -1,8 +1,8 @@
-const CACHE = "recallradar-v1";
+const CACHE = "recallradar-v2";
 const ASSETS = [
   "/recall.html",
   "/about.html",
-  "/sources/",
+  "/sources/index.html",
   "/passport.html",
   "/css/tokens.css",
   "/css/base.css",
@@ -10,6 +10,7 @@ const ASSETS = [
   "/css/app.css",
   "/js/motion.js",
   "/js/app.js",
+  "/js/i18n.js",
   "/assets/logo.png",
   "/assets/icons.svg",
   "/assets/hero.svg",

@@ -58,6 +58,7 @@
         <div class="page-art page-art--scan" data-parallax="0.14" aria-hidden="true">
           <svg class="art-a"><use href="/assets/sketches.svg#sk-camera"></use></svg>
           <svg class="art-b"><use href="/assets/sketches.svg#sk-label"></use></svg>
+          <svg class="art-c"><use href="/assets/sketches.svg#sk-bottle"></use></svg>
         </div>
 
         <div class="view__inner">
@@ -218,6 +219,7 @@
         <div class="page-art page-art--community" data-parallax="0.12" aria-hidden="true">
           <svg class="art-a"><use href="/assets/sketches.svg#sk-people"></use></svg>
           <svg class="art-b"><use href="/assets/sketches.svg#sk-label"></use></svg>
+          <svg class="art-c"><use href="/assets/sketches.svg#sk-basket"></use></svg>
         </div>
         <div class="view__inner">
           <h1>Community</h1>
@@ -257,6 +259,7 @@
         <div class="page-art page-art--profile" data-parallax="0.12" aria-hidden="true">
           <svg class="art-a"><use href="/assets/sketches.svg#sk-shelf"></use></svg>
           <svg class="art-b"><use href="/assets/sketches.svg#sk-people"></use></svg>
+          <svg class="art-c"><use href="/assets/sketches.svg#sk-shield"></use></svg>
         </div>
         <div class="view__inner">
           <h1>Profile</h1>
@@ -282,16 +285,19 @@
 
     <aside class="app-aside" aria-label="Context">
       <section class="aside-card">
+        <svg class="aside-sketch" aria-hidden="true"><use href="/assets/sketches.svg#sk-shelf"></use></svg>
         <h2>Recent checks</h2>
         <div id="aside-scans"></div>
         <a class="btn btn--secondary btn--block" href="#scan">Check a product</a>
       </section>
       <section class="aside-card">
+        <svg class="aside-sketch" aria-hidden="true"><use href="/assets/sketches.svg#sk-lab"></use></svg>
         <h2>Data status</h2>
         <p class="aside-note" id="aside-meta">Loading data status…</p>
         <a class="btn btn--secondary btn--block" href="/sources">Source health</a>
       </section>
       <section class="aside-card">
+        <svg class="aside-sketch" aria-hidden="true"><use href="/assets/sketches.svg#sk-document"></use></svg>
         <h2>Official portals</h2>
         <div class="aside-links">
           <a href="https://verification.fda.gov.ph/" target="_blank" rel="noopener noreferrer">Philippines FDA</a>
@@ -300,6 +306,12 @@
           <a href="https://porta.fda.moph.go.th/fda_search_center_new/" target="_blank" rel="noopener noreferrer">Thailand FDA</a>
           <a href="https://www.hsa.gov.sg/announcements" target="_blank" rel="noopener noreferrer">Singapore HSA</a>
         </div>
+      </section>
+      <section class="aside-card">
+        <svg class="aside-sketch" aria-hidden="true"><use href="/assets/sketches.svg#sk-chat"></use></svg>
+        <h2>Need a hand?</h2>
+        <p class="aside-note">Ask RecallRadar about a scan, a category or a result.</p>
+        <button class="btn btn--secondary btn--block" id="aside-assistant" type="button">Ask the assistant</button>
       </section>
     </aside>
   </div>

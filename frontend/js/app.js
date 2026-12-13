@@ -418,6 +418,7 @@
     if (!alerts.length) {
       const empty = document.createElement("div");
       empty.className = "notif-empty";
+      empty.appendChild(icon("/assets/sketches.svg#sk-bell", "notif-sketch"));
       empty.appendChild(icon("/assets/icons.svg#i-bell"));
       const title = document.createElement("h3");
       title.textContent = t("notif.noAlerts", "No alerts yet");
@@ -1512,6 +1513,9 @@
 
   $("assistant-btn")?.addEventListener("click", () => {
     openSheet("Ask RecallRadar", buildAssistant, $("assistant-btn"));
+  });
+  $("aside-assistant")?.addEventListener("click", () => {
+    openSheet("Ask RecallRadar", buildAssistant, $("aside-assistant"));
   });
 
   /* ---------- Header actions ---------- */

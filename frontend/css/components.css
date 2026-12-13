@@ -714,6 +714,29 @@
   --art-size: 220px;
 }
 
+.page-art--scan .art-c {
+  right: -34px;
+  bottom: 120px;
+  transform: rotate(5deg);
+  --art-size: 160px;
+}
+.page-art--community .art-c {
+  right: -32px;
+  bottom: 30px;
+  transform: rotate(7deg);
+  --art-size: 180px;
+}
+.page-art--profile .art-c {
+  top: 140px;
+  left: -44px;
+  transform: rotate(-6deg);
+  --art-size: 170px;
+}
+
+@media (max-width: 699px) {
+  .page-art .art-c { display: none; }
+}
+
 .page-art--document .art-a {
   top: 40px;
   right: -48px;
