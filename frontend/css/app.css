@@ -181,7 +181,7 @@
 }
 
 .search--grey {
-  background: #ececec;
+  background: var(--surface-tint);
   border-color: transparent;
 }
 .search--grey:focus-within {
@@ -207,7 +207,7 @@
   position: relative;
   min-height: 240px;
   border-radius: 24px;
-  background: #e8f9a8;
+  background: var(--green-100);
   overflow: hidden;
 }
 
@@ -230,7 +230,7 @@
   margin: 0 0 var(--space-1);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  color: #5d7a12;
+  color: var(--green-700);
 }
 .hero h2 {
   margin: 0;
@@ -238,13 +238,13 @@
   font-weight: var(--weight-bold);
   line-height: 1.02;
   letter-spacing: -0.03em;
-  color: #54700f;
+  color: var(--green-700);
 }
 .hero-text {
   margin-top: var(--space-2);
   font-size: var(--text-sm);
   line-height: 1.35;
-  color: #4f6a14;
+  color: var(--ink-2);
 }
 
 .hero-art {
@@ -266,10 +266,10 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #d3dcbc;
+  background: var(--green-200);
   cursor: pointer;
 }
-.hero-dot.is-active { background: #5d7a12; }
+.hero-dot.is-active { background: var(--green-700); }
 
 /* ---------- Category tiles ---------- */
 
@@ -318,7 +318,7 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: #f0f8d4;
+  background: var(--green-100);
   transition: outline-color var(--dur) var(--ease);
 }
 .cat-circle svg { width: 46px; height: 46px; }
