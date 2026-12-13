@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recallradar.local/schemas/products.schema.json",
+  "title": "RecallRadar product records",
+  "description": "One record per official notice. Nothing publishes unless it passes this schema.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "source_id",
+      "source_url",
+      "agency",
+      "category",
+      "product_name",
+      "recall_date",
+      "retrieved_at"
+    ],
+    "properties": {
+      "source_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+      "source_url": { "type": "string", "pattern": "^https://", "maxLength": 2000 },
+      "agency": { "type": "string", "minLength": 1, "maxLength": 160 },
+      "category": {
+        "type": "string",
+        "enum": ["Medicine", "Cosmetic", "Food", "Medical Devices"]
+      },
+      "product_name": { "type": "string", "minLength": 1, "maxLength": 300 },
+      "brand": { "type": "string", "maxLength": 160 },
+      "registration_no": { "type": "string", "maxLength": 80 },
+      "batch_no": { "type": "string", "maxLength": 120 },
+      "hazard": { "type": "string", "maxLength": 300 },
+      "recall_date": { "type": "string", "format": "date" },
+      "retrieved_at": { "type": "string", "format": "date-time" },
+      "counterfeit": {
+        "type": "boolean",
+        "description": "True only when the official notice itself says counterfeit."
+      },
+      "notes": { "type": "string", "maxLength": 1000 }
+    }
+  }
+}

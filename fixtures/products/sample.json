@@ -1,0 +1,25 @@
+[
+  {
+    "source_id": "NPRA-2026-0001",
+    "source_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+    "agency": "Malaysia NPRA",
+    "category": "Cosmetic",
+    "product_name": "La Bliss Skin Brightening Cream",
+    "brand": "La Bliss",
+    "registration_no": "NOT100200697K",
+    "hazard": "Tretinoin",
+    "recall_date": "2026-11-26",
+    "retrieved_at": "2026-12-10T04:23:36Z",
+    "counterfeit": false,
+    "notes": "Example record for validator checks."
+  },
+  {
+    "source_id": "PH-FDA-2026-0002",
+    "source_url": "https://www.fda.gov.ph/feed/",
+    "agency": "Philippines FDA",
+    "category": "Food",
+    "product_name": "E.T.C Cakes & Pastries Pastillas",
+    "recall_date": "2025-10-25",
+    "retrieved_at": "2026-12-10T04:23:36Z"
+  }
+]
