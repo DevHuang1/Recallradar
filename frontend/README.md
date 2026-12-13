@@ -12,6 +12,7 @@ previous interface is reused; the only carried asset is the logo.
 | `css/base.css` | Reset, typography defaults, focus, reduced motion. |
 | `css/components.css` | Buttons, fields, search, chips, verdict seal, lists, tabs/rail, sheet, feedback. All interactive states defined. |
 | `assets/icons.svg` | One original 24px icon sprite (1.75 stroke). |
+| `assets/sketches.svg` | Pencil-style page motifs (camera, label, people, shelf, document, lab, magnifier). Use with `.page-art` at 13%. |
 | `assets/logo.png` | Brand mark (the only asset carried over). |
 | `status/*.html` | Offline, not-found, server-error pages (server-referenced paths). |
 | `index.html` | Temporary redirect to `/lab.html` until the app shell lands. |

@@ -105,6 +105,42 @@
     /* Forced states, lab only */
     .btn--primary[data-demo="hover"] { background: var(--green-600); }
     .btn--primary[data-demo="focus"] { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    /* Sketch demos */
+    .art-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+    @media (max-width: 760px) { .art-grid { grid-template-columns: 1fr; } }
+    .art-demo {
+      position: relative; overflow: hidden; min-height: 230px;
+      padding: var(--space-5);
+      border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--paper);
+    }
+    .art-demo .page-art { opacity: 0.12; }
+    .art-demo .page-art svg { --art-size: 190px; }
+    .art-demo__content { position: relative; z-index: 1; display: grid; gap: var(--space-2); align-content: end; justify-items: start; height: 100%; }
+    .art-demo__content h3 { font-size: var(--text-lg); }
+    .art-demo__content p { color: var(--ink-2); font-size: var(--text-sm); max-width: 32ch; }
+
+    .art-extra { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+    @media (max-width: 620px) { .art-extra { grid-template-columns: 1fr; } }
+    .art-tile {
+      position: relative; overflow: hidden; min-height: 150px;
+      display: grid; align-content: end; gap: 4px;
+      padding: var(--space-4);
+      border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--paper);
+    }
+    .art-tile .page-art { opacity: 0.13; }
+    .art-tile .page-art svg { --art-size: 150px; }
+    .art-tile strong { position: relative; z-index: 1; font-size: var(--text-sm); }
+    .art-tile span { position: relative; z-index: 1; font-size: var(--text-xs); color: var(--ink-3); }
+
+    .art-linework { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+    .art-linework figure {
+      margin: 0; display: grid; justify-items: center; gap: var(--space-2);
+      padding: var(--space-4); min-width: 150px;
+      border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface);
+    }
+    .art-linework svg { width: 136px; height: 136px; color: var(--green-700); opacity: 0.5; }
+    .art-linework figcaption { font-size: var(--text-xs); color: var(--ink-3); }
   </style>
 </head>
 <body>
@@ -125,6 +161,7 @@
       <a href="#type">Type</a>
       <a href="#space">Space &amp; shape</a>
       <a href="#icons">Icons</a>
+      <a href="#sketches">Sketches</a>
       <a href="#actions">Actions</a>
       <a href="#fields">Fields</a>
       <a href="#chips">Chips</a>
@@ -231,6 +268,73 @@
             <div class="icon-cell"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-sliders"></use></svg><span>filter</span></div>
             <div class="icon-cell"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-clock"></use></svg><span>recent</span></div>
             <div class="icon-cell"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-sparkle"></use></svg><span>assistant</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="sketches">
+        <h2>Background sketches</h2>
+        <p class="lede">Pencil-drawn motifs, one per page, held at 13% so they never compete with a label. Double strokes, hatching, no perfect circles — drawn for this product.</p>
+        <div class="demo">
+          <div class="demo-label">At page opacity · Scan / Community / Profile</div>
+          <div class="art-grid">
+            <div class="art-demo page-art--scan">
+              <div class="page-art" aria-hidden="true">
+                <svg class="art-a"><use href="/assets/sketches.svg#sk-camera"></use></svg>
+                <svg class="art-b"><use href="/assets/sketches.svg#sk-label"></use></svg>
+              </div>
+              <div class="art-demo__content">
+                <span class="tag">Scan</span>
+                <h3>Camera and label</h3>
+                <p>The tool you came to use, drawn faintly behind it.</p>
+              </div>
+            </div>
+            <div class="art-demo page-art--community">
+              <div class="page-art" aria-hidden="true">
+                <svg class="art-a"><use href="/assets/sketches.svg#sk-people"></use></svg>
+                <svg class="art-b"><use href="/assets/sketches.svg#sk-label"></use></svg>
+              </div>
+              <div class="art-demo__content">
+                <span class="tag">Community</span>
+                <h3>People and a bag</h3>
+                <p>Neighbours checking together, kept in the background.</p>
+              </div>
+            </div>
+            <div class="art-demo page-art--profile">
+              <div class="page-art" aria-hidden="true">
+                <svg class="art-a"><use href="/assets/sketches.svg#sk-shelf"></use></svg>
+                <svg class="art-b"><use href="/assets/sketches.svg#sk-people"></use></svg>
+              </div>
+              <div class="art-demo__content">
+                <span class="tag">Profile</span>
+                <h3>You and your shelf</h3>
+                <p>Saved products, kept private on this device.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="demo">
+          <div class="demo-label">Other pages</div>
+          <div class="art-extra">
+            <div class="art-tile page-art--document">
+              <div class="page-art" aria-hidden="true"><svg class="art-a"><use href="/assets/sketches.svg#sk-document"></use></svg></div>
+              <strong>Passport</strong>
+              <span>A notice and a stamp</span>
+            </div>
+            <div class="art-tile page-art--lab">
+              <div class="page-art" aria-hidden="true"><svg class="art-a"><use href="/assets/sketches.svg#sk-lab"></use></svg></div>
+              <strong>Sources</strong>
+              <span>A lab flask</span>
+            </div>
+          </div>
+        </div>
+        <div class="demo">
+          <div class="demo-label">Linework at 35%, for inspection</div>
+          <div class="art-linework">
+            <figure><svg aria-hidden="true"><use href="/assets/sketches.svg#sk-camera"></use></svg><figcaption>camera</figcaption></figure>
+            <figure><svg aria-hidden="true"><use href="/assets/sketches.svg#sk-people"></use></svg><figcaption>people</figcaption></figure>
+            <figure><svg aria-hidden="true"><use href="/assets/sketches.svg#sk-shelf"></use></svg><figcaption>shelf</figcaption></figure>
+            <figure><svg aria-hidden="true"><use href="/assets/sketches.svg#sk-magnifier"></use></svg><figcaption>magnifier</figcaption></figure>
           </div>
         </div>
       </section>

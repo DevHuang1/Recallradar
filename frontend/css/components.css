@@ -608,3 +608,87 @@
   color: var(--ink);
   font-weight: var(--weight-semibold);
 }
+
+/* ---------- Page sketches ---------- */
+
+.page-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--green-700);
+  opacity: 0.13;
+}
+
+.page-art svg {
+  position: absolute;
+  width: var(--art-size, 240px);
+  height: var(--art-size, 240px);
+  opacity: 0;
+  animation: art-in 700ms var(--ease-out) forwards;
+}
+
+.page-art svg:nth-child(2) { animation-delay: 120ms; }
+
+@keyframes art-in {
+  to { opacity: 1; }
+}
+
+.page-art--scan .art-a {
+  top: -32px;
+  right: -48px;
+  transform: rotate(7deg);
+  --art-size: 300px;
+}
+.page-art--scan .art-b {
+  bottom: 64px;
+  left: -60px;
+  transform: rotate(-11deg);
+  --art-size: 200px;
+}
+
+.page-art--community .art-a {
+  top: 72px;
+  right: -56px;
+  transform: rotate(-6deg);
+  --art-size: 270px;
+}
+.page-art--community .art-b {
+  bottom: 24px;
+  left: -44px;
+  transform: rotate(9deg);
+  --art-size: 210px;
+}
+
+.page-art--profile .art-a {
+  top: -24px;
+  right: -40px;
+  transform: rotate(5deg);
+  --art-size: 260px;
+}
+.page-art--profile .art-b {
+  bottom: 40px;
+  left: -52px;
+  transform: rotate(-8deg);
+  --art-size: 220px;
+}
+
+.page-art--document .art-a {
+  top: 40px;
+  right: -48px;
+  transform: rotate(8deg);
+  --art-size: 280px;
+}
+
+.page-art--lab .art-a {
+  top: 32px;
+  right: -40px;
+  transform: rotate(-7deg);
+  --art-size: 260px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-art svg { animation: none; opacity: 1; }
+}
+

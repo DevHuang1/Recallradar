@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Pencil-style page sketches. Double strokes + hatching, drawn for RecallRadar. -->
+
+  <symbol id="sk-camera" viewBox="0 0 200 200">
+    <g id="cam-main" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M36 84c-1-12 7-19 19-20l20-1 10-13h28l10 13 22 1c11 1 18 8 18 19l-1 44c0 11-8 18-19 18H55c-11 0-19-7-19-18Z"/>
+      <path d="M74 106c0-15 11-26 26-26s26 11 26 26-11 26-26 26-26-11-26-26Z"/>
+      <path d="M86 106c0-8 6-14 14-14s14 6 14 14-6 14-14 14-14-6-14-14Z"/>
+      <path d="M146 76h14"/>
+      <path d="M52 146h96"/>
+    </g>
+    <use href="#cam-main" transform="translate(2.5 2.2)" stroke-width="1.1" opacity=".32"/>
+    <g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity=".3">
+      <path d="M42 132l14 14M38 124l20 20M35 116l20 20M32 108l20 20"/>
+      <path d="M150 96l12 12M154 90l12 12"/>
+      <path d="M60 52l-10 -9M70 49l-6 -10"/>
+    </g>
+  </symbol>
+
+  <symbol id="sk-label" viewBox="0 0 200 200">
+    <g id="label-main" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M62 70l84 8-6 80-84-8Z"/>
+      <path d="M62 70l13-13 84 8-13 13"/>
+      <path d="M75 57l-6 81"/>
+      <path d="M78 92l48 4-3 30-47-4Z"/>
+      <path d="M85 101l33 3M84 110l27 2"/>
+      <path d="M72 133v10M77 133v10M82 134v9M87 134v9M92 134v9M97 135v9M102 135v8M107 135v8"/>
+    </g>
+    <use href="#label-main" transform="translate(2.4 2)" stroke-width="1.1" opacity=".3"/>
+    <g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity=".3">
+      <path d="M150 88l12 10M153 96l10 8M156 104l8 6"/>
+      <path d="M46 92l-10 8M44 102l-10 8M43 112l-9 7"/>
+    </g>
+  </symbol>
+
+  <symbol id="sk-people" viewBox="0 0 200 200">
+    <g id="people-main" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M40 64c0-10 8-17 18-16 9 1 15 9 13 18-2 8-10 13-18 11-7-2-13-7-13-13Z"/>
+      <path d="M20 134c0-21 17-36 38-36s38 15 38 36"/>
+      <path d="M104 58c0-9 7-15 16-14 8 1 13 8 11 16-2 7-9 11-15 9-6-2-12-6-12-11Z"/>
+      <path d="M92 122c0-18 14-31 30-31 15 0 28 12 29 29"/>
+      <path d="M150 128h30l-3 32h-24Z"/>
+      <path d="M158 128c0-7 5-12 11-12s11 5 11 12"/>
+    </g>
+    <use href="#people-main" transform="translate(2.3 2.1)" stroke-width="1.1" opacity=".3"/>
+    <g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity=".3">
+      <path d="M30 144l16 12M26 138l20 14M24 130l20 14"/>
+      <path d="M120 132l14 10M124 126l12 9"/>
+      <path d="M74 46l-8-9M86 43l-4-10"/>
+    </g>
+  </symbol>
+
+  <symbol id="sk-shelf" viewBox="0 0 200 200">
+    <g id="shelf-main" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M44 62c0-10 8-17 17-17 10 0 17 8 17 17s-8 17-17 17c-10 0-17-8-17-17Z"/>
+      <path d="M18 146c0-24 19-42 43-42s43 18 43 42"/>
+      <path d="M108 78h76M108 128h76"/>
+      <path d="M118 60h11v18h-11Z"/>
+      <path d="M121 60v-6h5v6"/>
+      <path d="M139 66h15v12h-15Z"/>
+      <path d="M162 56h15v22h-15Z"/>
+      <path d="M118 112h13v16h-13Z"/>
+      <path d="M139 106h16v22h-16Z"/>
+      <path d="M162 114h14v14h-14Z"/>
+    </g>
+    <use href="#shelf-main" transform="translate(2.4 2.2)" stroke-width="1.1" opacity=".3"/>
+    <g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity=".3">
+      <path d="M34 154l16 10M30 148l18 12M28 140l18 12"/>
+      <path d="M112 88l12 8M152 88l12 8"/>
+      <path d="M126 40l-6-9M140 42l-3-9"/>
+    </g>
+  </symbol>
+
+  <symbol id="sk-document" viewBox="0 0 200 200">
+    <g id="doc-main" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M58 44l72 6-6 106-72-6Z"/>
+      <path d="M118 46l12 11-11 3"/>
+      <path d="M72 74l46 4M70 90l48 4M68 106l34 3M66 122l26 2"/>
+      <path d="M92 138c0-9 7-16 16-16 9 0 16 7 16 16s-7 16-16 16c-9 0-16-7-16-16Z"/>
+      <path d="M100 138l6 6 10-12"/>
+      <path d="M92 154l-4 14 8-4 6 7 4-14"/>
+    </g>
+    <use href="#doc-main" transform="translate(2.4 2.1)" stroke-width="1.1" opacity=".3"/>
+    <g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity=".3">
+      <path d="M150 60l12 10M154 70l10 8M158 80l8 6"/>
+      <path d="M46 66l-9 8M45 78l-9 8M44 90l-8 7"/>
+    </g>
+  </symbol>
+
+  <symbol id="sk-lab" viewBox="0 0 200 200">
+    <g id="lab-main" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M82 44h24v27l27 62c4 10-2 18-13 18H65c-11 0-17-8-13-18l30-62Z"/>
+      <path d="M89 44v27"/>
+      <path d="M96 44v27"/>
+      <path d="M70 112c12 7 28 7 44-1"/>
+      <path d="M86 126c0-4 3-7 7-7s7 3 7 7-3 7-7 7-7-3-7-7Z"/>
+      <path d="M104 98c0-3 2-5 5-5s5 2 5 5-2 5-5 5-5-2-5-5Z"/>
+      <path d="M78 58h32"/>
+    </g>
+    <use href="#lab-main" transform="translate(2.4 2.1)" stroke-width="1.1" opacity=".3"/>
+    <g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity=".3">
+      <path d="M146 84l12 10M150 94l10 8M154 104l8 6"/>
+      <path d="M52 86l-10 7M50 98l-10 7M49 110l-9 6"/>
+    </g>
+  </symbol>
+
+  <symbol id="sk-magnifier" viewBox="0 0 200 200">
+    <g id="mag-main" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M52 88c0-22 18-40 40-40s40 18 40 40-18 40-40 40-40-18-40-40Z"/>
+      <path d="M62 88c0-17 13-30 30-30s30 13 30 30-13 30-30 30-30-13-30-30Z"/>
+      <path d="M126 126l30 32"/>
+      <path d="M82 88l9 9 16-18"/>
+    </g>
+    <use href="#mag-main" transform="translate(2.5 2.2)" stroke-width="1.1" opacity=".32"/>
+    <g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity=".3">
+      <path d="M138 132l14 16M144 128l14 16"/>
+      <path d="M42 132l14 10M40 142l12 9"/>
+      <path d="M76 40l-8-9M92 36l-4-10"/>
+    </g>
+  </symbol>
+</svg>
