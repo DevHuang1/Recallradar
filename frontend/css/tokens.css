@@ -1,0 +1,87 @@
+/* RecallRadar — design tokens
+   One source of truth. Every value used in the UI must come from here. */
+
+:root {
+  color-scheme: light;
+
+  /* Type — one family, 1.25 scale */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+    Roboto, "Noto Sans Thai", "Noto Sans", Helvetica, Arial, sans-serif;
+  --text-xs: 0.75rem;      /* 12 */
+  --text-sm: 0.875rem;     /* 14 */
+  --text-md: 1rem;         /* 16 */
+  --text-lg: 1.25rem;      /* 20 */
+  --text-xl: 1.5625rem;    /* 25 */
+  --text-2xl: 1.953rem;    /* 31 */
+  --text-3xl: 2.441rem;    /* 39 */
+  --leading-none: 1;
+  --leading-tight: 1.15;
+  --leading-snug: 1.32;
+  --leading-normal: 1.55;
+  --tracking-tight: -0.022em;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Space — 4px base */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* Radius by role */
+  --radius-card: 20px;
+  --radius-control: 14px;
+  --radius-pill: 999px;
+  --radius-sheet: 28px;
+
+  /* Colour — paper, ink, one green ramp, semantic states */
+  --paper: #f6f8f1;
+  --surface: #ffffff;
+  --surface-tint: #eef3e8;
+  --ink: #122a1d;
+  --ink-2: #4c5f53;
+  --ink-3: #5e7266;
+  --line: #dce5d6;
+  --line-strong: #c3d2bb;
+  --green-700: #14663a;
+  --green-600: #1e7f49;
+  --green-500: #2fa35e;
+  --green-300: #8fd3a6;
+  --green-200: #cdebcf;
+  --green-100: #e8f6e8;
+  --green-50: #f2faf2;
+  --danger: #b42318;
+  --danger-soft: #fee4e2;
+  --danger-line: #f5c2be;
+  --warn: #8a5a00;
+  --warn-soft: #fff3d6;
+  --warn-line: #ebd6a6;
+  --neutral: #5b6b62;
+  --neutral-soft: #eef1e9;
+  --focus: var(--green-700);
+
+  /* Elevation — sheets and popovers only */
+  --shadow-pop: 0 8px 24px -10px rgba(18, 42, 29, 0.18);
+  --shadow-sheet: 0 32px 80px -32px rgba(18, 42, 29, 0.42);
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 320ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Layout */
+  --shell: 480px;
+  --rail: 232px;
+  --content-max: 1120px;
+}

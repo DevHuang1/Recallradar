@@ -3,15 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8f1">
   <title>You’re offline · RecallRadar</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <style>
+    .status { display: grid; justify-items: center; gap: var(--space-3); max-width: 380px; margin: 0 auto; padding: var(--space-16) var(--space-5); text-align: center; }
+    .status img { height: 56px; width: auto; }
+  </style>
 </head>
 <body>
-  <main class="center">
-    <p><a class="brand" href="/recall.html"><img class="brand-logo" src="/icons/logo.png" alt="" width="226" height="180">RecallRadar</a></p>
+  <main class="status">
+    <img src="/assets/logo.png" alt="RecallRadar" width="70" height="56">
     <h1>You’re offline</h1>
-    <p class="muted">Connect to the internet and try again. If you’ve opened RecallRadar before, the saved shell may still load.</p>
-    <p><a class="btn" href="/recall.html">Open RecallRadar</a></p>
+    <p style="color:var(--ink-2)">Connect to the internet and try again. Saved scans stay on this device.</p>
+    <a class="btn btn--primary" href="/lab.html">Open RecallRadar</a>
   </main>
 </body>
 </html>
