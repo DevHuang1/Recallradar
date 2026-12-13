@@ -12,7 +12,7 @@
   min-height: 52px;
   padding: 0 var(--space-6);
   border: 1px solid transparent;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
   text-decoration: none;
@@ -35,13 +35,13 @@
 .btn--primary:active { background: var(--green-600); transform: scale(0.985); }
 
 .btn--secondary {
-  background: var(--surface);
-  border-color: var(--line-strong);
+  background: #e9e9eb;
+  border-color: transparent;
   color: var(--ink);
 }
 .btn--secondary:hover {
-  background: var(--green-50);
-  border-color: var(--green-600);
+  background: #dfdfe4;
+  border-color: transparent;
 }
 .btn--secondary:active { transform: scale(0.985); }
 
@@ -170,11 +170,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 52px;
-  padding: 0 var(--space-2) 0 var(--space-4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  min-height: 48px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: 0;
+  border-radius: 12px;
+  background: #e9e9eb;
   transition:
     border-color var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease);
@@ -185,7 +185,6 @@
   color: var(--ink-3);
 }
 .search:focus-within {
-  border-color: var(--green-600);
   box-shadow: 0 0 0 4px var(--green-100);
 }
 .search__input {
@@ -221,21 +220,19 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 var(--space-4);
-  border: 1px solid var(--line-strong);
+  border: 0;
   border-radius: var(--radius-pill);
-  background: var(--surface);
+  background: #e9e9eb;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   white-space: nowrap;
   transition:
     background var(--dur) var(--ease),
-    border-color var(--dur) var(--ease),
     color var(--dur) var(--ease);
 }
-.chip:hover { border-color: var(--green-600); }
+.chip:hover { background: #dfdfe4; }
 .chip[aria-pressed="true"] {
   background: var(--green-700);
-  border-color: var(--green-700);
   color: #ffffff;
 }
 .chip .icon { width: 16px; height: 16px; }
@@ -244,8 +241,8 @@
 
 .card {
   padding: var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border: 0;
+  border-radius: 18px;
   background: var(--surface);
 }
 
@@ -255,8 +252,8 @@
 }
 
 .list {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border: 0;
+  border-radius: 18px;
   background: var(--surface);
   overflow: hidden;
 }

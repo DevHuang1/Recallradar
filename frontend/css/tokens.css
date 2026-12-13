@@ -44,14 +44,14 @@
   --radius-sheet: 28px;
 
   /* Colour — paper, ink, one green ramp, semantic states */
-  --paper: #f6f8f1;
+  --paper: #f3f5f0;
   --surface: #ffffff;
-  --surface-tint: #eef3e8;
-  --ink: #122a1d;
-  --ink-2: #4c5f53;
-  --ink-3: #5e7266;
-  --line: #dce5d6;
-  --line-strong: #c3d2bb;
+  --surface-tint: #eceee8;
+  --ink: #1c1c1e;
+  --ink-2: #6e6e73;
+  --ink-3: #8e8e93;
+  --line: rgba(60, 60, 67, 0.14);
+  --line-strong: rgba(60, 60, 67, 0.22);
   --green-700: #14663a;
   --green-600: #1e7f49;
   --green-500: #2fa35e;

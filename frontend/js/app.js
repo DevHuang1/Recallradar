@@ -329,30 +329,35 @@
     const langLabel = document.createElement("div");
     langLabel.className = "settings-row__label";
     langLabel.textContent = "Language";
-    const langSelect = document.createElement("select");
-    langSelect.className = "select";
-    langSelect.id = "set-language";
-    langSelect.style.maxWidth = "190px";
-    for (const [code, label] of [["en-SG", "English (Singapore)"], ["ms", "Bahasa Melayu"], ["th", "ไทย"]]) {
-      const option = document.createElement("option");
-      option.value = code;
-      option.textContent = label;
-      option.selected = prefs.lang === code;
-      langSelect.appendChild(option);
+    const segmented = document.createElement("div");
+    segmented.className = "segmented";
+    segmented.id = "set-language";
+    segmented.setAttribute("role", "group");
+    segmented.setAttribute("aria-label", "Language");
+    for (const [code, label] of [["en-SG", "English"], ["ms", "Melayu"], ["th", "ไทย"]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.dataset.lang = code;
+      button.setAttribute("aria-pressed", String(prefs.lang === code));
+      button.addEventListener("click", () => {
+        prefs.lang = code;
+        savePrefs();
+        window.RRi18n?.setLang(code);
+        for (const sibling of segmented.children) {
+          sibling.setAttribute("aria-pressed", String(sibling.dataset.lang === code));
+        }
+        renderScans();
+        if (views.community && !views.community.hidden) {
+          trendingLoaded = false;
+          loadTrending(true);
+        }
+        if (camBtnLabel && !live) camBtnLabel.textContent = t("ui.startCamera", "Start camera");
+        typeToggle.textContent = form.hidden ? t("ui.typeInstead", "Type the name instead") : t("ui.hideFields", "Hide the fields");
+      });
+      segmented.appendChild(button);
     }
-    langSelect.addEventListener("change", () => {
-      prefs.lang = langSelect.value;
-      savePrefs();
-      window.RRi18n?.setLang(prefs.lang);
-      renderScans();
-      if (views.community && !views.community.hidden) {
-        trendingLoaded = false;
-        loadTrending(true);
-      }
-      if (camBtnLabel && !live) camBtnLabel.textContent = t("ui.startCamera", "Start camera");
-      typeToggle.textContent = form.hidden ? t("ui.typeInstead", "Type the name instead") : t("ui.hideFields", "Hide the fields");
-    });
-    lang.append(langLabel, langSelect);
+    lang.append(langLabel, segmented);
     body.appendChild(lang);
 
     const links = document.createElement("div");
