@@ -90,6 +90,10 @@ svg {
   white-space: nowrap;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

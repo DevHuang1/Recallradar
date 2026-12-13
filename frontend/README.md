@@ -7,6 +7,8 @@ previous interface is reused; the only carried asset is the logo.
 
 | Path | Role |
 |---|---|
+| `recall.html` + `js/app.js` | **App shell** — Scan (camera-first), Community, Profile. Tabs route by hash; scans save on-device. |
+| `css/app.css` | Shell layout (mobile tab bar / desktop rail), viewfinder, result and profile styles. |
 | `lab.html` | **Design system reference** — colour, type, space, icons, components, states, motion. Nothing here is a screen. |
 | `css/tokens.css` | The single source of truth: type scale, 4px space scale, radius roles, green ramp, semantic colours, motion, layout. |
 | `css/base.css` | Reset, typography defaults, focus, reduced motion. |
@@ -16,7 +18,7 @@ previous interface is reused; the only carried asset is the logo.
 | `assets/sketches.svg` | Pencil-style page motifs (camera, label, people, shelf, document, lab, magnifier). Use with `.page-art` at 13%. |
 | `assets/logo.png` | Brand mark (the only asset carried over). |
 | `status/*.html` | Offline, not-found, server-error pages (server-referenced paths). |
-| `index.html` | Temporary redirect to `/lab.html` until the app shell lands. |
+| `index.html` | Redirect to `/recall.html`. |
 | `tests/`, `heat/`, `*.mjs` | Non-UI logic modules kept only so `./benchmarks/run.sh` stays green. |
 
 ## Rules
@@ -33,5 +35,6 @@ previous interface is reused; the only carried asset is the logo.
 
 ## Next
 
-Approve the lab, then the app shell (Scan / Community / Profile) is built
-on this vocabulary.
+The shell is live. Next: real Community data (anonymous scan counts),
+Profile language/country controls, voice search, and the adaptive
+assistant sheet.

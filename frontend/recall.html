@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8f1">
+  <meta name="description" content="Check food, medicine, and cosmetic labels against official ASEAN recall lists.">
+  <title>RecallRadar</title>
+  <link rel="icon" type="image/png" href="/assets/logo.png">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand-block">
+      <a class="brand" href="#scan"><img class="brand-logo" src="/assets/logo.png" alt="" width="226" height="180">RecallRadar</a>
+      <span class="fresh" data-meta-freshness>Official data</span>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <nav class="app-nav" aria-label="Main">
+      <a class="app-nav__item" href="#scan" data-tab="scan" aria-current="page">
+        <span class="app-nav__icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-scan"></use></svg></span>
+        Scan
+      </a>
+      <a class="app-nav__item" href="#community" data-tab="community">
+        <span class="app-nav__icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-users"></use></svg></span>
+        Community
+      </a>
+      <a class="app-nav__item" href="#profile" data-tab="profile">
+        <span class="app-nav__icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-user"></use></svg></span>
+        Profile
+      </a>
+    </nav>
+
+    <main class="app-main">
+      <!-- SCAN -->
+      <section class="view" id="view-scan">
+        <div class="page-art page-art--scan" data-parallax="0.14" aria-hidden="true">
+          <svg class="art-a"><use href="/assets/sketches.svg#sk-camera"></use></svg>
+          <svg class="art-b"><use href="/assets/sketches.svg#sk-label"></use></svg>
+        </div>
+
+        <div class="view__inner">
+          <h1>Scan a product</h1>
+          <p class="lede">Point the camera at the label. Keep the product name and batch in frame.</p>
+
+          <div class="viewfinder" id="viewfinder">
+            <div class="viewfinder__idle">
+              <svg class="viewfinder__sketch" aria-hidden="true"><use href="/assets/sketches.svg#sk-camera"></use></svg>
+              <p class="viewfinder__hint">Point at the label</p>
+              <p class="viewfinder__sub">Name and batch in frame</p>
+            </div>
+            <video id="vf-video" playsinline muted autoplay hidden></video>
+            <div class="viewfinder__frame" aria-hidden="true"></div>
+          </div>
+
+          <div class="scan-actions">
+            <button class="btn btn--primary" id="cam-btn" type="button">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-camera"></use></svg>
+              <span id="cam-btn-label">Start camera</span>
+            </button>
+            <label class="btn btn--secondary" for="photo">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-image"></use></svg>
+              Choose a photo
+            </label>
+            <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+          </div>
+
+          <p class="status-msg" id="scan-status" role="status"></p>
+
+          <section class="result" id="result" hidden>
+            <div class="verdict" id="verdict-card">
+              <div class="verdict__seal" id="v-seal" aria-hidden="true"></div>
+              <div class="verdict__body">
+                <p class="verdict__label" id="v-label"></p>
+                <h2 class="verdict__title" id="v-title"></h2>
+                <p class="verdict__text" id="v-text"></p>
+                <div class="result__record" id="v-record" hidden></div>
+                <div class="result__actions">
+                  <a class="btn btn--secondary" id="v-notice" href="#" target="_blank" rel="noopener noreferrer" hidden>Official notice <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-external"></use></svg></a>
+                  <button class="btn btn--secondary" id="v-again" type="button">Check another</button>
+                </div>
+                <p class="result__meta" id="v-meta"></p>
+              </div>
+            </div>
+          </section>
+
+          <button class="btn btn--quiet" id="type-toggle" type="button">Type the name instead</button>
+
+          <form class="check-form" id="check-form" hidden>
+            <div class="field">
+              <label class="field__label" for="input-name">Product name</label>
+              <input class="input" id="input-name" type="text" placeholder="Name on the package" autocomplete="off">
+            </div>
+            <div class="field">
+              <label class="field__label" for="input-reg">Registration number</label>
+              <input class="input" id="input-reg" type="text" placeholder="Product registration number" autocomplete="off">
+            </div>
+            <div class="field">
+              <label class="field__label" for="input-batch">Batch number</label>
+              <input class="input" id="input-batch" type="text" placeholder="Batch or lot code" autocomplete="off">
+            </div>
+            <button class="btn btn--primary btn--block" id="check-btn" type="submit" style="margin-top:var(--space-3)">Check</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- COMMUNITY -->
+      <section class="view" id="view-community" hidden>
+        <div class="page-art page-art--community" data-parallax="0.12" aria-hidden="true">
+          <svg class="art-a"><use href="/assets/sketches.svg#sk-people"></use></svg>
+          <svg class="art-b"><use href="/assets/sketches.svg#sk-label"></use></svg>
+        </div>
+        <div class="view__inner">
+          <h1>Community</h1>
+          <p class="lede">What people near you are checking. Anonymous, and kept on your device until you choose otherwise.</p>
+
+          <div class="community-empty">
+            <svg class="sketch" aria-hidden="true"><use href="/assets/sketches.svg#sk-people"></use></svg>
+            <h2>Nothing here yet</h2>
+            <p>Community trends appear as people scan. Your scans stay anonymous — no account, no device ID.</p>
+            <a class="btn btn--secondary" href="#scan">Scan a product</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROFILE -->
+      <section class="view" id="view-profile" hidden>
+        <div class="page-art page-art--profile" data-parallax="0.12" aria-hidden="true">
+          <svg class="art-a"><use href="/assets/sketches.svg#sk-shelf"></use></svg>
+          <svg class="art-b"><use href="/assets/sketches.svg#sk-people"></use></svg>
+        </div>
+        <div class="view__inner">
+          <h1>Profile</h1>
+          <p class="lede">Everything here stays on this device.</p>
+
+          <h2 class="section-title">My scans</h2>
+          <div class="saved" id="saved-list"></div>
+          <p class="status-msg" id="saved-empty">No scans yet. Products you check will appear here.</p>
+          <button class="btn btn--quiet" id="clear-data" type="button">Clear all my data</button>
+
+          <h2 class="section-title">App</h2>
+          <div class="card">
+            <div class="link-list">
+              <a href="/lab.html">Design lab <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-external"></use></svg></a>
+            </div>
+            <p class="status-msg" id="app-meta"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/js/motion.js" defer></script>
+  <script src="/js/app.js" defer></script>
+</body>
+</html>
