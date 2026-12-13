@@ -91,6 +91,10 @@
       if (appMeta) {
         appMeta.textContent = `${meta.record_count.toLocaleString()} official records from ${meta.agencies?.length || 0} agencies. English (Singapore).`;
       }
+      const asideMeta = $("aside-meta");
+      if (asideMeta) {
+        asideMeta.textContent = `${meta.record_count.toLocaleString()} records · ${meta.agencies?.length || 0} agencies · manifest ${meta.manifest_status || "unknown"}`;
+      }
     } catch {}
   }
 
@@ -138,6 +142,35 @@
     return mark;
   }
 
+  function renderAsideScans() {
+    const box = $("aside-scans");
+    if (!box) return;
+    box.replaceChildren();
+    if (!scans.length) {
+      const note = document.createElement("p");
+      note.className = "aside-note";
+      note.textContent = "No checks yet. Your last three will appear here.";
+      box.appendChild(note);
+      return;
+    }
+    for (const scan of scans.slice(0, 3)) {
+      const row = document.createElement("div");
+      row.className = "aside-scan";
+      row.appendChild(markFor(scan.verdict));
+      const body = document.createElement("div");
+      body.className = "aside-scan__body";
+      const name = document.createElement("div");
+      name.className = "aside-scan__name";
+      name.textContent = scan.name;
+      const meta = document.createElement("div");
+      meta.className = "aside-scan__meta";
+      meta.textContent = [scan.agency, scan.date].filter(Boolean).join(" · ");
+      body.append(name, meta);
+      row.appendChild(body);
+      box.appendChild(row);
+    }
+  }
+
   function renderScans() {
     const list = $("saved-list");
     const empty = $("saved-empty");
@@ -145,6 +178,7 @@
     list.replaceChildren();
     if (!scans.length) {
       if (empty) empty.hidden = false;
+      renderAsideScans();
       return;
     }
     if (empty) empty.hidden = true;
@@ -171,6 +205,7 @@
 
       list.appendChild(row);
     }
+    renderAsideScans();
   }
 
   /* ---------- Alerts ---------- */
