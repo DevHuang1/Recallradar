@@ -1,5 +1,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
+  const t = (key, fallback) => window.RRi18n?.t(key, fallback) ?? fallback;
+  const voiceLang = () => (prefs.lang === "ms" ? "ms-MY" : prefs.lang === "th" ? "th-TH" : "en-SG");
+  const fmt = (template, vars) => template.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? "");
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   const icon = (href, cls = "icon") => {
@@ -268,6 +271,7 @@
     sheetTitle.textContent = title;
     sheetBody.replaceChildren();
     build(sheetBody);
+    window.RRi18n?.apply();
     layer.hidden = false;
     document.body.style.overflow = "hidden";
     requestAnimationFrame(() => layer.classList.add("is-open"));
@@ -322,15 +326,33 @@
 
     const lang = document.createElement("div");
     lang.className = "settings-row";
-    const left = document.createElement("div");
-    const name = document.createElement("div");
-    name.className = "settings-row__label";
-    name.textContent = "Language";
-    const note = document.createElement("div");
-    note.className = "settings-note";
-    note.textContent = "English (Singapore)";
-    left.append(name, note);
-    lang.appendChild(left);
+    const langLabel = document.createElement("div");
+    langLabel.className = "settings-row__label";
+    langLabel.textContent = "Language";
+    const langSelect = document.createElement("select");
+    langSelect.className = "select";
+    langSelect.id = "set-language";
+    langSelect.style.maxWidth = "190px";
+    for (const [code, label] of [["en-SG", "English (Singapore)"], ["ms", "Bahasa Melayu"], ["th", "ไทย"]]) {
+      const option = document.createElement("option");
+      option.value = code;
+      option.textContent = label;
+      option.selected = prefs.lang === code;
+      langSelect.appendChild(option);
+    }
+    langSelect.addEventListener("change", () => {
+      prefs.lang = langSelect.value;
+      savePrefs();
+      window.RRi18n?.setLang(prefs.lang);
+      renderScans();
+      if (views.community && !views.community.hidden) {
+        trendingLoaded = false;
+        loadTrending(true);
+      }
+      if (camBtnLabel && !live) camBtnLabel.textContent = t("ui.startCamera", "Start camera");
+      typeToggle.textContent = form.hidden ? t("ui.typeInstead", "Type the name instead") : t("ui.hideFields", "Hide the fields");
+    });
+    lang.append(langLabel, langSelect);
     body.appendChild(lang);
 
     const links = document.createElement("div");
@@ -358,9 +380,9 @@
       empty.className = "notif-empty";
       empty.appendChild(icon("/assets/icons.svg#i-bell"));
       const title = document.createElement("h3");
-      title.textContent = "No alerts yet";
+      title.textContent = t("notif.noAlerts", "No alerts yet");
       const text = document.createElement("p");
-      text.textContent = "When a product you checked is recalled, it will appear here.";
+      text.textContent = t("notif.body", "When a product you checked is recalled, it will appear here.");
       const action = document.createElement("a");
       action.className = "btn btn--secondary";
       action.href = "#scan";
@@ -414,7 +436,7 @@
 
     const note = document.createElement("p");
     note.className = "settings-note";
-    note.textContent = "Send the product name and the official link.";
+    note.textContent = t("share.note", "Send the product name and the official link.");
     body.appendChild(note);
 
     const list = document.createElement("div");
@@ -438,10 +460,10 @@
     const copy = document.createElement("button");
     copy.className = "btn btn--primary btn--block";
     copy.type = "button";
-    copy.textContent = "Copy message";
+    copy.textContent = t("share.copy", "Copy message");
     copy.addEventListener("click", async () => {
       const ok = await copyText(message);
-      showToast(ok ? "Copied the alert and link" : "Could not copy. Select the message manually.");
+      showToast(ok ? t("share.copied", "Copied the alert and link") : t("share.copyFailed", "Could not copy."));
     });
     body.appendChild(copy);
   }
@@ -484,17 +506,26 @@
     const meta = $("community-meta");
     const total = trending.reduce((sum, item) => sum + item.count, 0);
     if (meta) {
-      const scansWord = total === 1 ? "scan" : "scans";
-      const productsWord = trending.length === 1 ? "product" : "products";
-      meta.textContent = trending.length
-        ? `${total} ${scansWord} across ${trending.length} ${productsWord} in ${COUNTRY_NAMES[prefs.country] || prefs.country}`
-        : `No scans yet in ${COUNTRY_NAMES[prefs.country] || prefs.country}`;
+      const countryName = COUNTRY_NAMES[prefs.country] || prefs.country;
+      if (!trending.length) {
+        meta.textContent = fmt(t("community.empty", "No scans yet in {country}"), { country: countryName });
+      } else if (prefs.lang === "en-SG") {
+        const scansWord = total === 1 ? "scan" : "scans";
+        const productsWord = trending.length === 1 ? "product" : "products";
+        meta.textContent = `${total} ${scansWord} across ${trending.length} ${productsWord} in ${countryName}`;
+      } else {
+        meta.textContent = fmt(t("community.summary", "{n} scans across {m} products in {country}"), {
+          n: total,
+          m: trending.length,
+          country: countryName,
+        });
+      }
     }
 
     list.replaceChildren();
     if (!rows.length) {
       if (empty) empty.hidden = false;
-      if (status) status.textContent = query ? "Nothing matches that search." : "";
+      if (status) status.textContent = query ? t("community.noMatch", "Nothing matches that search.") : "";
       return;
     }
     if (empty) empty.hidden = true;
@@ -532,7 +563,7 @@
   async function loadTrending(force = false) {
     if (trendingLoaded && !force) return;
     const status = $("community-status");
-    if (status) status.textContent = "Loading community scans…";
+    if (status) status.textContent = t("community.loading", "Loading community scans…");
     const params = new URLSearchParams();
     params.set("country", prefs.country);
     if (prefs.category) params.set("category", prefs.category);
@@ -546,7 +577,7 @@
       renderTrending();
     } catch {
       trending = [];
-      if (status) status.textContent = "Community scans are unavailable right now.";
+      if (status) status.textContent = t("community.unavailable", "Community scans are unavailable right now.");
       if ($("community-empty")) $("community-empty").hidden = true;
     }
   }
@@ -559,7 +590,7 @@
     mic.hidden = false;
     mic.addEventListener("click", () => {
       const recognition = new SpeechRecognition();
-      recognition.lang = prefs.lang || "en-SG";
+      recognition.lang = voiceLang();
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
       recognition.onstart = () => showToast("Listening…");
@@ -650,7 +681,7 @@
     button.hidden = false;
     button.addEventListener("click", () => {
       const recognition = new SpeechRecognition();
-      recognition.lang = prefs.lang || "en-SG";
+      recognition.lang = voiceLang();
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
       recognition.onstart = () => showToast("Listening…");
@@ -821,12 +852,12 @@
     }
     viewfinder?.classList.remove("is-live");
     live = false;
-    if (camBtnLabel) camBtnLabel.textContent = "Start camera";
+    if (camBtnLabel) camBtnLabel.textContent = t("ui.startCamera", "Start camera");
   }
 
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) {
-      setStatus("Camera is not available in this browser. Choose a photo or type the name instead.", true);
+      setStatus(t("status.cameraUnavailable", "Camera is not available in this browser. Choose a photo or type the name instead."), true);
       return;
     }
     try {
@@ -838,12 +869,12 @@
       await video.play();
       video.hidden = false;
       viewfinder.classList.add("is-live");
-      if (camBtnLabel) camBtnLabel.textContent = "Take photo";
+      if (camBtnLabel) camBtnLabel.textContent = t("ui.takePhoto", "Take photo");
       live = true;
-      setStatus("Keep the product name and batch inside the frame.");
+      setStatus(t("status.cameraHint", "Keep the product name and batch inside the frame."));
     } catch {
       stopCamera();
-      setStatus("Camera permission was not given. Choose a photo or type the name instead.", true);
+      setStatus(t("status.cameraDenied", "Camera permission was not given. Choose a photo or type the name instead."), true);
     }
   }
 
@@ -897,7 +928,7 @@
   function showForm(show) {
     if (!form || !typeToggle) return;
     form.hidden = !show;
-    typeToggle.textContent = show ? "Hide the fields" : "Type the name instead";
+    typeToggle.textContent = show ? t("ui.hideFields", "Hide the fields") : t("ui.typeInstead", "Type the name instead");
   }
 
   typeToggle?.addEventListener("click", () => {
@@ -917,7 +948,7 @@
   };
 
   async function handleImage(dataUrl, mimeType) {
-    setStatus("Reading the label…");
+    setStatus(t("status.reading", "Reading the label…"));
     try {
       const res = await fetch("/api/label-fields", {
         method: "POST",
@@ -934,10 +965,10 @@
       const hasAny = data.product_name || data.registration_no || data.batch_no;
       if (!hasAny) {
         showForm(true);
-        setStatus("Could not read the label. Type the details instead.", true);
+        setStatus(t("status.readFailed", "Could not read the label. Type the details instead."), true);
         return;
       }
-      setStatus("Label read. Checking official lists…");
+      setStatus(t("status.read", "Label read. Checking official lists…"));
       await runMatch({
         product_name: data.product_name || "",
         registration_no: data.registration_no || "",
@@ -945,7 +976,7 @@
       });
     } catch (error) {
       showForm(true);
-      setStatus(error.message || "Could not read the label. Type the details instead.", true);
+      setStatus(t("status.readFailed", "Could not read the label. Type the details instead."), true);
     }
   }
 
@@ -954,10 +985,10 @@
   function renderResult(data, payload) {
     const verdict = data.verdict || "SLATE_GRAY";
     const copy = {
-      RED: { cls: "red", label: "Official notice", title: "On the official list", symbol: "✗" },
-      AMBER: { cls: "amber", label: "Check the pack", title: "Possible match", symbol: "?" },
-      SLATE_GRAY: { cls: "neutral", label: "Not on synced lists", title: "No match found" },
-    }[verdict] || { cls: "neutral", label: "Not on synced lists", title: "No match found" };
+      RED: { cls: "red", label: t("result.official", "Official notice"), title: t("result.red", "On the official list"), symbol: "✗" },
+      AMBER: { cls: "amber", label: t("result.possibleLabel", "Check the pack"), title: t("result.possible", "Possible match"), symbol: "?" },
+      SLATE_GRAY: { cls: "neutral", label: t("result.noneLabel", "Not on synced lists"), title: t("result.none", "No match found") },
+    }[verdict] || { cls: "neutral", label: t("result.noneLabel", "Not on synced lists"), title: t("result.none", "No match found") };
 
     const card = $("verdict-card");
     card.className = `verdict verdict--${copy.cls}`;
@@ -1059,7 +1090,7 @@
   }
 
   async function runMatch(payload) {
-    setStatus("Checking official lists…");
+    setStatus(t("status.checking", "Checking official lists…"));
     try {
       const res = await fetch("/api/match", {
         method: "POST",
@@ -1071,7 +1102,7 @@
       setStatus("");
       renderResult(data, payload);
     } catch {
-      setStatus("The recall list is unavailable right now. Try again when connected.", true);
+      setStatus(t("status.unavailable", "The recall list is unavailable right now. Try again when connected."), true);
     }
   }
 
@@ -1083,7 +1114,7 @@
       batch_no: $("input-batch").value.trim(),
     };
     if (!payload.product_name && !payload.registration_no && !payload.batch_no) {
-      setStatus("Enter a product name, registration number, or batch first.", true);
+      setStatus(t("status.needFields", "Enter a product name, registration number, or batch first."), true);
       $("input-name").focus();
       return;
     }
@@ -1108,7 +1139,7 @@
     const utterance = new SpeechSynthesisUtterance(
       [lastResult.title, lastResult.text, lastResult.record].filter(Boolean).join(". ")
     );
-    utterance.lang = prefs.lang || "en-SG";
+    utterance.lang = voiceLang();
     speechSynthesis.speak(utterance);
   });
 
@@ -1138,7 +1169,7 @@
     const button = event.currentTarget;
     if (!clearArmed) {
       clearArmed = true;
-      button.textContent = "Tap again to clear";
+      button.textContent = t("clear.confirm", "Tap again to clear");
       clearTimer = setTimeout(() => {
         clearArmed = false;
         button.textContent = "Clear all my data";
@@ -1156,7 +1187,7 @@
     } catch {}
     renderScans();
     renderBell();
-    showToast("Your scans and alerts were removed from this device.");
+    showToast(t("clear.done", "Your scans and alerts were removed from this device."));
   });
 
   /* ---------- Header actions ---------- */
@@ -1172,6 +1203,7 @@
 
   scans = loadScans();
   alerts = loadAlerts();
+  window.RRi18n?.setLang(prefs.lang || "en-SG");
   renderScans();
   syncAlerts();
   renderChips();

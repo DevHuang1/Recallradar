@@ -1,0 +1,266 @@
+(() => {
+  const STATIC = {
+    ms: {
+      "Scan": "Imbas",
+      "Community": "Komuniti",
+      "Profile": "Profil",
+      "Search": "Cari",
+      "Before you scan": "Sebelum imbas",
+      "How to Scan": "Cara imbas",
+      "Point the camera at the label. Keep the name and batch in frame.": "Halakan kamera pada label. Pastikan nama dan kelompok dalam bingkai.",
+      "Step two": "Langkah dua",
+      "Check the batch": "Semak kelompok",
+      "Compare the batch on your pack with the one in the notice.": "Bandingkan kelompok pada bungkusan dengan yang dalam notis.",
+      "Step three": "Langkah tiga",
+      "Act on the result": "Bertindak atas hasil",
+      "Read the official notice, then alert the people you shop for.": "Baca notis rasmi, kemudian maklumkan kepada orang yang anda belikan.",
+      "Category": "Kategori",
+      "See All ›": "Lihat semua ›",
+      "Drugs": "Ubat",
+      "Food": "Makanan",
+      "Cosmetics": "Kosmetik",
+      "Medical Devices": "Peranti perubatan",
+      "Scan a label": "Imbas label",
+      "Start camera": "Buka kamera",
+      "Choose a photo": "Pilih foto",
+      "Type the name instead": "Taip nama sebaliknya",
+      "Hide the fields": "Sembunyikan ruang",
+      "Product name": "Nama produk",
+      "Registration number": "Nombor pendaftaran",
+      "Batch number": "Nombor kelompok",
+      "Check": "Semak",
+      "What people near you are checking. Counts are anonymous — no account, no device ID.": "Apa yang orang berhampiran anda semak. Kiraan tanpa nama — tiada akaun, tiada ID peranti.",
+      "Search products or agencies": "Cari produk atau agensi",
+      "All": "Semua",
+      "Medicine": "Ubat",
+      "Devices": "Peranti",
+      "No scans yet": "Belum ada imbasan",
+      "Community trends appear as people scan. Your scans stay anonymous — no account, no device ID.": "Trend komuniti muncul apabila orang mengimbas. Imbasan anda kekal tanpa nama — tiada akaun, tiada ID peranti.",
+      "Scan a product": "Imbas produk",
+      "Everything here stays on this device.": "Semua di sini kekal pada peranti ini.",
+      "My scans": "Imbasan saya",
+      "Clear all my data": "Padam semua data saya",
+      "App": "Aplikasi",
+      "About, privacy & terms": "Perihal, privasi & terma",
+      "Source health": "Kesihatan sumber",
+      "Design lab": "Makmal reka bentuk",
+      "Settings": "Tetapan",
+      "Country": "Negara",
+      "Language": "Bahasa",
+      "Notifications": "Pemberitahuan",
+      "No alerts yet": "Belum ada makluman",
+      "When a product you checked is recalled, it will appear here.": "Apabila produk yang anda semak ditarik balik, ia akan muncul di sini.",
+      "Alert others": "Maklumkan orang lain",
+      "Listen": "Dengar",
+      "Check another": "Semak lagi",
+      "Official notice": "Notis rasmi",
+      "Copy message": "Salin mesej",
+      "Send the product name and the official link.": "Hantar nama produk dan pautan rasmi.",
+      "No account. Scans, alerts and preferences stay on this device.": "Tiada akaun. Imbasan, makluman dan pilihan kekal pada peranti ini."
+    },
+    th: {
+      "Scan": "สแกน",
+      "Community": "ชุมชน",
+      "Profile": "โปรไฟล์",
+      "Search": "ค้นหา",
+      "Before you scan": "ก่อนสแกน",
+      "How to Scan": "วิธีสแกน",
+      "Point the camera at the label. Keep the name and batch in frame.": "หันกล้องไปที่ฉลาก ให้ชื่อและแบตช์อยู่ในกรอบ",
+      "Step two": "ขั้นที่สอง",
+      "Check the batch": "ตรวจสอบแบตช์",
+      "Compare the batch on your pack with the one in the notice.": "เทียบแบตช์บนบรรจุภัณฑ์กับที่ระบุในประกาศ",
+      "Step three": "ขั้นที่สาม",
+      "Act on the result": "จัดการกับผลลัพธ์",
+      "Read the official notice, then alert the people you shop for.": "อ่านประกาศทางการ แล้วแจ้งคนที่คุณซื้อให้",
+      "Category": "หมวดหมู่",
+      "See All ›": "ดูทั้งหมด ›",
+      "Drugs": "ยา",
+      "Food": "อาหาร",
+      "Cosmetics": "เครื่องสำอาง",
+      "Medical Devices": "อุปกรณ์การแพทย์",
+      "Scan a label": "สแกนฉลาก",
+      "Start camera": "เปิดกล้อง",
+      "Choose a photo": "เลือกรูป",
+      "Type the name instead": "พิมพ์ชื่อแทน",
+      "Hide the fields": "ซ่อนช่อง",
+      "Product name": "ชื่อผลิตภัณฑ์",
+      "Registration number": "เลขทะเบียน",
+      "Batch number": "หมายเลขแบตช์",
+      "Check": "ตรวจสอบ",
+      "What people near you are checking. Counts are anonymous — no account, no device ID.": "สิ่งที่คนใกล้คุณกำลังตรวจสอบ จำนวนไม่ระบุตัวตน — ไม่มีบัญชี ไม่มี ID อุปกรณ์",
+      "Search products or agencies": "ค้นหาผลิตภัณฑ์หรือหน่วยงาน",
+      "All": "ทั้งหมด",
+      "Medicine": "ยา",
+      "Devices": "อุปกรณ์",
+      "No scans yet": "ยังไม่มีการสแกน",
+      "Community trends appear as people scan. Your scans stay anonymous — no account, no device ID.": "เทรนด์ชุมชนจะปรากฏเมื่อมีการสแกน การสแกนของคุณไม่ระบุตัวตน — ไม่มีบัญชี ไม่มี ID อุปกรณ์",
+      "Scan a product": "สแกนผลิตภัณฑ์",
+      "Everything here stays on this device.": "ทุกอย่างที่นี่อยู่บนอุปกรณ์นี้",
+      "My scans": "การสแกนของฉัน",
+      "Clear all my data": "ลบข้อมูลทั้งหมดของฉัน",
+      "App": "แอป",
+      "About, privacy & terms": "เกี่ยวกับ ความเป็นส่วนตัว และข้อกำหนด",
+      "Source health": "สุขภาพแหล่งข้อมูล",
+      "Design lab": "ห้องทดลองการออกแบบ",
+      "Settings": "การตั้งค่า",
+      "Country": "ประเทศ",
+      "Language": "ภาษา",
+      "Notifications": "การแจ้งเตือน",
+      "No alerts yet": "ยังไม่มีการแจ้งเตือน",
+      "When a product you checked is recalled, it will appear here.": "เมื่อผลิตภัณฑ์ที่คุณตรวจสอบถูกเรียกคืน จะปรากฏที่นี่",
+      "Alert others": "แจ้งผู้อื่น",
+      "Listen": "ฟัง",
+      "Check another": "ตรวจสอบรายการอื่น",
+      "Official notice": "ประกาศทางการ",
+      "Copy message": "คัดลอกข้อความ",
+      "Send the product name and the official link.": "ส่งชื่อผลิตภัณฑ์และลิงก์ทางการ",
+      "No account. Scans, alerts and preferences stay on this device.": "ไม่มีบัญชี การสแกน การแจ้งเตือน และการตั้งค่าอยู่บนอุปกรณ์นี้"
+    }
+  };
+
+  const DYNAMIC = {
+    ms: {
+      "result.official": "Notis rasmi",
+      "result.red": "Dalam senarai rasmi",
+      "result.possible": "Kemungkinan padanan",
+      "result.possibleLabel": "Semak bungkusan",
+      "result.none": "Tiada padanan",
+      "result.noneLabel": "Tiada dalam senarai disegerakkan",
+      "status.reading": "Membaca label…",
+      "status.checking": "Menyemak senarai rasmi…",
+      "status.read": "Label dibaca. Menyemak senarai rasmi…",
+      "status.cameraUnavailable": "Kamera tidak tersedia dalam pelayar ini. Pilih foto atau taip nama.",
+      "status.cameraDenied": "Kebenaran kamera tidak diberikan. Pilih foto atau taip nama.",
+      "status.cameraHint": "Pastikan nama produk dan kelompok dalam bingkai.",
+      "status.needFields": "Masukkan nama produk, nombor pendaftaran atau kelompok dahulu.",
+      "status.unavailable": "Senarai rekod tidak tersedia sekarang. Cuba lagi apabila bersambung.",
+      "status.readFailed": "Tidak dapat membaca label. Taip butiran sebaliknya.",
+      "community.summary": "{n} imbasan merentas {m} produk di {country}",
+      "community.empty": "Belum ada imbasan di {country}",
+      "community.noMatch": "Tiada padanan untuk carian itu.",
+      "community.unavailable": "Imbasan komuniti tidak tersedia sekarang.",
+      "community.loading": "Memuatkan imbasan komuniti…",
+      "notif.noAlerts": "Belum ada makluman",
+      "notif.body": "Apabila produk yang anda semak ditarik balik, ia akan muncul di sini.",
+      "share.note": "Hantar nama produk dan pautan rasmi.",
+      "share.copy": "Salin mesej",
+      "share.copied": "Makluman dan pautan disalin",
+      "share.copyFailed": "Tidak dapat menyalin.",
+      "clear.confirm": "Ketik lagi untuk padam",
+      "clear.done": "Imbasan dan makluman anda telah dipadam dari peranti ini.",
+      "saved.empty": "Belum ada imbasan. Produk yang anda semak akan muncul di sini.",
+      "ui.startCamera": "Buka kamera",
+      "ui.takePhoto": "Ambil foto",
+      "ui.typeInstead": "Taip nama sebaliknya",
+      "ui.hideFields": "Sembunyikan ruang"
+    },
+    th: {
+      "result.official": "ประกาศทางการ",
+      "result.red": "อยู่ในรายการทางการ",
+      "result.possible": "อาจตรงกัน",
+      "result.possibleLabel": "ตรวจสอบบรรจุภัณฑ์",
+      "result.none": "ไม่พบรายการที่ตรงกัน",
+      "result.noneLabel": "ไม่อยู่ในรายการที่ซิงค์",
+      "status.reading": "กำลังอ่านฉลาก…",
+      "status.checking": "กำลังตรวจสอบรายการทางการ…",
+      "status.read": "อ่านฉลากแล้ว กำลังตรวจสอบรายการทางการ…",
+      "status.cameraUnavailable": "กล้องไม่พร้อมใช้งานในเบราว์เซอร์นี้ เลือกรูปหรือพิมพ์ชื่อแทน",
+      "status.cameraDenied": "ไม่ได้รับอนุญาตให้ใช้กล้อง เลือกรูปหรือพิมพ์ชื่อแทน",
+      "status.cameraHint": "ให้ชื่อผลิตภัณฑ์และแบตช์อยู่ในกรอบ",
+      "status.needFields": "กรอกชื่อผลิตภัณฑ์ เลขทะเบียน หรือแบตช์ก่อน",
+      "status.unavailable": "รายการเรียกคืนไม่พร้อมใช้งานในขณะนี้ ลองอีกครั้งเมื่อเชื่อมต่อ",
+      "status.readFailed": "อ่านฉลากไม่ได้ พิมพ์รายละเอียดแทน",
+      "community.summary": "{n} การสแกนจาก {m} ผลิตภัณฑ์ใน{country}",
+      "community.empty": "ยังไม่มีการสแกนใน{country}",
+      "community.noMatch": "ไม่พบรายการที่ตรงกับการค้นหา",
+      "community.unavailable": "การสแกนชุมชนไม่พร้อมใช้งานในขณะนี้",
+      "community.loading": "กำลังโหลดการสแกนชุมชน…",
+      "notif.noAlerts": "ยังไม่มีการแจ้งเตือน",
+      "notif.body": "เมื่อผลิตภัณฑ์ที่คุณตรวจสอบถูกเรียกคืน จะปรากฏที่นี่",
+      "share.note": "ส่งชื่อผลิตภัณฑ์และลิงก์ทางการ",
+      "share.copy": "คัดลอกข้อความ",
+      "share.copied": "คัดลอกการแจ้งเตือนและลิงก์แล้ว",
+      "share.copyFailed": "คัดลอกไม่ได้",
+      "clear.confirm": "แตะอีกครั้งเพื่อลบ",
+      "clear.done": "ลบการสแกนและการแจ้งเตือนจากอุปกรณ์นี้แล้ว",
+      "saved.empty": "ยังไม่มีการสแกน ผลิตภัณฑ์ที่คุณตรวจสอบจะปรากฏที่นี่",
+      "ui.startCamera": "เปิดกล้อง",
+      "ui.takePhoto": "ถ่ายภาพ",
+      "ui.typeInstead": "พิมพ์ชื่อแทน",
+      "ui.hideFields": "ซ่อนช่อง"
+    }
+  };
+
+  const PLACEHOLDERS = {
+    ms: {
+      "#app-search": "Cari",
+      "#community-search": "Cari produk atau agensi",
+      "#input-name": "Nama pada bungkusan",
+      "#input-reg": "Nombor pendaftaran produk",
+      "#input-batch": "Kod kelompok atau lot"
+    },
+    th: {
+      "#app-search": "ค้นหา",
+      "#community-search": "ค้นหาผลิตภัณฑ์หรือหน่วยงาน",
+      "#input-name": "ชื่อบนบรรจุภัณฑ์",
+      "#input-reg": "เลขทะเบียนผลิตภัณฑ์",
+      "#input-batch": "รหัสแบตช์หรือล็อต"
+    }
+  };
+
+  const originals = new WeakMap();
+  let lang = "en-SG";
+
+  const base = () => (lang === "ms" ? "ms" : lang === "th" ? "th" : "");
+
+  function translateText() {
+    const map = STATIC[base()] || null;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest("script, style, textarea, [data-no-i18n]")) continue;
+      if (!originals.has(node)) originals.set(node, node.nodeValue);
+      const original = originals.get(node);
+      const key = original.trim();
+      if (!key) continue;
+      const translated = map ? map[key] : null;
+      if (translated) {
+        const lead = original.match(/^\s*/)[0];
+        const trail = original.match(/\s*$/)[0];
+        node.nodeValue = lead + translated + trail;
+      } else {
+        node.nodeValue = original;
+      }
+    }
+  }
+
+  function applyPlaceholders() {
+    const map = PLACEHOLDERS[base()] || null;
+    for (const [selector, fallback] of Object.entries(PLACEHOLDERS.ms)) {
+      const el = document.querySelector(selector);
+      if (!el) continue;
+      if (!el.dataset.originalPh) el.dataset.originalPh = el.getAttribute("placeholder") || fallback;
+      el.setAttribute("placeholder", map ? map[selector] || fallback : el.dataset.originalPh);
+    }
+  }
+
+  function apply() {
+    document.documentElement.lang = lang === "ms" ? "ms" : lang === "th" ? "th" : "en-SG";
+    translateText();
+    applyPlaceholders();
+  }
+
+  function t(key, fallback) {
+    const map = DYNAMIC[base()];
+    return (map && map[key]) || fallback || key;
+  }
+
+  function setLang(next) {
+    lang = next || "en-SG";
+    apply();
+  }
+
+  window.RRi18n = { setLang, t, apply, current: () => lang };
+})();
