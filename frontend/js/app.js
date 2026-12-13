@@ -1195,6 +1195,211 @@
     showToast(t("clear.done", "Your scans and alerts were removed from this device."));
   });
 
+  /* ---------- Assistant ---------- */
+
+  const assistantHistory = [];
+  let assistantThread = null;
+  let assistantInput = null;
+
+  function assistantContext() {
+    return {
+      lang: prefs.lang,
+      country: prefs.country,
+      category: prefs.category,
+      scans: scans.slice(0, 8).map((scan) => ({
+        name: scan.name,
+        verdict: scan.verdict,
+        agency: scan.agency,
+        category: scan.category,
+      })),
+    };
+  }
+
+  function assistantNode(block) {
+    if (!block || typeof block !== "object") return null;
+    if (block.type === "text") {
+      const node = document.createElement("p");
+      node.className = "assistant-msg assistant-msg--bot";
+      node.textContent = block.text || "";
+      return node;
+    }
+    if (block.type === "card") {
+      const node = document.createElement("div");
+      node.className = `assistant-card assistant-card--${block.tone || "neutral"}`;
+      if (block.title) {
+        const title = document.createElement("h3");
+        title.textContent = block.title;
+        node.appendChild(title);
+      }
+      if (block.body) {
+        const body = document.createElement("p");
+        body.textContent = block.body;
+        node.appendChild(body);
+      }
+      return node;
+    }
+    if (block.type === "actions" && Array.isArray(block.actions)) {
+      const node = document.createElement("div");
+      node.className = "assistant-actions";
+      for (const action of block.actions) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn--secondary";
+        button.textContent = action.label || "";
+        button.addEventListener("click", () => applyAssistantAction(action));
+        node.appendChild(button);
+      }
+      return node;
+    }
+    return null;
+  }
+
+  function appendAssistantBlocks(container, blocks) {
+    for (const block of blocks || []) {
+      const node = assistantNode(block);
+      if (node) container.appendChild(node);
+    }
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function applyAssistantAction(action) {
+    if (action.kind === "set_category") {
+      prefs.category = action.value;
+      savePrefs();
+      renderCatTiles();
+      renderChips();
+      trendingLoaded = false;
+      showToast(`Watching ${CATEGORY_LABELS[action.value] || action.value}`);
+    } else if (action.kind === "set_country") {
+      prefs.country = action.value;
+      savePrefs();
+      showToast("Country updated");
+      if (views.community && !views.community.hidden) loadTrending(true);
+    }
+    closeSheet();
+  }
+
+  function buildAssistant(body) {
+    const red = scans.filter((scan) => scan.verdict === "RED").length;
+    const intro = document.createElement("p");
+    intro.className = "settings-note";
+    intro.textContent = scans.length
+      ? `You have checked ${scans.length} product${scans.length === 1 ? "" : "s"}. ${red} ${red === 1 ? "is" : "are"} on official recall lists.`
+      : "Ask about a product, a category, or what a result means.";
+    body.appendChild(intro);
+
+    const suggestions = document.createElement("div");
+    suggestions.className = "assistant-suggestions";
+    for (const prompt of [
+      "What should I do about my last scan?",
+      "Alert me about cosmetics",
+      "What does no match mean?",
+    ]) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip";
+      chip.textContent = prompt;
+      chip.addEventListener("click", () => sendAssistant(prompt));
+      suggestions.appendChild(chip);
+    }
+    body.appendChild(suggestions);
+
+    const thread = document.createElement("div");
+    thread.className = "assistant-thread";
+    assistantThread = thread;
+    body.appendChild(thread);
+
+    if (scans.length) {
+      const last = scans[0];
+      const card = assistantNode({
+        type: "card",
+        title: `Last check: ${last.name}`,
+        body: [last.agency, last.category, last.verdict].filter(Boolean).join(" · "),
+        tone: last.verdict === "RED" ? "danger" : last.verdict === "AMBER" ? "warn" : "neutral",
+      });
+      if (card) thread.appendChild(card);
+    }
+
+    const row = document.createElement("div");
+    row.className = "assistant-input";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.id = "assistant-input";
+    input.placeholder = "Ask RecallRadar";
+    input.setAttribute("aria-label", "Ask RecallRadar");
+    assistantInput = input;
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        sendAssistant(input.value);
+      }
+    });
+    const mic = document.createElement("button");
+    mic.type = "button";
+    mic.className = "icon-btn";
+    mic.setAttribute("aria-label", "Ask by voice");
+    mic.appendChild(icon("/assets/icons.svg#i-mic"));
+    attachVoice(mic, input, () => {});
+    const send = document.createElement("button");
+    send.type = "button";
+    send.className = "assistant-send";
+    send.setAttribute("aria-label", "Send");
+    send.appendChild(icon("/assets/icons.svg#i-chevron-right"));
+    send.addEventListener("click", () => sendAssistant(input.value));
+    row.append(input, mic, send);
+    body.appendChild(row);
+    setTimeout(() => input.focus(), 60);
+  }
+
+  async function sendAssistant(text) {
+    const message = String(text || "").trim();
+    if (!message || !assistantThread) return;
+    if (assistantInput) assistantInput.value = "";
+
+    const user = document.createElement("p");
+    user.className = "assistant-msg assistant-msg--user";
+    user.textContent = message;
+    assistantThread.appendChild(user);
+
+    const thinking = document.createElement("p");
+    thinking.className = "assistant-msg assistant-msg--bot";
+    thinking.textContent = "Thinking…";
+    assistantThread.appendChild(thinking);
+    assistantThread.scrollTop = assistantThread.scrollHeight;
+
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message,
+          context: assistantContext(),
+          history: assistantHistory.slice(-6),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      thinking.remove();
+      if (!res.ok) throw new Error("unavailable");
+      const blocks = Array.isArray(data.blocks) ? data.blocks : [];
+      appendAssistantBlocks(assistantThread, blocks);
+      assistantHistory.push(
+        { role: "user", content: message },
+        { role: "assistant", content: blocks.map((block) => block.text || block.title || "").join(" ") }
+      );
+    } catch {
+      thinking.remove();
+      const error = document.createElement("p");
+      error.className = "assistant-msg assistant-msg--bot";
+      error.textContent = "The assistant is unavailable right now. Try again in a moment.";
+      assistantThread.appendChild(error);
+    }
+    assistantThread.scrollTop = assistantThread.scrollHeight;
+  }
+
+  $("assistant-btn")?.addEventListener("click", () => {
+    openSheet("Ask RecallRadar", buildAssistant, $("assistant-btn"));
+  });
+
   /* ---------- Header actions ---------- */
 
   $("settings-btn")?.addEventListener("click", () => {

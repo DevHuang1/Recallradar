@@ -1,4 +1,5 @@
 mod a2ui;
+mod assistant;
 mod audit;
 mod bots;
 mod community;
@@ -4106,6 +4107,12 @@ async fn main() {
         .route(
             "/api/a2ui/chat",
             post(a2ui_chat)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+        )
+        .route(
+            "/api/assistant",
+            post(assistant::answer)
                 .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
                 .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
         )
