@@ -856,6 +856,7 @@
       video.hidden = true;
     }
     viewfinder?.classList.remove("is-live");
+    viewfinder?.setAttribute("aria-label", "Start camera");
     live = false;
     if (camBtnLabel) camBtnLabel.textContent = t("ui.startCamera", "Start camera");
   }
@@ -874,6 +875,7 @@
       await video.play();
       video.hidden = false;
       viewfinder.classList.add("is-live");
+      viewfinder.setAttribute("aria-label", "Take photo");
       if (camBtnLabel) camBtnLabel.textContent = t("ui.takePhoto", "Take photo");
       live = true;
       setStatus(t("status.cameraHint", "Keep the product name and batch inside the frame."));
@@ -903,6 +905,14 @@
     const frame = captureFrame();
     stopCamera();
     if (frame) handleImage(frame, "image/jpeg");
+  });
+
+  viewfinder?.addEventListener("click", () => camBtn?.click());
+  viewfinder?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      camBtn?.click();
+    }
   });
 
   $("photo")?.addEventListener("change", async (event) => {
@@ -1317,7 +1327,11 @@
       const card = assistantNode({
         type: "card",
         title: `Last check: ${last.name}`,
-        body: [last.agency, last.category, last.verdict].filter(Boolean).join(" · "),
+        body: [
+          last.agency,
+          last.category,
+          last.verdict === "RED" ? "Recalled" : last.verdict === "AMBER" ? "Possible match" : "Not on synced lists",
+        ].filter(Boolean).join(" · "),
         tone: last.verdict === "RED" ? "danger" : last.verdict === "AMBER" ? "warn" : "neutral",
       });
       if (card) thread.appendChild(card);

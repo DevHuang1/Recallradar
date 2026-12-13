@@ -22,6 +22,9 @@
         <span class="fresh" data-meta-freshness>Official data</span>
       </div>
       <div class="app-header__actions">
+        <button class="icon-btn" id="assistant-btn" type="button" aria-label="Ask RecallRadar" title="Ask RecallRadar">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-sparkle"></use></svg>
+        </button>
         <button class="icon-btn" id="notif-btn" type="button" aria-label="Notifications" title="Notifications">
           <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-bell"></use></svg>
           <span class="icon-btn__dot" id="notif-dot" hidden></span>
@@ -131,14 +134,16 @@
           <div id="scanner-area">
             <h2 class="section-title">Scan a label</h2>
 
-            <div class="viewfinder" id="viewfinder">
+            <div class="viewfinder" id="viewfinder" role="button" tabindex="0" aria-label="Start camera">
             <div class="viewfinder__idle">
               <svg class="viewfinder__sketch" aria-hidden="true"><use href="/assets/sketches.svg#sk-camera"></use></svg>
               <p class="viewfinder__hint">Point at the label</p>
               <p class="viewfinder__sub">Name and batch in frame</p>
+              <span class="viewfinder__cta"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-camera"></use></svg> Tap to scan</span>
             </div>
             <video id="vf-video" playsinline muted autoplay hidden></video>
             <div class="viewfinder__frame" aria-hidden="true"></div>
+            <div class="viewfinder__shutter" aria-hidden="true"></div>
           </div>
 
           <div class="scan-actions">
@@ -268,10 +273,6 @@
       </section>
     </main>
   </div>
-
-  <button class="assistant-fab" id="assistant-btn" type="button" aria-label="Ask RecallRadar" title="Ask RecallRadar">
-    <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-sparkle"></use></svg>
-  </button>
 
   <div class="sheet-layer" id="sheet-layer" hidden>
     <div class="sheet-backdrop" data-close-sheet></div>
