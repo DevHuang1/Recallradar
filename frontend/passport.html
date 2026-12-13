@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8f1">
+  <title>Evidence Passport · RecallRadar</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .doc { max-width: 640px; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-16); }
+    .doc h1 { font-size: clamp(1.9rem, 4.4vw, 2.2rem); letter-spacing: -0.04em; }
+    .doc p { color: var(--ink-2); margin-top: var(--space-3); }
+    .facts { display: grid; gap: var(--space-2) var(--space-5); margin: var(--space-5) 0 0; }
+    .facts dt { color: var(--ink-3); font-size: var(--text-xs); font-weight: 600; }
+    .facts dd { margin: 0 0 var(--space-3); overflow-wrap: anywhere; font-size: var(--text-sm); }
+    .doc .verdict { margin-top: var(--space-5); }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <div class="brand-block">
+        <a class="brand" href="/recall.html"><img class="brand-logo" src="/assets/logo.png" alt="" width="226" height="180">RecallRadar</a>
+        <span class="fresh">Evidence Passport</span>
+      </div>
+      <a class="btn btn--quiet" href="/recall.html">Back</a>
+    </div>
+  </header>
+
+  <main class="doc">
+    <h1>Evidence Passport</h1>
+    <p>The recorded evidence behind one product check. It is a hash-backed record of what the registry said at that moment, not a guarantee that a product is safe.</p>
+    <p class="status-msg" id="status" role="status">Loading…</p>
+
+    <section id="content" hidden>
+      <div class="verdict" id="verdict-card">
+        <div class="verdict__seal" id="seal" aria-hidden="true"></div>
+        <div class="verdict__body">
+          <p class="verdict__label" id="label"></p>
+          <h2 class="verdict__title" id="title"></h2>
+          <p class="verdict__text" id="text"></p>
+        </div>
+      </div>
+      <dl class="facts" id="facts"></dl>
+      <div id="record"></div>
+    </section>
+  </main>
+
+  <script>
+    (async () => {
+      const status = document.getElementById("status");
+      const code = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
+      const safe = (value) => typeof value === "string" && value.startsWith("https://");
+      try {
+        const res = await fetch(`/api/passports/${encodeURIComponent(code)}`);
+        if (!res.ok) throw new Error("not found");
+        const p = await res.json();
+        status.textContent = "";
+        document.getElementById("content").hidden = false;
+
+        const verdict = String(p.verdict || "").toUpperCase();
+        const cls = verdict === "RED" ? "red" : verdict === "AMBER" ? "amber" : "neutral";
+        const card = document.getElementById("verdict-card");
+        card.className = `verdict verdict--${cls}`;
+        const seal = document.getElementById("seal");
+        if (verdict === "RED" || verdict === "AMBER") {
+          seal.textContent = verdict === "RED" ? "✗" : "?";
+        } else {
+          seal.classList.add("verdict__seal--icon");
+          const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg.setAttribute("class", "verdict__mark");
+          const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+          use.setAttribute("href", "/assets/icons.svg#i-unverified");
+          svg.appendChild(use);
+          seal.appendChild(svg);
+        }
+        document.getElementById("label").textContent = verdict === "RED" ? "Official notice" : verdict === "AMBER" ? "Possible match" : "Not on synced lists";
+        document.getElementById("title").textContent = p.matched_record?.product_name || p.verdict_label || "Evidence passport";
+        document.getElementById("text").textContent = p.signoff_status && p.signoff_status !== "not_reviewed" ? `Regulator review: ${p.signoff_status}` : "No regulator review has been recorded for this check.";
+
+        const facts = document.getElementById("facts");
+        const add = (label, value) => {
+          if (value === undefined || value === null || value === "") return;
+          const dt = document.createElement("dt");
+          dt.textContent = label;
+          const dd = document.createElement("dd");
+          dd.textContent = Array.isArray(value) ? value.join(", ") : String(value);
+          facts.append(dt, dd);
+        };
+        add("Code", p.code);
+        add("Created", p.created_at_unix ? new Date(p.created_at_unix * 1000).toLocaleString() : "");
+        add("Manifest", p.manifest_id);
+        add("Manifest status", p.manifest_status);
+        add("Agencies", p.agencies);
+        add("Rule version", p.rule_version);
+        add("Input hash", p.input_hash);
+        add("Result hash", p.output_hash);
+
+        const record = p.matched_record;
+        if (record) {
+          const box = document.getElementById("record");
+          const h = document.createElement("h2");
+          h.textContent = "Matched record";
+          const line = document.createElement("p");
+          line.textContent = [record.product_name, record.agency, record.recall_date].filter(Boolean).join(" · ");
+          box.append(h, line);
+          if (safe(record.official_source_url)) {
+            const link = document.createElement("a");
+            link.href = record.official_source_url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Official notice";
+            box.appendChild(link);
+          }
+        }
+      } catch {
+        status.textContent = "Evidence passport not found.";
+      }
+    })();
+  </script>
+</body>
+</html>

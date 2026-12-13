@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8f1">
+  <title>Source health · RecallRadar</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .doc { max-width: 640px; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-16); }
+    .doc h1 { font-size: clamp(1.9rem, 4.4vw, 2.2rem); letter-spacing: -0.04em; }
+    .doc p { color: var(--ink-2); margin-top: var(--space-3); }
+    .doc .saved { margin-top: var(--space-5); }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <div class="brand-block">
+        <a class="brand" href="/recall.html"><img class="brand-logo" src="/assets/logo.png" alt="" width="226" height="180">RecallRadar</a>
+        <span class="fresh">Source health</span>
+      </div>
+      <a class="btn btn--quiet" href="/recall.html">Back</a>
+    </div>
+  </header>
+
+  <main class="doc">
+    <h1>Source health</h1>
+    <p>The official sources behind RecallRadar. A stale or missing source is shown as a limitation, not hidden.</p>
+    <p class="status-msg" id="status" role="status">Loading sources…</p>
+    <div class="saved saved--card" id="list"></div>
+    <p class="status-msg" id="meta"></p>
+  </main>
+
+  <script>
+    (async () => {
+      const status = document.getElementById("status");
+      const list = document.getElementById("list");
+      const metaLine = document.getElementById("meta");
+      try {
+        const res = await fetch("/api/meta");
+        if (!res.ok) throw new Error("unavailable");
+        const meta = await res.json();
+        status.textContent = "";
+        metaLine.textContent = `${meta.record_count.toLocaleString()} records · manifest ${meta.manifest_id || "—"} · ${meta.manifest_status || "unknown"}`;
+        for (const src of meta.source_coverage || []) {
+          const row = document.createElement("div");
+          row.className = "saved__row";
+          const body = document.createElement("div");
+          body.className = "saved__body";
+          const name = document.createElement("div");
+          name.className = "saved__name";
+          name.textContent = src.agency;
+          const detail = document.createElement("div");
+          detail.className = "saved__meta";
+          const when = src.last_success_unix ? new Date(src.last_success_unix * 1000).toLocaleDateString() : "never";
+          detail.textContent = `${src.record_count} records · ${src.status} · last sync ${when}`;
+          body.append(name, detail);
+          row.appendChild(body);
+          if (src.source_url && src.source_url.startsWith("https://")) {
+            const link = document.createElement("a");
+            link.href = src.source_url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Source";
+            link.style.fontSize = "var(--text-sm)";
+            row.appendChild(link);
+          }
+          list.appendChild(row);
+        }
+      } catch {
+        status.textContent = "Source health is unavailable right now.";
+      }
+    })();
+  </script>
+</body>
+</html>

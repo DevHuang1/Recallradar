@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8f1">
+  <title>About, privacy &amp; terms · RecallRadar</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .doc { max-width: 640px; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-16); }
+    .doc h1 { font-size: clamp(1.9rem, 4.4vw, 2.2rem); letter-spacing: -0.04em; }
+    .doc h2 { margin-top: var(--space-8); font-size: var(--text-xl); }
+    .doc p, .doc li { color: var(--ink-2); }
+    .doc p { margin-top: var(--space-3); }
+    .doc ul { margin: var(--space-3) 0 0; padding-left: var(--space-5); display: grid; gap: var(--space-2); }
+    .doc .back { margin-top: var(--space-8); }
+    .fresh { margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <div class="brand-block">
+        <a class="brand" href="/recall.html"><img class="brand-logo" src="/assets/logo.png" alt="" width="226" height="180">RecallRadar</a>
+        <span class="fresh" data-meta-freshness></span>
+      </div>
+      <a class="btn btn--quiet" href="/recall.html">Back</a>
+    </div>
+  </header>
+
+  <main class="doc">
+    <h1>About RecallRadar</h1>
+    <p>RecallRadar helps families check food, medicine and cosmetics against official recall lists from ASEAN regulators. Type the name on the package or scan the label. Every answer shows the agency, a link to the official notice, and the snapshot it came from.</p>
+
+    <h2>How it works</h2>
+    <p>Label photos are read into structured fields. A deterministic match compares those fields with snapshots of official notices. The model never decides whether a product is safe, and it cannot invent a recall.</p>
+
+    <h2>Privacy</h2>
+    <ul>
+      <li>No accounts and no trackers.</li>
+      <li>Scans, alerts and preferences stay on this device.</li>
+      <li>Community totals are anonymous counts only — no device ID and no personal data.</li>
+      <li>Server logs keep request paths and timing, never your photos or messages.</li>
+    </ul>
+
+    <h2>Terms</h2>
+    <ul>
+      <li>RecallRadar restates official notices to help you check quickly. It is not medical advice.</li>
+      <li>“Not on the synced lists” means no match was found in the snapshots we hold. It is not a guarantee that a product is safe or genuine.</li>
+      <li>Always open the official source linked in a result before acting.</li>
+      <li>The service is provided as-is for public information.</li>
+    </ul>
+
+    <h2>Artwork</h2>
+    <p>The logo, icons and pencil sketches are original to this project. The interface uses the platform typeface so Thai, Malay and English stay legible without a download.</p>
+
+    <p class="back"><a href="/recall.html">← Back to RecallRadar</a></p>
+  </main>
+  <script>
+    (async () => {
+      try {
+        const res = await fetch("/api/meta");
+        if (!res.ok) return;
+        const meta = await res.json();
+        const badge = document.querySelector("[data-meta-freshness]");
+        if (badge) badge.textContent = `${meta.record_count.toLocaleString()} official records`;
+      } catch {}
+    })();
+  </script>
+</body>
+</html>

@@ -3,13 +3,18 @@
 /* ---------- Header ---------- */
 
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
+  background: rgba(246, 248, 241, 0.86);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+  border-bottom: 1px solid rgba(220, 229, 214, 0.9);
 }
 
 .app-header__inner {
@@ -74,8 +79,10 @@
   justify-content: space-around;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+  border-top: 1px solid rgba(220, 229, 214, 0.9);
 }
 
 .app-nav__item {
@@ -154,7 +161,10 @@
   margin: 0 auto;
 }
 
-.view h1 { font-size: var(--text-2xl); }
+.view h1 {
+  font-size: clamp(1.9rem, 4.4vw, 2.2rem);
+  letter-spacing: -0.04em;
+}
 .view .lede {
   margin-top: var(--space-2);
   color: var(--ink-2);
@@ -197,7 +207,7 @@
   position: relative;
   min-height: 240px;
   border-radius: 24px;
-  background: #e9f9b4;
+  background: #e8f9a8;
   overflow: hidden;
 }
 
@@ -595,7 +605,9 @@
 .sheet-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(18, 42, 29, 0.34);
+  background: rgba(18, 42, 29, 0.28);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
   opacity: 0;
   transition: opacity var(--dur) var(--ease);
 }
