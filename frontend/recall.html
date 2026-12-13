@@ -139,7 +139,7 @@
               <svg class="viewfinder__sketch" aria-hidden="true"><use href="/assets/sketches.svg#sk-camera"></use></svg>
               <p class="viewfinder__hint">Point at the label</p>
               <p class="viewfinder__sub">Name and batch in frame</p>
-              <span class="viewfinder__cta"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-camera"></use></svg> Tap to scan</span>
+              <span class="viewfinder__cta">Tap to scan</span>
             </div>
             <video id="vf-video" playsinline muted autoplay hidden></video>
             <div class="viewfinder__frame" aria-hidden="true"></div>
@@ -203,10 +203,17 @@
               </div>
             </div>
           </section>
+
+          <section class="home-recalls" aria-labelledby="home-recalls-title">
+            <div class="section-head">
+              <h2 id="home-recalls-title">Official recalls <span class="tag" id="home-recalls-tag" hidden></span></h2>
+              <button class="see-all" id="recalls-see-all" type="button">See all</button>
+            </div>
+            <div class="saved saved--card" id="home-recalls"></div>
+            <p class="status-msg" id="home-recalls-status" role="status"></p>
+          </section>
         </div>
       </section>
-
-      <!-- COMMUNITY -->
       <section class="view" id="view-community" hidden>
         <div class="page-art page-art--community" data-parallax="0.12" aria-hidden="true">
           <svg class="art-a"><use href="/assets/sketches.svg#sk-people"></use></svg>

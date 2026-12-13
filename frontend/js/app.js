@@ -28,8 +28,6 @@
   const COUNTRIES = [
     ["SG", "Singapore"],
     ["MY", "Malaysia"],
-    ["TH", "Thailand"],
-    ["ID", "Indonesia"],
     ["PH", "Philippines"],
   ];
   const defaults = { country: "SG", category: "", lang: "en-SG" };
@@ -39,6 +37,8 @@
     if (saved && typeof saved === "object") prefs = { ...defaults, ...saved };
   } catch {}
   if (prefs.category === "Cosmetics") prefs.category = "Cosmetic";
+  if (!COUNTRIES.some(([code]) => code === prefs.country)) prefs.country = defaults.country;
+  if (prefs.lang === "th") prefs.lang = defaults.lang;
   const CATEGORY_LABELS = {
     Medicine: "Medicine",
     Cosmetic: "Cosmetics",
@@ -369,7 +369,7 @@
     segmented.id = "set-language";
     segmented.setAttribute("role", "group");
     segmented.setAttribute("aria-label", "Language");
-    for (const [code, label] of [["en-SG", "English"], ["ms", "Melayu"], ["th", "ไทย"]]) {
+    for (const [code, label] of [["en-SG", "English"], ["ms", "Melayu"]]) {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = label;
@@ -697,6 +697,7 @@
     for (const tile of catTiles) {
       tile.setAttribute("aria-pressed", String((tile.dataset.category || "") === prefs.category));
     }
+    loadHomeRecalls();
   }
   for (const tile of catTiles) {
     tile.addEventListener("click", () => {
@@ -707,6 +708,71 @@
       trendingLoaded = false;
       if (views.community && !views.community.hidden) loadTrending(true);
     });
+  }
+
+  let homeRecallsSeq = 0;
+  async function loadHomeRecalls() {
+    const list = $("home-recalls");
+    if (!list) return;
+    const status = $("home-recalls-status");
+    const tag = $("home-recalls-tag");
+    const seq = ++homeRecallsSeq;
+    if (tag) {
+      tag.hidden = !prefs.category;
+      tag.textContent = prefs.category ? (CATEGORY_LABELS[prefs.category] || prefs.category) : "";
+    }
+    if (status) status.textContent = "Loading recalls…";
+    const params = new URLSearchParams();
+    params.set("limit", "4");
+    if (prefs.category) params.set("category", prefs.category);
+    try {
+      const res = await fetch(`/api/recalls?${params}`);
+      if (!res.ok) throw new Error("unavailable");
+      const rows = await res.json();
+      if (seq !== homeRecallsSeq) return;
+      list.replaceChildren();
+      if (!rows.length) {
+        if (status) status.textContent = "No official recalls in this category yet.";
+        return;
+      }
+      if (status) status.textContent = "";
+      for (const record of rows) {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "saved__row saved__row--button";
+        const body = document.createElement("div");
+        body.className = "saved__body";
+        const name = document.createElement("div");
+        name.className = "saved__name";
+        name.textContent = record.product_name || "Unnamed product";
+        const meta = document.createElement("div");
+        meta.className = "saved__meta";
+        meta.textContent = [record.agency, record.recall_date].filter(Boolean).join(" · ");
+        body.append(name, meta);
+        row.appendChild(body);
+        if (record.category) {
+          const cat = document.createElement("span");
+          cat.className = "tag";
+          cat.textContent = CATEGORY_LABELS[record.category] || record.category;
+          row.appendChild(cat);
+        }
+        row.addEventListener("click", () => {
+          location.hash = "#scan";
+          showForm(true);
+          $("input-name").value = record.product_name || "";
+          $("input-reg").value = record.registration_no || "";
+          $("input-batch").value = record.batch_no || "";
+          runMatch({
+            product_name: record.product_name || "",
+            registration_no: record.registration_no || "",
+            batch_no: record.batch_no || "",
+          });
+        });
+        list.appendChild(row);
+      }
+    } catch {
+      if (seq === homeRecallsSeq && status) status.textContent = "Recalls are unavailable right now.";
+    }
   }
 
   /* ---------- Search ---------- */
@@ -871,6 +937,7 @@
   attachVoice($("app-search-mic"), appSearch, (text) => openSearch(text));
   $("filter-btn")?.addEventListener("click", () => openSearch(""));
   $("see-all")?.addEventListener("click", () => openSearch(""));
+  $("recalls-see-all")?.addEventListener("click", () => openSearch(""));
 
   /* ---------- Camera ---------- */
 
