@@ -577,6 +577,230 @@
     });
   }
 
+  /* ---------- Hero + categories ---------- */
+
+  const heroSlides = [...document.querySelectorAll(".hero-slide")];
+  const heroDots = [...document.querySelectorAll(".hero-dot")];
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let heroIndex = 0;
+  let heroTimer = null;
+
+  function showHero(index) {
+    if (!heroSlides.length) return;
+    heroIndex = (index + heroSlides.length) % heroSlides.length;
+    heroSlides.forEach((slide, i) => slide.classList.toggle("is-active", i === heroIndex));
+    heroDots.forEach((dot, i) => {
+      dot.classList.toggle("is-active", i === heroIndex);
+      dot.setAttribute("aria-selected", String(i === heroIndex));
+    });
+  }
+
+  function stopHero() {
+    if (heroTimer) {
+      clearInterval(heroTimer);
+      heroTimer = null;
+    }
+  }
+
+  function startHero() {
+    if (reduceMotion.matches || heroSlides.length < 2) return;
+    stopHero();
+    heroTimer = setInterval(() => showHero(heroIndex + 1), 5200);
+  }
+
+  for (const dot of heroDots) {
+    dot.addEventListener("click", () => {
+      showHero(Number(dot.dataset.dot) || 0);
+      startHero();
+    });
+  }
+  const hero = $("hero");
+  hero?.addEventListener("mouseenter", stopHero);
+  hero?.addEventListener("mouseleave", startHero);
+  hero?.addEventListener("focusin", stopHero);
+  hero?.addEventListener("focusout", startHero);
+  document.addEventListener("visibilitychange", () => (document.hidden ? stopHero() : startHero()));
+
+  const catTiles = [...document.querySelectorAll(".cat-tile")];
+  function renderCatTiles() {
+    for (const tile of catTiles) {
+      tile.setAttribute("aria-pressed", String((tile.dataset.category || "") === prefs.category));
+    }
+  }
+  for (const tile of catTiles) {
+    tile.addEventListener("click", () => {
+      prefs.category = prefs.category === tile.dataset.category ? "" : tile.dataset.category;
+      savePrefs();
+      renderCatTiles();
+      renderChips();
+      trendingLoaded = false;
+      if (views.community && !views.community.hidden) loadTrending(true);
+    });
+  }
+
+  /* ---------- Search ---------- */
+
+  function attachVoice(button, input, onDone) {
+    if (!button || !input) return;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      button.hidden = true;
+      return;
+    }
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      const recognition = new SpeechRecognition();
+      recognition.lang = prefs.lang || "en-SG";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onstart = () => showToast("Listening…");
+      recognition.onerror = () => showToast("Could not hear that. Try again.");
+      recognition.onresult = (event) => {
+        const text = event.results?.[0]?.[0]?.transcript || "";
+        if (!text) return;
+        input.value = text;
+        onDone?.(text);
+      };
+      try {
+        recognition.start();
+      } catch {}
+    });
+  }
+
+  function buildSearch(body, initialQuery = "") {
+    const field = document.createElement("div");
+    field.className = "search";
+    field.appendChild(icon("/assets/icons.svg#i-search"));
+    const input = document.createElement("input");
+    input.className = "search__input";
+    input.type = "search";
+    input.placeholder = "Search products or agencies";
+    input.setAttribute("aria-label", "Search recalls");
+    input.value = initialQuery;
+    const mic = document.createElement("button");
+    mic.type = "button";
+    mic.className = "icon-btn search__mic";
+    mic.setAttribute("aria-label", "Search by voice");
+    mic.appendChild(icon("/assets/icons.svg#i-mic"));
+    field.append(input, mic);
+    body.appendChild(field);
+
+    const chips = document.createElement("div");
+    chips.className = "chip-row category-row";
+    for (const [value, label] of [["", "All"], ["Medicine", "Medicine"], ["Cosmetic", "Cosmetics"], ["Food", "Food"], ["Medical Devices", "Devices"]]) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip";
+      chip.textContent = label;
+      chip.dataset.category = value;
+      chip.setAttribute("aria-pressed", String(prefs.category === value));
+      chip.addEventListener("click", () => {
+        prefs.category = value;
+        savePrefs();
+        for (const sibling of chips.children) {
+          sibling.setAttribute("aria-pressed", String(sibling.dataset.category === value));
+        }
+        renderCatTiles();
+        renderChips();
+        run();
+      });
+      chips.appendChild(chip);
+    }
+    body.appendChild(chips);
+
+    const status = document.createElement("p");
+    status.className = "status-msg";
+    status.setAttribute("role", "status");
+    const list = document.createElement("div");
+    list.className = "saved saved--card";
+    body.append(status, list);
+
+    let timer = null;
+    async function run() {
+      status.textContent = "Searching…";
+      const params = new URLSearchParams();
+      if (input.value.trim()) params.set("q", input.value.trim());
+      if (prefs.category) params.set("category", prefs.category);
+      params.set("limit", "20");
+      try {
+        const res = await fetch(`/api/recalls?${params}`);
+        if (!res.ok) throw new Error("unavailable");
+        const rows = await res.json();
+        list.replaceChildren();
+        if (!rows.length) {
+          status.textContent = "No recalls match that search.";
+          return;
+        }
+        status.textContent = "";
+        for (const record of rows) {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "saved__row saved__row--button";
+          const detail = document.createElement("div");
+          detail.className = "saved__body";
+          const name = document.createElement("div");
+          name.className = "saved__name";
+          name.textContent = record.product_name || "Unnamed product";
+          const meta = document.createElement("div");
+          meta.className = "saved__meta";
+          meta.textContent = [record.agency, record.recall_date].filter(Boolean).join(" · ");
+          detail.append(name, meta);
+          row.appendChild(detail);
+          if (record.category) {
+            const tag = document.createElement("span");
+            tag.className = "tag";
+            tag.textContent = CATEGORY_LABELS[record.category] || record.category;
+            row.appendChild(tag);
+          }
+          row.addEventListener("click", () => {
+            closeSheet();
+            location.hash = "#scan";
+            showForm(true);
+            $("input-name").value = record.product_name || "";
+            $("input-reg").value = record.registration_no || "";
+            $("input-batch").value = record.batch_no || "";
+            runMatch({
+              product_name: record.product_name || "",
+              registration_no: record.registration_no || "",
+              batch_no: record.batch_no || "",
+            });
+          });
+          list.appendChild(row);
+        }
+      } catch {
+        status.textContent = "Search is unavailable right now.";
+      }
+    }
+
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(run, 320);
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        run();
+      }
+    });
+    attachVoice(mic, input, () => run());
+    run();
+  }
+
+  function openSearch(query = "") {
+    openSheet("Search recalls", (body) => buildSearch(body, query), document.activeElement);
+  }
+
+  const appSearch = $("app-search");
+  appSearch?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      openSearch(appSearch.value.trim());
+    }
+  });
+  attachVoice($("app-search-mic"), appSearch, (text) => openSearch(text));
+  $("filter-btn")?.addEventListener("click", () => openSearch(""));
+  $("see-all")?.addEventListener("click", () => openSearch(""));
+
   /* ---------- Camera ---------- */
 
   const viewfinder = $("viewfinder");
@@ -802,8 +1026,9 @@
     };
 
     const result = $("result");
+    $("scanner-area").hidden = true;
     result.hidden = false;
-    result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    result.scrollIntoView({ behavior: "smooth", block: "start" });
 
     addScan({
       name: lastResult.name,
@@ -867,6 +1092,7 @@
 
   $("v-again")?.addEventListener("click", () => {
     $("result").hidden = true;
+    $("scanner-area").hidden = false;
     lastResult = null;
     showForm(false);
     setStatus("");
@@ -949,8 +1175,10 @@
   renderScans();
   syncAlerts();
   renderChips();
+  renderCatTiles();
   route();
   loadMeta();
+  startHero();
 
   addEventListener("pagehide", stopCamera);
   document.addEventListener("visibilitychange", () => {

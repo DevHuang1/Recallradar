@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Pencil-style instruction art with a little colour. Drawn for RecallRadar. -->
+
+  <symbol id="hero-scan" viewBox="0 0 200 160">
+    <circle cx="116" cy="80" r="62" fill="#f4fbd8"/>
+    <rect x="104" y="48" width="28" height="48" rx="5" transform="rotate(-7 118 72)" fill="#e9f2c4"/>
+    <rect x="146" y="70" width="20" height="36" rx="4" fill="#f6c9a8"/>
+    <g fill="none" stroke="#55700f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="66" cy="38" r="15"/>
+      <path d="M53 31c3-8 12-12 20-9"/>
+      <path d="M66 53c-1 7-4 11-10 13"/>
+      <path d="M26 154v-16c0-22 10-36 28-42"/>
+      <path d="M54 96c11 2 20 8 27 17l18-15"/>
+      <rect x="100" y="44" width="32" height="54" rx="5" transform="rotate(-7 116 71)"/>
+      <path d="M108 56h19M108 65h15M108 74h19"/>
+      <path d="M95 100l-7 10"/>
+      <path d="M140 76l13-10"/>
+      <rect x="146" y="64" width="22" height="40" rx="4"/>
+      <path d="M151 64v-7h12v7"/>
+      <path d="M151 78h12M151 88h8"/>
+      <path d="M26 154h120" opacity=".4"/>
+    </g>
+    <g fill="none" stroke="#55700f" stroke-width="1.1" stroke-linecap="round" opacity=".3">
+      <path d="M34 140l14 10M31 132l16 12M29 124l16 12"/>
+      <path d="M162 118l10 8M166 110l8 6"/>
+    </g>
+  </symbol>
+
+  <symbol id="hero-check" viewBox="0 0 200 160">
+    <circle cx="94" cy="82" r="64" fill="#f4fbd8"/>
+    <rect x="50" y="30" width="84" height="104" rx="8" transform="rotate(-4 92 82)" fill="#fffdf5"/>
+    <g fill="none" stroke="#55700f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="50" y="30" width="84" height="104" rx="8" transform="rotate(-4 92 82)"/>
+      <path d="M64 52h52M64 68h44M64 84h30"/>
+      <path d="M64 100h46" stroke="#d96c47"/>
+      <circle cx="132" cy="98" r="24"/>
+      <path d="M149 115l16 18"/>
+      <path d="M120 98l8 8 14-17" stroke="#3f7d2e"/>
+    </g>
+    <g stroke="#d96c47" stroke-width="2" stroke-linecap="round" opacity=".4">
+      <path d="M60 101h52"/>
+    </g>
+    <g fill="none" stroke="#55700f" stroke-width="1.1" stroke-linecap="round" opacity=".3">
+      <path d="M154 128l12 14M160 124l12 14"/>
+      <path d="M40 130l12 9M38 140l10 7"/>
+    </g>
+  </symbol>
+
+  <symbol id="hero-act" viewBox="0 0 200 160">
+    <circle cx="96" cy="80" r="62" fill="#f4fbd8"/>
+    <circle cx="88" cy="78" r="42" fill="#fffdf5"/>
+    <g fill="none" stroke="#55700f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="88" cy="78" r="42"/>
+      <path d="M70 80l12 12 25-28" stroke="#3f7d2e"/>
+      <rect x="132" y="98" width="38" height="28" rx="5"/>
+      <path d="M139 108h24M139 116h14"/>
+      <path d="M146 44l10-10M158 54l12-6"/>
+    </g>
+    <circle cx="152" cy="36" r="4" fill="#d96c47"/>
+    <g fill="none" stroke="#55700f" stroke-width="1.1" stroke-linecap="round" opacity=".3">
+      <path d="M32 128l12 9M30 138l10 7"/>
+      <path d="M160 134l10 8"/>
+    </g>
+  </symbol>
+</svg>

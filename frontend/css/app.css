@@ -162,6 +162,170 @@
   max-width: 46ch;
 }
 
+/* ---------- Search row + hero ---------- */
+
+.search-row {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.search--grey {
+  background: #ececec;
+  border-color: transparent;
+}
+.search--grey:focus-within {
+  border-color: var(--green-600);
+  box-shadow: 0 0 0 4px var(--green-100);
+}
+
+.filter-btn {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: var(--green-600);
+  color: #ffffff;
+}
+.filter-btn:hover { background: var(--green-700); }
+.filter-btn .icon { width: 22px; height: 22px; }
+
+.hero {
+  position: relative;
+  min-height: 240px;
+  border-radius: 24px;
+  background: #e9f9b4;
+  overflow: hidden;
+}
+
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s var(--ease);
+}
+.hero-slide.is-active { opacity: 1; pointer-events: auto; }
+
+.hero-copy { max-width: 58%; min-width: 0; }
+.hero-eyebrow {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: #5d7a12;
+}
+.hero h2 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2rem);
+  font-weight: var(--weight-bold);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: #54700f;
+}
+.hero-text {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: #4f6a14;
+}
+
+.hero-art {
+  flex: 0 0 auto;
+  width: 150px;
+  height: 130px;
+}
+.hero-art svg { width: 100%; height: 100%; }
+
+.hero-dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.hero-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #d3dcbc;
+  cursor: pointer;
+}
+.hero-dot.is-active { background: #5d7a12; }
+
+/* ---------- Category tiles ---------- */
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+.section-head h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.see-all {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.see-all:hover { color: var(--ink); }
+
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.cat-tile {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.cat-circle {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #f0f8d4;
+  transition: outline-color var(--dur) var(--ease);
+}
+.cat-circle svg { width: 46px; height: 46px; }
+.cat-tile:hover .cat-circle { outline: 2px solid var(--green-300); outline-offset: 2px; }
+.cat-tile[aria-pressed="true"] .cat-circle { outline: 2px solid var(--green-600); outline-offset: 2px; }
+.cat-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+  text-align: center;
+}
+
+@media (max-width: 380px) {
+  .hero-art { width: 118px; height: 102px; }
+  .hero { min-height: 226px; }
+}
+
 /* ---------- Viewfinder ---------- */
 
 .category-row {
@@ -251,6 +415,7 @@
 
 .result {
   margin-top: var(--space-5);
+  scroll-margin-top: var(--space-4);
 }
 .result[hidden] { display: none; }
 
@@ -295,6 +460,20 @@
   border-top: 1px solid var(--line);
 }
 .saved__row:first-child { border-top: 0; }
+
+.saved__row--button {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.saved--card .saved__row--button:first-child { border-top: 0; }
+.saved__row--button:hover { background: var(--green-50); }
 .saved__mark {
   display: grid;
   place-items: center;

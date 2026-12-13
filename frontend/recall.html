@@ -56,18 +56,80 @@
         </div>
 
         <div class="view__inner">
-          <h1>Scan a product</h1>
-          <p class="lede">Point the camera at the label. Keep the product name and batch in frame.</p>
+          <h1 class="visually-hidden">Scan a product</h1>
 
-          <div class="chip-row category-row" id="category-row" role="group" aria-label="Product category">
-            <button class="chip" type="button" data-category="" aria-pressed="true">All</button>
-            <button class="chip" type="button" data-category="Medicine" aria-pressed="false">Medicine</button>
-            <button class="chip" type="button" data-category="Cosmetic" aria-pressed="false">Cosmetics</button>
-            <button class="chip" type="button" data-category="Food" aria-pressed="false">Food</button>
-            <button class="chip" type="button" data-category="Medical Devices" aria-pressed="false">Devices</button>
+          <div class="search-row">
+            <div class="search search--grey">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-search"></use></svg>
+              <input class="search__input" id="app-search" type="search" placeholder="Search" aria-label="Search recalls" autocomplete="off">
+              <button class="icon-btn search__mic" id="app-search-mic" type="button" aria-label="Search by voice" title="Search by voice">
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-mic"></use></svg>
+              </button>
+            </div>
+            <button class="filter-btn" id="filter-btn" type="button" aria-label="Filter recalls" title="Filter recalls">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-sliders"></use></svg>
+            </button>
           </div>
 
-          <div class="viewfinder" id="viewfinder">
+          <section class="hero" id="hero" aria-roledescription="carousel" aria-label="How to scan">
+            <article class="hero-slide is-active" aria-roledescription="slide" aria-label="1 of 3">
+              <div class="hero-copy">
+                <p class="hero-eyebrow">Before you scan</p>
+                <h2>How to Scan</h2>
+                <p class="hero-text">Point the camera at the label. Keep the name and batch in frame.</p>
+              </div>
+              <div class="hero-art" aria-hidden="true"><svg><use href="/assets/hero.svg#hero-scan"></use></svg></div>
+            </article>
+            <article class="hero-slide" aria-roledescription="slide" aria-label="2 of 3">
+              <div class="hero-copy">
+                <p class="hero-eyebrow">Step two</p>
+                <h2>Check the batch</h2>
+                <p class="hero-text">Compare the batch on your pack with the one in the notice.</p>
+              </div>
+              <div class="hero-art" aria-hidden="true"><svg><use href="/assets/hero.svg#hero-check"></use></svg></div>
+            </article>
+            <article class="hero-slide" aria-roledescription="slide" aria-label="3 of 3">
+              <div class="hero-copy">
+                <p class="hero-eyebrow">Step three</p>
+                <h2>Act on the result</h2>
+                <p class="hero-text">Read the official notice, then alert the people you shop for.</p>
+              </div>
+              <div class="hero-art" aria-hidden="true"><svg><use href="/assets/hero.svg#hero-act"></use></svg></div>
+            </article>
+          </section>
+          <div class="hero-dots" role="tablist" aria-label="Instructions">
+            <button class="hero-dot is-active" type="button" data-dot="0" role="tab" aria-selected="true" aria-label="Instruction 1"></button>
+            <button class="hero-dot" type="button" data-dot="1" role="tab" aria-selected="false" aria-label="Instruction 2"></button>
+            <button class="hero-dot" type="button" data-dot="2" role="tab" aria-selected="false" aria-label="Instruction 3"></button>
+          </div>
+
+          <div class="section-head">
+            <h2>Category</h2>
+            <button class="see-all" id="see-all" type="button">See All ›</button>
+          </div>
+          <nav class="cat-grid" id="cat-grid" aria-label="Product category">
+            <button class="cat-tile" type="button" data-category="Medicine" aria-pressed="false">
+              <span class="cat-circle"><svg aria-hidden="true"><use href="/assets/categories.svg#cat-medicine"></use></svg></span>
+              <span class="cat-label">Drugs</span>
+            </button>
+            <button class="cat-tile" type="button" data-category="Food" aria-pressed="false">
+              <span class="cat-circle"><svg aria-hidden="true"><use href="/assets/categories.svg#cat-food"></use></svg></span>
+              <span class="cat-label">Food</span>
+            </button>
+            <button class="cat-tile" type="button" data-category="Cosmetic" aria-pressed="false">
+              <span class="cat-circle"><svg aria-hidden="true"><use href="/assets/categories.svg#cat-cosmetics"></use></svg></span>
+              <span class="cat-label">Cosmetics</span>
+            </button>
+            <button class="cat-tile" type="button" data-category="Medical Devices" aria-pressed="false">
+              <span class="cat-circle"><svg aria-hidden="true"><use href="/assets/categories.svg#cat-devices"></use></svg></span>
+              <span class="cat-label">Medical Devices</span>
+            </button>
+          </nav>
+
+          <div id="scanner-area">
+            <h2 class="section-title">Scan a label</h2>
+
+            <div class="viewfinder" id="viewfinder">
             <div class="viewfinder__idle">
               <svg class="viewfinder__sketch" aria-hidden="true"><use href="/assets/sketches.svg#sk-camera"></use></svg>
               <p class="viewfinder__hint">Point at the label</p>
@@ -90,6 +152,25 @@
           </div>
 
           <p class="status-msg" id="scan-status" role="status"></p>
+
+          <button class="btn btn--quiet" id="type-toggle" type="button">Type the name instead</button>
+
+          <form class="check-form" id="check-form" hidden>
+            <div class="field">
+              <label class="field__label" for="input-name">Product name</label>
+              <input class="input" id="input-name" type="text" placeholder="Name on the package" autocomplete="off">
+            </div>
+            <div class="field">
+              <label class="field__label" for="input-reg">Registration number</label>
+              <input class="input" id="input-reg" type="text" placeholder="Product registration number" autocomplete="off">
+            </div>
+            <div class="field">
+              <label class="field__label" for="input-batch">Batch number</label>
+              <input class="input" id="input-batch" type="text" placeholder="Batch or lot code" autocomplete="off">
+            </div>
+            <button class="btn btn--primary btn--block" id="check-btn" type="submit" style="margin-top:var(--space-3)">Check</button>
+          </form>
+          </div>
 
           <section class="result" id="result" hidden>
             <div class="verdict" id="verdict-card">
@@ -115,24 +196,6 @@
               </div>
             </div>
           </section>
-
-          <button class="btn btn--quiet" id="type-toggle" type="button">Type the name instead</button>
-
-          <form class="check-form" id="check-form" hidden>
-            <div class="field">
-              <label class="field__label" for="input-name">Product name</label>
-              <input class="input" id="input-name" type="text" placeholder="Name on the package" autocomplete="off">
-            </div>
-            <div class="field">
-              <label class="field__label" for="input-reg">Registration number</label>
-              <input class="input" id="input-reg" type="text" placeholder="Product registration number" autocomplete="off">
-            </div>
-            <div class="field">
-              <label class="field__label" for="input-batch">Batch number</label>
-              <input class="input" id="input-batch" type="text" placeholder="Batch or lot code" autocomplete="off">
-            </div>
-            <button class="btn btn--primary btn--block" id="check-btn" type="submit" style="margin-top:var(--space-3)">Check</button>
-          </form>
         </div>
       </section>
 
