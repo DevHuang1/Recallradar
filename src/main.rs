@@ -142,15 +142,14 @@ async fn security_headers(request: Request, next: Next) -> Response {
         HeaderValue::from_static("camera=(self), microphone=(self), geolocation=()"),
     );
     headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
-    // 'unsafe-inline' for script/style is required by the shared inline
-    // theme-initialisation block on every page; everything else is locked
-    // to this origin (no CDN scripts, plugins, or external connections).
+    // Inline scripts were removed; style-src keeps 'unsafe-inline' for the
+    // few static style attributes in the shell, status and lab pages.
     headers.insert(
         header::CONTENT_SECURITY_POLICY,
         HeaderValue::from_static(
             "default-src 'self'; base-uri 'self'; form-action 'self'; \
              frame-ancestors 'none'; object-src 'none'; \
-             script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; \
+             script-src 'self'; style-src 'self' 'unsafe-inline'; \
              img-src 'self' data: blob:; font-src 'self' data:; \
              connect-src 'self'; media-src 'self' blob:; \
              worker-src 'self' blob:; manifest-src 'self'",
@@ -273,12 +272,13 @@ fn client_ip_key(request: &Request) -> String {
 }
 
 fn rate_tier(path: &str) -> (&'static str, f64, f64) {
-    const EXPENSIVE: [&str; 8] = [
+    const EXPENSIVE: [&str; 9] = [
         "/api/scan",
         "/api/scan-json",
         "/api/label-fields",
         "/api/parse-text",
         "/api/a2ui/chat",
+        "/api/assistant",
         "/api/match",
         "/api/explain",
         "/api/verify-claim",
@@ -1357,7 +1357,21 @@ async fn list_recalls(
 async fn run_match(
     State(state): State<AppState>,
     Json(input): Json<ScanInput>,
-) -> Json<MatchResponse> {
+) -> Result<Json<MatchResponse>, (StatusCode, String)> {
+    let has_identifier = [
+        input.product_name.as_deref(),
+        input.registration_no.as_deref(),
+        input.batch_no.as_deref(),
+    ]
+    .into_iter()
+    .flatten()
+    .any(|value| !value.trim().is_empty());
+    if !has_identifier {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "Provide a product name, registration number or batch number.".to_string(),
+        ));
+    }
     let (mut response, manifest_id, _) = match_with_manifest(&state, &input).await;
     audit_match_event(
         &state,
@@ -1367,7 +1381,7 @@ async fn run_match(
         manifest_id,
     )
     .await;
-    Json(response)
+    Ok(Json(response))
 }
 
 async fn create_passport(

@@ -1,0 +1,111 @@
+// Extracted from frontend/passport.html to satisfy CSP script-src 'self'.
+(() => {
+      const KEY = "recallradar_app_v1";
+      let prefs = {};
+      try { prefs = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
+      const lang = ["ms", "zh", "th"].includes(prefs.lang) ? prefs.lang : "en-SG";
+      const select = document.getElementById("page-lang");
+      if (select) {
+        select.value = lang;
+        select.addEventListener("change", () => {
+          prefs.lang = select.value;
+          try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch {}
+          window.RRi18n?.setLang(select.value);
+        });
+      }
+      window.RRi18n?.setLang(lang);
+    })();
+
+(async () => {
+      const t = (key, fallback) => window.RRi18n?.t(key, fallback) ?? fallback;
+      const fmt = (template, vars) => template.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? "");
+      const status = document.getElementById("status");
+      const code = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
+      const safe = (value) => typeof value === "string" && value.startsWith("https://");
+      status.textContent = t("passport.loading", "Loading…");
+      let payload = null;
+      let missing = false;
+      const render = (p) => {
+        status.textContent = "";
+        document.getElementById("content").hidden = false;
+
+        const verdict = String(p.verdict || "").toUpperCase();
+        const cls = verdict === "RED" ? "red" : verdict === "AMBER" ? "amber" : "neutral";
+        const card = document.getElementById("verdict-card");
+        card.className = `verdict verdict--${cls}`;
+        const seal = document.getElementById("seal");
+        seal.replaceChildren();
+        seal.classList.remove("verdict__seal--icon");
+        if (verdict === "RED" || verdict === "AMBER") {
+          seal.textContent = verdict === "RED" ? "✗" : "?";
+        } else {
+          seal.classList.add("verdict__seal--icon");
+          const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg.setAttribute("class", "verdict__mark");
+          const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+          use.setAttribute("href", "/assets/icons.svg#i-unverified");
+          svg.appendChild(use);
+          seal.appendChild(svg);
+        }
+        document.getElementById("label").textContent =
+          verdict === "RED" ? t("passport.official", "Official notice")
+            : verdict === "AMBER" ? t("passport.possible", "Possible match")
+              : t("passport.none", "Not on synced lists");
+        document.getElementById("title").textContent = p.matched_record?.product_name || p.verdict_label || "Evidence Passport";
+        document.getElementById("text").textContent =
+          p.signoff_status && p.signoff_status !== "not_reviewed"
+            ? fmt(t("passport.review", "Regulator review: {status}"), { status: p.signoff_status })
+            : t("passport.noReview", "No regulator review has been recorded for this check.");
+
+        const facts = document.getElementById("facts");
+        facts.replaceChildren();
+        const add = (label, value) => {
+          if (value === undefined || value === null || value === "") return;
+          const dt = document.createElement("dt");
+          dt.textContent = label;
+          const dd = document.createElement("dd");
+          dd.textContent = Array.isArray(value) ? value.join(", ") : String(value);
+          facts.append(dt, dd);
+        };
+        add(t("passport.code", "Code"), p.code);
+        add(t("passport.created", "Created"), p.created_at_unix ? new Date(p.created_at_unix * 1000).toLocaleString() : "");
+        add(t("passport.manifest", "Manifest"), p.manifest_id);
+        add(t("passport.manifestStatus", "Manifest status"), p.manifest_status);
+        add(t("passport.agencies", "Agencies"), p.agencies);
+        add(t("passport.rule", "Rule version"), p.rule_version);
+        add(t("passport.inputHash", "Input hash"), p.input_hash);
+        add(t("passport.resultHash", "Result hash"), p.output_hash);
+
+        const record = p.matched_record;
+        const box = document.getElementById("record");
+        box.replaceChildren();
+        if (record) {
+          const h = document.createElement("h2");
+          h.textContent = t("passport.matched", "Matched record");
+          const line = document.createElement("p");
+          line.textContent = [record.product_name, record.agency, record.recall_date].filter(Boolean).join(" · ");
+          box.append(h, line);
+          if (safe(record.official_source_url)) {
+            const link = document.createElement("a");
+            link.href = record.official_source_url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = t("passport.official", "Official notice");
+            box.appendChild(link);
+          }
+        }
+      };
+      document.addEventListener("rri18n:change", () => {
+        if (payload) render(payload);
+        else if (missing) status.textContent = t("passport.notFound", "Evidence passport not found.");
+      });
+      try {
+        const res = await fetch(`/api/passports/${encodeURIComponent(code)}`);
+        if (!res.ok) throw new Error("not found");
+        payload = await res.json();
+        render(payload);
+      } catch {
+        missing = true;
+        status.textContent = t("passport.notFound", "Evidence passport not found.");
+      }
+    })();

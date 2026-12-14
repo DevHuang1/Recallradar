@@ -1410,20 +1410,26 @@
     const input = document.createElement("input");
     input.className = "search__input";
     input.type = "search";
-    input.placeholder = "Search products or agencies";
-    input.setAttribute("aria-label", "Search recalls");
+    input.placeholder = t("search.placeholder", "Search products or agencies");
+    input.setAttribute("aria-label", t("search.aria", "Search recalls"));
     input.value = initialQuery;
     const mic = document.createElement("button");
     mic.type = "button";
     mic.className = "icon-btn search__mic";
-    mic.setAttribute("aria-label", "Search by voice");
+    mic.setAttribute("aria-label", t("search.voice", "Search by voice"));
     mic.appendChild(icon("/assets/icons.svg#i-mic"));
     field.append(input, mic);
     body.appendChild(field);
 
     const chips = document.createElement("div");
     chips.className = "chip-row category-row";
-    for (const [value, label] of [["", "All"], ["Medicine", "Medicine"], ["Cosmetic", "Cosmetics"], ["Food", "Food"], ["Medical Devices", "Devices"]]) {
+    for (const [value, label] of [
+      ["", t("search.all", "All")],
+      ["Medicine", categoryLabel("Medicine")],
+      ["Cosmetic", categoryLabel("Cosmetic")],
+      ["Food", categoryLabel("Food")],
+      ["Medical Devices", categoryLabel("Medical Devices")],
+    ]) {
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = "chip";
@@ -1460,7 +1466,7 @@
 
     let timer = null;
     async function run() {
-      status.textContent = "Searching…";
+      status.textContent = t("search.searching", "Searching…");
       const params = new URLSearchParams();
       if (input.value.trim()) params.set("q", input.value.trim());
       if (prefs.category) params.set("category", prefs.category);
@@ -1471,7 +1477,7 @@
         const rows = await res.json();
         list.replaceChildren();
         if (!rows.length) {
-          status.textContent = "No recalls match that search.";
+          status.textContent = t("search.noMatch", "No recalls match that search.");
           return;
         }
         status.textContent = "";
@@ -1492,7 +1498,7 @@
           if (record.category) {
             const tag = document.createElement("span");
             tag.className = "tag";
-            tag.textContent = CATEGORY_LABELS[record.category] || record.category;
+            tag.textContent = categoryLabel(record.category);
             row.appendChild(tag);
           }
           row.addEventListener("click", () => {
@@ -1511,7 +1517,7 @@
           list.appendChild(row);
         }
       } catch {
-        status.textContent = "Search is unavailable right now.";
+        status.textContent = t("search.unavailable", "Search is unavailable right now.");
       }
     }
 
@@ -1590,7 +1596,7 @@
   }
 
   function openSearch(query = "") {
-    openSheet("Search recalls", (body) => buildSearch(body, query), document.activeElement);
+    openSheet(t("search.title", "Search recalls"), (body) => buildSearch(body, query), document.activeElement);
   }
 
   const appSearch = $("app-search");
@@ -2041,10 +2047,7 @@
     if (consentCounts() && scans.length) prompts.push(t("assistant.chipLast", "What should I do about my last scan?"));
     const category = consentCounts() ? topValue(scans.map((scan) => scan.category).filter(Boolean)) : "";
     if (category) {
-      const label = prefs.lang === "zh"
-        ? CATEGORY_LABELS_ZH[category] || category
-        : CATEGORY_LABELS[category] || category;
-      prompts.push(fmt(t("assistant.chipCategory", "Alert me about {category}"), { category: label }));
+      prompts.push(fmt(t("assistant.chipCategory", "Alert me about {category}"), { category: categoryLabel(category) }));
     }
     if (!scans.length) prompts.push(t("assistant.chipHow", "How do I scan a label?"));
     prompts.push(t("assistant.chipNoMatch", "What does no match mean?"));
