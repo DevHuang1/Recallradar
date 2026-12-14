@@ -224,12 +224,13 @@
         </div>
         <div class="view__inner">
           <h1>Community</h1>
-          <p class="lede">What people near you are checking. Counts are anonymous — no account, no device ID.</p>
+          <p class="lede">What people near you are checking. Anonymous counts, shared only if you allow it.</p>
           <p class="community-meta" id="community-meta"></p>
 
           <div class="segmented community-sort" role="group" aria-label="Sort community">
             <button type="button" data-sort="foryou" aria-pressed="true">For you</button>
             <button type="button" data-sort="all" aria-pressed="false">All</button>
+            <button type="button" data-sort="alerts" aria-pressed="false">Most alerted</button>
           </div>
           <p class="community-hint" id="community-hint"></p>
 
@@ -255,7 +256,7 @@
           <div class="community-empty" id="community-empty" hidden>
             <svg class="sketch" aria-hidden="true"><use href="/assets/sketches.svg#sk-people"></use></svg>
             <h2>No scans yet</h2>
-            <p>Community trends appear as people scan. Your scans stay anonymous — no account, no device ID.</p>
+            <p>Community trends appear as people scan. Counts are anonymous and optional — no account, no device ID.</p>
             <a class="btn btn--secondary" href="#scan">Scan a product</a>
           </div>
         </div>

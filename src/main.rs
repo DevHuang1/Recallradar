@@ -4071,6 +4071,10 @@ async fn main() {
             "/api/community/scan",
             post(community::record_scan).layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
         )
+        .route(
+            "/api/community/alert",
+            post(community::record_alert).layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
+        )
         .route("/api/community/trending", get(community::trending))
         .route(
             "/api/match",

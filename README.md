@@ -192,6 +192,9 @@ The bots return official recall matches, possible-match warnings, grounded answe
 | `POST /api/a2ui/chat` | A2UI helper chat (profile-aware) |
 | `POST /api/verify-claim` | Forwarded-message / screenshot verification |
 | `POST /api/record-reports` | Submit a citizen report about a recall record |
+| `POST /api/community/scan` | Record an anonymous, consented scan count for a product and country |
+| `POST /api/community/alert` | Record an anonymous, consented alert-share count |
+| `GET /api/community/trending` | Anonymous trends by country/category; `sort=alerts` ranks most-shared alerts |
 | `GET /api/community-flags` | List community counterfeit flags with vote counts and official-list status (unverified signals) |
 | `POST /api/community-flags` | Share a suspected-counterfeit scan (product name/registration/batch + reason) |
 | `POST /api/community-flags/:id/votes` | Vote counterfeit / saw the same / looks genuine on a community flag |

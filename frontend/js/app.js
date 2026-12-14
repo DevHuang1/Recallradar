@@ -31,7 +31,7 @@
     ["MY", "Malaysia"],
     ["PH", "Philippines"],
   ];
-  const defaults = { country: "SG", category: "", lang: "en-SG", notify: false };
+  const defaults = { country: "SG", category: "", lang: "en-SG", notify: false, consent: null };
   let prefs = { ...defaults };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
@@ -52,11 +52,114 @@
     Food: "食品",
     "Medical Devices": "医疗器械",
   };
+  const CATEGORY_LABELS_MS = {
+    Medicine: "Ubat",
+    Cosmetic: "Kosmetik",
+    Food: "Makanan",
+    "Medical Devices": "Peranti",
+  };
+  const categoryLabel = (code) =>
+    (prefs.lang === "zh" ? CATEGORY_LABELS_ZH[code] : prefs.lang === "ms" ? CATEGORY_LABELS_MS[code] : CATEGORY_LABELS[code]) || code;
   const savePrefs = () => {
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
     } catch {}
   };
+
+  /* ---------- Consent + local memory ---------- */
+
+  const CONSENT_VERSION = 1;
+  const CHAT_KEY = "recallradar_chat_v1";
+  const SHARES_KEY = "recallradar_shares_v1";
+  const CHAT_LIMIT = 40;
+  const consentDecided = () => prefs.consent?.version === CONSENT_VERSION;
+  const consentCounts = () => Boolean(prefs.consent?.counts);
+  const consentChat = () => Boolean(prefs.consent?.chat);
+  let consentPrompt = false;
+  let chat = [];
+  let shares = {};
+
+  function loadChat() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]");
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .filter((item) => item && (item.role === "user" || item.role === "bot") && typeof item.text === "string")
+        .slice(-CHAT_LIMIT);
+    } catch {
+      return [];
+    }
+  }
+
+  function persistChat() {
+    if (!consentChat()) return;
+    try {
+      localStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-CHAT_LIMIT)));
+    } catch {}
+  }
+
+  function appendChat(role, text) {
+    if (!consentChat()) return;
+    const clean = String(text || "").trim().slice(0, 2000);
+    if (!clean) return;
+    chat.push({ role, text: clean, at: Date.now() });
+    chat = chat.slice(-CHAT_LIMIT);
+    persistChat();
+  }
+
+  function clearChat() {
+    chat = [];
+    try {
+      localStorage.removeItem(CHAT_KEY);
+    } catch {}
+  }
+
+  function loadShares() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SHARES_KEY) || "{}");
+      return raw && typeof raw === "object" ? raw : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function persistShares() {
+    try {
+      localStorage.setItem(SHARES_KEY, JSON.stringify(shares));
+    } catch {}
+  }
+
+  function bumpShare(recordId, name) {
+    if (!consentCounts() || !recordId) return;
+    const previous = shares[recordId];
+    shares[recordId] = {
+      name: name || previous?.name || "",
+      count: (previous?.count || 0) + 1,
+      at: Date.now(),
+    };
+    persistShares();
+  }
+
+  function clearShares() {
+    shares = {};
+    try {
+      localStorage.removeItem(SHARES_KEY);
+    } catch {}
+  }
+
+  function setConsent(counts, memory) {
+    prefs.consent = {
+      version: CONSENT_VERSION,
+      counts: Boolean(counts),
+      chat: Boolean(memory),
+      at: Date.now(),
+    };
+    savePrefs();
+    if (!prefs.consent.chat) clearChat();
+    if (!prefs.consent.counts) clearShares();
+    trendingLoaded = false;
+    if (views.community && !views.community.hidden) loadTrending(true);
+  }
 
   /* ---------- Routing ---------- */
 
@@ -159,8 +262,9 @@
 
   function addScan(entry) {
     const key = `${entry.name}|${entry.verdict}`;
+    const previous = scans.find((scan) => scan.key === key);
     scans = scans.filter((scan) => scan.key !== key);
-    scans.unshift({ ...entry, key, at: Date.now() });
+    scans.unshift({ ...entry, key, at: Date.now(), count: (previous?.count || 0) + 1 });
     persistScans();
   }
 
@@ -418,6 +522,10 @@
 
   function closeSheet() {
     if (!layer || layer.hidden) return;
+    if (consentPrompt) {
+      consentPrompt = false;
+      if (!consentDecided()) setConsent(false, false);
+    }
     layer.classList.remove("is-open");
     document.body.style.overflow = "";
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -435,6 +543,126 @@
   addEventListener("keydown", (event) => {
     if (event.key === "Escape" && layer && !layer.hidden) closeSheet();
   });
+
+  function consentSummary() {
+    if (!consentDecided()) return t("consent.notChosen", "Not chosen yet");
+    return [
+      consentCounts() ? t("consent.countsOn", "Anonymous counts on") : t("consent.countsOff", "Anonymous counts off"),
+      consentChat() ? t("consent.chatOn", "Assistant memory on") : t("consent.chatOff", "Assistant memory off"),
+    ].join(" · ");
+  }
+
+  function consentSwitch(label, checked) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "switch";
+    button.setAttribute("role", "switch");
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-checked", String(Boolean(checked)));
+    button.addEventListener("click", () => {
+      button.setAttribute("aria-checked", String(button.getAttribute("aria-checked") !== "true"));
+    });
+    return button;
+  }
+
+  function buildConsent(body, editing) {
+    const firstRun = !consentDecided();
+    const intro = document.createElement("p");
+    intro.className = "settings-note";
+    intro.textContent = t(
+      "consent.intro",
+      "You decide what RecallRadar keeps. Scanning and checking work either way."
+    );
+    body.appendChild(intro);
+
+    const countsRow = document.createElement("div");
+    countsRow.className = "settings-row";
+    const countsLeft = document.createElement("div");
+    const countsLabel = document.createElement("div");
+    countsLabel.className = "settings-row__label";
+    countsLabel.textContent = t("consent.countsLabel", "Personalisation & anonymous counts");
+    const countsNote = document.createElement("div");
+    countsNote.className = "settings-note";
+    countsNote.textContent = t(
+      "consent.countsNote",
+      "Use your checks for For you and assistant suggestions. Count scans and shared alerts by product and country — no device ID, no profile."
+    );
+    countsLeft.append(countsLabel, countsNote);
+    const countsSwitch = consentSwitch(countsLabel.textContent, firstRun ? true : consentCounts());
+    countsRow.append(countsLeft, countsSwitch);
+    body.appendChild(countsRow);
+
+    const chatRow = document.createElement("div");
+    chatRow.className = "settings-row";
+    const chatLeft = document.createElement("div");
+    const chatLabel = document.createElement("div");
+    chatLabel.className = "settings-row__label";
+    chatLabel.textContent = t("consent.chatLabel", "Assistant memory");
+    const chatNote = document.createElement("div");
+    chatNote.className = "settings-note";
+    chatNote.textContent = t(
+      "consent.chatNote",
+      "Keep our conversation on this device so you can review or clear it. The assistant still sees only your current message."
+    );
+    chatLeft.append(chatLabel, chatNote);
+    const chatSwitch = consentSwitch(chatLabel.textContent, firstRun ? true : consentChat());
+    chatRow.append(chatLeft, chatSwitch);
+    body.appendChild(chatRow);
+
+    const privacy = document.createElement("a");
+    privacy.className = "settings-note";
+    privacy.href = "/about.html";
+    privacy.target = "_blank";
+    privacy.rel = "noopener noreferrer";
+    privacy.textContent = t("consent.privacyLink", "Read the privacy note");
+    privacy.style.display = "inline-block";
+    privacy.style.marginTop = "var(--space-3)";
+    body.appendChild(privacy);
+
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn btn--primary btn--block";
+    save.textContent = editing
+      ? t("consent.save", "Save choices")
+      : t("consent.allow", "Allow selected");
+    save.style.marginTop = "var(--space-4)";
+    save.addEventListener("click", () => {
+      setConsent(countsSwitch.getAttribute("aria-checked") === "true", chatSwitch.getAttribute("aria-checked") === "true");
+      consentPrompt = false;
+      closeSheet();
+      showToast(t("consent.saved", "Privacy choices saved"));
+    });
+    body.appendChild(save);
+
+    const dismiss = document.createElement("button");
+    dismiss.type = "button";
+    dismiss.className = "btn btn--quiet btn--block";
+    dismiss.textContent = editing ? t("consent.cancel", "Cancel") : t("consent.notNow", "Not now");
+    dismiss.addEventListener("click", () => {
+      if (editing) {
+        consentPrompt = false;
+        closeSheet();
+        return;
+      }
+      setConsent(false, false);
+      consentPrompt = false;
+      closeSheet();
+      showToast(t("consent.declined", "You can change this anytime in Settings."));
+    });
+    body.appendChild(dismiss);
+  }
+
+  function openConsent(editing = false, trigger = null) {
+    consentPrompt = !editing;
+    openSheet(t("consent.title", "Your privacy choices"), (body) => buildConsent(body, editing), trigger);
+  }
+
+  function maybeShowConsent() {
+    if (consentDecided()) return;
+    setTimeout(() => {
+      if (!consentDecided() && layer?.hidden) openConsent(false);
+    }, 900);
+  }
 
   function buildSettings(body) {
     const field = document.createElement("div");
@@ -538,6 +766,24 @@
     notifyRow.append(notifyLeft, notifySwitch);
     body.appendChild(notifyRow);
 
+    const privacyRow = document.createElement("div");
+    privacyRow.className = "settings-row";
+    const privacyLeft = document.createElement("div");
+    const privacyLabel = document.createElement("div");
+    privacyLabel.className = "settings-row__label";
+    privacyLabel.textContent = t("consent.settingsLabel", "Privacy choices");
+    const privacyNote = document.createElement("div");
+    privacyNote.className = "settings-note";
+    privacyNote.textContent = consentSummary();
+    privacyLeft.append(privacyLabel, privacyNote);
+    const privacyButton = document.createElement("button");
+    privacyButton.type = "button";
+    privacyButton.className = "btn btn--secondary";
+    privacyButton.textContent = t("consent.review", "Review");
+    privacyButton.addEventListener("click", () => openConsent(true, privacyButton));
+    privacyRow.append(privacyLeft, privacyButton);
+    body.appendChild(privacyRow);
+
     if (scans.length) {
       const check = document.createElement("button");
       check.type = "button";
@@ -622,6 +868,32 @@
     return `RecallRadar: ${result.name} ${verdict}. ${url}`;
   }
 
+  const alertShared = new Set();
+
+  function recordAlertShare() {
+    if (!consentCounts() || !lastResult) return;
+    const recordId = lastResult.recordId || `name:${lastResult.name.toLowerCase()}`;
+    const key = `${recordId}|${prefs.country}`;
+    if (alertShared.has(key)) return;
+    alertShared.add(key);
+    bumpShare(recordId, lastResult.name);
+    fetch("/api/community/alert", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        record_id: recordId,
+        product_name: lastResult.name,
+        agency: lastResult.agency || "",
+        category: lastResult.category || prefs.category,
+        country: prefs.country,
+      }),
+    })
+      .then(() => {
+        trendingLoaded = false;
+      })
+      .catch(() => {});
+  }
+
   function buildShare(body) {
     const message = shareMessage();
     const url = lastResult?.url || `${location.origin}/recall.html`;
@@ -646,6 +918,7 @@
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.textContent = name;
+      link.addEventListener("click", recordAlertShare);
       list.appendChild(link);
     }
     body.appendChild(list);
@@ -656,6 +929,7 @@
     copy.textContent = t("share.copy", "Copy message");
     copy.addEventListener("click", async () => {
       const ok = await copyText(message);
+      if (ok) recordAlertShare();
       showToast(ok ? t("share.copied", "Copied the alert and link") : t("share.copyFailed", "Could not copy."));
     });
     body.appendChild(copy);
@@ -668,13 +942,15 @@
     if (navigator.share) {
       try {
         await navigator.share({ title: "RecallRadar", text: message, url });
+        recordAlertShare();
         return;
       } catch (error) {
         if (error?.name === "AbortError") return;
       }
     }
-    await copyText(message);
-    showToast("Copied the alert and link");
+    const ok = await copyText(message);
+    if (ok) recordAlertShare();
+    showToast(ok ? t("share.copied", "Copied the alert and link") : t("share.copyFailed", "Could not copy."));
     openSheet("Alert others", buildShare, $("v-share"));
   }
 
@@ -686,6 +962,7 @@
     prefs.lang === "zh" ? COUNTRY_NAMES_ZH[code] || COUNTRY_NAMES[code] || code : COUNTRY_NAMES[code] || code;
   let trending = [];
   let trendingLoaded = false;
+  let trendingSort = "scans";
   let communitySort = "foryou";
 
   function topValue(values) {
@@ -700,7 +977,7 @@
     const own = new Set(scans.map((scan) => (scan.name || "").toLowerCase()));
     return rows
       .map((row) => {
-        let score = Math.log2((row.count || 0) + 1);
+        let score = Math.log2((row.count || 0) + 1) + 0.5 * Math.log2((row.alerts || 0) + 1);
         let reason = "";
         if (row.category && row.category === topCategory) {
           score += 2;
@@ -712,6 +989,12 @@
           score += 1;
           if (!reason) {
             reason = fmt(t("community.reasonAgency", "Because you check {agency}"), { agency: row.agency });
+          }
+        }
+        if (row.record_id && shares[row.record_id]) {
+          score += 1.5;
+          if (!reason) {
+            reason = t("community.reasonShared", "You alerted others about this");
           }
         }
         if (own.has((row.product_name || "").toLowerCase())) {
@@ -736,27 +1019,44 @@
     const status = $("community-status");
     const empty = $("community-empty");
     const meta = $("community-meta");
-    const total = trending.reduce((sum, item) => sum + item.count, 0);
+    const isAlerts = communitySort === "alerts";
+    const total = trending.reduce((sum, item) => sum + (isAlerts ? item.alerts || 0 : item.count || 0), 0);
     if (meta) {
       const countryName = countryLabel(prefs.country);
       if (!trending.length) {
-        meta.textContent = fmt(t("community.empty", "No scans yet in {country}"), { country: countryName });
+        meta.textContent = isAlerts
+          ? fmt(t("community.alertsEmpty", "No alerts shared yet in {country}"), { country: countryName })
+          : fmt(t("community.empty", "No scans yet in {country}"), { country: countryName });
       } else if (prefs.lang === "en-SG") {
+        const sharedWord = total === 1 ? "alert" : "alerts";
         const scansWord = total === 1 ? "scan" : "scans";
         const productsWord = trending.length === 1 ? "product" : "products";
-        meta.textContent = `${total} ${scansWord} across ${trending.length} ${productsWord} in ${countryName}`;
+        meta.textContent = isAlerts
+          ? `${total} ${sharedWord} shared across ${trending.length} ${productsWord} in ${countryName}`
+          : `${total} ${scansWord} across ${trending.length} ${productsWord} in ${countryName}`;
       } else {
-        meta.textContent = fmt(t("community.summary", "{n} scans across {m} products in {country}"), {
-          n: total,
-          m: trending.length,
-          country: countryName,
-        });
+        meta.textContent = isAlerts
+          ? fmt(t("community.alertsSummary", "{n} alerts shared across {m} products in {country}"), {
+            n: total,
+            m: trending.length,
+            country: countryName,
+          })
+          : fmt(t("community.summary", "{n} scans across {m} products in {country}"), {
+            n: total,
+            m: trending.length,
+            country: countryName,
+          });
       }
     }
 
     const hint = $("community-hint");
+    const personalise = consentCounts() && scans.length > 0;
     if (hint) {
-      if (communitySort !== "foryou") {
+      if (!consentCounts()) {
+        hint.textContent = t("community.hintCountsOff", "Anonymous counts are off. Turn them on in Settings to join community trends.");
+      } else if (communitySort === "alerts") {
+        hint.textContent = t("community.alertsHint", "Counted when someone shares an alert.");
+      } else if (communitySort !== "foryou") {
         hint.textContent = "";
       } else if (!scans.length) {
         hint.textContent = t("community.hintNone", "Scan a product to personalise this list.");
@@ -767,7 +1067,7 @@
       }
     }
 
-    const display = communitySort === "foryou" && scans.length ? personalised(rows) : rows;
+    const display = communitySort === "foryou" && personalise ? personalised(rows) : rows;
 
     list.replaceChildren();
     if (!display.length) {
@@ -794,7 +1094,7 @@
       name.textContent = item.product_name;
       const detail = document.createElement("div");
       detail.className = "saved__meta";
-      detail.textContent = [item.agency, item.category ? (CATEGORY_LABELS[item.category] || item.category) : ""].filter(Boolean).join(" · ");
+      detail.textContent = [item.agency, item.category ? categoryLabel(item.category) : ""].filter(Boolean).join(" · ");
       body.append(name, detail);
       if (item._reason) {
         const reason = document.createElement("div");
@@ -806,7 +1106,15 @@
 
       const count = document.createElement("span");
       count.className = "saved__count";
-      count.textContent = `${item.count} scan${item.count === 1 ? "" : "s"}`;
+      const n = isAlerts ? item.alerts || 0 : item.count || 0;
+      if (prefs.lang === "en-SG") {
+        count.textContent = isAlerts ? `${n} alert${n === 1 ? "" : "s"}` : `${n} scan${n === 1 ? "" : "s"}`;
+      } else {
+        count.textContent = fmt(
+          t(isAlerts ? "community.alertCount" : "community.scanCount", isAlerts ? "{n} alerts" : "{n} scans"),
+          { n }
+        );
+      }
       row.appendChild(count);
 
       list.appendChild(row);
@@ -814,7 +1122,8 @@
   }
 
   async function loadTrending(force = false) {
-    if (trendingLoaded && !force) {
+    const sort = communitySort === "alerts" ? "alerts" : "scans";
+    if (trendingLoaded && !force && trendingSort === sort) {
       renderTrending();
       return;
     }
@@ -823,12 +1132,14 @@
     const params = new URLSearchParams();
     params.set("country", prefs.country);
     if (prefs.category) params.set("category", prefs.category);
+    params.set("sort", sort);
     params.set("limit", "20");
     try {
       const res = await fetch(`/api/community/trending?${params}`);
       if (!res.ok) throw new Error("unavailable");
       const data = await res.json();
       trending = Array.isArray(data) ? data : [];
+      trendingSort = sort;
       trendingLoaded = true;
       renderTrending();
     } catch {
@@ -845,7 +1156,8 @@
     button.addEventListener("click", () => {
       communitySort = button.dataset.sort;
       for (const sibling of sortButtons) sibling.setAttribute("aria-pressed", String(sibling === button));
-      renderTrending();
+      trendingLoaded = false;
+      loadTrending(true);
     });
   }
 
@@ -1406,6 +1718,9 @@
       text: $("v-text").textContent,
       record: recordText,
       url,
+      recordId: matched?.id || "",
+      category: matched?.category || prefs.category,
+      agency: matched?.agency || "",
     };
 
     const result = $("result");
@@ -1424,7 +1739,7 @@
       url,
     });
 
-    if (matched?.id) {
+    if (matched?.id && consentCounts()) {
       fetch("/api/community/scan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1548,13 +1863,15 @@
     button.textContent = "Clear all my data";
     scans = [];
     alerts = [];
+    clearChat();
+    clearShares();
     try {
       localStorage.removeItem(SCANS_KEY);
       localStorage.removeItem(ALERTS_KEY);
     } catch {}
     renderScans();
     renderBell();
-    showToast(t("clear.done", "Your scans and alerts were removed from this device."));
+    showToast(t("clear.done", "Your scans, alerts and chat were removed from this device."));
   });
 
   /* ---------- Assistant ---------- */
@@ -1566,13 +1883,43 @@
       lang: prefs.lang,
       country: prefs.country,
       category: prefs.category,
-      scans: scans.slice(0, 8).map((scan) => ({
-        name: scan.name,
-        verdict: scan.verdict,
-        agency: scan.agency,
-        category: scan.category,
-      })),
+      scans: consentCounts()
+        ? scans.slice(0, 8).map((scan) => ({
+          name: scan.name,
+          verdict: scan.verdict,
+          agency: scan.agency,
+          category: scan.category,
+        }))
+        : [],
     };
+  }
+
+  function assistantReplyText(blocks) {
+    return (blocks || [])
+      .map((block) => {
+        if (!block || typeof block !== "object") return "";
+        if (block.type === "text") return block.text || "";
+        if (block.type === "card") return [block.title, block.body].filter(Boolean).join(" — ");
+        return "";
+      })
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  function assistantPrompts() {
+    const prompts = [];
+    if (consentCounts() && scans.length) prompts.push(t("assistant.chipLast", "What should I do about my last scan?"));
+    const category = consentCounts() ? topValue(scans.map((scan) => scan.category).filter(Boolean)) : "";
+    if (category) {
+      const label = prefs.lang === "zh"
+        ? CATEGORY_LABELS_ZH[category] || category
+        : CATEGORY_LABELS[category] || category;
+      prompts.push(fmt(t("assistant.chipCategory", "Alert me about {category}"), { category: label }));
+    }
+    if (!scans.length) prompts.push(t("assistant.chipHow", "How do I scan a label?"));
+    prompts.push(t("assistant.chipNoMatch", "What does no match mean?"));
+    if (trending.length) prompts.push(t("assistant.chipTrending", "Which recalls are trending?"));
+    return [...new Set(prompts)].slice(0, 3);
   }
 
   function assistantNode(block) {
@@ -1655,11 +2002,7 @@
 
     const suggestions = document.createElement("div");
     suggestions.className = "assistant-suggestions";
-    for (const prompt of [
-      "What should I do about my last scan?",
-      "Alert me about cosmetics",
-      "What does no match mean?",
-    ]) {
+    for (const prompt of assistantPrompts()) {
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = "chip";
@@ -1674,14 +2017,45 @@
     assistantThread = thread;
     body.appendChild(thread);
 
-    if (scans.length) {
+    if (consentChat() && chat.length) {
+      const recent = document.createElement("p");
+      recent.className = "settings-note";
+      recent.dataset.history = "label";
+      recent.textContent = t("assistant.recent", "Recent conversation");
+      thread.appendChild(recent);
+      for (const message of chat.slice(-8)) {
+        const node = document.createElement("p");
+        node.className = `assistant-msg assistant-msg--${message.role === "user" ? "user" : "bot"}`;
+        node.textContent = message.text;
+        node.dataset.history = "1";
+        thread.appendChild(node);
+      }
+      const clear = document.createElement("button");
+      clear.type = "button";
+      clear.className = "btn btn--quiet";
+      clear.textContent = t("assistant.clearChat", "Clear chat");
+      clear.addEventListener("click", () => {
+        clearChat();
+        thread.querySelectorAll("[data-history]").forEach((node) => node.remove());
+        clear.remove();
+        showToast(t("assistant.chatCleared", "Chat cleared from this device."));
+      });
+      body.appendChild(clear);
+    } else if (!consentChat()) {
+      const note = document.createElement("p");
+      note.className = "settings-note";
+      note.textContent = t("assistant.memoryOff", "Assistant memory is off. Turn it on in Settings to keep a transcript on this device.");
+      body.appendChild(note);
+    }
+
+    if (consentCounts() && scans.length) {
       const last = scans[0];
       const card = assistantNode({
         type: "card",
         title: `Last check: ${last.name}`,
         body: [
           last.agency,
-          last.category,
+          categoryLabel(last.category),
           last.verdict === "RED" ? "Recalled" : last.verdict === "AMBER" ? "Possible match" : "Not on synced lists",
         ].filter(Boolean).join(" · "),
         tone: last.verdict === "RED" ? "danger" : last.verdict === "AMBER" ? "warn" : "neutral",
@@ -1729,6 +2103,7 @@
     user.className = "assistant-msg assistant-msg--user";
     user.textContent = message;
     assistantThread.appendChild(user);
+    appendChat("user", message);
 
     const thinking = document.createElement("p");
     thinking.className = "assistant-msg assistant-msg--bot";
@@ -1750,6 +2125,7 @@
       if (!res.ok) throw new Error("unavailable");
       const blocks = Array.isArray(data.blocks) ? data.blocks : [];
       appendAssistantBlocks(assistantThread, blocks);
+      appendChat("bot", assistantReplyText(blocks));
     } catch {
       thinking.remove();
       const error = document.createElement("p");
@@ -1780,6 +2156,8 @@
 
   scans = loadScans();
   alerts = loadAlerts();
+  chat = loadChat();
+  shares = loadShares();
   window.RRi18n?.setLang(prefs.lang || "en-SG");
   renderScans();
   syncAlerts();
@@ -1796,6 +2174,7 @@
     setTimeout(() => checkSavedScans(false), 2500);
   }
   startHero();
+  maybeShowConsent();
 
   addEventListener("pagehide", stopCamera);
   document.addEventListener("visibilitychange", () => {

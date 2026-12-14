@@ -33,6 +33,8 @@ pub struct Entry {
     pub category: String,
     pub country: String,
     pub count: u64,
+    #[serde(default)]
+    pub alerts: u64,
 }
 
 static STORE: OnceLock<Mutex<CommunityData>> = OnceLock::new();
@@ -77,14 +79,34 @@ pub struct ScanRequest {
 pub struct ScanResponse {
     pub ok: bool,
     pub count: u64,
+    pub alerts: u64,
 }
 
 fn bad(message: &str) -> (StatusCode, String) {
     (StatusCode::BAD_REQUEST, message.to_string())
 }
 
+#[derive(Clone, Copy)]
+enum Kind {
+    Scan,
+    Alert,
+}
+
 pub async fn record_scan(
     Json(req): Json<ScanRequest>,
+) -> Result<Json<ScanResponse>, (StatusCode, String)> {
+    record(req, Kind::Scan).await
+}
+
+pub async fn record_alert(
+    Json(req): Json<ScanRequest>,
+) -> Result<Json<ScanResponse>, (StatusCode, String)> {
+    record(req, Kind::Alert).await
+}
+
+async fn record(
+    req: ScanRequest,
+    kind: Kind,
 ) -> Result<Json<ScanResponse>, (StatusCode, String)> {
     let record_id = req.record_id.trim();
     let name = req.product_name.trim();
@@ -111,11 +133,11 @@ pub async fn record_scan(
         .collect::<String>();
 
     let key = format!("{record_id}|{country}");
-    let (snapshot, count) = {
+    let (snapshot, count, alerts) = {
         let mut data = store()
             .lock()
             .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "store unavailable".to_string()))?;
-        let count = {
+        let (count, alerts) = {
             let entry = data.counts.entry(key).or_insert_with(|| Entry {
                 record_id: record_id.to_string(),
                 product_name: name.to_string(),
@@ -123,18 +145,26 @@ pub async fn record_scan(
                 category: category.clone(),
                 country: country.clone(),
                 count: 0,
+                alerts: 0,
             });
-            entry.count += 1;
+            match kind {
+                Kind::Scan => entry.count += 1,
+                Kind::Alert => entry.alerts += 1,
+            }
             entry.product_name = name.to_string();
             entry.agency = agency;
             entry.category = category;
-            entry.count
+            (entry.count, entry.alerts)
         };
-        (data.clone(), count)
+        (data.clone(), count, alerts)
     };
     persist(&snapshot).await;
 
-    Ok(Json(ScanResponse { ok: true, count }))
+    Ok(Json(ScanResponse {
+        ok: true,
+        count,
+        alerts,
+    }))
 }
 
 #[derive(Debug, Deserialize)]
@@ -145,6 +175,8 @@ pub struct TrendingQuery {
     pub category: Option<String>,
     #[serde(default)]
     pub limit: Option<usize>,
+    #[serde(default)]
+    pub sort: Option<String>,
 }
 
 pub async fn trending(Query(query): Query<TrendingQuery>) -> Json<Vec<Entry>> {
@@ -154,6 +186,7 @@ pub async fn trending(Query(query): Query<TrendingQuery>) -> Json<Vec<Entry>> {
         query.country.as_deref(),
         query.category.as_deref(),
         query.limit,
+        query.sort.as_deref(),
     ))
 }
 
@@ -162,11 +195,13 @@ fn trending_from(
     country: Option<&str>,
     category: Option<&str>,
     limit: Option<usize>,
+    sort: Option<&str>,
 ) -> Vec<Entry> {
     let country = country.map(|value| value.trim().to_uppercase());
     let category = category
         .and_then(normalize_category)
         .filter(|value| !value.is_empty());
+    let by_alerts = sort.is_some_and(|value| value.eq_ignore_ascii_case("alerts"));
     let mut rows: Vec<Entry> = data
         .counts
         .values()
@@ -179,9 +214,16 @@ fn trending_from(
         .cloned()
         .collect();
     rows.sort_by(|a, b| {
-        b.count
-            .cmp(&a.count)
-            .then_with(|| a.product_name.cmp(&b.product_name))
+        if by_alerts {
+            b.alerts
+                .cmp(&a.alerts)
+                .then_with(|| b.count.cmp(&a.count))
+                .then_with(|| a.product_name.cmp(&b.product_name))
+        } else {
+            b.count
+                .cmp(&a.count)
+                .then_with(|| a.product_name.cmp(&b.product_name))
+        }
     });
     rows.truncate(limit.unwrap_or(20).min(50));
     rows
@@ -201,8 +243,22 @@ mod tests {
                 category: category.to_string(),
                 country: country.to_string(),
                 count,
+                alerts: 0,
             },
         )
+    }
+
+    fn entry_with_alerts(
+        id: &str,
+        name: &str,
+        country: &str,
+        category: &str,
+        count: u64,
+        alerts: u64,
+    ) -> (String, Entry) {
+        let (key, mut value) = entry(id, name, country, category, count);
+        value.alerts = alerts;
+        (key, value)
     }
 
     fn sample() -> CommunityData {
@@ -220,7 +276,7 @@ mod tests {
 
     #[test]
     fn filters_by_country_and_category_then_sorts() {
-        let rows = trending_from(&sample(), Some("SG"), Some("Cosmetic"), Some(10));
+        let rows = trending_from(&sample(), Some("SG"), Some("Cosmetic"), Some(10), None);
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0].record_id, "d");
         assert_eq!(rows[1].record_id, "a");
@@ -228,8 +284,26 @@ mod tests {
 
     #[test]
     fn caps_the_limit() {
-        let rows = trending_from(&sample(), None, None, Some(2));
+        let rows = trending_from(&sample(), None, None, Some(2), None);
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0].count, 9);
+    }
+
+    #[test]
+    fn sorts_by_shared_alerts_when_requested() {
+        let mut data = CommunityData::default();
+        for (key, value) in [
+            entry_with_alerts("a", "Alpha", "SG", "Cosmetic", 3, 40),
+            entry_with_alerts("b", "Beta", "SG", "Medicine", 9, 2),
+            entry_with_alerts("c", "Gamma", "SG", "Cosmetic", 5, 12),
+        ] {
+            data.counts.insert(key, value);
+        }
+        let rows = trending_from(&data, Some("SG"), None, Some(10), Some("alerts"));
+        assert_eq!(rows[0].record_id, "a");
+        assert_eq!(rows[1].record_id, "c");
+        assert_eq!(rows[2].record_id, "b");
+        let scans = trending_from(&data, Some("SG"), None, Some(10), None);
+        assert_eq!(scans[0].record_id, "b");
     }
 }

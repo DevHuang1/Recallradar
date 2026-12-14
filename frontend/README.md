@@ -7,7 +7,7 @@ previous interface is reused; the only carried asset is the logo.
 
 | Path | Role |
 |---|---|
-| `recall.html` + `js/app.js` | **App shell** — Scan (camera-first), Community, Profile. Tabs route by hash; scans save on-device. |
+| `recall.html` + `js/app.js` | **App shell** — Scan (camera-first), Community, Profile. Tabs route by hash; scans save on-device. First run asks for privacy choices before any count is shared. |
 | `css/app.css` | Shell layout (mobile tab bar / desktop rail), viewfinder, result and profile styles. |
 | `lab.html` | **Design system reference** — colour, type, space, icons, components, states, motion. Nothing here is a screen. |
 | `css/tokens.css` | The single source of truth: type scale, 4px space scale, radius roles, green ramp, semantic colours, motion, layout. |
@@ -33,8 +33,20 @@ previous interface is reused; the only carried asset is the logo.
 - All interactive elements define rest, hover, active, focus-visible,
   disabled. Reduced motion is honoured globally.
 
-## Next
+## Data + privacy
 
-The shell is live. Next: real Community data (anonymous scan counts),
-Profile language/country controls, voice search, and the adaptive
-assistant sheet.
+- First run opens **Your privacy choices** with two opt-ins: personalisation +
+  anonymous counts, and assistant memory. “Not now” keeps everything local and
+  sends no counts; Settings → Privacy choices can change either later.
+- `recallradar_app_v1` holds country, language, alerts and the consent record
+  (`{version, counts, chat, at}`).
+- `recallradar_scans_v1` (recent/most-scanned), `recallradar_alerts_v1` and
+  `recallradar_shares_v1` (products you alerted most) stay on-device.
+- `recallradar_chat_v1` keeps at most 40 assistant turns on-device. Clearing
+  chat or turning memory off removes it; the server sees only the current
+  message.
+- Consented counts go to `POST /api/community/scan` and
+  `POST /api/community/alert` as `record + country` counters. There is no
+  device ID, profile or per-user server record. Community’s **Most alerted**
+  tab reads `GET /api/community/trending?sort=alerts`.
+- Clear all data removes scans, alerts, chat and local share counts.
