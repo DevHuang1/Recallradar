@@ -45,6 +45,11 @@ previous interface is reused; the only carried asset is the logo.
 - `recallradar_chat_v1` keeps at most 40 assistant turns on-device. Clearing
   chat or turning memory off removes it; the server sees only the current
   message.
+- `recallradar_assistant_memory_v1` stores topic counts and the last category
+  only — no raw chat — and is sent with assistant requests only when memory
+  consent is on.
+- OCR never auto-submits. Extracted fields are shown for review and the user
+  taps Check; empty extraction falls back to the form.
 - Consented counts go to `POST /api/community/scan` and
   `POST /api/community/alert` as `record + country` counters. There is no
   device ID, profile or per-user server record. Community’s **Most alerted**

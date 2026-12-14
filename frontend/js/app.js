@@ -72,6 +72,7 @@
   const CONSENT_VERSION = 1;
   const CHAT_KEY = "recallradar_chat_v1";
   const SHARES_KEY = "recallradar_shares_v1";
+  const MEMORY_KEY = "recallradar_assistant_memory_v1";
   const CHAT_LIMIT = 40;
   const consentDecided = () => prefs.consent?.version === CONSENT_VERSION;
   const consentCounts = () => Boolean(prefs.consent?.counts);
@@ -79,6 +80,7 @@
   let consentPrompt = false;
   let chat = [];
   let shares = {};
+  let memory = { topics: {}, lastCategory: "", updated: 0 };
 
   function loadChat() {
     try {
@@ -110,9 +112,52 @@
 
   function clearChat() {
     chat = [];
+    memory = { topics: {}, lastCategory: "", updated: 0 };
     try {
       localStorage.removeItem(CHAT_KEY);
+      localStorage.removeItem(MEMORY_KEY);
     } catch {}
+  }
+
+  function loadMemory() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(MEMORY_KEY) || "{}");
+      if (!raw || typeof raw !== "object") return { topics: {}, lastCategory: "", updated: 0 };
+      return {
+        topics: raw.topics && typeof raw.topics === "object" ? raw.topics : {},
+        lastCategory: typeof raw.lastCategory === "string" ? raw.lastCategory : "",
+        updated: Number(raw.updated) || 0,
+      };
+    } catch {
+      return { topics: {}, lastCategory: "", updated: 0 };
+    }
+  }
+
+  function persistMemory() {
+    if (!consentChat()) return;
+    try {
+      localStorage.setItem(MEMORY_KEY, JSON.stringify(memory));
+    } catch {}
+  }
+
+  function noteMemory(message) {
+    if (!consentChat()) return;
+    const text = String(message || "").toLowerCase();
+    const topics = { ...(memory.topics || {}) };
+    const bump = (key) => {
+      topics[key] = (topics[key] || 0) + 1;
+    };
+    if (/(scan|imbas|扫描|สแกน)/.test(text)) bump("scan");
+    if (/(recall|tarik balik|召回|เรียกคืน)/.test(text)) bump("recall");
+    if (/(safe|selamat|安全|ปลอดภัย)/.test(text)) bump("safety");
+    if (/(alert|maklum|提醒|แจ้งเตือน)/.test(text)) bump("alert");
+    if (/(passport|pasport|护照|หนังสือเดินทาง)/.test(text)) bump("passport");
+    memory = {
+      topics,
+      lastCategory: prefs.category || memory.lastCategory || "",
+      updated: Date.now(),
+    };
+    persistMemory();
   }
 
   function loadShares() {
@@ -1876,12 +1921,9 @@
         setStatus(t("status.readFailed", "Could not read the label. Type the details instead."), true);
         return;
       }
-      setStatus(t("status.read", "Label read. Checking official lists…"));
-      await runMatch({
-        product_name: data.product_name || "",
-        registration_no: data.registration_no || "",
-        batch_no: data.batch_no || "",
-      });
+      showForm(true);
+      setStatus(t("status.review", "Label read. Check the fields, then tap Check."));
+      $("input-name").focus();
     } catch (error) {
       showForm(true);
       setStatus(t("status.readFailed", "Could not read the label. Type the details instead."), true);
@@ -2144,8 +2186,13 @@
           verdict: scan.verdict,
           agency: scan.agency,
           category: scan.category,
+          registration_no: scan.registration_no || "",
+          batch_no: scan.batch_no || "",
         }))
         : [],
+      memory: consentChat()
+        ? { topics: memory.topics, lastCategory: memory.lastCategory }
+        : null,
     };
   }
 
@@ -2356,6 +2403,7 @@
     user.textContent = message;
     assistantThread.appendChild(user);
     appendChat("user", message);
+    noteMemory(message);
 
     const thinking = document.createElement("p");
     thinking.className = "assistant-msg assistant-msg--bot";
@@ -2558,6 +2606,7 @@
   alerts = loadAlerts();
   chat = loadChat();
   shares = loadShares();
+  memory = loadMemory();
   window.RRi18n?.setLang(prefs.lang || "en-SG");
   renderScans();
   syncAlerts();
