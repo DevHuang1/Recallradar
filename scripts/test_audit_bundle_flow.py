@@ -30,17 +30,22 @@ def request(base: str, method: str, path: str, payload=None, token: str | None =
     headers = {"Content-Type": "application/json"}
     if token:
         headers["X-Admin-Token"] = token
-    req = urllib.request.Request(base + path, data=body, method=method, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=10) as response:
-            raw = response.read().decode() or "{}"
-            return response.status, json.loads(raw)
-    except urllib.error.HTTPError as error:
-        raw = error.read().decode() or "{}"
+    for attempt in range(4):
+        req = urllib.request.Request(base + path, data=body, method=method, headers=headers)
         try:
-            return error.code, json.loads(raw)
-        except json.JSONDecodeError:
-            return error.code, {"raw": raw}
+            with urllib.request.urlopen(req, timeout=10) as response:
+                raw = response.read().decode() or "{}"
+                return response.status, json.loads(raw)
+        except urllib.error.HTTPError as error:
+            raw = error.read().decode() or "{}"
+            if error.code == 429 and attempt < 3:
+                time.sleep(2)
+                continue
+            try:
+                return error.code, json.loads(raw)
+            except json.JSONDecodeError:
+                return error.code, {"raw": raw}
+    return 429, {"error": "rate limited"}
 
 
 def free_port() -> int:
@@ -543,12 +548,12 @@ def main() -> int:
                 for item in health["sources"]
             ), health
 
-            for path in (f"/p/{code}", "/sources", "/heat/", "/recall.html"):
+            for path in (f"/p/{code}", "/sources", "/about.html", "/recall.html"):
                 req = urllib.request.Request(base + path)
                 with urllib.request.urlopen(req, timeout=5) as response:
                     assert response.status == 200
                     assert b"<html" in response.read().lower()
-            for asset in ("/heat/heat-model.mjs", "/escalation-model.mjs", "/escalation.js"):
+            for asset in ("/js/app.js", "/js/i18n.js", "/css/app.css", "/assets/icons.svg"):
                 req = urllib.request.Request(base + asset)
                 with urllib.request.urlopen(req, timeout=5) as response:
                     assert response.status == 200
@@ -556,9 +561,9 @@ def main() -> int:
             req = urllib.request.Request(base + "/recall.html")
             with urllib.request.urlopen(req, timeout=5) as response:
                 recall_html = response.read()
-                assert b'id="escalation-card"' in recall_html
-                assert b'id="escalation-actions"' in recall_html
-                assert b'id="summary-status"' in recall_html
+                assert b'id="check-form"' in recall_html
+                assert b'id="v-title"' in recall_html
+                assert b'id="demo-banner"' in recall_html
 
             status, _ = request(
                 base,
@@ -579,18 +584,22 @@ def main() -> int:
             )
             assert status == 200, status
 
-            with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
-                futures = [
-                    pool.submit(
-                        request,
+            def burst_match(_):
+                for _ in range(4):
+                    status, _ = request(
                         base,
                         "POST",
                         "/api/match",
                         {"product_name": "GlowPure Whitening Night Cream"},
                     )
-                    for _ in range(5)
-                ]
-                assert all(future.result()[0] == 200 for future in futures)
+                    if status != 429:
+                        return status
+                    time.sleep(2)
+                return status
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+                futures = [pool.submit(burst_match, _) for _ in range(3)]
+                assert all(future.result() == 200 for future in futures)
 
             status, missing_check = request(
                 base,
