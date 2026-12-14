@@ -1314,18 +1314,13 @@
   }
   for (const tile of catTiles) {
     tile.addEventListener("click", () => {
-      prefs.category = prefs.category === tile.dataset.category ? "" : tile.dataset.category;
+      prefs.category = tile.dataset.category;
       savePrefs();
       renderCatTiles();
       renderChips();
       trendingLoaded = false;
       if (views.community && !views.community.hidden) loadTrending(true);
-      const section = document.querySelector(".home-recalls");
-      if (section && !views.scan.hidden) {
-        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const top = section.getBoundingClientRect().top + window.scrollY - 84;
-        window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
-      }
+      openCategorySheet(prefs.category, tile);
     });
   }
 
@@ -1444,6 +1439,101 @@
     } catch {}
   }
 
+  function checkRecord(record) {
+    closeSheet();
+    location.hash = "#scan";
+    showForm(true);
+    $("input-name").value = record.product_name || "";
+    $("input-reg").value = record.registration_no || "";
+    $("input-batch").value = record.batch_no || "";
+    runMatch({
+      product_name: record.product_name || "",
+      registration_no: record.registration_no || "",
+      batch_no: record.batch_no || "",
+    });
+  }
+
+  async function buildCategory(body, category) {
+    const intro = document.createElement("p");
+    intro.className = "settings-note";
+    intro.textContent = t("category.intro", "Official recalls in this category. Tap one to check it.");
+    const status = document.createElement("p");
+    status.className = "status-msg";
+    status.setAttribute("role", "status");
+    status.textContent = t("category.loading", "Loading recalls…");
+    const list = document.createElement("div");
+    list.className = "saved saved--card";
+    body.append(intro, status, list);
+
+    const seeAll = document.createElement("button");
+    seeAll.type = "button";
+    seeAll.className = "btn btn--secondary btn--block";
+    seeAll.textContent = t("category.seeAll", "See all recalls");
+    seeAll.addEventListener("click", () => openSearch(""));
+    body.appendChild(seeAll);
+
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "btn btn--quiet btn--block";
+    clear.textContent = t("category.clear", "Show all categories");
+    clear.addEventListener("click", () => {
+      prefs.category = "";
+      savePrefs();
+      renderCatTiles();
+      renderChips();
+      trendingLoaded = false;
+      closeSheet();
+    });
+    body.appendChild(clear);
+
+    try {
+      const params = new URLSearchParams();
+      params.set("category", category);
+      params.set("limit", "8");
+      const res = await fetch(`/api/recalls?${params}`);
+      if (!res.ok) throw new Error("unavailable");
+      const rows = await res.json();
+      if (!rows.length) {
+        status.textContent = t("category.empty", "No official recalls in this category yet.");
+        return;
+      }
+      status.textContent = fmt(t("category.count", "{n} official recalls"), { n: rows.length });
+      for (const record of rows) {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "saved__row saved__row--button";
+        const detail = document.createElement("div");
+        detail.className = "saved__body";
+        const name = document.createElement("div");
+        name.className = "saved__name";
+        name.textContent = record.product_name || "Unnamed product";
+        const meta = document.createElement("div");
+        meta.className = "saved__meta";
+        meta.textContent = [record.agency, record.recall_date].filter(Boolean).join(" · ");
+        detail.append(name, meta);
+        row.appendChild(detail);
+        if (record.category) {
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = categoryLabel(record.category);
+          row.appendChild(tag);
+        }
+        row.addEventListener("click", () => checkRecord(record));
+        list.appendChild(row);
+      }
+    } catch {
+      status.textContent = t("category.unavailable", "Recalls are unavailable right now.");
+    }
+  }
+
+  function openCategorySheet(category, trigger) {
+    openSheet(
+      fmt(t("category.title", "{category} recalls"), { category: categoryLabel(category) }),
+      (body) => buildCategory(body, category),
+      trigger
+    );
+  }
+
   function buildSearch(body, initialQuery = "") {
     const field = document.createElement("div");
     field.className = "search";
@@ -1542,19 +1632,7 @@
             tag.textContent = categoryLabel(record.category);
             row.appendChild(tag);
           }
-          row.addEventListener("click", () => {
-            closeSheet();
-            location.hash = "#scan";
-            showForm(true);
-            $("input-name").value = record.product_name || "";
-            $("input-reg").value = record.registration_no || "";
-            $("input-batch").value = record.batch_no || "";
-            runMatch({
-              product_name: record.product_name || "",
-              registration_no: record.registration_no || "",
-              batch_no: record.batch_no || "",
-            });
-          });
+          row.addEventListener("click", () => checkRecord(record));
           list.appendChild(row);
         }
       } catch {

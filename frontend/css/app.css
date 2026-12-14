@@ -675,7 +675,6 @@
 
 .home-recalls {
   margin-top: var(--space-8);
-  scroll-margin-top: 84px;
 }
 .home-recalls .section-head { margin-top: 0; }
 .home-recalls .tag { margin-left: 8px; vertical-align: 2px; }
