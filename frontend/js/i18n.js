@@ -356,6 +356,16 @@
     "Back": "返回"
   });
 
+  Object.assign(DYNAMIC.ms, {
+    "passport.view": "Lihat pasport bukti"
+  });
+  Object.assign(DYNAMIC.th, {
+    "passport.view": "ดูหนังสือเดินทางหลักฐาน"
+  });
+  Object.assign(DYNAMIC.zh, {
+    "passport.view": "查看证据护照"
+  });
+
   const PLACEHOLDERS = {
     ms: {
       "#app-search": "Cari",

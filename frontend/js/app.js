@@ -1293,8 +1293,15 @@
   }
 
   let lastResult = null;
+  let resultSeq = 0;
 
   function renderResult(data, payload) {
+    const seq = ++resultSeq;
+    const passportLink = $("v-passport");
+    if (passportLink) {
+      passportLink.hidden = true;
+      passportLink.removeAttribute("href");
+    }
     const zh = prefs.lang === "zh";
     const verdict = data.verdict || "SLATE_GRAY";
     const copy = {
@@ -1404,6 +1411,20 @@
         })
         .catch(() => {});
     }
+
+    fetch("/api/passports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, lang: "en" }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((passport) => {
+        if (!passport?.code || seq !== resultSeq || !passportLink) return;
+        passportLink.href = `/p/${encodeURIComponent(passport.code)}`;
+        passportLink.textContent = t("passport.view", "View evidence passport");
+        passportLink.hidden = false;
+      })
+      .catch(() => {});
   }
 
   async function runMatch(payload) {
