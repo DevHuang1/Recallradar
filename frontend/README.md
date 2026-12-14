@@ -52,3 +52,16 @@ previous interface is reused; the only carried asset is the logo.
 - Search suggestions combine recent on-device checks (only with counts
   consent) and anonymous trending products for the selected country/category.
 - Clear all data removes scans, alerts, chat and local share counts.
+
+## Demo profile
+
+- Settings → **Demo profile → Load** seeds real official records with sample
+  scans, alerts, share history, chat and settings. Profile shows a
+  **Demo profile** banner; **Remove demo** clears it.
+- The demo only writes `localStorage`; it does not post counts. Community
+  stays whatever the server already holds.
+- To populate Community for a walkthrough, run
+  `python3 scripts/seed_demo_community.py --base-url http://localhost:8080`
+  against a demo server. Counts are illustrative; each run adds to them.
+  Reset by stopping the server, setting `data/community_scans.json` to
+  `{"counts": {}}`, and restarting.

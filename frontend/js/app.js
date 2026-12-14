@@ -237,6 +237,7 @@
   document.addEventListener("rri18n:change", () => {
     if (lastMeta) renderMeta(lastMeta);
   });
+  document.addEventListener("rri18n:change", renderDemoBanner);
 
   /* ---------- Saved scans ---------- */
 
@@ -783,6 +784,45 @@
     privacyButton.addEventListener("click", () => openConsent(true, privacyButton));
     privacyRow.append(privacyLeft, privacyButton);
     body.appendChild(privacyRow);
+
+    const demoRow = document.createElement("div");
+    demoRow.className = "settings-row";
+    const demoLeft = document.createElement("div");
+    const demoLabel = document.createElement("div");
+    demoLabel.className = "settings-row__label";
+    demoLabel.textContent = t("demo.settingsLabel", "Demo profile");
+    const demoNote = document.createElement("div");
+    demoNote.className = "settings-note";
+    demoNote.textContent = prefs.demo
+      ? t("demo.loaded", "Sample checks, alerts, chat and settings are loaded.")
+      : t("demo.note", "Load real official records with sample history to preview personalisation.");
+    demoLeft.append(demoLabel, demoNote);
+    const demoButton = document.createElement("button");
+    demoButton.type = "button";
+    demoButton.className = "btn btn--secondary";
+    demoButton.textContent = prefs.demo ? t("demo.removeShort", "Remove") : t("demo.loadShort", "Load");
+    let demoArmed = false;
+    let demoTimer = null;
+    demoButton.addEventListener("click", () => {
+      if (prefs.demo) {
+        removeDemoProfile();
+        return;
+      }
+      const hasData = scans.length || alerts.length || chat.length || Object.keys(shares).length;
+      if (hasData && !demoArmed) {
+        demoArmed = true;
+        demoButton.textContent = t("demo.confirm", "Tap again to replace");
+        clearTimeout(demoTimer);
+        demoTimer = setTimeout(() => {
+          demoArmed = false;
+          demoButton.textContent = t("demo.loadShort", "Load");
+        }, 4000);
+        return;
+      }
+      loadDemoProfile();
+    });
+    demoRow.append(demoLeft, demoButton);
+    body.appendChild(demoRow);
 
     if (scans.length) {
       const check = document.createElement("button");
@@ -2242,6 +2282,154 @@
     openSheet("Notifications", buildNotifications, $("notif-btn"));
   });
 
+  /* ---------- Demo profile ---------- */
+
+  function loadDemoProfile() {
+    const now = Date.now();
+    const demoScans = [
+      {
+        name: "La Bliss Skin Brightening Cream",
+        verdict: "RED",
+        agency: "Malaysia NPRA",
+        date: "2026-11-26",
+        category: "Cosmetic",
+        registration_no: "NOT100200697K",
+        batch_no: "",
+        url: "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
+        key: "La Bliss Skin Brightening Cream|RED",
+        at: now - 2 * 60 * 60 * 1000,
+        count: 4,
+      },
+      {
+        name: "Sahaana Fairness Cream",
+        verdict: "RED",
+        agency: "Malaysia NPRA",
+        date: "2023-10-24",
+        category: "Cosmetic",
+        registration_no: "",
+        batch_no: "",
+        url: "https://www.npra.gov.my/easyarticles/images/users/1052/2023 Oktober/10-2023-Sahaana-Fairness-Cream.pdf",
+        key: "Sahaana Fairness Cream|RED",
+        at: now - 26 * 60 * 60 * 1000,
+        count: 2,
+      },
+      {
+        name: "Aloe vera soothing gel",
+        verdict: "NEUTRAL",
+        agency: "",
+        date: "",
+        category: "Cosmetic",
+        registration_no: "",
+        batch_no: "",
+        url: "",
+        key: "Aloe vera soothing gel|NEUTRAL",
+        at: now - 5 * 24 * 60 * 60 * 1000,
+        count: 1,
+      },
+    ];
+    const demoAlerts = [
+      {
+        key: "La Bliss Skin Brightening Cream|RED",
+        name: "La Bliss Skin Brightening Cream",
+        verdict: "RED",
+        agency: "Malaysia NPRA",
+        date: "2026-11-26",
+        at: now - 2 * 60 * 60 * 1000,
+        read: false,
+      },
+      {
+        key: "Sahaana Fairness Cream|RED",
+        name: "Sahaana Fairness Cream",
+        verdict: "RED",
+        agency: "Malaysia NPRA",
+        date: "2023-10-24",
+        at: now - 26 * 60 * 60 * 1000,
+        read: false,
+      },
+    ];
+    const demoChat = [
+      {
+        role: "user",
+        text: "What does no match mean?",
+        at: now - 3 * 60 * 60 * 1000,
+      },
+      {
+        role: "bot",
+        text: "It means no match was found in the snapshots we hold. It is not a guarantee that a product is safe or genuine. Always open the official source before acting.",
+        at: now - 3 * 60 * 60 * 1000 + 4000,
+      },
+      {
+        role: "user",
+        text: "What should I do about my last scan?",
+        at: now - 60 * 60 * 1000,
+      },
+      {
+        role: "bot",
+        text: "Your last check, La Bliss Skin Brightening Cream, is on Malaysia NPRA's recall list. Read the official notice and alert the people you shop for.",
+        at: now - 60 * 60 * 1000 + 4000,
+      },
+    ];
+    prefs = {
+      ...prefs,
+      country: "MY",
+      category: "Cosmetic",
+      lang: "en-SG",
+      notify: false,
+      demo: true,
+      consent: { version: CONSENT_VERSION, counts: true, chat: true, at: now },
+    };
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      localStorage.setItem(SCANS_KEY, JSON.stringify(demoScans));
+      localStorage.setItem(ALERTS_KEY, JSON.stringify(demoAlerts));
+      localStorage.setItem(SHARES_KEY, JSON.stringify({
+        "SYNC-MY-007EBF7F7B07": { name: "La Bliss Skin Brightening Cream", count: 2, at: now - 60 * 60 * 1000 },
+        "SYNC-MY-01F16CA2A173": { name: "Sahaana Fairness Cream", count: 1, at: now - 25 * 60 * 60 * 1000 },
+      }));
+      localStorage.setItem(CHAT_KEY, JSON.stringify(demoChat));
+    } catch {}
+    location.reload();
+  }
+
+  function removeDemoProfile() {
+    prefs.demo = false;
+    savePrefs();
+    try {
+      localStorage.removeItem(SCANS_KEY);
+      localStorage.removeItem(ALERTS_KEY);
+      localStorage.removeItem(SHARES_KEY);
+      localStorage.removeItem(CHAT_KEY);
+    } catch {}
+    location.reload();
+  }
+
+  function renderDemoBanner() {
+    const banner = $("demo-banner");
+    if (!banner) return;
+    banner.hidden = !prefs.demo;
+    if (!prefs.demo) {
+      banner.replaceChildren();
+      return;
+    }
+    banner.replaceChildren();
+    const body = document.createElement("div");
+    body.className = "demo-banner__body";
+    const title = document.createElement("h2");
+    title.textContent = t("demo.bannerTitle", "Demo profile");
+    const text = document.createElement("p");
+    text.textContent = t(
+      "demo.bannerText",
+      "Sample history previews For you, assistant suggestions and search. Products are real official records; scan counts are illustrative."
+    );
+    body.append(title, text);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "btn btn--secondary";
+    remove.textContent = t("demo.remove", "Remove demo");
+    remove.addEventListener("click", removeDemoProfile);
+    banner.append(body, remove);
+  }
+
   /* ---------- Boot ---------- */
 
   scans = loadScans();
@@ -2251,6 +2439,7 @@
   window.RRi18n?.setLang(prefs.lang || "en-SG");
   renderScans();
   syncAlerts();
+  renderDemoBanner();
   renderChips();
   renderCatTiles();
   route();

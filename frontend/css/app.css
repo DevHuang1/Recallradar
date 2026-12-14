@@ -236,6 +236,34 @@
   white-space: nowrap;
 }
 
+.demo-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--green-300);
+  border-radius: 14px;
+  background: var(--green-50);
+}
+.demo-banner__body { flex: 1; min-width: 0; }
+.demo-banner h2 {
+  margin: 0 0 2px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.demo-banner p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+.demo-banner .btn { flex: 0 0 auto; }
+@media (max-width: 480px) {
+  .demo-banner { flex-wrap: wrap; }
+  .demo-banner .btn { width: 100%; }
+}
+
 .hero {
   position: relative;
   min-height: 240px;
