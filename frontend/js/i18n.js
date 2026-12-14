@@ -314,6 +314,48 @@
     }
   };
 
+  Object.assign(STATIC.ms, {
+    "About RecallRadar": "Perihal RecallRadar",
+    "RecallRadar helps families check food, medicine and cosmetics against official recall lists from ASEAN regulators. Type the name on the package or scan the label. Every answer shows the agency, a link to the official notice, and the snapshot it came from.": "RecallRadar membantu keluarga menyemak makanan, ubat dan kosmetik dengan senarai tarik balik rasmi pengawal selia ASEAN. Taip nama pada bungkusan atau imbas label. Setiap jawapan menunjukkan agensi, pautan notis rasmi dan snapshot sumbernya.",
+    "How it works": "Cara ia berfungsi",
+    "Label photos are read into structured fields. A deterministic match compares those fields with snapshots of official notices. The model never decides whether a product is safe, and it cannot invent a recall.": "Foto label dibaca menjadi medan berstruktur. Padanan deterministik membandingkannya dengan snapshot notis rasmi. Model tidak menentukan keselamatan produk dan tidak boleh mencipta tarik balik.",
+    "Privacy": "Privasi",
+    "No accounts and no trackers.": "Tiada akaun dan tiada penjejak.",
+    "Scans, alerts and preferences stay on this device.": "Imbasan, makluman dan pilihan kekal pada peranti ini.",
+    "Community totals are anonymous counts only — no device ID and no personal data.": "Jumlah komuniti hanyalah kiraan tanpa nama — tiada ID peranti dan tiada data peribadi.",
+    "Server logs keep request paths and timing, never your photos or messages.": "Log pelayan menyimpan laluan permintaan dan masa, bukan foto atau mesej anda.",
+    "Terms": "Terma",
+    "RecallRadar restates official notices to help you check quickly. It is not medical advice.": "RecallRadar menyatakan semula notis rasmi untuk membantu semakan pantas. Ia bukan nasihat perubatan.",
+    "“Not on the synced lists” means no match was found in the snapshots we hold. It is not a guarantee that a product is safe or genuine.": "“Tiada dalam senarai disegerakkan” bermaksud tiada padanan dalam snapshot kami. Ia bukan jaminan produk selamat atau tulen.",
+    "Always open the official source linked in a result before acting.": "Sentiasa buka sumber rasmi yang dipautkan sebelum bertindak.",
+    "The service is provided as-is for public information.": "Perkhidmatan disediakan seadanya untuk maklumat awam.",
+    "Artwork": "Karya seni",
+    "The logo, icons and pencil sketches are original to this project. The interface uses the platform typeface so Thai, Malay and English stay legible without a download.": "Logo, ikon dan lakaran pensel adalah asli projek ini. Antara muka menggunakan fon platform supaya Thai, Melayu dan Inggeris mudah dibaca tanpa muat turun.",
+    "← Back to RecallRadar": "← Kembali ke RecallRadar",
+    "Back": "Kembali"
+  });
+
+  Object.assign(STATIC.zh, {
+    "About RecallRadar": "关于 RecallRadar",
+    "RecallRadar helps families check food, medicine and cosmetics against official recall lists from ASEAN regulators. Type the name on the package or scan the label. Every answer shows the agency, a link to the official notice, and the snapshot it came from.": "RecallRadar 帮助家庭核对食品、药品和化妆品是否出现在东盟监管机构的官方召回名单中。输入包装上的名称或扫描标签；每个结果都会显示机构、官方公告链接及来源快照。",
+    "How it works": "工作原理",
+    "Label photos are read into structured fields. A deterministic match compares those fields with snapshots of official notices. The model never decides whether a product is safe, and it cannot invent a recall.": "标签照片会被读取为结构化字段，再与官方公告快照进行确定性比对。模型不会判断产品是否安全，也不会编造召回。",
+    "Privacy": "隐私",
+    "No accounts and no trackers.": "没有账户，也没有跟踪器。",
+    "Scans, alerts and preferences stay on this device.": "扫描、提醒和偏好都保存在本设备上。",
+    "Community totals are anonymous counts only — no device ID and no personal data.": "社区总数只是匿名计数——没有设备 ID，也没有个人数据。",
+    "Server logs keep request paths and timing, never your photos or messages.": "服务器日志只保留请求路径和时间，不保存照片或消息。",
+    "Terms": "条款",
+    "RecallRadar restates official notices to help you check quickly. It is not medical advice.": "RecallRadar 转述官方公告以帮助快速核对，不构成医疗建议。",
+    "“Not on the synced lists” means no match was found in the snapshots we hold. It is not a guarantee that a product is safe or genuine.": "“不在已同步名单中”仅表示在保存的快照中未找到匹配，并不保证产品安全或正品。",
+    "Always open the official source linked in a result before acting.": "行动前请始终打开结果中链接的官方来源。",
+    "The service is provided as-is for public information.": "本服务按现状提供，仅供公共信息参考。",
+    "Artwork": "插图",
+    "The logo, icons and pencil sketches are original to this project. The interface uses the platform typeface so Thai, Malay and English stay legible without a download.": "标志、图标和铅笔草图均为本项目原创。界面使用系统字体，因此泰语、马来语和英语无需下载即可清晰显示。",
+    "← Back to RecallRadar": "← 返回 RecallRadar",
+    "Back": "返回"
+  });
+
   const PLACEHOLDERS = {
     ms: {
       "#app-search": "Cari",
