@@ -3987,14 +3987,59 @@ async fn shutdown_signal() {
     }
 }
 
+fn load_local_env() -> usize {
+    let Ok(raw) = std::fs::read_to_string(".env") else {
+        return 0;
+    };
+    let mut loaded = 0;
+    for line in raw.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let line = line.strip_prefix("export ").unwrap_or(line);
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let key = key.trim();
+        if key.is_empty() || !key.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_') {
+            continue;
+        }
+        if std::env::var_os(key).is_some() {
+            continue;
+        }
+        let value = value.trim();
+        let value = value
+            .strip_prefix('"')
+            .and_then(|inner| inner.strip_suffix('"'))
+            .or_else(|| {
+                value
+                    .strip_prefix('\'')
+                    .and_then(|inner| inner.strip_suffix('\''))
+            })
+            .unwrap_or(value);
+        std::env::set_var(key, value);
+        loaded += 1;
+    }
+    loaded
+}
+
 #[tokio::main]
 async fn main() {
-    dotenvy::dotenv().ok();
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
         .init();
+    let loaded = load_local_env();
+    tracing::info!(loaded, "environment file parsed");
+    let cwd = std::env::current_dir()
+        .map(|path| path.display().to_string())
+        .unwrap_or_default();
+    let assistant_live = std::env::var("OPENROUTER_API_KEY")
+        .map(|value| !value.trim().is_empty())
+        .unwrap_or(false);
+    tracing::info!(cwd = %cwd, assistant_live, "assistant provider configuration");
 
     let admin_state = load_admin_state();
     let registry =
