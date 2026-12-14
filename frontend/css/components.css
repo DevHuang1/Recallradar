@@ -564,11 +564,17 @@
 
 .switch {
   position: relative;
+  flex: 0 0 auto;
   width: 52px;
+  min-width: 52px;
   height: 32px;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--line-strong);
+  box-shadow: inset 0 0 0 1px rgba(18, 42, 29, 0.08);
+  appearance: none;
+  -webkit-appearance: none;
   transition: background var(--dur) var(--ease);
 }
 .switch::after {
