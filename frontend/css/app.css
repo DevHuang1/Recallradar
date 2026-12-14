@@ -890,13 +890,12 @@
   background: var(--surface);
 }
 .aside-sketch {
-  position: absolute;
-  right: -10px;
-  top: -8px;
-  width: 92px;
-  height: 92px;
+  float: right;
+  width: 64px;
+  height: 64px;
+  margin: -4px -6px 6px 10px;
   color: var(--green-700);
-  opacity: 0.07;
+  opacity: 0.09;
   pointer-events: none;
 }
 .aside-card > :not(.aside-sketch) { position: relative; z-index: 1; }

@@ -82,28 +82,58 @@
     const now = Math.floor(Date.now() / 1000);
     const age = Math.max(0, now - (meta.last_synced_unix || now));
     const state = meta.data_mode === "demo" ? "demo" : age < 86400 ? "fresh" : age < 604800 ? "aging" : "stale";
-    const when = !meta.last_synced_unix ? "unknown" : age < 60 ? "just now" : age < 3600 ? `${Math.floor(age / 60)}m ago` : age < 86400 ? `${Math.floor(age / 3600)}h ago` : `${Math.floor(age / 86400)}d ago`;
+    const when = !meta.last_synced_unix
+      ? t("meta.time.unknown", "unknown")
+      : age < 60
+        ? t("meta.time.justNow", "just now")
+        : age < 3600
+          ? fmt(t("meta.time.minutes", "{n}m ago"), { n: Math.floor(age / 60) })
+          : age < 86400
+            ? fmt(t("meta.time.hours", "{n}h ago"), { n: Math.floor(age / 3600) })
+            : fmt(t("meta.time.days", "{n}d ago"), { n: Math.floor(age / 86400) });
     badge.classList.remove("freshness-fresh", "freshness-aging", "freshness-stale", "freshness-demo", "freshness-unknown", "freshness-unavailable");
     badge.classList.add(`freshness-${state}`);
-    badge.textContent = `${meta.data_mode === "demo" ? "Demo data" : "Official data"} · ${state} · ${meta.record_count} records · ${when}`;
+    badge.textContent = fmt(t("meta.badge", "{tag} · {state} · {n} records · {when}"), {
+      tag: meta.data_mode === "demo" ? t("meta.tag.demo", "Demo data") : t("meta.tag.official", "Official data"),
+      state: t(`meta.state.${state}`, state),
+      n: meta.record_count.toLocaleString(),
+      when,
+    });
+  }
+
+  let lastMeta = null;
+
+  function renderMeta(meta) {
+    setFreshness(meta);
+    const appMeta = $("app-meta");
+    if (appMeta) {
+      appMeta.textContent = fmt(t("meta.summary", "{n} official records from {a} agencies."), {
+        n: meta.record_count.toLocaleString(),
+        a: meta.agencies?.length || 0,
+      });
+    }
+    const asideMeta = $("aside-meta");
+    if (asideMeta) {
+      asideMeta.textContent = fmt(t("meta.aside", "{n} records · {a} agencies · manifest {status}"), {
+        n: meta.record_count.toLocaleString(),
+        a: meta.agencies?.length || 0,
+        status: meta.manifest_status || "unknown",
+      });
+    }
   }
 
   async function loadMeta() {
     try {
       const res = await fetch("/api/meta");
       if (!res.ok) return;
-      const meta = await res.json();
-      setFreshness(meta);
-      const appMeta = $("app-meta");
-      if (appMeta) {
-        appMeta.textContent = `${meta.record_count.toLocaleString()} official records from ${meta.agencies?.length || 0} agencies. English (Singapore).`;
-      }
-      const asideMeta = $("aside-meta");
-      if (asideMeta) {
-        asideMeta.textContent = `${meta.record_count.toLocaleString()} records · ${meta.agencies?.length || 0} agencies · manifest ${meta.manifest_status || "unknown"}`;
-      }
+      lastMeta = await res.json();
+      renderMeta(lastMeta);
     } catch {}
   }
+
+  document.addEventListener("rri18n:change", () => {
+    if (lastMeta) renderMeta(lastMeta);
+  });
 
   /* ---------- Saved scans ---------- */
 

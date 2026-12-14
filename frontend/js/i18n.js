@@ -357,13 +357,55 @@
   });
 
   Object.assign(DYNAMIC.ms, {
-    "passport.view": "Lihat pasport bukti"
+    "passport.view": "Lihat pasport bukti",
+    "meta.tag.official": "Data rasmi",
+    "meta.tag.demo": "Data demo",
+    "meta.state.fresh": "terkini",
+    "meta.state.aging": "berusia",
+    "meta.state.stale": "lapuk",
+    "meta.state.demo": "demo",
+    "meta.time.unknown": "tidak diketahui",
+    "meta.time.justNow": "baru sahaja",
+    "meta.time.minutes": "{n} minit lalu",
+    "meta.time.hours": "{n} jam lalu",
+    "meta.time.days": "{n} hari lalu",
+    "meta.badge": "{tag} · {state} · {n} rekod · {when}",
+    "meta.summary": "{n} rekod rasmi daripada {a} agensi.",
+    "meta.aside": "{n} rekod · {a} agensi · manifest {status}"
   });
   Object.assign(DYNAMIC.th, {
-    "passport.view": "ดูหนังสือเดินทางหลักฐาน"
+    "passport.view": "ดูหนังสือเดินทางหลักฐาน",
+    "meta.tag.official": "ข้อมูลทางการ",
+    "meta.tag.demo": "ข้อมูลตัวอย่าง",
+    "meta.state.fresh": "ใหม่",
+    "meta.state.aging": "เริ่มเก่า",
+    "meta.state.stale": "ล้าสมัย",
+    "meta.state.demo": "ตัวอย่าง",
+    "meta.time.unknown": "ไม่ทราบ",
+    "meta.time.justNow": "เมื่อสักครู่",
+    "meta.time.minutes": "{n} นาทีที่แล้ว",
+    "meta.time.hours": "{n} ชั่วโมงที่แล้ว",
+    "meta.time.days": "{n} วันที่แล้ว",
+    "meta.badge": "{tag} · {state} · {n} รายการ · {when}",
+    "meta.summary": "รายการทางการ {n} รายการจาก {a} หน่วยงาน",
+    "meta.aside": "{n} รายการ · {a} หน่วยงาน · manifest {status}"
   });
   Object.assign(DYNAMIC.zh, {
-    "passport.view": "查看证据护照"
+    "passport.view": "查看证据护照",
+    "meta.tag.official": "官方数据",
+    "meta.tag.demo": "演示数据",
+    "meta.state.fresh": "最新",
+    "meta.state.aging": "渐旧",
+    "meta.state.stale": "过期",
+    "meta.state.demo": "演示",
+    "meta.time.unknown": "未知",
+    "meta.time.justNow": "刚刚",
+    "meta.time.minutes": "{n} 分钟前",
+    "meta.time.hours": "{n} 小时前",
+    "meta.time.days": "{n} 天前",
+    "meta.badge": "{tag} · {state} · {n} 条记录 · {when}",
+    "meta.summary": "来自 {a} 个机构的 {n} 条官方记录。",
+    "meta.aside": "{n} 条记录 · {a} 个机构 · 清单 {status}"
   });
 
   Object.assign(STATIC.ms, {
