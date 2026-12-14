@@ -17,6 +17,8 @@
 services:
   app:
     networks:
+      - private
+      - default
       - proxy
 
 networks:
