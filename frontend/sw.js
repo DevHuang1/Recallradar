@@ -61,6 +61,21 @@ const cacheFirst = async (request) => {
   return res;
 };
 
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) {
+          client.navigate("/recall.html#profile");
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow("/recall.html#profile");
+    })
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== location.origin) return;

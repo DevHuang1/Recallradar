@@ -31,7 +31,7 @@
     ["MY", "Malaysia"],
     ["PH", "Philippines"],
   ];
-  const defaults = { country: "SG", category: "", lang: "en-SG" };
+  const defaults = { country: "SG", category: "", lang: "en-SG", notify: false };
   let prefs = { ...defaults };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
@@ -218,6 +218,7 @@
   /* ---------- Alerts ---------- */
 
   const ALERTS_KEY = "recallradar_alerts_v1";
+  const ALERT_CHECK_KEY = "recallradar_alert_check_v1";
   let alerts = [];
 
   function loadAlerts() {
@@ -263,6 +264,71 @@
     const dot = $("notif-dot");
     if (!dot) return;
     dot.hidden = !alerts.some((alert) => !alert.read);
+  }
+
+  function notifyUser(scan, data) {
+    if (!prefs.notify || !("Notification" in window) || Notification.permission !== "granted") return;
+    const title = data.verdict === "RED" ? "Recall alert" : "Possible match";
+    const body = `${scan.name} · ${data.matched_record?.agency || scan.agency || "Official notice"}`;
+    const options = {
+      body,
+      icon: "/icons/icon-192.png",
+      tag: `rr-${scan.name}`,
+    };
+    try {
+      if (navigator.serviceWorker?.controller) {
+        navigator.serviceWorker.ready
+          .then((registration) => registration.showNotification(title, options))
+          .catch(() => {});
+      } else {
+        const notification = new Notification(title, options);
+        notification.onclick = () => {
+          window.focus();
+          location.hash = "#profile";
+          notification.close();
+        };
+      }
+    } catch {}
+  }
+
+  async function checkSavedScans(showResult = false) {
+    if (!scans.length) {
+      if (showResult) showToast("No saved products yet.");
+      return;
+    }
+    let changed = false;
+    for (const scan of scans) {
+      try {
+        const res = await fetch("/api/match", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            product_name: scan.name,
+            registration_no: scan.registration_no || "",
+            batch_no: scan.batch_no || "",
+            lang: "en",
+          }),
+        });
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (data.verdict !== "RED" && data.verdict !== "AMBER") continue;
+        const key = `${scan.name}|${data.verdict}`;
+        if (alerts.some((alert) => alert.key === key)) continue;
+        alerts.unshift({
+          key,
+          name: scan.name,
+          verdict: data.verdict,
+          agency: data.matched_record?.agency || scan.agency,
+          date: data.matched_record?.recall_date || scan.date,
+          at: Date.now(),
+          read: false,
+        });
+        changed = true;
+        notifyUser(scan, data);
+      } catch {}
+    }
+    if (changed) persistAlerts();
+    if (showResult) showToast(changed ? "New alerts added." : "No new alerts.");
   }
 
   /* ---------- Toast ---------- */
@@ -401,6 +467,55 @@
     }
     lang.append(langLabel, segmented);
     body.appendChild(lang);
+
+    const notifyRow = document.createElement("div");
+    notifyRow.className = "settings-row";
+    const notifyLeft = document.createElement("div");
+    const notifyLabel = document.createElement("div");
+    notifyLabel.className = "settings-row__label";
+    notifyLabel.textContent = "Browser alerts";
+    const notifyNote = document.createElement("div");
+    notifyNote.className = "settings-note";
+    notifyNote.textContent = "While the app is open.";
+    notifyLeft.append(notifyLabel, notifyNote);
+    const notifySwitch = document.createElement("button");
+    notifySwitch.type = "button";
+    notifySwitch.className = "switch";
+    notifySwitch.setAttribute("role", "switch");
+    notifySwitch.setAttribute("aria-label", "Browser alerts");
+    notifySwitch.setAttribute("aria-checked", String(Boolean(prefs.notify)));
+    notifySwitch.addEventListener("click", async () => {
+      try {
+        if (!prefs.notify) {
+          if (!("Notification" in window)) {
+            showToast("This browser does not support alerts.");
+            return;
+          }
+          const permission = await Notification.requestPermission();
+          if (permission !== "granted") {
+            showToast("Alerts were not allowed.");
+            return;
+          }
+        }
+        prefs.notify = !prefs.notify;
+        savePrefs();
+        notifySwitch.setAttribute("aria-checked", String(prefs.notify));
+        showToast(prefs.notify ? "Browser alerts on" : "Browser alerts off");
+      } catch {
+        showToast("Could not change alerts.");
+      }
+    });
+    notifyRow.append(notifyLeft, notifySwitch);
+    body.appendChild(notifyRow);
+
+    if (scans.length) {
+      const check = document.createElement("button");
+      check.type = "button";
+      check.className = "btn btn--secondary btn--block";
+      check.textContent = "Check saved products now";
+      check.addEventListener("click", () => checkSavedScans(true));
+      body.appendChild(check);
+    }
 
     const links = document.createElement("div");
     links.className = "link-list";
@@ -1267,6 +1382,8 @@
       agency: matched?.agency || "",
       date: matched?.recall_date || "",
       category: prefs.category,
+      registration_no: matched?.registration_no || "",
+      batch_no: matched?.batch_no || "",
       url,
     });
 
@@ -1619,6 +1736,14 @@
   renderCatTiles();
   route();
   loadMeta();
+
+  const lastAlertCheck = Number(localStorage.getItem(ALERT_CHECK_KEY) || 0);
+  if (prefs.notify && Date.now() - lastAlertCheck > 6 * 60 * 60 * 1000) {
+    try {
+      localStorage.setItem(ALERT_CHECK_KEY, String(Date.now()));
+    } catch {}
+    setTimeout(() => checkSavedScans(false), 2500);
+  }
   startHero();
 
   addEventListener("pagehide", stopCamera);
