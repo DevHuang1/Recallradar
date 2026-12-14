@@ -22,6 +22,7 @@
     profile: $("view-profile"),
   };
   const navItems = [...document.querySelectorAll(".app-nav__item")];
+  let lastRoute = "";
 
   /* ---------- Preferences ---------- */
 
@@ -166,10 +167,22 @@
   function route() {
     const requested = location.hash.replace("#", "") || "scan";
     const active = views[requested] ? requested : "scan";
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && Object.values(views).some((view) => view.contains(focused))) {
+      focused.blur();
+    }
     for (const [name, view] of Object.entries(views)) view.hidden = name !== active;
     for (const item of navItems) {
       if (item.dataset.tab === active) item.setAttribute("aria-current", "page");
       else item.removeAttribute("aria-current");
+    }
+    if (active !== lastRoute) {
+      lastRoute = active;
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      const jump = () => window.scrollTo({ top: 0, behavior: "auto" });
+      jump();
+      requestAnimationFrame(() => requestAnimationFrame(jump));
+      setTimeout(jump, 200);
     }
     if (active !== "scan") stopCamera();
     if (active === "community") loadTrending();
@@ -1023,7 +1036,7 @@
         if (row.category && row.category === topCategory) {
           score += 2;
           reason = fmt(t("community.reasonCategory", "Because you check {category}"), {
-            category: CATEGORY_LABELS[row.category] || row.category,
+            category: categoryLabel(row.category),
           });
         }
         if (row.agency && row.agency === topAgency) {
@@ -1045,6 +1058,25 @@
         return { ...row, _score: score, _reason: reason };
       })
       .sort((a, b) => b._score - a._score || b.count - a.count);
+  }
+
+  async function openCommunityPassport(item, trigger) {
+    if (!item?.product_name || trigger.getAttribute("aria-busy") === "true") return;
+    trigger.setAttribute("aria-busy", "true");
+    try {
+      const res = await fetch("/api/passports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product_name: item.product_name, lang: apiLang() }),
+      });
+      if (!res.ok) throw new Error("passport");
+      const passport = await res.json();
+      if (!passport?.code) throw new Error("passport");
+      location.href = `/p/${encodeURIComponent(passport.code)}`;
+    } catch {
+      trigger.removeAttribute("aria-busy");
+      showToast(t("community.passportFailed", "Could not open the evidence passport. Try again."));
+    }
   }
 
   function renderTrending() {
@@ -1130,9 +1162,12 @@
 
       const body = document.createElement("div");
       body.className = "saved__body";
-      const name = document.createElement("div");
-      name.className = "saved__name";
+      const name = document.createElement("button");
+      name.type = "button";
+      name.className = "saved__name saved__name--link";
       name.textContent = item.product_name;
+      name.setAttribute("aria-label", fmt(t("community.openPassport", "Open evidence passport for {name}"), { name: item.product_name }));
+      name.addEventListener("click", () => openCommunityPassport(item, name));
       const detail = document.createElement("div");
       detail.className = "saved__meta";
       detail.textContent = [item.agency, item.category ? categoryLabel(item.category) : ""].filter(Boolean).join(" · ");
@@ -1285,6 +1320,12 @@
       renderChips();
       trendingLoaded = false;
       if (views.community && !views.community.hidden) loadTrending(true);
+      const section = document.querySelector(".home-recalls");
+      if (section && !views.scan.hidden) {
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const top = section.getBoundingClientRect().top + window.scrollY - 84;
+        window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+      }
     });
   }
 
