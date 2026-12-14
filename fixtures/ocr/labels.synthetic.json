@@ -1,0 +1,32 @@
+[
+  {
+    "image": "la-bliss.png",
+    "product_name": "La Bliss Skin Brightening Cream",
+    "registration_no": "NOT100200697K",
+    "batch_no": ""
+  },
+  {
+    "image": "sahaana.png",
+    "product_name": "Sahaana Fairness Cream",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "natasya.png",
+    "product_name": "Natasya Gold Krim Herba",
+    "registration_no": "NOT091100971K",
+    "batch_no": ""
+  },
+  {
+    "image": "qingkailing.png",
+    "product_name": "OTC Qingkailing Koufuye 10 mL",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "remdesivir.png",
+    "product_name": "Remdesivir (Rembosch) 100 mg Lyophilized Powder",
+    "registration_no": "",
+    "batch_no": ""
+  }
+]
