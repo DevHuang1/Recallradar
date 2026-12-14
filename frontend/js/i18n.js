@@ -366,6 +366,98 @@
     "passport.view": "查看证据护照"
   });
 
+  Object.assign(STATIC.ms, {
+    "Source health": "Kesihatan sumber",
+    "The official sources behind RecallRadar. A stale or missing source is shown as a limitation, not hidden.": "Sumber rasmi di sebalik RecallRadar. Sumber lapuk atau hilang ditunjukkan sebagai had, bukan disembunyikan.",
+    "Loading sources…": "Memuatkan sumber…",
+    "Evidence Passport": "Pasport Bukti",
+    "Hash-backed record": "Rekod bersandar hash",
+    "The recorded evidence behind one product check. It is a hash-backed record of what the registry said at that moment, not a guarantee that a product is safe.": "Bukti yang direkodkan di sebalik satu semakan produk. Ia rekod bersandarkan hash tentang apa yang registry katakan pada masa itu, bukan jaminan produk selamat.",
+    "Loading…": "Memuatkan…",
+    "Matched record": "Rekod padanan",
+    "Code": "Kod",
+    "Created": "Dicipta",
+    "Manifest": "Manifest",
+    "Manifest status": "Status manifest",
+    "Agencies": "Agensi",
+    "Rule version": "Versi peraturan",
+    "Input hash": "Hash input",
+    "Result hash": "Hash hasil"
+  });
+
+  Object.assign(STATIC.zh, {
+    "Source health": "数据源健康",
+    "The official sources behind RecallRadar. A stale or missing source is shown as a limitation, not hidden.": "RecallRadar 背后的官方来源。过期或缺失的来源会显示为限制，而不是隐藏。",
+    "Loading sources…": "正在加载来源…",
+    "Evidence Passport": "证据护照",
+    "Hash-backed record": "哈希记录",
+    "The recorded evidence behind one product check. It is a hash-backed record of what the registry said at that moment, not a guarantee that a product is safe.": "一次产品检查背后的记录证据。它是注册表当时所述内容的哈希记录，并不保证产品安全。",
+    "Loading…": "加载中…",
+    "Matched record": "匹配记录",
+    "Code": "代码",
+    "Created": "创建时间",
+    "Manifest": "清单",
+    "Manifest status": "清单状态",
+    "Agencies": "机构",
+    "Rule version": "规则版本",
+    "Input hash": "输入哈希",
+    "Result hash": "结果哈希"
+  });
+
+  Object.assign(DYNAMIC.ms, {
+    "sources.loading": "Memuatkan sumber…",
+    "sources.badge": "{n} rekod rasmi",
+    "about.badge": "{n} rekod rasmi",
+    "sources.unavailable": "Kesihatan sumber tidak tersedia sekarang.",
+    "sources.meta": "{n} rekod · manifest {id} · {status}",
+    "sources.row": "{n} rekod · {status} · sync terakhir {when}",
+    "sources.source": "Sumber",
+    "sources.never": "tidak pernah",
+    "passport.loading": "Memuatkan…",
+    "passport.notFound": "Pasport bukti tidak ditemui.",
+    "passport.review": "Semakan pengawal selia: {status}",
+    "passport.noReview": "Tiada semakan pengawal selia direkodkan untuk semakan ini.",
+    "passport.matched": "Rekod padanan",
+    "passport.code": "Kod",
+    "passport.created": "Dicipta",
+    "passport.manifest": "Manifest",
+    "passport.manifestStatus": "Status manifest",
+    "passport.agencies": "Agensi",
+    "passport.rule": "Versi peraturan",
+    "passport.inputHash": "Hash input",
+    "passport.resultHash": "Hash hasil",
+    "passport.official": "Notis rasmi",
+    "passport.possible": "Kemungkinan padanan",
+    "passport.none": "Tiada dalam senarai disegerakkan"
+  });
+
+  Object.assign(DYNAMIC.zh, {
+    "sources.loading": "正在加载来源…",
+    "sources.badge": "{n} 条官方记录",
+    "about.badge": "{n} 条官方记录",
+    "sources.unavailable": "数据源健康暂不可用。",
+    "sources.meta": "{n} 条记录 · 清单 {id} · {status}",
+    "sources.row": "{n} 条记录 · {status} · 最近同步 {when}",
+    "sources.source": "来源",
+    "sources.never": "从未",
+    "passport.loading": "加载中…",
+    "passport.notFound": "未找到证据护照。",
+    "passport.review": "监管审核：{status}",
+    "passport.noReview": "此检查未记录监管机构审核。",
+    "passport.matched": "匹配记录",
+    "passport.code": "代码",
+    "passport.created": "创建时间",
+    "passport.manifest": "清单",
+    "passport.manifestStatus": "清单状态",
+    "passport.agencies": "机构",
+    "passport.rule": "规则版本",
+    "passport.inputHash": "输入哈希",
+    "passport.resultHash": "结果哈希",
+    "passport.official": "官方公告",
+    "passport.possible": "可能匹配",
+    "passport.none": "不在已同步名单中"
+  });
+
   const PLACEHOLDERS = {
     ms: {
       "#app-search": "Cari",
@@ -442,6 +534,7 @@
   function setLang(next) {
     lang = next || "en-SG";
     apply();
+    document.dispatchEvent(new CustomEvent("rri18n:change", { detail: { lang } }));
   }
 
   window.RRi18n = { setLang, t, apply, current: () => lang };
