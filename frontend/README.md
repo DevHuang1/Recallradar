@@ -49,4 +49,6 @@ previous interface is reused; the only carried asset is the logo.
   `POST /api/community/alert` as `record + country` counters. There is no
   device ID, profile or per-user server record. Community’s **Most alerted**
   tab reads `GET /api/community/trending?sort=alerts`.
+- Search suggestions combine recent on-device checks (only with counts
+  consent) and anonymous trending products for the selected country/category.
 - Clear all data removes scans, alerts, chat and local share counts.

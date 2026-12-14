@@ -214,6 +214,28 @@
 .filter-btn:hover { background: var(--green-700); }
 .filter-btn .icon { width: 22px; height: 22px; }
 
+.search-suggest {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.search-suggest__label {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.search-suggest__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.search-suggest .chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .hero {
   position: relative;
   min-height: 240px;

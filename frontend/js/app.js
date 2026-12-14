@@ -890,6 +890,7 @@
     })
       .then(() => {
         trendingLoaded = false;
+        searchTrendingKey = "";
       })
       .catch(() => {});
   }
@@ -1341,6 +1342,27 @@
     });
   }
 
+  let searchTrending = [];
+  let searchTrendingKey = "";
+
+  async function ensureSearchTrending() {
+    const key = `${prefs.country}|${prefs.category}`;
+    if (searchTrendingKey === key) return;
+    searchTrending = [];
+    searchTrendingKey = "";
+    const params = new URLSearchParams();
+    params.set("country", prefs.country);
+    if (prefs.category) params.set("category", prefs.category);
+    params.set("limit", "10");
+    try {
+      const res = await fetch(`/api/community/trending?${params}`);
+      if (!res.ok) return;
+      const rows = await res.json();
+      searchTrending = Array.isArray(rows) ? rows : [];
+      searchTrendingKey = key;
+    } catch {}
+  }
+
   function buildSearch(body, initialQuery = "") {
     const field = document.createElement("div");
     field.className = "search";
@@ -1376,11 +1398,18 @@
         }
         renderCatTiles();
         renderChips();
+        searchTrendingKey = "";
+        ensureSearchTrending().then(renderSuggestions);
         run();
       });
       chips.appendChild(chip);
     }
     body.appendChild(chips);
+
+    const suggest = document.createElement("div");
+    suggest.className = "search-suggest";
+    suggest.setAttribute("aria-label", t("search.suggestions", "Search suggestions"));
+    body.appendChild(suggest);
 
     const status = document.createElement("p");
     status.className = "status-msg";
@@ -1446,7 +1475,65 @@
       }
     }
 
+    function renderSuggestions() {
+      if (!suggest.isConnected) return;
+      const query = input.value.trim().toLowerCase();
+      const localSource = consentCounts()
+        ? scans
+          .filter((scan) => !prefs.category || scan.category === prefs.category)
+          .map((scan) => scan.name)
+        : [];
+      const remoteSource = searchTrending.map((row) => row.product_name || "");
+      const pick = (names) => {
+        const seen = new Set();
+        return names
+          .filter((name) => {
+            const value = String(name || "").trim();
+            if (!value) return false;
+            const lower = value.toLowerCase();
+            if (seen.has(lower) || (query && !lower.includes(query))) return false;
+            seen.add(lower);
+            return true;
+          })
+          .slice(0, 6);
+      };
+      const local = pick(localSource);
+      const localNames = new Set(local.map((name) => name.toLowerCase()));
+      const remote = pick(remoteSource).filter((name) => !localNames.has(name.toLowerCase()));
+      suggest.replaceChildren();
+      if (!local.length && !remote.length) {
+        suggest.hidden = true;
+        return;
+      }
+      suggest.hidden = false;
+      const group = (label, names) => {
+        if (!names.length) return;
+        const heading = document.createElement("div");
+        heading.className = "search-suggest__label";
+        heading.textContent = label;
+        const row = document.createElement("div");
+        row.className = "search-suggest__row";
+        for (const name of names) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip";
+          chip.textContent = name;
+          chip.title = name;
+          chip.addEventListener("click", () => {
+            input.value = name;
+            renderSuggestions();
+            run();
+          });
+          row.appendChild(chip);
+        }
+        suggest.append(heading, row);
+      };
+      group(t("search.recent", "Your recent checks"), local);
+      group(fmt(t("search.trending", "Trending in {country}"), { country: countryLabel(prefs.country) }), remote);
+    }
+
     input.addEventListener("input", () => {
+      renderSuggestions();
       clearTimeout(timer);
       timer = setTimeout(run, 320);
     });
@@ -1457,6 +1544,8 @@
       }
     });
     attachVoice(mic, input, () => run());
+    renderSuggestions();
+    ensureSearchTrending().then(renderSuggestions);
     run();
   }
 
@@ -1753,6 +1842,7 @@
       })
         .then(() => {
           trendingLoaded = false;
+          searchTrendingKey = "";
         })
         .catch(() => {});
     }
