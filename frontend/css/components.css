@@ -507,8 +507,8 @@
   align-items: center;
   justify-content: center;
   width: calc(100% + 2 * var(--space-5));
-  height: 28px;
-  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-5)) var(--space-2);
+  height: 36px;
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-5)) 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -521,6 +521,7 @@
   height: 5px;
   border-radius: 999px;
   background: var(--line-strong);
+  pointer-events: none;
 }
 .sheet__handle:active { cursor: grabbing; }
 .sheet__title {

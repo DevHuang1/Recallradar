@@ -810,7 +810,11 @@
   gap: var(--space-3);
   min-width: 0;
   margin-bottom: var(--space-2);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
+.sheet-head .icon-btn { cursor: pointer; }
 
 .sheet-head .sheet__title {
   min-width: 0;

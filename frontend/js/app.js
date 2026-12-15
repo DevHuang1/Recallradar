@@ -564,6 +564,7 @@
   const sheetTitle = $("sheet-title");
   const sheetBody = $("sheet-body");
   const sheetEl = layer?.querySelector(".sheet");
+  const sheetHead = layer?.querySelector(".sheet-head");
   const sheetHandle = $("sheet-handle");
   let lastTrigger = null;
   let closeTimer = null;
@@ -582,8 +583,9 @@
     sheetDrag = null;
   }
 
-  sheetHandle?.addEventListener("pointerdown", (event) => {
-    if (!sheetEl || event.button !== 0) return;
+  function startSheetDrag(event) {
+    if (!sheetEl || sheetDrag) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
     const rect = sheetEl.getBoundingClientRect();
     sheetDrag = {
       id: event.pointerId,
@@ -591,15 +593,16 @@
       startH: rect.height,
       lastH: rect.height,
       moved: false,
+      capture: event.currentTarget,
     };
     try {
-      sheetHandle.setPointerCapture?.(event.pointerId);
+      event.currentTarget.setPointerCapture?.(event.pointerId);
     } catch {}
     sheetEl.classList.add("is-dragging");
     event.preventDefault();
-  });
+  }
 
-  sheetHandle?.addEventListener("pointermove", (event) => {
+  function onSheetPointerMove(event) {
     if (!sheetDrag || event.pointerId !== sheetDrag.id || !sheetEl) return;
     const maxH = window.visualViewport?.height || window.innerHeight;
     const delta = event.clientY - sheetDrag.startY;
@@ -609,9 +612,9 @@
     sheetEl.style.height = `${nextH}px`;
     const atTop = nextH >= maxH - 1;
     sheetEl.classList.toggle("is-expanded", atTop);
-    sheetHandle.setAttribute("aria-expanded", String(atTop));
+    sheetHandle?.setAttribute("aria-expanded", String(atTop));
     event.preventDefault();
-  });
+  }
 
   function finishSheetDrag(event) {
     if (!sheetDrag || (event && event.pointerId !== sheetDrag.id) || !sheetEl) return;
@@ -619,10 +622,14 @@
     sheetDrag = null;
     sheetEl.classList.remove("is-dragging");
     try {
-      sheetHandle?.releasePointerCapture?.(drag.id);
+      drag.capture?.releasePointerCapture?.(drag.id);
     } catch {}
     if (!drag.moved) {
-      setSheetExpanded(!sheetEl.classList.contains("is-expanded"));
+      if (drag.capture === sheetHandle) {
+        setSheetExpanded(!sheetEl.classList.contains("is-expanded"));
+      } else {
+        sheetEl.style.height = "";
+      }
       return;
     }
     const maxH = window.visualViewport?.height || window.innerHeight;
@@ -630,8 +637,14 @@
     setSheetExpanded(expand);
   }
 
-  sheetHandle?.addEventListener("pointerup", finishSheetDrag);
-  sheetHandle?.addEventListener("pointercancel", finishSheetDrag);
+  sheetHandle?.addEventListener("pointerdown", startSheetDrag);
+  sheetHead?.addEventListener("pointerdown", (event) => {
+    if (event.target.closest("button, a, input, textarea, select")) return;
+    startSheetDrag(event);
+  });
+  document.addEventListener("pointermove", onSheetPointerMove);
+  document.addEventListener("pointerup", finishSheetDrag);
+  document.addEventListener("pointercancel", finishSheetDrag);
   sheetHandle?.addEventListener("click", (event) => {
     if (event.detail === 0 && sheetEl) {
       setSheetExpanded(!sheetEl.classList.contains("is-expanded"));
