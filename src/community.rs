@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock};
 
 const STORE_PATH: &str = "data/community_scans.json";
-const COUNTRIES: [&str; 5] = ["SG", "MY", "TH", "ID", "PH"];
+const COUNTRIES: [&str; 3] = ["SG", "MY", "PH"];
 
 fn normalize_category(value: &str) -> Option<&'static str> {
     match value.trim() {
