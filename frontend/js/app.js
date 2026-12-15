@@ -637,6 +637,12 @@
       setSheetExpanded(!sheetEl.classList.contains("is-expanded"));
     }
   });
+  sheetHandle?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (sheetEl) setSheetExpanded(!sheetEl.classList.contains("is-expanded"));
+    }
+  });
 
   function openSheet(title, build, trigger) {
     clearTimeout(closeTimer);
