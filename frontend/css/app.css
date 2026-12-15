@@ -776,7 +776,7 @@
   max-height: 100dvh;
   overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: var(--green-300) transparent;
@@ -795,6 +795,7 @@
 }
 .sheet-layer .sheet::-webkit-scrollbar-track { background: transparent; }
 .sheet-layer .sheet.is-dragging { transition: none; user-select: none; }
+.sheet-layer .sheet.is-short { touch-action: none; }
 .sheet-layer .sheet.is-expanded {
   height: 100vh;
   height: 100dvh;

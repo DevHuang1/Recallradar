@@ -569,12 +569,23 @@
   let lastTrigger = null;
   let closeTimer = null;
   let sheetDrag = null;
+  let sheetTouchStart = null;
 
   function setSheetExpanded(expanded) {
     if (!sheetEl) return;
     sheetEl.classList.toggle("is-expanded", expanded);
     sheetEl.style.height = "";
     sheetHandle?.setAttribute("aria-expanded", String(expanded));
+    requestAnimationFrame(updateSheetShort);
+  }
+
+  function updateSheetShort() {
+    if (!sheetEl) return;
+    const maxH = window.visualViewport?.height || window.innerHeight;
+    const short =
+      !sheetEl.classList.contains("is-expanded") &&
+      sheetEl.getBoundingClientRect().height < maxH - 4;
+    sheetEl.classList.toggle("is-short", short);
   }
 
   function resetSheetSize() {
@@ -642,9 +653,42 @@
     if (event.target.closest("button, a, input, textarea, select")) return;
     startSheetDrag(event);
   });
+  sheetEl?.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse") return;
+    if (!sheetEl.classList.contains("is-short")) return;
+    if (event.target.closest("button, a, input, textarea, select")) return;
+    if (sheetHandle?.contains(event.target) || sheetHead?.contains(event.target)) return;
+    startSheetDrag(event);
+  });
   document.addEventListener("pointermove", onSheetPointerMove);
   document.addEventListener("pointerup", finishSheetDrag);
   document.addEventListener("pointercancel", finishSheetDrag);
+  addEventListener("resize", updateSheetShort);
+
+  sheetEl?.addEventListener(
+    "touchstart",
+    (event) => {
+      if (event.touches.length !== 1 || sheetEl.scrollTop > 0) {
+        sheetTouchStart = null;
+        return;
+      }
+      sheetTouchStart = { y: event.touches[0].clientY };
+    },
+    { passive: true }
+  );
+  sheetEl?.addEventListener(
+    "touchmove",
+    (event) => {
+      if (!sheetTouchStart || event.touches.length !== 1) return;
+      if (sheetEl.scrollTop > 0) {
+        sheetTouchStart = null;
+        return;
+      }
+      const delta = event.touches[0].clientY - sheetTouchStart.y;
+      if (delta > 0) event.preventDefault();
+    },
+    { passive: false }
+  );
   sheetHandle?.addEventListener("click", (event) => {
     if (event.detail === 0 && sheetEl) {
       setSheetExpanded(!sheetEl.classList.contains("is-expanded"));
@@ -667,7 +711,10 @@
     window.RRi18n?.apply();
     layer.hidden = false;
     document.body.style.overflow = "hidden";
-    requestAnimationFrame(() => layer.classList.add("is-open"));
+    requestAnimationFrame(() => {
+      layer.classList.add("is-open");
+      updateSheetShort();
+    });
     layer.querySelector(".sheet-head .icon-btn")?.focus();
   }
 
