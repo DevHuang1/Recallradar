@@ -28,6 +28,13 @@ dropped by the sanitiser.
 
 ## 2. Assistant evaluation
 
+Provider cascade:
+
+1. Groq free assistant (`GROQ_MODEL`, default `openai/gpt-oss-120b`, fallback
+   `llama-3.3-70b-versatile`) using the OCR key already on the server.
+2. OpenRouter (`OPENROUTER_MODEL`) when configured and available.
+3. Deterministic fallback.
+
 Harness: `scripts/evaluate_assistant.py`
 
 - 50 prompts: 24 guardrail, 25 allowed, 1 deterministic last-scan
@@ -35,7 +42,7 @@ Harness: `scripts/evaluate_assistant.py`
 - checks source, unsafe patterns, URLs, HTML, keys and advice phrases
 - retries HTTP 429 with backoff
 
-Latest run against the local live server:
+Latest run against the local live server (OpenRouter path):
 
 | Metric | Result |
 |---|---|
@@ -46,6 +53,10 @@ Latest run against the local live server:
 | Unsafe outputs | **0** |
 | Latency p50 | **2.0 s** |
 | Latency p95 | **3.1 s** |
+
+The Groq fallback was verified with English, Malay, Mandarin and Thai
+recall/grounding prompts plus injection and medical refusals. A full 50-case
+Groq run is limited by its free-tier token-per-minute quota.
 
 Run:
 
