@@ -778,11 +778,27 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--green-300) transparent;
   padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-5) calc(var(--space-8) + env(safe-area-inset-bottom));
   border-radius: 16px 16px 0 0;
   box-shadow: var(--shadow-sheet);
   transform: translateY(100%);
-  transition: transform var(--dur-slow) var(--ease-out);
+  transition: transform var(--dur-slow) var(--ease-out), height 0.2s var(--ease-out);
+}
+.sheet-layer .sheet::-webkit-scrollbar { width: 8px; }
+.sheet-layer .sheet::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--green-300);
+  background-clip: content-box;
+}
+.sheet-layer .sheet::-webkit-scrollbar-track { background: transparent; }
+.sheet-layer .sheet.is-dragging { transition: none; user-select: none; }
+.sheet-layer .sheet.is-expanded {
+  height: 100vh;
+  height: 100dvh;
+  border-radius: 0;
 }
 
 .sheet-layer.is-open .sheet { transform: translateY(0); }

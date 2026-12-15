@@ -563,8 +563,80 @@
   const layer = $("sheet-layer");
   const sheetTitle = $("sheet-title");
   const sheetBody = $("sheet-body");
+  const sheetEl = layer?.querySelector(".sheet");
+  const sheetHandle = $("sheet-handle");
   let lastTrigger = null;
   let closeTimer = null;
+  let sheetDrag = null;
+
+  function setSheetExpanded(expanded) {
+    if (!sheetEl) return;
+    sheetEl.classList.toggle("is-expanded", expanded);
+    sheetEl.style.height = "";
+    sheetHandle?.setAttribute("aria-expanded", String(expanded));
+  }
+
+  function resetSheetSize() {
+    setSheetExpanded(false);
+    sheetEl?.classList.remove("is-dragging");
+    sheetDrag = null;
+  }
+
+  sheetHandle?.addEventListener("pointerdown", (event) => {
+    if (!sheetEl || event.button !== 0) return;
+    const rect = sheetEl.getBoundingClientRect();
+    sheetDrag = {
+      id: event.pointerId,
+      startY: event.clientY,
+      startH: rect.height,
+      lastH: rect.height,
+      moved: false,
+    };
+    try {
+      sheetHandle.setPointerCapture?.(event.pointerId);
+    } catch {}
+    sheetEl.classList.add("is-dragging");
+    event.preventDefault();
+  });
+
+  sheetHandle?.addEventListener("pointermove", (event) => {
+    if (!sheetDrag || event.pointerId !== sheetDrag.id || !sheetEl) return;
+    const maxH = window.visualViewport?.height || window.innerHeight;
+    const delta = event.clientY - sheetDrag.startY;
+    if (Math.abs(delta) > 4) sheetDrag.moved = true;
+    const nextH = Math.max(160, Math.min(maxH, sheetDrag.startH - delta));
+    sheetDrag.lastH = nextH;
+    sheetEl.style.height = `${nextH}px`;
+    const atTop = nextH >= maxH - 1;
+    sheetEl.classList.toggle("is-expanded", atTop);
+    sheetHandle.setAttribute("aria-expanded", String(atTop));
+    event.preventDefault();
+  });
+
+  function finishSheetDrag(event) {
+    if (!sheetDrag || (event && event.pointerId !== sheetDrag.id) || !sheetEl) return;
+    const drag = sheetDrag;
+    sheetDrag = null;
+    sheetEl.classList.remove("is-dragging");
+    try {
+      sheetHandle?.releasePointerCapture?.(drag.id);
+    } catch {}
+    if (!drag.moved) {
+      setSheetExpanded(!sheetEl.classList.contains("is-expanded"));
+      return;
+    }
+    const maxH = window.visualViewport?.height || window.innerHeight;
+    const expand = drag.lastH >= maxH * 0.7 || drag.lastH - drag.startH > 80;
+    setSheetExpanded(expand);
+  }
+
+  sheetHandle?.addEventListener("pointerup", finishSheetDrag);
+  sheetHandle?.addEventListener("pointercancel", finishSheetDrag);
+  sheetHandle?.addEventListener("click", (event) => {
+    if (event.detail === 0 && sheetEl) {
+      setSheetExpanded(!sheetEl.classList.contains("is-expanded"));
+    }
+  });
 
   function openSheet(title, build, trigger) {
     clearTimeout(closeTimer);
@@ -572,6 +644,7 @@
     sheetTitle.textContent = title;
     sheetBody.replaceChildren();
     build(sheetBody);
+    resetSheetSize();
     window.RRi18n?.apply();
     layer.hidden = false;
     document.body.style.overflow = "hidden";
@@ -585,6 +658,7 @@
       consentPrompt = false;
       if (!consentDecided()) setConsent(false, false);
     }
+    resetSheetSize();
     layer.classList.remove("is-open");
     document.body.style.overflow = "";
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -1,4 +1,4 @@
-const CACHE = "recallradar-v16";
+const CACHE = "recallradar-v17";
 const ASSETS = [
   "/recall.html",
   "/about.html",
