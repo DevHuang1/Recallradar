@@ -510,6 +510,8 @@
   padding: 0;
   border: 0;
   background: none;
+  appearance: none;
+  -webkit-appearance: none;
   cursor: grab;
   touch-action: none;
 }
