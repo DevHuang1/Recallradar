@@ -28,6 +28,7 @@ import {
   A2uiAction,
   CabinetItem,
   ClaimVerification,
+  ExplainResponse,
   LangCode,
   MobileAlert,
   MatchResponse,
@@ -38,6 +39,7 @@ import {
 import {
   buildFamilyShareText,
   clearCachedRecalls,
+  explainVerdict,
   fetchMeta,
   fetchRecalls,
   fetchSourceHealth,
@@ -214,6 +216,8 @@ export default function App() {
   const [batchNo, setBatchNo] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
   const [matchResult, setMatchResult] = useState<MatchResponse | null>(null);
+  const [explanation, setExplanation] = useState<ExplainResponse | null>(null);
+  const explainRequestSeq = useRef(0);
   const [reviewingLabel, setReviewingLabel] = useState(false);
   const [checkingLabel, setCheckingLabel] = useState(false);
   const labelRequestInProgress = useRef(false);
@@ -701,6 +705,8 @@ export default function App() {
     labelRequestInProgress.current = true;
     setCheckingLabel(true);
     setPassport(null);
+    setExplanation(null);
+    const explainSeq = ++explainRequestSeq.current;
     setStatusMsg(lang === "fil" ? "Sinusuri ang mga naka-sync na listahan ng ASEAN…" : "Checking recall records…");
     try {
       const res = await matchProduct(serverUrl, payload, lang, recalls);
@@ -709,6 +715,11 @@ export default function App() {
       setStatusMsg("");
       bumpChecks();
       animateVerdictIn();
+      explainVerdict(serverUrl, res.verdict, lang, res.matched_record, payload)
+        .then((data) => {
+          if (explainSeq === explainRequestSeq.current) setExplanation(data);
+        })
+        .catch(() => {});
     } catch {
       setStatusMsg("Could not check the product. Try again.");
     } finally {
@@ -743,6 +754,8 @@ export default function App() {
       if (picked.canceled || !asset?.base64) return;
 
       setMatchResult(null);
+      setExplanation(null);
+      explainRequestSeq.current += 1;
       setPassport(null);
       setStatusMsg("Reading label photo…");
       const fields = await scanLabelPhoto(
@@ -1225,6 +1238,21 @@ export default function App() {
                       : ""}
                   </Text>
                 )}
+                {explanation && explanation.bullets.length > 0 && (
+                  <View style={{ marginBottom: 12, padding: 10, borderLeftWidth: 3, borderLeftColor: theme.blue, backgroundColor: theme.surface }}>
+                    <Text style={{ color: theme.text, fontWeight: "900", fontSize: 13 * fs }}>AI-assisted explanation</Text>
+                    {explanation.bullets.map((bullet, index) => (
+                      <Text key={index} style={{ color: theme.text, fontSize: 13 * fs, lineHeight: 19 * fs, marginTop: 4 }}>
+                        • {bullet}
+                      </Text>
+                    ))}
+                    <Text style={{ color: theme.muted, fontSize: 11 * fs, marginTop: 6 }}>
+                      {explanation.source.startsWith("groq:")
+                        ? `AI-assisted · grounded in the official record · ${explanation.source}`
+                        : "Deterministic explanation (AI unavailable)"}
+                    </Text>
+                  </View>
+                )}
 
                 <View style={{ gap: 8, marginBottom: 12 }}>
                   <Text style={[styles.h2, { color: theme.text, fontSize: 16 * fs }]}>What we checked</Text>
@@ -1388,7 +1416,10 @@ export default function App() {
                     label={localizedCopy(lang, "read_aloud", "Read Aloud")}
                     onPress={() =>
                       speak(
-                        `${matchResult.verdict_label}. ${displayedSummary(matchResult.matched_record, lang, matchResult.plain_language_summary)}`,
+                        [
+                          `${matchResult.verdict_label}. ${displayedSummary(matchResult.matched_record, lang, matchResult.plain_language_summary)}`,
+                          ...(explanation?.bullets || []),
+                        ].join(". "),
                         speechLangFor(matchResult.matched_record, lang)
                       )
                     }
@@ -1565,6 +1596,11 @@ export default function App() {
                 <Text style={{ color: theme.blue, fontWeight: "900", fontSize: 12 * fs }}>{claimResult.verdict.replaceAll("_", " ")} · {Math.round(claimResult.confidence * 100)}%</Text>
                 <Text style={[styles.h2, { color: theme.text, fontSize: 16 * fs, marginTop: 4 }]}>{claimResult.title}</Text>
                 <Text style={{ color: theme.muted, fontSize: 14 * fs, marginTop: 6, lineHeight: 21 * fs }}>{claimResult.explanation}</Text>
+                <Text style={{ color: theme.muted, fontSize: 11 * fs, marginTop: 6 }}>
+                  {claimResult.source.startsWith("groq:")
+                    ? `AI-assisted check · ${claimResult.source}`
+                    : "Deterministic check (AI unavailable)"}
+                </Text>
                 {claimResult.matched_record && <View style={{ marginTop: 8, padding: 10, borderLeftWidth: 3, borderLeftColor: theme.blue, backgroundColor: theme.surface }}>
                   <Text style={{ color: theme.text, fontWeight: "900", fontSize: 13 * fs }}>Source provenance</Text>
                   <Text style={{ color: theme.muted, fontSize: 12 * fs, marginTop: 3 }}>{claimResult.matched_record.agency} · {claimResult.matched_record.country_code} · notice date {claimResult.matched_record.recall_date}</Text>

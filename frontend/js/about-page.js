@@ -3,7 +3,7 @@ window.addEventListener("DOMContentLoaded", () => {
       const KEY = "recallradar_app_v1";
       let prefs = {};
       try { prefs = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
-      const lang = ["ms", "zh", "th"].includes(prefs.lang) ? prefs.lang : "en-SG";
+      const lang = ["ms", "zh", "th", "fil"].includes(prefs.lang) ? prefs.lang : "en-SG";
       const select = document.getElementById("page-lang");
       if (select) {
         select.value = lang;

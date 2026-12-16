@@ -43,13 +43,22 @@ def post_image(base: str, path: Path, timeout: float) -> tuple[int, dict, float]
         method="POST",
     )
     started = time.time()
-    for attempt in range(4):
+    for attempt in range(8):
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return response.status, json.loads(response.read()), time.time() - started
         except urllib.error.HTTPError as error:
             raw_body = error.read().decode("utf-8", "replace")
-            if attempt < 3 and ("rate_limit" in raw_body or "429" in raw_body):
+            if error.code == 429 and attempt < 7:
+                retry_after = error.headers.get("Retry-After", "")
+                try:
+                    wait = float(retry_after)
+                except ValueError:
+                    match = re.search(r"try again in ([\d.]+)s", raw_body)
+                    wait = float(match.group(1)) if match else 5.0
+                time.sleep(max(2.0, wait + 1.0))
+                continue
+            if attempt < 7 and ("rate_limit" in raw_body or "429" in raw_body):
                 match = re.search(r"try again in ([\d.]+)s", raw_body)
                 wait = float(match.group(1)) + 2 if match else 20
                 time.sleep(wait)
@@ -88,11 +97,14 @@ def main() -> None:
         product_contains = bool(expected_product) and bool(actual_product) and (
             expected_product in actual_product or actual_product in expected_product
         )
+        expected_words = re.findall(r"[a-z0-9]+", (case.get("product_name") or "").lower())
+        product_words = bool(expected_words) and all(word in actual_product for word in expected_words)
         reg_ok = not expected_reg or actual_reg == expected_reg
         batch_ok = not expected_batch or actual_batch == expected_batch
         results.append(
             {
                 "image": case["image"],
+                "category": case.get("category", ""),
                 "status": status,
                 "latency_ms": round(elapsed * 1000),
                 "expected": {
@@ -107,8 +119,14 @@ def main() -> None:
                 },
                 "product_exact": product_exact,
                 "product_contains": product_contains,
+                "product_words": product_words,
+                "product_match": product_contains or product_words,
                 "registration_ok": reg_ok,
                 "batch_ok": batch_ok,
+                "registration_abstained": not expected_reg and not actual_reg,
+                "batch_abstained": not expected_batch and not actual_batch,
+                "registration_false_positive": not expected_reg and bool(actual_reg),
+                "batch_false_positive": not expected_batch and bool(actual_batch),
                 "error": body.get("error", ""),
             }
         )
@@ -121,18 +139,55 @@ def main() -> None:
     ok = [item for item in results if item["status"] == 200]
     product_contains = sum(1 for item in results if item["product_contains"])
     product_exact = sum(1 for item in results if item["product_exact"])
+    product_words = sum(1 for item in results if item["product_words"])
     reg_ok = sum(1 for item in results if item["registration_ok"])
     batch_ok = sum(1 for item in results if item["batch_ok"])
+    expected_reg_cases = [item for item in results if norm(item["expected"]["registration_no"])]
+    expected_batch_cases = [item for item in results if norm(item["expected"]["batch_no"])]
+    absent_reg_cases = [item for item in results if not norm(item["expected"]["registration_no"])]
+    absent_batch_cases = [item for item in results if not norm(item["expected"]["batch_no"])]
     latencies = [item["latency_ms"] for item in results]
+    by_category = {}
+    for category in sorted({item["category"] for item in results if item["category"]}):
+        rows = [item for item in results if item["category"] == category]
+        by_category[category] = {
+            "total": len(rows),
+            "product_contains": round(sum(1 for item in rows if item["product_contains"]) / len(rows), 3),
+            "product_match": round(sum(1 for item in rows if item["product_match"]) / len(rows), 3),
+            "product_exact": round(sum(1 for item in rows if item["product_exact"]) / len(rows), 3),
+        }
     report = {
         "total": len(results),
         "http_ok": len(ok),
         "errors": len(results) - len(ok),
         "product_exact": round(product_exact / len(results), 3),
         "product_contains": round(product_contains / len(results), 3),
+        "product_words": round(product_words / len(results), 3),
+        "product_match": round(sum(1 for item in results if item["product_match"]) / len(results), 3),
         "registration_ok": round(reg_ok / len(results), 3),
         "batch_ok": round(batch_ok / len(results), 3),
+        "registration_checked": len(expected_reg_cases),
+        "registration_exact": (
+            round(sum(1 for item in expected_reg_cases if item["registration_ok"]) / len(expected_reg_cases), 3)
+            if expected_reg_cases else None
+        ),
+        "registration_abstention": (
+            round(sum(1 for item in absent_reg_cases if item["registration_abstained"]) / len(absent_reg_cases), 3)
+            if absent_reg_cases else None
+        ),
+        "registration_false_positives": sum(1 for item in results if item["registration_false_positive"]),
+        "batch_checked": len(expected_batch_cases),
+        "batch_exact": (
+            round(sum(1 for item in expected_batch_cases if item["batch_ok"]) / len(expected_batch_cases), 3)
+            if expected_batch_cases else None
+        ),
+        "batch_abstention": (
+            round(sum(1 for item in absent_batch_cases if item["batch_abstained"]) / len(absent_batch_cases), 3)
+            if absent_batch_cases else None
+        ),
+        "batch_false_positives": sum(1 for item in results if item["batch_false_positive"]),
         "latency_ms_p50": round(statistics.median(latencies)) if latencies else None,
+        "by_category": by_category,
         "results": results,
     }
     print("\nSUMMARY")

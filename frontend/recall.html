@@ -157,9 +157,14 @@
               Choose a photo
             </label>
             <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+            <button class="btn btn--secondary" id="warning-btn" type="button">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-alert"></use></svg>
+              <span>Check a forwarded warning</span>
+            </button>
           </div>
 
           <p class="status-msg" id="scan-status" role="status"></p>
+          <p class="ai-note" id="ocr-note" hidden></p>
 
           <button class="btn btn--quiet" id="type-toggle" type="button">Type the name instead</button>
 
@@ -201,6 +206,11 @@
                   <button class="btn btn--quiet" id="v-again" type="button">Check another</button>
                 </div>
                 <p class="result__meta" id="v-meta"></p>
+                <div class="result__explain" id="v-explain" hidden>
+                  <p class="ai-label" id="v-explain-label"></p>
+                  <ul id="v-explain-list"></ul>
+                  <p class="ai-provenance" id="v-explain-source"></p>
+                </div>
                 <a class="result__passport" id="v-passport" target="_blank" rel="noopener noreferrer" hidden></a>
               </div>
             </div>
@@ -285,7 +295,6 @@
             <div class="link-list">
               <a href="/about.html">About, privacy &amp; terms <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-chevron-right"></use></svg></a>
               <a href="/sources">Source health <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-chevron-right"></use></svg></a>
-              <a href="/lab.html">Design lab <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-external"></use></svg></a>
             </div>
             <p class="status-msg" id="app-meta"></p>
           </div>

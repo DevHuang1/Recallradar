@@ -554,6 +554,92 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.ai-label {
+  margin: 0;
+  color: var(--green-700);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.ai-provenance {
+  margin-top: var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+.ai-note {
+  margin-top: var(--space-2);
+  color: var(--green-700);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.result__explain {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid rgba(18, 42, 29, 0.1);
+}
+.result__explain ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding-left: 1.15rem;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+.warning-textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font: inherit;
+  resize: vertical;
+}
+.warning-textarea:focus {
+  outline: none;
+  border-color: var(--green-600);
+  box-shadow: 0 0 0 4px var(--green-100);
+}
+.warning-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.warning-result {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+.warning-result[hidden] { display: none; }
+.warning-block {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.warning-block h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.warning-block p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.warning-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
 
 /* ---------- Saved scans ---------- */
 

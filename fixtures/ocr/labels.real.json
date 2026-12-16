@@ -1,0 +1,205 @@
+[
+  {
+    "image": "baked-cheetos.jpg",
+    "category": "food",
+    "product_name": "Cheetos Baked",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "co-op-chocolate-cookie.jpg",
+    "category": "food",
+    "product_name": "Double Chocolate Chunk Cookies",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "epi-pen-jr.jpg",
+    "category": "device",
+    "product_name": "EpiPen Jr",
+    "registration_no": "NDC 49502-501-01",
+    "batch_no": ""
+  },
+  {
+    "image": "fairprice-chocolate-chip-cookies.jpg",
+    "category": "food",
+    "product_name": "Chocolate Chip Cookies",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "gardasil-vaccine.jpg",
+    "category": "medicine",
+    "product_name": "Gardasil",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "great-value-sweet-potatoes.jpg",
+    "category": "food",
+    "product_name": "Sweet Potatoes",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "jardiance-10mg-box.jpg",
+    "category": "medicine",
+    "product_name": "Jardiance",
+    "registration_no": "NDC 0597-0152-07",
+    "batch_no": ""
+  },
+  {
+    "image": "knorr-protein-cup.jpg",
+    "category": "food",
+    "product_name": "Creamy Parmesan Herb Pasta",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "members-mark-cheddar-puffs.jpg",
+    "category": "food",
+    "product_name": "White Cheddar Puffs",
+    "registration_no": "",
+    "batch_no": "1110118HUV3419-1"
+  },
+  {
+    "image": "milo-200ml.jpg",
+    "category": "food",
+    "product_name": "Milo",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "milo-boost-up.jpg",
+    "category": "food",
+    "product_name": "Milo Boost Up",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "milo-classic.jpg",
+    "category": "food",
+    "product_name": "Milo",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "nestle-crunch-packaging.jpg",
+    "category": "food",
+    "product_name": "Crunch",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "obf-0745314805070.jpg",
+    "category": "cosmetic",
+    "product_name": "Wonder White Cream",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "obf-8961014249002.jpg",
+    "category": "cosmetic",
+    "product_name": "Pond's Triple Vitamin",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "obf-atoderm-bioderma.jpg",
+    "category": "cosmetic",
+    "product_name": "Atoderm",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "obf-la-roche-posay.jpg",
+    "category": "cosmetic",
+    "product_name": "Triple Repair Moisturizing Cream",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "obf-peach-nature-republic.jpg",
+    "category": "cosmetic",
+    "product_name": "Peach Hand",
+    "registration_no": "",
+    "batch_no": "8BV"
+  },
+  {
+    "image": "obf-ponds-moisturizer.jpg",
+    "category": "cosmetic",
+    "product_name": "Pond's Dry Skin Cream",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "open-nature-oat-milk.jpg",
+    "category": "food",
+    "product_name": "Open Nature Oat Milk",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "panadol-box.jpg",
+    "category": "medicine",
+    "product_name": "Panadol",
+    "registration_no": "",
+    "batch_no": "320949P"
+  },
+  {
+    "image": "plavix-box.jpg",
+    "category": "medicine",
+    "product_name": "Plavix",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "poppycock-package.jpg",
+    "category": "food",
+    "product_name": "Poppycock",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "risperdal-tablets.jpg",
+    "category": "medicine",
+    "product_name": "Risperdal",
+    "registration_no": "",
+    "batch_no": "01-5009"
+  },
+  {
+    "image": "southern-grove-almonds.jpg",
+    "category": "food",
+    "product_name": "Whole Natural Almonds",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "sunscreen-labeling.jpg",
+    "category": "cosmetic",
+    "product_name": "Brand X Sunscreen",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "td-gold-test-strips.jpg",
+    "category": "device",
+    "product_name": "TD Gold Blood Glucose Test Strips",
+    "registration_no": "NDC: 47884-0188-50",
+    "batch_no": ""
+  },
+  {
+    "image": "trazodon-box.jpg",
+    "category": "medicine",
+    "product_name": "Trazodon",
+    "registration_no": "",
+    "batch_no": ""
+  },
+  {
+    "image": "zyprexa-box.jpg",
+    "category": "medicine",
+    "product_name": "Zyprexa",
+    "registration_no": "H20020002",
+    "batch_no": ""
+  }
+]

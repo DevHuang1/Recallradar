@@ -1,4 +1,6 @@
 mod a2ui;
+mod ai_intake;
+mod ai_retrieval;
 mod assistant;
 mod audit;
 mod bots;
@@ -77,6 +79,9 @@ const SOURCE_HEALTH_PAGE: &str = "frontend/sources/index.html";
 const PASSPORT_PAGE: &str = "frontend/passport.html";
 const SMALL_JSON_BODY_LIMIT: usize = 64 * 1024;
 const TEXT_BODY_LIMIT: usize = 128 * 1024;
+// Base64-encoded photos/screenshots are larger than text JSON. Keep a
+// bounded image budget so real phone photos pass while abuse remains limited.
+const IMAGE_JSON_BODY_LIMIT: usize = 6 * 1024 * 1024;
 const EXPENSIVE_CONCURRENCY_LIMIT: usize = 4;
 const REPORT_CONCURRENCY_LIMIT: usize = 16;
 
@@ -2139,9 +2144,17 @@ fn deterministic_claim_match(
         });
     }
 
+    // A conservative claim fallback must not turn weak fuzzy name similarity
+    // into a PARTIAL match with an unrelated official record.
+    const CLAIM_MATCH_MIN_SCORE: f64 = 0.75;
     let mut best: Option<MatchResponse> = None;
     for input in attempts {
         let result = match_against_registry(&input, records);
+        let valid_match =
+            result.matched_record.is_some() && result.final_score >= CLAIM_MATCH_MIN_SCORE;
+        if result.matched_record.is_some() && !valid_match {
+            continue;
+        }
         let better = best
             .as_ref()
             .map(|current| {
@@ -2234,54 +2247,72 @@ async fn verify_claim(
         "has_image": had_image,
     });
 
-    if let Ok(mut analysis) = groq::verify_claim(&state.http_client, &records, &text, &lang).await {
-        if matches!(analysis.verdict.as_str(), "VERIFIED" | "PARTIAL")
-            && analysis.matched_record_id.is_none()
-        {
-            analysis.verdict = "UNVERIFIED".to_string();
+    // Bound model context: send only the most relevant records instead of the
+    // entire (thousands-of-record) live registry. The deterministic fallback
+    // below still checks the full registry if the provider is unavailable.
+    let candidates = ai_retrieval::shortlist_for_text(&records, &text, 10);
+    let referenced = candidates.iter().find(|record| {
+        ai_retrieval::message_references_name(record, &text)
+            || (!record.registration_no.is_empty()
+                && ai_retrieval::identifier_in_text(&record.registration_no, &text))
+            || (!record.batch_no.is_empty()
+                && ai_retrieval::identifier_in_text(&record.batch_no, &text))
+    });
+    if let Ok(analysis) = groq::verify_claim(&state.http_client, &candidates, &text, &lang).await {
+        let claimed_match_without_record =
+            matches!(analysis.verdict.as_str(), "VERIFIED" | "PARTIAL")
+                && analysis.matched_record_id.is_none();
+        let missed_named_record = analysis.verdict == "UNVERIFIED" && referenced.is_some();
+        if !claimed_match_without_record && !missed_named_record {
+            let matched_record = analysis
+                .matched_record_id
+                .as_ref()
+                .and_then(|id| records.iter().find(|record| &record.id == id).cloned());
+            let model_name = env_or("GROQ_MODEL", "openai/gpt-oss-120b");
+            let source = format!("groq:{}", model_name);
+            let evidence_record_ids = matched_record
+                .as_ref()
+                .map(|record| vec![record.id.clone()])
+                .unwrap_or_default();
+            let human_review = if matches!(analysis.verdict.as_str(), "VERIFIED" | "PARTIAL") {
+                "recommended"
+            } else {
+                "not_required"
+            };
+            let response = ClaimVerificationResponse {
+                verdict: analysis.verdict,
+                title: analysis.title,
+                explanation: analysis.explanation,
+                matched_record,
+                extracted_text: text,
+                share_correction: analysis.share_correction,
+                source,
+                confidence: analysis.confidence,
+                manifest_id: manifest_id.clone(),
+                evidence_record_ids: evidence_record_ids.clone(),
+            };
+            let output = serde_json::to_value(&response).unwrap_or(Value::Null);
+            audit_exchange_event(
+                &state,
+                "claim_verification_completed",
+                &claim_input,
+                &output,
+                manifest_id,
+                evidence_record_ids,
+                "claim-verification@1.0.0",
+                Some(model_name),
+                None,
+                human_review,
+            )
+            .await;
+            return Ok(Json(response));
         }
-        let matched_record = analysis
-            .matched_record_id
-            .as_ref()
-            .and_then(|id| records.iter().find(|record| &record.id == id).cloned());
-        let model_name = env_or("GROQ_MODEL", "openai/gpt-oss-120b");
-        let source = format!("groq:{}", model_name);
-        let evidence_record_ids = matched_record
-            .as_ref()
-            .map(|record| vec![record.id.clone()])
-            .unwrap_or_default();
-        let human_review = if matches!(analysis.verdict.as_str(), "VERIFIED" | "PARTIAL") {
-            "recommended"
-        } else {
-            "not_required"
-        };
-        let response = ClaimVerificationResponse {
-            verdict: analysis.verdict,
-            title: analysis.title,
-            explanation: analysis.explanation,
-            matched_record,
-            extracted_text: text,
-            share_correction: analysis.share_correction,
-            source,
-            confidence: analysis.confidence,
-            manifest_id: manifest_id.clone(),
-            evidence_record_ids: evidence_record_ids.clone(),
-        };
-        let output = serde_json::to_value(&response).unwrap_or(Value::Null);
-        audit_exchange_event(
-            &state,
-            "claim_verification_completed",
-            &claim_input,
-            &output,
-            manifest_id,
-            evidence_record_ids,
-            "claim-verification@1.0.0",
-            Some(model_name),
-            None,
-            human_review,
-        )
-        .await;
-        return Ok(Json(response));
+        // Ungrounded model outputs fall through to the deterministic claim
+        // matcher rather than surfacing a model verdict without a record.
+        tracing::warn!(
+            verdict = %analysis.verdict,
+            "claim verification model output rejected by deterministic guard"
+        );
     }
 
     let (fallback, candidates) = deterministic_claim_match(&records, &text, &lang);
@@ -3278,6 +3309,42 @@ async fn admin_update_report(
     Ok(Json(json!({ "ok": true })))
 }
 
+async fn admin_ai_notice_draft(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<ai_intake::IntakeRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !admin_authorized(&headers) {
+        return Err(unauthorized());
+    }
+    match ai_intake::draft_from_notice(&state.http_client, &req).await {
+        Ok(response) => {
+            let manifest_id = state.registry.read().await.manifest_id();
+            let event = admin_audit_event(
+                "ai_notice_draft_generated",
+                &json!({
+                    "source_url": req.source_url.trim(),
+                    "notice_chars": req.notice_text.chars().count(),
+                    "model": response["model"],
+                    "is_complete": response["is_complete"],
+                }),
+                Vec::new(),
+                manifest_id,
+            );
+            append_best_effort_audit(&state, event).await;
+            Ok(Json(response))
+        }
+        Err(ai_intake::IntakeError::BadRequest(message)) => Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": message })),
+        )),
+        Err(ai_intake::IntakeError::Provider(message)) => Err((
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "error": message })),
+        )),
+    }
+}
+
 async fn admin_create_correction(
     State(state): State<AppState>,
     AxumPath(id): AxumPath<String>,
@@ -4016,7 +4083,11 @@ fn load_local_env() -> usize {
             continue;
         };
         let key = key.trim();
-        if key.is_empty() || !key.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_') {
+        if key.is_empty()
+            || !key
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+        {
             continue;
         }
         if std::env::var_os(key).is_some() {
@@ -4098,6 +4169,10 @@ async fn main() {
         .route("/records/:id/approve", post(admin_approve))
         .route("/records/:id/signoff", post(admin_signoff))
         .route("/records/:id/corrections", post(admin_create_correction))
+        .route(
+            "/corrections/ai-draft",
+            post(admin_ai_notice_draft).layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+        )
         .route("/corrections", get(admin_list_corrections))
         .route("/corrections/:id/resolve", post(admin_resolve_correction))
         .route("/corrections/:id/publish", post(admin_publish_correction))
@@ -4149,13 +4224,15 @@ async fn main() {
         )
         .route(
             "/api/scan-json",
-            post(scan_label_json).layer(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT)),
+            post(scan_label_json)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(IMAGE_JSON_BODY_LIMIT)),
         )
         .route(
             "/api/label-fields",
             post(scan_label_fields)
                 .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
-                .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+                .layer(DefaultBodyLimit::max(IMAGE_JSON_BODY_LIMIT)),
         )
         .route(
             "/api/scan",
@@ -4183,7 +4260,7 @@ async fn main() {
             "/api/verify-claim",
             post(verify_claim)
                 .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
-                .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
+                .layer(DefaultBodyLimit::max(IMAGE_JSON_BODY_LIMIT)),
         )
         .route(
             "/api/community-flags",

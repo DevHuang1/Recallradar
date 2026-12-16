@@ -3,6 +3,7 @@ import {
   A2uiAction,
   A2uiChatResponse,
   ClaimVerification,
+  ExplainResponse,
   LangCode,
   MatchResponse,
   RecallRecord,
@@ -211,6 +212,27 @@ export async function verifyClaim(
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Could not check this message.");
   return data;
+}
+
+export async function explainVerdict(
+  baseUrl: string,
+  verdict: MatchResponse["verdict"],
+  lang: LangCode,
+  matchedRecord: RecallRecord | null,
+  input: ScanInput
+): Promise<ExplainResponse> {
+  const res = await fetch(`${baseUrl}/api/explain`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      verdict,
+      lang,
+      matched_record: matchedRecord,
+      extracted_input: { ...input, lang },
+    }),
+  });
+  if (!res.ok) throw new Error("Explanation unavailable");
+  return await res.json();
 }
 
 export async function submitRecordReport(

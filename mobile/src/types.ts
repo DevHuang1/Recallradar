@@ -161,6 +161,12 @@ export interface ClaimVerification {
   evidence_record_ids?: string[];
 }
 
+export interface ExplainResponse {
+  bullets: string[];
+  source: string;
+  guardrail_enforced: boolean;
+}
+
 export interface MobileAlert {
   id: string;
   key: string;

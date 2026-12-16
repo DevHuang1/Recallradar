@@ -1,7 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const t = (key, fallback) => window.RRi18n?.t(key, fallback) ?? fallback;
-  const voiceLang = () => (prefs.lang === "ms" ? "ms-MY" : prefs.lang === "th" ? "th-TH" : prefs.lang === "zh" ? "zh-CN" : "en-SG");
+  const voiceLang = () => (prefs.lang === "ms" ? "ms-MY" : prefs.lang === "th" ? "th-TH" : prefs.lang === "zh" ? "zh-CN" : prefs.lang === "fil" ? "fil-PH" : "en-SG");
   const apiLang = () => (prefs.lang === "en-SG" ? "en" : prefs.lang);
   const fmt = (template, vars) => template.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? "");
   const SVG_NS = "http://www.w3.org/2000/svg";
@@ -40,7 +40,7 @@
   } catch {}
   if (prefs.category === "Cosmetics") prefs.category = "Cosmetic";
   if (!COUNTRIES.some(([code]) => code === prefs.country)) prefs.country = defaults.country;
-  if (prefs.lang === "th") prefs.lang = defaults.lang;
+  if (!["en-SG", "ms", "zh", "fil"].includes(prefs.lang)) prefs.lang = defaults.lang;
   const CATEGORY_LABELS = {
     Medicine: "Medicine",
     Cosmetic: "Cosmetics",
@@ -59,8 +59,14 @@
     Food: "Makanan",
     "Medical Devices": "Peranti",
   };
+  const CATEGORY_LABELS_FIL = {
+    Medicine: "Gamot",
+    Cosmetic: "Kosmetiko",
+    Food: "Pagkain",
+    "Medical Devices": "Mga medikal na device",
+  };
   const categoryLabel = (code) =>
-    (prefs.lang === "zh" ? CATEGORY_LABELS_ZH[code] : prefs.lang === "ms" ? CATEGORY_LABELS_MS[code] : CATEGORY_LABELS[code]) || code;
+    (prefs.lang === "zh" ? CATEGORY_LABELS_ZH[code] : prefs.lang === "ms" ? CATEGORY_LABELS_MS[code] : prefs.lang === "fil" ? CATEGORY_LABELS_FIL[code] : CATEGORY_LABELS[code]) || code;
   const savePrefs = () => {
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
@@ -149,9 +155,9 @@
     };
     if (/(scan|imbas|扫描|สแกน)/.test(text)) bump("scan");
     if (/(recall|tarik balik|召回|เรียกคืน)/.test(text)) bump("recall");
-    if (/(safe|selamat|安全|ปลอดภัย)/.test(text)) bump("safety");
-    if (/(alert|maklum|提醒|แจ้งเตือน)/.test(text)) bump("alert");
-    if (/(passport|pasport|护照|หนังสือเดินทาง)/.test(text)) bump("passport");
+    if (/(safe|selamat|ligtas|kaligtasan|安全|ปลอดภัย)/.test(text)) bump("safety");
+    if (/(alert|maklum|提醒|แจ้งเตือน|paalala|abiso)/.test(text)) bump("alert");
+    if (/(passport|pasport|pasaporte|ebidensya|护照|หนังสือเดินทาง)/.test(text)) bump("passport");
     memory = {
       topics,
       lastCategory: prefs.category || memory.lastCategory || "",
@@ -394,7 +400,7 @@
       name.textContent = scan.name;
       const meta = document.createElement("div");
       meta.className = "saved__meta";
-      meta.textContent = [scan.agency, scan.date, scan.category ? (CATEGORY_LABELS[scan.category] || scan.category) : ""].filter(Boolean).join(" · ") || "Checked on this device";
+      meta.textContent = [scan.agency, scan.date, scan.category ? categoryLabel(scan.category) : ""].filter(Boolean).join(" · ") || "Checked on this device";
       body.append(name, meta);
       row.appendChild(body);
 
@@ -899,7 +905,7 @@
     segmented.id = "set-language";
     segmented.setAttribute("role", "group");
     segmented.setAttribute("aria-label", "Language");
-    for (const [code, label] of [["en-SG", "English"], ["ms", "Melayu"], ["zh", "中文"]]) {
+    for (const [code, label] of [["en-SG", "English"], ["ms", "Melayu"], ["zh", "中文"], ["fil", "Tagalog"]]) {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = label;
@@ -1037,10 +1043,7 @@
     mine.href = "#profile";
     mine.textContent = "My scans";
     mine.addEventListener("click", () => closeSheet());
-    const lab = document.createElement("a");
-    lab.href = "/lab.html";
-    lab.textContent = "Design lab";
-    links.append(mine, lab);
+    links.append(mine);
     body.appendChild(links);
 
     const privacy = document.createElement("p");
@@ -1197,8 +1200,13 @@
 
   const COUNTRY_NAMES = Object.fromEntries(COUNTRIES.map(([code, name]) => [code, name]));
   const COUNTRY_NAMES_ZH = { SG: "新加坡", MY: "马来西亚", PH: "菲律宾" };
+  const COUNTRY_NAMES_FIL = { SG: "Singapore", MY: "Malaysia", PH: "Pilipinas" };
   const countryLabel = (code) =>
-    prefs.lang === "zh" ? COUNTRY_NAMES_ZH[code] || COUNTRY_NAMES[code] || code : COUNTRY_NAMES[code] || code;
+    prefs.lang === "zh"
+      ? COUNTRY_NAMES_ZH[code] || COUNTRY_NAMES[code] || code
+      : prefs.lang === "fil"
+        ? COUNTRY_NAMES_FIL[code] || COUNTRY_NAMES[code] || code
+        : COUNTRY_NAMES[code] || code;
   let trending = [];
   let trendingLoaded = false;
   let trendingSort = "scans";
@@ -1518,7 +1526,7 @@
     const seq = ++homeRecallsSeq;
     if (tag) {
       tag.hidden = !prefs.category;
-      tag.textContent = prefs.category ? (CATEGORY_LABELS[prefs.category] || prefs.category) : "";
+      tag.textContent = prefs.category ? categoryLabel(prefs.category) : "";
     }
     if (status) status.textContent = "Loading recalls…";
     const params = new URLSearchParams();
@@ -1552,7 +1560,7 @@
         if (record.category) {
           const cat = document.createElement("span");
           cat.className = "tag";
-          cat.textContent = CATEGORY_LABELS[record.category] || record.category;
+          cat.textContent = categoryLabel(record.category);
           row.appendChild(cat);
         }
         row.addEventListener("click", () => {
@@ -2003,7 +2011,10 @@
       reader.onerror = () => reject(new Error("read failed"));
       reader.readAsDataURL(file);
     }).catch(() => null);
-    if (dataUrl) handleImage(dataUrl, file.type || "image/jpeg");
+    if (dataUrl) {
+      const prepared = await prepareImage(String(dataUrl), file.type || "image/jpeg");
+      handleImage(prepared.dataUrl, prepared.mimeType);
+    }
   });
 
   /* ---------- Status + form ---------- */
@@ -2040,7 +2051,33 @@
     }
   };
 
+  async function prepareImage(dataUrl, mimeType = "image/jpeg") {
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("image"));
+        image.src = dataUrl;
+      });
+      const maxDim = 1600;
+      const width = img.naturalWidth || img.width;
+      const height = img.naturalHeight || img.height;
+      const scale = Math.min(1, maxDim / Math.max(width || 1, height || 1));
+      if (scale === 1 && dataUrl.length < 1_500_000) return { dataUrl, mimeType };
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) return { dataUrl, mimeType };
+      context.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return { dataUrl: canvas.toDataURL("image/jpeg", 0.85), mimeType: "image/jpeg" };
+    } catch {
+      return { dataUrl, mimeType };
+    }
+  }
+
   async function handleImage(dataUrl, mimeType) {
+    if ($("ocr-note")) $("ocr-note").hidden = true;
     setStatus(t("status.reading", "Reading the label…"));
     try {
       const res = await fetch("/api/label-fields", {
@@ -2056,13 +2093,22 @@
       $("input-batch").value = data.batch_no || "";
 
       const hasAny = data.product_name || data.registration_no || data.batch_no;
+      const ocrNote = $("ocr-note");
       if (!hasAny) {
         showForm(true);
+        if (ocrNote) ocrNote.hidden = true;
         setStatus(t("status.readFailed", "Could not read the label. Type the details instead."), true);
         return;
       }
       showForm(true);
       setStatus(t("status.review", "Label read. Check the fields, then tap Check."));
+      if (ocrNote) {
+        const missing = !data.product_name || !data.registration_no || !data.batch_no;
+        ocrNote.hidden = false;
+        ocrNote.textContent = missing
+          ? t("ocr.aiMissing", "AI-assisted extraction — some fields were not readable; type them in.")
+          : t("ocr.aiNote", "AI-assisted extraction — review the fields before checking.");
+      }
       $("input-name").focus();
     } catch (error) {
       showForm(true);
@@ -2073,6 +2119,60 @@
   let lastResult = null;
   let resultSeq = 0;
 
+  async function loadExplanation(seq, verdict, matched, payload) {
+    const box = $("v-explain");
+    if (!box) return;
+    const label = $("v-explain-label");
+    const list = $("v-explain-list");
+    const source = $("v-explain-source");
+    box.hidden = false;
+    if (label) label.textContent = t("explain.label", "AI-assisted explanation");
+    if (list) list.replaceChildren();
+    if (source) source.textContent = t("explain.loading", "Generating plain-language steps…");
+    try {
+      const res = await fetch("/api/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          verdict,
+          lang: apiLang(),
+          matched_record: matched || null,
+          extracted_input: {
+            product_name: payload.product_name || null,
+            registration_no: payload.registration_no || null,
+            batch_no: payload.batch_no || null,
+            lang: apiLang(),
+          },
+        }),
+      });
+      if (!res.ok) throw new Error("explain");
+      const data = await res.json();
+      if (seq !== resultSeq) return;
+      const bullets = Array.isArray(data.bullets) ? data.bullets.filter((item) => typeof item === "string" && item.trim()) : [];
+      if (!bullets.length) throw new Error("empty");
+      if (list) {
+        list.replaceChildren();
+        for (const bullet of bullets) {
+          const li = document.createElement("li");
+          li.textContent = bullet;
+          list.appendChild(li);
+        }
+      }
+      if (source) {
+        const rawSource = typeof data.source === "string" ? data.source : "";
+        source.textContent = rawSource.startsWith("groq:")
+          ? fmt(t("explain.aiSource", "AI-assisted explanation · grounded in the official record · {source}"), { source: rawSource })
+          : t("explain.fallbackSource", "Deterministic explanation (AI unavailable)");
+      }
+      if (lastResult && seq === resultSeq) lastResult.explanation = bullets;
+    } catch {
+      if (seq !== resultSeq) return;
+      box.hidden = true;
+      if (list) list.replaceChildren();
+      if (source) source.textContent = "";
+    }
+  }
+
   function renderResult(data, payload) {
     const seq = ++resultSeq;
     const passportLink = $("v-passport");
@@ -2080,7 +2180,12 @@
       passportLink.hidden = true;
       passportLink.removeAttribute("href");
     }
+    const explainBox = $("v-explain");
+    if (explainBox) explainBox.hidden = true;
+    if ($("v-explain-list")) $("v-explain-list").replaceChildren();
+    if ($("v-explain-source")) $("v-explain-source").textContent = "";
     const zh = prefs.lang === "zh";
+    const fil = prefs.lang === "fil";
     const verdict = data.verdict || "SLATE_GRAY";
     const copy = {
       RED: { cls: "red", label: t("result.official", "Official notice"), title: t("result.red", "On the official list"), symbol: "✗" },
@@ -2115,9 +2220,9 @@
       const details = [
         matched.agency,
         matched.recall_date,
-        matched.hazard_substance ? `${zh ? "危害" : "Hazard"}: ${matched.hazard_substance}` : "",
-        matched.registration_no ? `${zh ? "注册" : "Reg."} ${matched.registration_no}` : "",
-        matched.batch_no ? `${zh ? "批号" : "Batch"} ${matched.batch_no}` : "",
+        matched.hazard_substance ? `${zh ? "危害" : fil ? "Panganib" : "Hazard"}: ${matched.hazard_substance}` : "",
+        matched.registration_no ? `${zh ? "注册" : fil ? "Rehistro" : "Reg."} ${matched.registration_no}` : "",
+        matched.batch_no ? `${zh ? "批号" : fil ? "Batch" : "Batch"} ${matched.batch_no}` : "",
       ].filter(Boolean);
       const line = document.createElement("div");
       line.textContent = details.join(" · ");
@@ -2140,10 +2245,14 @@
 
     $("v-listen").hidden = !("speechSynthesis" in window);
     const shownCategory = matched?.category || prefs.category;
-    const summaryNote = zh && matched && !matched.plain_language_summary?.zh ? "官方摘要暂无中文版本，显示英文" : "";
+    const summaryNote = zh && matched && !matched.plain_language_summary?.zh
+      ? "官方摘要暂无中文版本，显示英文"
+      : fil && matched && !matched.plain_language_summary?.fil
+        ? "Wala pang nasuring salin sa Filipino ang opisyal na buod; English ang ipinapakita."
+        : "";
     $("v-meta").textContent = [
-      data.manifest_id ? `${zh ? "证据清单" : "Evidence manifest"}: ${data.manifest_id}` : "",
-      shownCategory ? `${zh ? "类别" : "Category"}: ${(zh ? CATEGORY_LABELS_ZH[shownCategory] : CATEGORY_LABELS[shownCategory]) || shownCategory}` : "",
+      data.manifest_id ? `${zh ? "证据清单" : fil ? "Manifest ng ebidensya" : "Evidence manifest"}: ${data.manifest_id}` : "",
+      shownCategory ? `${zh ? "类别" : fil ? "Kategorya" : "Category"}: ${categoryLabel(shownCategory)}` : "",
       summaryNote,
     ].filter(Boolean).join(" · ");
 
@@ -2157,12 +2266,14 @@
       recordId: matched?.id || "",
       category: matched?.category || prefs.category,
       agency: matched?.agency || "",
+      explanation: [],
     };
 
     const result = $("result");
     $("scanner-area").hidden = true;
     result.hidden = false;
     result.scrollIntoView({ behavior: "smooth", block: "start" });
+    loadExplanation(seq, verdict, matched, payload);
 
     addScan({
       name: lastResult.name,
@@ -2245,8 +2356,13 @@
     $("result").hidden = true;
     $("scanner-area").hidden = false;
     lastResult = null;
+    resultSeq += 1;
+    if ($("v-explain")) $("v-explain").hidden = true;
+    if ($("v-explain-list")) $("v-explain-list").replaceChildren();
+    if ($("v-explain-source")) $("v-explain-source").textContent = "";
     showForm(false);
     setStatus("");
+    if ($("ocr-note")) $("ocr-note").hidden = true;
     for (const id of ["input-name", "input-reg", "input-batch"]) $(id).value = "";
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
@@ -2256,7 +2372,7 @@
   $("v-listen")?.addEventListener("click", () => {
     if (!("speechSynthesis" in window) || !lastResult) return;
     speechSynthesis.cancel();
-    const spoken = [lastResult.title, lastResult.text, lastResult.record].filter(Boolean).join(". ");
+    const spoken = [lastResult.title, lastResult.text, ...(lastResult.explanation || []), lastResult.record].filter(Boolean).join(". ");
     const utterance = new SpeechSynthesisUtterance(spoken);
     utterance.lang = /[\u4e00-\u9fff]/.test(spoken) ? "zh-CN" : voiceLang();
     speechSynthesis.speak(utterance);
@@ -2583,8 +2699,273 @@
     openSheet("Ask RecallRadar", buildAssistant, $("aside-assistant"));
   });
 
+  /* ---------- Forwarded warning check ---------- */
+
+  function renderWarningResult(container, data, hadImage) {
+    container.replaceChildren();
+    const verdict = String(data.verdict || "UNVERIFIED").toUpperCase();
+    const copy = {
+      VERIFIED: { cls: "red", label: t("warning.verified", "Verified official recall"), symbol: "✗" },
+      PARTIAL: { cls: "amber", label: t("warning.partial", "Possible match — check details"), symbol: "?" },
+      UNVERIFIED: { cls: "neutral", label: t("warning.unverified", "No official match found") },
+      NOT_A_RECALL_CLAIM: { cls: "neutral", label: t("warning.notClaim", "Not a recall claim") },
+    }[verdict] || { cls: "neutral", label: t("warning.unverified", "No official match found") };
+
+    const card = document.createElement("div");
+    card.className = `verdict verdict--${copy.cls}`;
+    const seal = document.createElement("div");
+    seal.className = "verdict__seal";
+    seal.setAttribute("aria-hidden", "true");
+    if (copy.symbol) {
+      seal.textContent = copy.symbol;
+    } else {
+      seal.classList.add("verdict__seal--icon");
+      seal.appendChild(icon("/assets/icons.svg#i-unverified", "verdict__mark"));
+    }
+    const body = document.createElement("div");
+    body.className = "verdict__body";
+    const label = document.createElement("p");
+    label.className = "verdict__label";
+    label.textContent = copy.label;
+    const title = document.createElement("h2");
+    title.className = "verdict__title";
+    title.textContent = data.title || "";
+    const text = document.createElement("p");
+    text.className = "verdict__text";
+    text.textContent = data.explanation || "";
+    body.append(label, title, text);
+
+    const record = data.matched_record;
+    const zh = prefs.lang === "zh";
+    const fil = prefs.lang === "fil";
+    if (record) {
+      const recBox = document.createElement("div");
+      recBox.className = "result__record";
+      const recTitle = document.createElement("strong");
+      recTitle.textContent = record.product_name || "";
+      const details = [
+        record.agency,
+        record.recall_date,
+        record.hazard_substance ? `${zh ? "危害" : fil ? "Panganib" : "Hazard"}: ${record.hazard_substance}` : "",
+        record.registration_no ? `Reg. ${record.registration_no}` : "",
+        record.batch_no ? `Batch ${record.batch_no}` : "",
+      ].filter(Boolean);
+      const line = document.createElement("div");
+      line.textContent = details.join(" · ");
+      recBox.append(recTitle, line);
+      body.appendChild(recBox);
+    }
+    card.append(seal, body);
+    container.appendChild(card);
+
+    const noticeUrl = safeHttps(record?.official_source_url || "");
+    if (noticeUrl) {
+      const actions = document.createElement("div");
+      actions.className = "result__actions";
+      const link = document.createElement("a");
+      link.className = "btn btn--secondary";
+      link.href = noticeUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.append(document.createTextNode(t("passport.official", "Official notice")), icon("/assets/icons.svg#i-external"));
+      actions.appendChild(link);
+      container.appendChild(actions);
+    }
+
+    if (hadImage && data.extracted_text) {
+      const block = document.createElement("div");
+      block.className = "warning-block";
+      const heading = document.createElement("h3");
+      heading.textContent = t("warning.extracted", "Extracted message");
+      const paragraph = document.createElement("p");
+      paragraph.textContent = data.extracted_text;
+      block.append(heading, paragraph);
+      container.appendChild(block);
+    }
+
+    if (data.share_correction) {
+      const block = document.createElement("div");
+      block.className = "warning-block";
+      const heading = document.createElement("h3");
+      heading.textContent = t("warning.correction", "Correction to share");
+      const paragraph = document.createElement("p");
+      paragraph.textContent = data.share_correction;
+      const actions = document.createElement("div");
+      actions.className = "result__actions";
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "btn btn--secondary";
+      copyBtn.append(icon("/assets/icons.svg#i-copy"), document.createTextNode(t("warning.copy", "Copy correction")));
+      copyBtn.addEventListener("click", async () => {
+        const ok = await copyText(data.share_correction);
+        showToast(ok ? t("share.copied", "Copied the alert and link") : t("share.copyFailed", "Could not copy."));
+      });
+      actions.appendChild(copyBtn);
+      if (navigator.share) {
+        const shareBtn = document.createElement("button");
+        shareBtn.type = "button";
+        shareBtn.className = "btn btn--secondary";
+        shareBtn.append(icon("/assets/icons.svg#i-share"), document.createTextNode(t("warning.share", "Share correction")));
+        shareBtn.addEventListener("click", async () => {
+          try {
+            await navigator.share({ title: "RecallRadar", text: data.share_correction });
+          } catch (error) {
+            if (error?.name !== "AbortError") showToast(t("share.copyFailed", "Could not copy."));
+          }
+        });
+        actions.appendChild(shareBtn);
+      }
+      block.append(heading, paragraph, actions);
+      container.appendChild(block);
+    }
+
+    const provenance = document.createElement("p");
+    provenance.className = "ai-provenance";
+    const rawSource = String(data.source || "");
+    const sourceText = rawSource.startsWith("groq:")
+      ? fmt(t("warning.aiSource", "AI-assisted check · {source}"), { source: rawSource })
+      : t("warning.fallbackSource", "Deterministic check (AI unavailable)");
+    const confidence = Number(data.confidence);
+    const confidenceText = Number.isFinite(confidence) && confidence > 0
+      ? fmt(t("warning.confidence", "Confidence {n}%"), { n: Math.round(confidence * 100) })
+      : "";
+    provenance.textContent = [
+      sourceText,
+      confidenceText,
+      t("warning.review", "Official lists decide. Check the official notice before acting."),
+    ].filter(Boolean).join(" · ");
+    container.appendChild(provenance);
+  }
+
+  function buildWarningCheck(body) {
+    const intro = document.createElement("p");
+    intro.className = "settings-note";
+    intro.textContent = t(
+      "warning.intro",
+      "Paste a message or upload a screenshot. AI extracts the claim; official recall lists decide the verdict."
+    );
+    body.appendChild(intro);
+
+    const field = document.createElement("div");
+    field.className = "field";
+    const label = document.createElement("label");
+    label.className = "field__label";
+    label.htmlFor = "warning-text";
+    label.textContent = t("warning.messageLabel", "Forwarded message");
+    const textarea = document.createElement("textarea");
+    textarea.id = "warning-text";
+    textarea.className = "warning-textarea";
+    textarea.rows = 4;
+    textarea.placeholder = t("warning.messagePlaceholder", "Paste the warning message here");
+    field.append(label, textarea);
+    body.appendChild(field);
+
+    const uploadRow = document.createElement("div");
+    uploadRow.className = "warning-upload";
+    const uploadLabel = document.createElement("label");
+    uploadLabel.className = "btn btn--secondary";
+    uploadLabel.htmlFor = "warning-image";
+    uploadLabel.append(icon("/assets/icons.svg#i-image"), document.createTextNode(t("warning.upload", "Upload screenshot")));
+    const fileInput = document.createElement("input");
+    fileInput.id = "warning-image";
+    fileInput.type = "file";
+    fileInput.accept = "image/*";
+    fileInput.hidden = true;
+    let imageDataUrl = "";
+    let imageMime = "image/jpeg";
+    const fileNote = document.createElement("span");
+    fileNote.className = "settings-note";
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files?.[0];
+      fileInput.value = "";
+      if (!file) return;
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("read failed"));
+        reader.readAsDataURL(file);
+      }).catch(() => null);
+      if (dataUrl) {
+        const prepared = await prepareImage(String(dataUrl), file.type || "image/jpeg");
+        imageDataUrl = prepared.dataUrl;
+        imageMime = prepared.mimeType;
+        fileNote.textContent = t("warning.screenshotSelected", "Screenshot selected");
+      }
+    });
+    uploadRow.append(uploadLabel, fileInput, fileNote);
+    body.appendChild(uploadRow);
+
+    if (prefs.demo) {
+      const sampleRow = document.createElement("div");
+      sampleRow.className = "warning-upload";
+      const sample = document.createElement("button");
+      sample.type = "button";
+      sample.className = "btn btn--quiet";
+      sample.textContent = t("warning.sample", "Use a sample warning");
+      sample.addEventListener("click", () => {
+        textarea.value = "Forwarded: Malaysia NPRA recalled La Bliss Skin Brightening Cream because it contains Tretinoin. Stop using it right now!";
+        textarea.focus();
+      });
+      sampleRow.appendChild(sample);
+      body.appendChild(sampleRow);
+    }
+
+    const submit = document.createElement("button");
+    submit.type = "button";
+    submit.className = "btn btn--primary btn--block";
+    submit.textContent = t("warning.check", "Check message");
+    const status = document.createElement("p");
+    status.className = "status-msg";
+    status.setAttribute("role", "status");
+    const result = document.createElement("div");
+    result.id = "warning-result";
+    result.className = "warning-result";
+    result.hidden = true;
+    body.append(submit, status, result);
+
+    submit.addEventListener("click", async () => {
+      const message = textarea.value.trim();
+      if (!message && !imageDataUrl) {
+        status.classList.add("is-error");
+        status.textContent = t("warning.needInput", "Paste a message or upload a screenshot first.");
+        return;
+      }
+      const hadImage = Boolean(imageDataUrl);
+      status.classList.remove("is-error");
+      status.textContent = t("warning.checking", "Checking message…");
+      result.hidden = true;
+      result.replaceChildren();
+      submit.disabled = true;
+      try {
+        const res = await fetch("/api/verify-claim", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: message || null,
+            image_base64: imageDataUrl || null,
+            mime_type: hadImage ? imageMime : null,
+            lang: apiLang(),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || t("warning.unavailable", "Could not check the message. Try again."));
+        status.textContent = "";
+        renderWarningResult(result, data, hadImage);
+        result.hidden = false;
+      } catch (error) {
+        status.classList.add("is-error");
+        status.textContent = error?.message || t("warning.unavailable", "Could not check the message. Try again.");
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+
   /* ---------- Header actions ---------- */
 
+  $("warning-btn")?.addEventListener("click", () => {
+    openSheet(t("warning.title", "Check a forwarded warning"), buildWarningCheck, $("warning-btn"));
+  });
   $("settings-btn")?.addEventListener("click", () => {
     openSheet("Settings", buildSettings, $("settings-btn"));
   });
@@ -2624,6 +3005,71 @@
         count: 2,
       },
       {
+        name: "Rissa Skin Moisturiser",
+        verdict: "RED",
+        agency: "Malaysia NPRA",
+        date: "2023-01-04",
+        category: "Cosmetic",
+        registration_no: "",
+        batch_no: "",
+        url: "https://www.npra.gov.my/easyarticles/images/users/1052/2023 Januari/01-2023-b-Rissa-Skin-Moisturiser.pdf",
+        key: "Rissa Skin Moisturiser|RED",
+        at: now - 2 * 24 * 60 * 60 * 1000,
+        count: 1,
+      },
+      {
+        name: "Agelmin Tablet 10 mg (cetirizine)",
+        verdict: "RED",
+        agency: "Singapore HSA",
+        date: "2026-11-03",
+        category: "Medicine",
+        registration_no: "SIN12396P",
+        batch_no: "231871",
+        url: "https://www.hsa.gov.sg/announcements/retail-level-recall-of-agelmin-tablet-10-mg--batch--231871-/",
+        key: "Agelmin Tablet 10 mg (cetirizine)|RED",
+        at: now - 3 * 24 * 60 * 60 * 1000,
+        count: 2,
+      },
+      {
+        name: "Fucithalmic Eye Drops 1% (fusidic acid)",
+        verdict: "RED",
+        agency: "Singapore HSA",
+        date: "2026-11-18",
+        category: "Medicine",
+        registration_no: "SIN00726P",
+        batch_no: "L54121",
+        url: "https://www.hsa.gov.sg/announcements/recall-of-fucithalmic-eye-drops-1---fusidic-acid/",
+        key: "Fucithalmic Eye Drops 1% (fusidic acid)|RED",
+        at: now - 4 * 24 * 60 * 60 * 1000,
+        count: 1,
+      },
+      {
+        name: "Body Luxe Wonder Liniment 60mL",
+        verdict: "RED",
+        agency: "Philippines FDA",
+        date: "2019-10-11",
+        category: "Medicine",
+        registration_no: "",
+        batch_no: "",
+        url: "https://www.fda.gov.ph/fda-advisory-no-2019-359-public-health-warning-against-the-purchase-and-use-of-the-unregistered-drug-product-body-luxe-wonder-liniment-60ml/",
+        key: "Body Luxe Wonder Liniment 60mL|RED",
+        at: now - 6 * 24 * 60 * 60 * 1000,
+        count: 1,
+      },
+      {
+        name: "DAVAO BREAD STICKS, CRISP!CRACKLE!",
+        verdict: "RED",
+        agency: "Philippines FDA",
+        date: "2019-09-11",
+        category: "Food",
+        registration_no: "",
+        batch_no: "",
+        url: "https://www.fda.gov.ph/fda-advisory-no-2019-271-public-health-warning-against-the-purchase-and-consumption-of-the-following-unregistered-food-products/",
+        key: "DAVAO BREAD STICKS, CRISP!CRACKLE!|RED",
+        at: now - 7 * 24 * 60 * 60 * 1000,
+        count: 2,
+      },
+      {
         name: "Aloe vera soothing gel",
         verdict: "NEUTRAL",
         agency: "",
@@ -2633,7 +3079,7 @@
         batch_no: "",
         url: "",
         key: "Aloe vera soothing gel|NEUTRAL",
-        at: now - 5 * 24 * 60 * 60 * 1000,
+        at: now - 9 * 24 * 60 * 60 * 1000,
         count: 1,
       },
     ];
@@ -2655,6 +3101,51 @@
         date: "2023-10-24",
         at: now - 26 * 60 * 60 * 1000,
         read: false,
+      },
+      {
+        key: "Rissa Skin Moisturiser|RED",
+        name: "Rissa Skin Moisturiser",
+        verdict: "RED",
+        agency: "Malaysia NPRA",
+        date: "2023-01-04",
+        at: now - 2 * 24 * 60 * 60 * 1000,
+        read: true,
+      },
+      {
+        key: "Agelmin Tablet 10 mg (cetirizine)|RED",
+        name: "Agelmin Tablet 10 mg (cetirizine)",
+        verdict: "RED",
+        agency: "Singapore HSA",
+        date: "2026-11-03",
+        at: now - 3 * 24 * 60 * 60 * 1000,
+        read: false,
+      },
+      {
+        key: "Fucithalmic Eye Drops 1% (fusidic acid)|RED",
+        name: "Fucithalmic Eye Drops 1% (fusidic acid)",
+        verdict: "RED",
+        agency: "Singapore HSA",
+        date: "2026-11-18",
+        at: now - 4 * 24 * 60 * 60 * 1000,
+        read: false,
+      },
+      {
+        key: "Body Luxe Wonder Liniment 60mL|RED",
+        name: "Body Luxe Wonder Liniment 60mL",
+        verdict: "RED",
+        agency: "Philippines FDA",
+        date: "2019-10-11",
+        at: now - 6 * 24 * 60 * 60 * 1000,
+        read: true,
+      },
+      {
+        key: "DAVAO BREAD STICKS, CRISP!CRACKLE!|RED",
+        name: "DAVAO BREAD STICKS, CRISP!CRACKLE!",
+        verdict: "RED",
+        agency: "Philippines FDA",
+        date: "2019-09-11",
+        at: now - 7 * 24 * 60 * 60 * 1000,
+        read: true,
       },
     ];
     const demoChat = [
@@ -2678,6 +3169,26 @@
         text: "Your last check, La Bliss Skin Brightening Cream, is on Malaysia NPRA's recall list. Read the official notice and alert the people you shop for.",
         at: now - 60 * 60 * 1000 + 4000,
       },
+      {
+        role: "user",
+        text: "Alert me about cosmetics",
+        at: now - 45 * 60 * 1000,
+      },
+      {
+        role: "bot",
+        text: "I can watch a category for you. Choose one below.",
+        at: now - 45 * 60 * 1000 + 4000,
+      },
+      {
+        role: "user",
+        text: "What is an Evidence Passport?",
+        at: now - 20 * 60 * 1000,
+      },
+      {
+        role: "bot",
+        text: "An Evidence Passport is a hash-backed record of one product check. It shows the agency, the official notice and the snapshot it came from — not a guarantee that a product is safe.",
+        at: now - 20 * 60 * 1000 + 4000,
+      },
     ];
     prefs = {
       ...prefs,
@@ -2695,8 +3206,15 @@
       localStorage.setItem(SHARES_KEY, JSON.stringify({
         "SYNC-MY-007EBF7F7B07": { name: "La Bliss Skin Brightening Cream", count: 2, at: now - 60 * 60 * 1000 },
         "SYNC-MY-01F16CA2A173": { name: "Sahaana Fairness Cream", count: 1, at: now - 25 * 60 * 60 * 1000 },
+        "SYNC-MY-02A42357CA97": { name: "Natasya Gold Krim Herba", count: 1, at: now - 4 * 60 * 60 * 1000 },
+        "SYNC-PH-0036C750AEF8": { name: "PUBLIC HEALTH ADVISORY ON US-FDA ANNOUNCEMENT ON EXTENSIVELY DRUG-RESISTANT SALMONELLA IN MORINGA POWDER", count: 1, at: now - 5 * 60 * 60 * 1000 },
       }));
       localStorage.setItem(CHAT_KEY, JSON.stringify(demoChat));
+      localStorage.setItem(MEMORY_KEY, JSON.stringify({
+        topics: { scan: 4, recall: 5, safety: 2, alert: 2, passport: 1 },
+        lastCategory: "Cosmetic",
+        updated: now - 20 * 60 * 1000,
+      }));
     } catch {}
     location.reload();
   }
@@ -2709,6 +3227,7 @@
       localStorage.removeItem(ALERTS_KEY);
       localStorage.removeItem(SHARES_KEY);
       localStorage.removeItem(CHAT_KEY);
+      localStorage.removeItem(MEMORY_KEY);
     } catch {}
     location.reload();
   }

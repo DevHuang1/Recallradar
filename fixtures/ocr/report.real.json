@@ -1,0 +1,835 @@
+{
+  "total": 29,
+  "http_ok": 29,
+  "errors": 0,
+  "product_exact": 0.241,
+  "product_contains": 0.931,
+  "product_words": 0.931,
+  "registration_ok": 1.0,
+  "batch_ok": 1.0,
+  "registration_checked": 4,
+  "registration_exact": 1.0,
+  "registration_abstention": 1.0,
+  "registration_false_positives": 0,
+  "batch_checked": 4,
+  "batch_exact": 1.0,
+  "batch_abstention": 1.0,
+  "batch_false_positives": 0,
+  "latency_ms_p50": 21413,
+  "by_category": {
+    "cosmetic": {
+      "total": 7,
+      "product_contains": 1.0,
+      "product_words": 1.0,
+      "product_exact": 0.143,
+      "product_match": 1.0
+    },
+    "device": {
+      "total": 2,
+      "product_contains": 1.0,
+      "product_words": 0.5,
+      "product_exact": 0.0,
+      "product_match": 1.0
+    },
+    "food": {
+      "total": 13,
+      "product_contains": 0.846,
+      "product_words": 0.923,
+      "product_exact": 0.231,
+      "product_match": 0.923
+    },
+    "medicine": {
+      "total": 7,
+      "product_contains": 1.0,
+      "product_words": 1.0,
+      "product_exact": 0.429,
+      "product_match": 1.0
+    }
+  },
+  "results": [
+    {
+      "image": "baked-cheetos.jpg",
+      "category": "food",
+      "status": 200,
+      "latency_ms": 1685,
+      "expected": {
+        "product_name": "Cheetos Baked",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "Cheetos BAKED NOT FRIED Flamin' Hot Limon",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "co-op-chocolate-cookie.jpg",
+      "category": "food",
+      "status": 200,
+      "latency_ms": 5563,
+      "expected": {
+        "product_name": "Double Chocolate Chunk Cookies",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "5 DOUBLE CHOCOLATE CHUNK COOKIES",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "epi-pen-jr.jpg",
+      "category": "device",
+      "status": 200,
+      "latency_ms": 21335,
+      "expected": {
+        "product_name": "EpiPen Jr",
+        "registration_no": "NDC 49502-501-01",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "EpiPen® Jr (Epinephrine) Auto-Injector 0.15mg",
+        "registration_no": "NDC 49502-501-01",
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": false,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "fairprice-chocolate-chip-cookies.jpg",
+      "category": "food",
+      "status": 200,
+      "latency_ms": 20945,
+      "expected": {
+        "product_name": "Chocolate Chip Cookies",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "Fair Price CHOCOLATE CHIP COOKIES",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "gardasil-vaccine.jpg",
+      "category": "medicine",
+      "status": 200,
+      "latency_ms": 21556,
+      "expected": {
+        "product_name": "Gardasil",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "GARDASIL",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": true,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "great-value-sweet-potatoes.jpg",
+      "category": "food",
+      "status": 200,
+      "latency_ms": 21710,
+      "expected": {
+        "product_name": "Sweet Potatoes",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "Sweet Potatoes",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": true,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "jardiance-10mg-box.jpg",
+      "category": "medicine",
+      "status": 200,
+      "latency_ms": 21197,
+      "expected": {
+        "product_name": "Jardiance",
+        "registration_no": "NDC 0597-0152-07",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "Jardiance® (empagliflozin tablets) 10 mg",
+        "registration_no": "NDC 0597-0152-07",
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": false,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "knorr-protein-cup.jpg",
+      "category": "food",
+      "status": 200,
+      "latency_ms": 22007,
+      "expected": {
+        "product_name": "Creamy Parmesan Herb Pasta",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "Creamy Parmesan Herb Pasta",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": true,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "members-mark-cheddar-puffs.jpg",
+      "category": "food",
+      "status": 200,
+      "latency_ms": 21521,
+      "expected": {
+        "product_name": "White Cheddar Puffs",
+        "registration_no": "",
+        "batch_no": "1110118HUV3419-1"
+      },
+      "actual": {
+        "product_name": "ORGANIC White Cheddar PUFFS",
+        "registration_no": null,
+        "batch_no": "1110118HUV3419-1"
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": false,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "milo-200ml.jpg",
+      "category": "food",
+      "status": 200,
+      "latency_ms": 21182,
+      "expected": {
+        "product_name": "Milo",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "Nestlé MILO",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "milo-boost-up.jpg",
+      "category": "food",
+      "status": 200,
+      "latency_ms": 21285,
+      "expected": {
+        "product_name": "Milo Boost Up",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "Nestlé MILO",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": false,
+      "product_words": false,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": false
+    },
+    {
+      "image": "milo-classic.jpg",
+      "category": "food",
+      "status": 200,
+      "latency_ms": 21103,
+      "expected": {
+        "product_name": "Milo",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "MILO",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": true,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "nestle-crunch-packaging.jpg",
+      "category": "food",
+      "status": 200,
+      "latency_ms": 21534,
+      "expected": {
+        "product_name": "Crunch",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "CRUNCH® Milk Chocolate with Crisped Rice",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "obf-0745314805070.jpg",
+      "category": "cosmetic",
+      "status": 200,
+      "latency_ms": 21304,
+      "expected": {
+        "product_name": "Wonder White Cream",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "WONDER WHITE CREAM FOR SENSITIVE AREA",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "obf-8961014249002.jpg",
+      "category": "cosmetic",
+      "status": 200,
+      "latency_ms": 21348,
+      "expected": {
+        "product_name": "Pond's Triple Vitamin",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "POND'S TRIPLE VITAMIN silky smooth skin moisturising lotion",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "obf-atoderm-bioderma.jpg",
+      "category": "cosmetic",
+      "status": 200,
+      "latency_ms": 21261,
+      "expected": {
+        "product_name": "Atoderm",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "Atoderm Crème Ultra",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "obf-la-roche-posay.jpg",
+      "category": "cosmetic",
+      "status": 200,
+      "latency_ms": 21413,
+      "expected": {
+        "product_name": "Triple Repair Moisturizing Cream",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "LIPIKAR AP+M TRIPLE REPAIR MOISTURIZING CREAM",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "obf-peach-nature-republic.jpg",
+      "category": "cosmetic",
+      "status": 200,
+      "latency_ms": 21191,
+      "expected": {
+        "product_name": "Peach Hand",
+        "registration_no": "",
+        "batch_no": "8BV"
+      },
+      "actual": {
+        "product_name": "NATURE REPUBLIC\nPeach\nHand & Nature\nHand Cream\n[ intensive hydration ]",
+        "registration_no": null,
+        "batch_no": "8BV"
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": false,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "obf-ponds-moisturizer.jpg",
+      "category": "cosmetic",
+      "status": 200,
+      "latency_ms": 21325,
+      "expected": {
+        "product_name": "Pond's Dry Skin Cream",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "POND'S DRY SKIN CREAM CRÈME POUR PEAUX SÈCHE",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "open-nature-oat-milk.jpg",
+      "category": "food",
+      "status": 200,
+      "latency_ms": 21544,
+      "expected": {
+        "product_name": "Open Nature Oat Milk",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "open nature dairy-free OATMILK+ UNSWEETENED ORIGINAL",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": false,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "panadol-box.jpg",
+      "category": "medicine",
+      "status": 200,
+      "latency_ms": 21440,
+      "expected": {
+        "product_name": "Panadol",
+        "registration_no": "",
+        "batch_no": "320949P"
+      },
+      "actual": {
+        "product_name": "Panadol",
+        "registration_no": null,
+        "batch_no": "320949P"
+      },
+      "product_exact": true,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": false,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "plavix-box.jpg",
+      "category": "medicine",
+      "status": 200,
+      "latency_ms": 21970,
+      "expected": {
+        "product_name": "Plavix",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "Plavix",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": true,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "poppycock-package.jpg",
+      "category": "food",
+      "status": 200,
+      "latency_ms": 21752,
+      "expected": {
+        "product_name": "Poppycock",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "POPPYCOCK Original Nature",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "risperdal-tablets.jpg",
+      "category": "medicine",
+      "status": 200,
+      "latency_ms": 22050,
+      "expected": {
+        "product_name": "Risperdal",
+        "registration_no": "",
+        "batch_no": "01-5009"
+      },
+      "actual": {
+        "product_name": "Risperdal Tablets 4mg",
+        "registration_no": null,
+        "batch_no": "01-5009"
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": false,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "southern-grove-almonds.jpg",
+      "category": "food",
+      "status": 200,
+      "latency_ms": 21605,
+      "expected": {
+        "product_name": "Whole Natural Almonds",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "Southern Grove Whole Natural ALMONDS",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "sunscreen-labeling.jpg",
+      "category": "cosmetic",
+      "status": 200,
+      "latency_ms": 21491,
+      "expected": {
+        "product_name": "Brand X Sunscreen",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "BRAND X Sunscreen",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": true,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "td-gold-test-strips.jpg",
+      "category": "device",
+      "status": 200,
+      "latency_ms": 21494,
+      "expected": {
+        "product_name": "TD Gold Blood Glucose Test Strips",
+        "registration_no": "NDC: 47884-0188-50",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "TD Gold Blood Glucose Test Strip",
+        "registration_no": "NDC: 47884-0188-50",
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": false,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": false,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "trazodon-box.jpg",
+      "category": "medicine",
+      "status": 200,
+      "latency_ms": 21134,
+      "expected": {
+        "product_name": "Trazodon",
+        "registration_no": "",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "Trazodon-neuraxpharm® 100 mg",
+        "registration_no": null,
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": true,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    },
+    {
+      "image": "zyprexa-box.jpg",
+      "category": "medicine",
+      "status": 200,
+      "latency_ms": 21541,
+      "expected": {
+        "product_name": "Zyprexa",
+        "registration_no": "H20020002",
+        "batch_no": ""
+      },
+      "actual": {
+        "product_name": "再普乐\n奥氮平片\nZYPREXA\nOlanzapine\n5 mg Coated Tablets",
+        "registration_no": "H20020002",
+        "batch_no": null
+      },
+      "product_exact": false,
+      "product_contains": true,
+      "product_words": true,
+      "registration_ok": true,
+      "batch_ok": true,
+      "registration_abstained": false,
+      "batch_abstained": true,
+      "registration_false_positive": false,
+      "batch_false_positive": false,
+      "error": "",
+      "product_match": true
+    }
+  ],
+  "product_match": 0.966
+}
