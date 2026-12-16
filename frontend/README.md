@@ -9,7 +9,6 @@ previous interface is reused; the only carried asset is the logo.
 |---|---|
 | `recall.html` + `js/app.js` | **App shell** — Scan (camera-first), Community, Profile. Tabs route by hash; scans save on-device. First run asks for privacy choices before any count is shared. |
 | `css/app.css` | Shell layout (mobile tab bar / desktop rail), viewfinder, result and profile styles. |
-| `lab.html` | **Design system reference** — colour, type, space, icons, components, states, motion. Nothing here is a screen. |
 | `css/tokens.css` | The single source of truth: type scale, 4px space scale, radius roles, green ramp, semantic colours, motion, layout. |
 | `css/base.css` | Reset, typography defaults, focus, reduced motion. |
 | `css/components.css` | Buttons, fields, search, chips, verdict seal, lists, tabs/rail, sheet, feedback, page sketches, scroll motion. All interactive states defined. |
