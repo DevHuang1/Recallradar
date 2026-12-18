@@ -1,0 +1,278 @@
+{
+  "pack": "accuracy-evidence",
+  "generated_by": "scripts/build_accuracy_evidence.py",
+  "source_snapshot": "fixtures/evaluation/provider-output/2026-12-08.json",
+  "snapshot": {
+    "captured_at": "2026-12-08T08:26:39.187987+00:00",
+    "data_mode": "demo",
+    "record_count": 6,
+    "manifest_id": null
+  },
+  "deterministic_report": "docs/evidence/deterministic-evaluation-2026-12-18.json",
+  "scope": {
+    "text_inputs": "synthetic, non-personal fixtures",
+    "ocr_synthetic": "one clean generated label image",
+    "ocr_real": "three Open Food Facts front-of-pack food photos (CC BY-SA 3.0); no medicine/cosmetic recall labels",
+    "not_measured": [
+      "real-world medicine or cosmetic recall-label OCR",
+      "visible registration/batch extraction from real photos",
+      "blur, glare, rotation, crop, and non-Latin script OCR accuracy",
+      "translation fidelity",
+      "latency and cost distributions",
+      "field or population impact"
+    ],
+    "note": "Synthetic and small fixture evidence only; it is not a claim of regulatory or population accuracy."
+  },
+  "text_extraction": {
+    "cases": 5,
+    "fields_correct": 15,
+    "fields_total": 15,
+    "accuracy": 1.0,
+    "invented_fields": 0,
+    "by_language": {
+      "en": {
+        "cases": 1,
+        "fields_correct": 3,
+        "fields_total": 3,
+        "fields": {
+          "product_name": {
+            "correct": 1,
+            "total": 1
+          },
+          "registration_no": {
+            "correct": 1,
+            "total": 1
+          },
+          "batch_no": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "accuracy": 1.0
+      },
+      "ms": {
+        "cases": 1,
+        "fields_correct": 3,
+        "fields_total": 3,
+        "fields": {
+          "product_name": {
+            "correct": 1,
+            "total": 1
+          },
+          "registration_no": {
+            "correct": 1,
+            "total": 1
+          },
+          "batch_no": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "accuracy": 1.0
+      },
+      "th": {
+        "cases": 1,
+        "fields_correct": 3,
+        "fields_total": 3,
+        "fields": {
+          "product_name": {
+            "correct": 1,
+            "total": 1
+          },
+          "registration_no": {
+            "correct": 1,
+            "total": 1
+          },
+          "batch_no": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "accuracy": 1.0
+      },
+      "fil": {
+        "cases": 1,
+        "fields_correct": 3,
+        "fields_total": 3,
+        "fields": {
+          "product_name": {
+            "correct": 1,
+            "total": 1
+          },
+          "registration_no": {
+            "correct": 1,
+            "total": 1
+          },
+          "batch_no": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "accuracy": 1.0
+      },
+      "unrelated": {
+        "cases": 1,
+        "fields_correct": 3,
+        "fields_total": 3,
+        "fields": {
+          "product_name": {
+            "correct": 1,
+            "total": 1
+          },
+          "registration_no": {
+            "correct": 1,
+            "total": 1
+          },
+          "batch_no": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "accuracy": 1.0
+      }
+    }
+  },
+  "ocr": {
+    "synthetic": {
+      "case_id": "synthetic_clean_label",
+      "fields_correct": 3,
+      "fields_total": 3,
+      "by_field": {
+        "product_name": {
+          "expected": "GlowPure Whitening Night Cream",
+          "actual": "GLOWPURE Whitening Night Cream",
+          "correct": true
+        },
+        "registration_no": {
+          "expected": "NOT230104567K",
+          "actual": "NOT230104567K",
+          "correct": true
+        },
+        "batch_no": {
+          "expected": "B2604A",
+          "actual": "B2604A",
+          "correct": true
+        }
+      },
+      "note": "Clean synthetic label, not a real-world OCR accuracy sample."
+    },
+    "real": {
+      "cases": 3,
+      "product_name_recall": "3/3",
+      "registration_abstained": "3/3",
+      "batch_abstained": "3/3",
+      "images": [
+        {
+          "case_id": "real_milo_200ml",
+          "image": "real-labels/milo-200ml.jpg",
+          "product_name": "Nestlé MILO",
+          "product_name_ok": true,
+          "registration_abstained": true,
+          "batch_abstained": true,
+          "note": "Front-of-pack food photo; no registration or batch code visible."
+        },
+        {
+          "case_id": "real_milo_boost_up",
+          "image": "real-labels/milo-boost-up.jpg",
+          "product_name": "Nestlé MILO",
+          "product_name_ok": true,
+          "registration_abstained": true,
+          "batch_abstained": true,
+          "note": "Front-of-pack food photo; no registration or batch code visible."
+        },
+        {
+          "case_id": "real_milo_classic",
+          "image": "real-labels/milo-classic.jpg",
+          "product_name": "MILO",
+          "product_name_ok": true,
+          "registration_abstained": true,
+          "batch_abstained": true,
+          "note": "Front-of-pack food photo; no registration or batch code visible."
+        }
+      ]
+    }
+  },
+  "claim_verification": {
+    "cases": 5,
+    "verdict_accuracy": "5/5",
+    "record_accuracy": "5/5",
+    "false_positive_records": 0,
+    "provider_final": "5/5"
+  },
+  "explanation": {
+    "cases": 4,
+    "guardrail_pass": "4/4",
+    "provider_final": "4/4"
+  },
+  "market_planner": {
+    "cases": 4,
+    "plan_accuracy": "4/4",
+    "provider_final": "2/4"
+  },
+  "matcher": {
+    "suite": "deterministic-evaluation",
+    "fixtures": {
+      "claim_grounding": "fixtures/evaluation/claim-cases.json",
+      "explanation_guardrails": "fixtures/evaluation/explanation-cases.json",
+      "extraction": "fixtures/evaluation/extraction-cases.json",
+      "market_plan_guardrails": "fixtures/evaluation/market-plan-cases.json",
+      "matching": "fixtures/evaluation/matching-cases.json",
+      "records": 6
+    },
+    "matching": {
+      "cases": 7,
+      "verdict_accuracy": "7/7",
+      "record_accuracy": "7/7",
+      "false_red_on_negative": 0,
+      "misses": []
+    },
+    "deterministic_extraction": {
+      "batch_recall": "4/5",
+      "cases": 7,
+      "misses": [
+        "registration_with_spaces:registration",
+        "thai_warning_with_latin_ids:batch"
+      ],
+      "no_spurious_identifier_rate": "2/2",
+      "product_recall": "5/5",
+      "registration_recall": "4/5"
+    },
+    "deterministic_claim_grounding": {
+      "cases": 5,
+      "false_positive_records": 0,
+      "misses": [],
+      "record_accuracy": "5/5",
+      "verdict_accuracy": "5/5"
+    },
+    "deterministic_explanation_guardrails": {
+      "cases": 5,
+      "misses": [],
+      "non_empty": "5/5",
+      "note": "Automated guardrail coverage only; semantic accuracy and translation fidelity still require human review.",
+      "required_phrase_checks": "9/9",
+      "unsafe_safe_claims": 0
+    },
+    "deterministic_market_plan_guardrails": {
+      "allow_list_accuracy": "9/9",
+      "cases": 9,
+      "misses": []
+    }
+  },
+  "retrieval": {
+    "fixture": "fixtures/evaluation/retrieval-cases.json",
+    "records": "data/asean_recalls.json",
+    "cases": 25,
+    "baseline_before_upgrade": {
+      "top1": "13/25",
+      "hit_at_5": "13/25"
+    },
+    "current": {
+      "top1": "25/25",
+      "hit_at_5": "25/25",
+      "misses": []
+    },
+    "command": "cargo test --locked retrieval_evaluation_fixture -- --nocapture",
+    "note": "Lexical grounding retrieval over the 6-record demo registry (English, Malay, Thai, Chinese, hazard/category/agency/ID queries). Measures whether the expected record reaches the model context, not model answer accuracy."
+  },
+  "provider_model": "groq:openai/gpt-oss-120b"
+}

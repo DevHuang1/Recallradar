@@ -75,23 +75,25 @@ The script downloads the latest open bulk file, or accepts `--csv` for a local e
 
 ### RecallRadar
 
-Lightweight, memory-safe **Rust** backend + minimalist, all-ages **Web PWA** (`frontend/`) + cross-platform **React Native (Expo)** app (`mobile/`) for both **Android & iOS**, powered by a shared **[A2UI v0.8](https://github.com/google/A2UI/blob/main/specification/v0_8/docs/a2ui_protocol.md)** declarative server.
+Lightweight, memory-safe **Rust** backend + minimalist, all-ages **Web PWA** (`frontend/`), powered by a shared **[A2UI v0.8](https://github.com/google/A2UI/blob/main/specification/v0_8/docs/a2ui_protocol.md)** declarative server.
 
 Built for the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (Deadline: December 31, 2026).
 
+**Scope note:** iPhone, Android and iOS apps are out of scope for now. `mobile/` is retained as an inactive Expo prototype and is not part of the current submission or roadmap.
+
 ## Citizen-First Features (Built for Real ASEAN Needs)
 
-1. **Cross-Border Migrant Mode**: Scan a label and check Malaysia NPRA, Philippines FDA, and Singapore HSA at once — with interface and voice support for English, Filipino, Burmese, Malay, and Thai. Recall summaries without a reviewed Filipino translation are clearly shown in English.
+1. **Cross-Border Migrant Mode**: Scan a label and check Malaysia NPRA, Philippines FDA, and Singapore HSA at once — with an English, Malay and Mandarin web interface, voice input and read-aloud, and recall summaries that fall back to English when a reviewed translation is unavailable.
 2. **1-Tap "Warn My Family" Card**: Generates a verified, rumor-proof alert (product, batch, hazard, official FDA link) ready to share straight to Viber, WhatsApp, Messenger, or Line.
 3. **"Already Used It?" 2-Tap Guided A2UI Triage**: Interactive A2UI decision flow (`triage_used` vs. `triage_unused`) giving hazard-specific health steps (e.g., steroid tapering warnings for undeclared Dexamethasone, infant Cronobacter red flags) or safe disposal & FDA reporting steps.
-4. **Offline-First "Home Cabinet" Watchlist**: Caches the official recall list locally (`sw.js` + `localStorage` on web; `AsyncStorage` on iOS/Android) with zero login so families can re-check household items in low-signal areas.
+4. **Offline-First "Home Cabinet" Watchlist**: Caches the official recall list locally (`sw.js` + `localStorage`) with zero login so families can re-check household items in low-signal areas.
 5. **Voice-In + Visual-Card A2UI**: Zero-typing category buttons and browser voice input (`SpeechRecognition`) plus `A+` larger-text and `Light / Dark` toggles for elderly and low-literacy users.
 6. **Grounded Ask Helper Chat**: Free-form questions get plain-language answers from `GROQ_MODEL`, but only with the synced official recall list as context. The deterministic router handles product checks, triage, and category menus, so the app still works with no API key.
 7. **Laptop-Ready Layout**: The PWA uses a responsive wide dashboard on laptops/tablets while keeping the one-thumb, phone-first layout on small screens.
-8. **Forwarded-Message / Screenshot Checker**: On web and mobile, paste a Viber or WhatsApp warning, or upload a screenshot. The claim is checked against the loaded registry and classified as matching, partial, unverified, or not a recall claim — with a ready-to-forward correction.
-9. **Watchlist Alert Inbox**: Saved Cabinet items can be checked manually or automatically every 10 minutes while the app is open and online. New matches are saved locally and may trigger browser notifications when permission is granted; the native app shows an in-app alert.
+8. **Forwarded-Message / Screenshot Checker**: Paste a Viber or WhatsApp warning, or upload a screenshot. The claim is checked against the loaded registry and classified as matching, partial, unverified, or not a recall claim — with a ready-to-forward correction.
+9. **Watchlist Alert Inbox**: Saved Cabinet items can be checked manually or automatically every 10 minutes while the app is open and online. New matches are saved locally and may trigger browser notifications when permission is granted.
 10. **Match Explainability + OCR Review**: Results show the exact registration, name, and batch fields used for the match, with confidence percentages. Users can edit fields and re-check a label in seconds.
-11. **Household Profiles + Voice-First Reading**: Choose a general, child, pregnancy, or older-adult profile on web and mobile for extra triage guidance. Auto-read, adjustable speech speed, and hold-to-talk make the app usable for low-literacy and elderly users.
+11. **Household Profiles + Voice-First Reading**: Choose a general, child, pregnancy, or older-adult profile for extra triage guidance. Auto-read, adjustable speech speed, and hold-to-talk make the app usable for low-literacy and elderly users.
 12. **Ops Console + Bot Adapters**: `/admin.html` reviews records, delists entries, reloads the registry, inspects per-agency sync status, and triages citizen reports about record quality. Optional LINE and Viber webhooks expose checks and family warnings inside messaging apps.
 13. **Privacy-Preserving Impact Dashboard**: Local counts of checks, recalls caught, family warnings, checked messages, alerts, and offline checks — nothing leaves the device.
 14. **Source Coverage View**: Shows the record count, sync state, last successful update, available source link, and reported errors for each supported agency.
@@ -100,7 +102,7 @@ Built for the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (Deadline: Decem
 17. **Local Escalation Tracker**: For a matched recall, a small on-device state machine records `detected → acknowledged → action started → family notified/report submitted → resolved`, with history and no agency submission.
 18. **Translation Provenance**: Recall summaries carry optional per-language metadata (`official`, `human_reviewed`, `machine_translated`, `fallback`, `not_available`) and the UI labels unreviewed or missing translations instead of presenting them as official.
 
-## Quickstart — 1. Rust Backend + Web PWA
+## Quickstart — Rust backend + Web PWA
 
 ```bash
 cp .env.example .env
@@ -118,7 +120,7 @@ Open `http://localhost:8080` in your browser.
 - `GET /api/sources` returns the public source-health view generated from the source registry, active manifest, and sync status.
 - Delists are stored in `data/admin_state.json`. Reloads and delists leave the registry files intact.
 - Evidence passports are stored in `data/passports.json`; they contain hashes and matched record evidence, not raw label images or user details.
-- Automatic Cabinet checks require `DATA_MODE=live` and at least one agency marked `ok` in `data/sync_status.json`. They run only while the web page or native app is open and online. Browser notifications are optional; the native app saves an in-app alert. This prototype does not run background checks when closed.
+- Automatic Cabinet checks require `DATA_MODE=live` and at least one agency marked `ok` in `data/sync_status.json`. They run only while the web page is open and online. Browser notifications are optional. This prototype does not run background checks when closed.
 - Citizen reports are stored in `data/record_reports.json` (ignored by git) and reviewed in the ops console. Reports validate against the active in-memory registry, so they work in manifest-only deployments.
 
 ### Installable offline PWA
@@ -230,19 +232,6 @@ reverse proxy already owns ports 80/443. The app runs in Docker on
 
 Production URL: pending final deployment.
 
-## Quickstart — 2. React Native Mobile App (Android & iOS)
+## Mobile apps (out of scope for now)
 
-The mobile client mirrors the three tools plus the trust flows: **Check** (RecallRadar, label photo, Evidence Passport, local next steps), **Heat** (rule-based heat/haze action card with official alert links), **Food** (recorded price comparison), **Helper**, **Rumor**, **Cabinet**, **List**, and **Sources**.
-
-```bash
-cd mobile
-npm install
-npm run typecheck
-npm test
-npx expo start
-```
-
-- Use `adb reverse tcp:8080 tcp:8080` (and `tcp:8081` for Metro) when running on an Android emulator against a local API.
-
-- Scan the QR code with **Expo Go** on iOS or Android (or press `i` for iOS Simulator / `a` for Android Emulator).
-- On a physical phone, tap **Server** in the top bar and enter your computer's LAN URL (e.g., `http://192.168.1.x:8080`) so the mobile app talks directly to your Rust A2UI backend.
+iPhone, Android and iOS apps are not being worked on for now. `mobile/` is retained as an inactive Expo prototype and is not part of the current submission or roadmap.

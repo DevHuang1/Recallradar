@@ -16,7 +16,7 @@ Every answer must be traceable to an official source, a snapshot, a parser versi
 
 ```text
  Citizens, migrants, elderly users ─┐
- Community health workers ──────────┼──> ASEAN Public Tools (web PWA, mobile app, bots)
+ Community health workers ──────────┼──> ASEAN Public Tools (web PWA, bots)
  Local planners and NGOs ───────────┘              │
                                                    │ reads
  Regulators (MM FDA, MY NPRA, PH FDA, SG HSA) ─────┤
@@ -32,7 +32,6 @@ Regulators and statistical agencies are upstream **sources**, not runtime depend
 | Web PWA | Citizen flows, offline cabinet, evidence drawer | `frontend/` (vanilla JS, service worker) |
 | Heat & haze guide | Offline heat-index/PM2.5 screening and profile action cards | `frontend/heat/` |
 | Escalation tracker | Local-only next-action state machine and on-device history | `frontend/escalation-model.mjs`, `frontend/escalation.js` |
-| Mobile app | Same flows on Android/iOS with native storage | `mobile/` (React Native + Expo) |
 | API server | Matching, price queries, A2UI chat, claims, admin | Rust + Axum (`src/`) |
 | Source adapters | Fetch, parse and normalize agency data | Python (`scrapers/`) |
 | Snapshot builder | Immutable snapshots, manifests, activation | Python (`scripts/snapshot.py`) |
@@ -43,6 +42,8 @@ Regulators and statistical agencies are upstream **sources**, not runtime depend
 | Source health | Public observatory generated from registry, manifest, sync status | `GET /api/sources`, `frontend/sources/` |
 | Evidence Passport | Immutable, manifest-bound public proof of one answer | `POST /api/passports`, `/p/:code` |
 | Correction workflow | Versioned regulator proposals; approved proposals can publish a new immutable snapshot and manifest | `src/corrections.rs`, `src/publish.rs`, `docs/CORRECTIONS.md` |
+
+Mobile apps (iPhone, Android, iOS) are out of scope for now; `mobile/` is retained as an inactive Expo prototype and is not part of the active container set.
 
 ## 4. Components inside the API server
 
@@ -272,7 +273,6 @@ Docker container: recallradar-asean (Rust binary)
 | Translation | Metadata status parsing, labels, fallback defaults (`node --test frontend/tests/translation-status.test.mjs`) |
 | Deterministic evaluation | Extraction, claim grounding, matching, explanation guardrails, market allow-list (`cargo test --locked deterministic_evaluation_report -- --nocapture`) |
 | Provider evaluation | Groq text/claim/explanation/market paths and synthetic OCR (`python3 scripts/capture_provider_evaluation.py`) |
-| Mobile source health | Age/SLA/snapshot formatting (`node --test mobile/tests/source-health.test.mjs`) and Android emulator Sources smoke (`docs/evidence/mobile-sources-tab-2026-12-08.md`) |
 | Offline | Service worker cache and replay from a pinned manifest |
 
 ## 13. Known gaps
@@ -281,25 +281,22 @@ Docker container: recallradar-asean (Rust binary)
 2. Loose demo/live recall records do not carry a `provenance` block; the snapshot builder adds it on snapshot. Legacy records are shown as “no per-record provenance.”
 3. Audit events are emitted for `/api/match`, `/api/parse-text`, `/api/scan-json`, multipart `/api/scan`, `/api/verify-claim`, `/api/a2ui/chat`, `/api/explain`, passport creation, regulator sign-offs, delist/approve, record-report status changes, registry reloads, and correction proposals/resolutions/publications. Failed admin attempts are not yet audited.
 4. Real recall-label OCR still needs redacted medicine/cosmetic photos with visible batch/registration and non-Latin labels; synthetic clean-label and three real food-pack photos are measured.
-5. Mobile shows source age, freshness SLA, snapshot, parser, errors, limitations, manifest/evidence identifiers, and translation status. The Sources tab passed an Android emulator smoke test with live `/api/sources` data; iOS simulator/device rendering is still unverified because only Command Line Tools are installed.
-6. Evidence Passport storage is a local JSON map with atomic replacement; it is append-only by application convention, not tamper-evident storage.
-7. The replay CLI verifies recorded audit events and snapshot evidence; it does not re-execute the Rust matcher.
-8. Correction publication is implemented for validated simple record fields. Agency/country changes require a new source adapter and snapshot and are rejected at publication. Publication is audited best-effort after activation; a durable transaction journal would strengthen the activation/audit boundary.
-9. Translation-status metadata and UI labels are implemented, but live/demo records generally do not yet carry reviewed translations; missing non-English metadata defaults to `not_available`. Reviewer-backed translation review is deferred for now. The field pilot is also deferred by project decision; no field results are claimed.
-10. Sign-off JSON and the audit JSONL are separate files. If the audit append fails after the sign-off file is saved, the request returns an error but a sign-off record may already exist without its audit event. A single transaction log or database would close this gap.
-11. Runtime paths (`data/`, `sources/`, `frontend/`) are resolved relative to the process working directory. Run the binary from the repository root or the container `WORKDIR` (`/app`).
-12. The snapshot builder currently emits `status: "ok"` manifests; multi-source partial/failed source aggregation and retained-stale status are not yet implemented.
-13. The Heat & haze module is plain-language English; translation review for `fil`, `my`, `ms`, and `th` is deferred for now. It is a screening guide, not a national AQI/PSI or official warning.
+5. Evidence Passport storage is a local JSON map with atomic replacement; it is append-only by application convention, not tamper-evident storage.
+6. The replay CLI verifies recorded audit events and snapshot evidence; it does not re-execute the Rust matcher.
+7. Correction publication is implemented for validated simple record fields. Agency/country changes require a new source adapter and snapshot and are rejected at publication. Publication is audited best-effort after activation; a durable transaction journal would strengthen the activation/audit boundary.
+8. Translation-status metadata and UI labels are implemented, but live/demo records generally do not yet carry reviewed translations; missing non-English metadata defaults to `not_available`. Reviewer-backed translation review is deferred for now. The field pilot is also deferred by project decision; no field results are claimed.
+9. Sign-off JSON and the audit JSONL are separate files. If the audit append fails after the sign-off file is saved, the request returns an error but a sign-off record may already exist without its audit event. A single transaction log or database would close this gap.
+10. Runtime paths (`data/`, `sources/`, `frontend/`) are resolved relative to the process working directory. Run the binary from the repository root or the container `WORKDIR` (`/app`).
+11. The snapshot builder currently emits `status: "ok"` manifests; multi-source partial/failed source aggregation and retained-stale status are not yet implemented.
+12. The Heat & haze module is plain-language English; translation review for `fil`, `my`, `ms`, and `th` is deferred for now. It is a screening guide, not a national AQI/PSI or official warning.
 
 ## 14. Integration roadmap
 
 1. Add audit events for failed admin authentication and rate-limited requests.
-2. Add the “Why am I seeing this?” evidence drawer to the mobile app.
-3. Keep the web and mobile source-health views on the same manifest chain and cache policy.
-4. Add field-level correction diff review, optional source re-fetch, and a durable publication/audit transaction around manifest activation.
-5. If translation review is resumed, add reviewed translations for live records.
-6. Expand the audit bundle into a full offline cabinet with expiry/staleness warnings.
-7. If the field pilot is resumed, run the pre-registered protocol and publish real field results; add redacted medicine/cosmetic recall-label photos for the remaining vision evaluation.
+2. Add field-level correction diff review, optional source re-fetch, and a durable publication/audit transaction around manifest activation.
+3. If translation review is resumed, add reviewed translations for live records.
+4. Expand the audit bundle into a full offline cabinet with expiry/staleness warnings.
+5. If the field pilot is resumed, run the pre-registered protocol and publish real field results; add redacted medicine/cosmetic recall-label photos for the remaining vision evaluation.
 
 ## 15. Evidence package
 

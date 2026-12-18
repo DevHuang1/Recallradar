@@ -39,14 +39,14 @@ pub fn detect_lang(text: &str, fallback: &str) -> String {
     let lower = text.to_lowercase();
     if text
         .chars()
-        .any(|ch| ('\u{1000}'..='\u{109F}').contains(&ch))
-    {
-        "my".to_string()
-    } else if text
-        .chars()
         .any(|ch| ('\u{0E00}'..='\u{0E7F}').contains(&ch))
     {
         "th".to_string()
+    } else if text
+        .chars()
+        .any(|ch| ('\u{4E00}'..='\u{9FFF}').contains(&ch))
+    {
+        "zh".to_string()
     } else if [
         "ano", "paano", "bakit", "produkto", "gamot", "babala", "paalala",
     ]
@@ -70,6 +70,8 @@ fn is_greeting(text: &str) -> bool {
     ) || lower.contains("မင်္ဂလာပါ")
         || lower.contains("ဟယ်လို")
         || lower.contains("สวัสดี")
+        || lower.contains("你好")
+        || lower.contains("您好")
         || lower.contains("selamat datang")
 }
 

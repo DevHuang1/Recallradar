@@ -1,4 +1,4 @@
-const CACHE = "recallradar-v26";
+const CACHE = "recallradar-v38";
 const ASSETS = [
   "/recall.html",
   "/about.html",
@@ -9,6 +9,7 @@ const ASSETS = [
   "/css/components.css",
   "/css/app.css",
   "/js/motion.js",
+  "/js/tour.js",
   "/js/app.js",
   "/js/i18n.js",
   "/js/about-page.js",
@@ -22,7 +23,6 @@ const ASSETS = [
   "/assets/sketches.svg",
   "/status/offline.html",
   "/icons/icon-192.png",
-  "/icons/icon-512.png",
 ];
 
 self.addEventListener("install", (event) => {

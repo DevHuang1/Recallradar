@@ -3,18 +3,18 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const source = readFileSync(new URL("../js/i18n.js", import.meta.url), "utf8");
-
 function loadMaps() {
-  const instrumented = source.replace(
-    "window.RRi18n = { setLang, t, apply, current: () => lang };",
-    "globalThis.__EXPORT = { STATIC, DYNAMIC, PLACEHOLDERS }; window.RRi18n = { setLang, t, apply, current: () => lang };"
-  );
-  const context = { window: {}, document: { documentElement: {} }, globalThis: null };
-  context.globalThis = context;
+  const captured = {};
+  const context = {
+    window: { RRi18n: { register: (lang, data) => { captured[lang] = data; } } },
+  };
   vm.createContext(context);
-  vm.runInContext(instrumented, context);
-  return context.__EXPORT;
+  for (const lang of ["ms", "th", "zh", "fil"]) {
+    const source = readFileSync(new URL(`../js/i18n-${lang}.js`, import.meta.url), "utf8");
+    vm.runInContext(source, context);
+  }
+  const pick = (key) => Object.fromEntries(Object.entries(captured).map(([lang, data]) => [lang, data[key]]));
+  return { STATIC: pick("static"), DYNAMIC: pick("dynamic"), PLACEHOLDERS: pick("placeholders") };
 }
 
 const { STATIC, DYNAMIC, PLACEHOLDERS } = loadMaps();

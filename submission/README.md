@@ -14,13 +14,13 @@ Malaysia is the primary worked flood-price example (directly matching the challe
 
 - **Deterministic grounding:** AI is never allowed to invent prices, recall statuses, or health advice. All recall matches and price calculations execute deterministically against official datasets (`PriceCatcher`, `ADINet`, `NPRA`, `HSA`, `FDA`, `World Bank RTFP`).
 - **Transparency & uncertainty:** Every Malaysia comparison exposes missing daily quotes (`Daily prices and gaps`); every Myanmar market exposes its `data_coverage_recent` percentage and `index_confidence_score` (`Monthly estimates and gaps`) alongside explicit non-causation caveats.
-- **Low-bandwidth & accessibility:** Zero-login PWA (`sw.js`), local-only Home Cabinet watchlist, voice input/read-aloud, `A+` text scaling, and support for English, Malay, Filipino, Burmese, and Thai.
+- **Low-bandwidth & accessibility:** Zero-login PWA (`sw.js`), local-only Home Cabinet watchlist, voice input/read-aloud, `A+` text scaling, an English, Malay and Mandarin interface with English fallback, and recall summaries labelled with their translation status.
 
 ## Verify-and-act journey
 
 RecallRadar is intentionally organized around one bounded beneficiary decision rather than an open-ended AI answer. A person captures, types, forwards, or speaks a label; the app shows the extracted fields and matched-field evidence; deterministic matching against the synced official registry produces a RED, AMBER, or SLATE_GRAY outcome; and the result immediately presents the next safe action. The result keeps the official notice, source coverage, family-warning, already-used triage, and record-issue reporting paths visible together.
 
-When a person is unsure, the app gives a trusted handoff rather than a diagnosis: use local emergency or health services for illness or urgent advice, follow the regulator's official notice for a record question, or report a record issue for review. No local hotline or regulator contact is invented. The web and Expo result views also state that AI is limited to label reading or question routing; it does not decide whether a product is safe.
+When a person is unsure, the app gives a trusted handoff rather than a diagnosis: use local emergency or health services for illness or urgent advice, follow the regulator's official notice for a record question, or report a record issue for review. No local hotline or regulator contact is invented. The web result view also states that AI is limited to label reading or question routing; it does not decide whether a product is safe.
 
 Reviewers can select **Try a seeded demo** to run the existing official *GlowPure Whitening Night Cream* recall record through the same evidence-to-action flow. The demo reuses the saved official API cache for an offline replay and does not fabricate a product, status, or impact result. Anonymous local counters record demo starts, official-notice opens, and source-coverage opens as usability signals only.
 
@@ -30,7 +30,7 @@ Field sessions are deferred by project decision on 2026-12-08. No pilot results 
 
 1. **Household test (5–15 participants):** Have users scan or enter 2 products (including a seeded recall like *GlowPure Whitening Night Cream*), check 1 forwarded message, and generate a 1-tap family warning card. Record: % who correctly identify a recalled product, time-to-verify, official-source recognition, next-action selection, and any false-confidence finding.
 2. **Planner test (3–5 NGO/local planners):** Have planners run the *Food prices & floods* example, inspect missing-quote gaps, and compare one Myanmar market against the national median. Record: % who can identify a missing observation, explain the 3-day baseline, and flag a market for follow-up.
-3. **Accessibility and language test:** Repeat the critical journey with large text, keyboard, screen reader, 320 CSS-pixel layouts, and English, Burmese, Malay, Thai, and Filipino fixtures. Record completion, terminology confusion, and translation defects by language and device class.
+3. **Accessibility and language test:** Repeat the critical journey with large text, keyboard, screen reader, 320 CSS-pixel layouts, English, Malay and Mandarin interface fixtures, and Burmese, Thai and Filipino record-summary fixtures. Record completion, terminology confusion, and translation defects by language and device class.
 4. **Heat & haze test (5–10 participants):** Ask caregivers, older adults, or outdoor workers to use a hot/hazy scenario, read the action card, and explain the next action. Record: comprehension, correct profile selection, copy completion, and whether they would check an official alert.
 5. **Log results** in `docs/pilot/RESULTS_TEMPLATE.md` and slide 7 (*Traction & Pilot Evidence*). Do not present local counters as population impact or causal health outcomes, and do not put placeholder or simulated numbers in the deck.
 
@@ -42,7 +42,7 @@ Field sessions are deferred by project decision on 2026-12-08. No pilot results 
 4. **Solution Overview:** Three low-bandwidth tools in one offline-first PWA + Rust/A2UI backend.
 5. **Responsible AI Architecture:** AI as bounded parameter/label extractor; deterministic registry & price math.
 6. **Live Demo Highlights:** Malaysia PriceCatcher + ADINet flood comparison, RecallRadar 2-tap triage, and the Heat & haze action card.
-7. **Implementation & Evaluation Evidence:** Working MVP, 239 verified Malaysia quotes, 205 Myanmar markets, 14,697 recall notices, synthetic provider evaluation (15/15 extraction fields, 5/5 grounded claim verdicts, 4/4 market plans, one synthetic OCR contract check), real food-pack OCR (3/3 product names, no invented reg/batch), and an Android emulator full-suite smoke test covering RecallRadar, Heat & haze, Food prices & floods, the Evidence Passport summary and source health. No pilot/field metrics are claimed.
+7. **Implementation & Evaluation Evidence:** Working MVP, 239 verified Malaysia quotes, 205 Myanmar markets, 14,697 recall notices, synthetic provider evaluation (15/15 extraction fields, 5/5 grounded claim verdicts, 4/4 market plans, one synthetic OCR contract check), and real food-pack OCR (3/3 product names, no invented reg/batch). No pilot/field metrics are claimed.
 8. **SDG Impact & Inclusion:** SDG 2 (Zero Hunger), SDG 3 (Good Health), SDG 11 (Resilient Cities), SDG 13 (Climate Action), SDG 16 (Transparent Institutions).
 9. **Sustainability & Scaling:** Open government/World Bank feeds, zero-login privacy, municipal/NGO adoption path.
 10. **Team & Ask:** Youth founders (18–35), March 2027 learning program readiness, US$5k–$10k grant use for Malaysia/ASEAN field pilots.

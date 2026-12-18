@@ -42,7 +42,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::sync::RwLock;
 use tower::limit::ConcurrencyLimitLayer;
-use tower_http::{cors::CorsLayer, services::ServeDir};
+use tower_http::{compression::CompressionLayer, cors::CorsLayer, services::ServeDir};
 use tracing::{info, warn};
 
 use crate::a2ui::{A2uiChatRequest, A2uiChatResponse};
@@ -4320,6 +4320,7 @@ async fn main() {
         .layer(axum::middleware::from_fn(browser_error_page))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
         .layer(cors_layer())
+        .layer(CompressionLayer::new())
         .with_state(state);
 
     let port: u16 = std::env::var("PORT")

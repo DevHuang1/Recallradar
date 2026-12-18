@@ -162,7 +162,7 @@ The Evidence Passport should be the first concept to investigate because it exte
 “Full AI integration” should mean that each AI use case is integrated across the complete lifecycle and the whole system clearly assigns authority. It does not mean that AI should replace deterministic controls.
 
 ```text
-User device / PWA / Expo app
+User device / PWA
   ├─ product text, identifiers, optional image
   ├─ accessibility, localization, consent and data-minimization controls
   └─ offline cache with freshness, expiry and revocation behavior
@@ -207,13 +207,13 @@ The system should maintain four separate evidence types: official facts; determi
 
 | Capability or claim | Current status | What can be said now | Evidence still required |
 |---|---|---|---|
-| Web PWA and Expo iOS/Android clients | **Implemented in repository** | Clients and core product surfaces exist. | Native device/simulator validation, release build evidence, and production operations remain open. |
+| Web PWA | **Implemented in repository** | Client and core product surfaces exist. | Production operations remain open. Mobile apps (iOS/Android) are out of scope for now. |
 | Recall lookup and deterministic matching | **Implemented/partial** | A bounded lookup and matching path exists. | Frozen gold sets by country/category/language; precision, recall, false-negative, ambiguity, and jurisdiction tests. |
 | Official-source provenance and matched-field evidence | **Implemented/partial** | UI can expose provenance and matched fields. | Source authority register, authorization, completeness denominator, freshness, versioning, correction/withdrawal and conflict tests. |
 | Optional grounded helper and OCR | **Implemented/partial** | AI/OCR assistance is present or scoped as optional. | Model/provider inventory, data terms, OCR field accuracy, citation/entailment accuracy, abstention, unsafe-output and subgroup testing. |
 | Offline Cabinet/cache | **Implemented/partial** | Offline storage and Cabinet workflow exist. | TTL, stale labels, revocation/sync conflict tests, stale-result exposure, local encryption and shared-device controls. |
 | Outcome reporting queue | **Implemented/partial** | Outcome reporting and visible queue states exist. | Validated definitions, privacy review, baseline/comparator, denominators, subgroup rules and independent review. |
-| Accessibility implementation | **Implemented/partial** | Accessibility-focused UI work and automated simulation have been performed. | Physical VoiceOver/TalkBack testing, WCAG 2.2 target evidence, human testing, remediation record and mobile equivalent checks. |
+| Accessibility implementation | **Implemented/partial** | Accessibility-focused UI work and automated simulation have been performed. | Physical screen-reader testing, WCAG 2.2 target evidence, human testing, and remediation record. |
 | Safety boundaries and footer | **Implemented/partial** | Safety boundaries and explicit warnings are in the product. | Safety case, hazard register, red-team results, escalation ownership, incident exercise, kill-switch and rollback evidence. |
 | ASEAN-wide coverage | **Open / not claimed** | The project can be framed as a bounded ASEAN pilot. | Country-by-country sources, languages, authorities, legal review, coverage and freshness measurements. |
 | Human oversight and correction | **Open** | The design can provide a correction route. | Named reviewers, triggers, response times, appeal path, authority escalation, suspension power and operating coverage. |

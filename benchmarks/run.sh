@@ -62,3 +62,7 @@ fi
 echo "== provider-output evaluation (offline verify) =="
 "$PY" scripts/capture_provider_evaluation.py >/dev/null
 echo '{"status":"pass","note":"provider-output snapshot metrics ok"}'
+
+echo "== accuracy evidence pack (drift check) =="
+"$PY" scripts/build_accuracy_evidence.py --check
+echo '{"status":"pass","note":"accuracy evidence pack matches fixtures"}'

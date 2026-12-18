@@ -111,6 +111,7 @@ export interface RecallMeta {
   last_synced_unix: number;
   data_mode: string;
   source_label: string;
+  manifest_id: string | null;
   source_coverage: SourceCoverage[];
 }
 

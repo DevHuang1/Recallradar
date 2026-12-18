@@ -21,7 +21,7 @@ The feature must measure usefulness and action, not diagnose health conditions o
 - **No health records.** Do not ask for symptoms, diagnoses, medication history, pregnancy details, or identifiable household information. For high-risk health situations, link to professional or emergency help instead of collecting details.
 - **Evidence discipline.** A submitted report is a self-reported outcome signal, not verified causal evidence. Show this distinction in the UI and in exports.
 - **Human review.** Reports must be reviewable, redacted where necessary, and markable as accepted, duplicate, needs clarification, or rejected.
-- **Accessible and multilingual.** Use the existing English, Burmese, Malay, Thai, and Filipino translation structure, with short choices suitable for voice and low-literacy flows.
+- **Accessible and multilingual.** Use the existing English, Burmese, Malay, Thai, Filipino, and Mandarin translation structure, with short choices suitable for voice and low-literacy flows.
 
 ## Existing repository integration points
 

@@ -83,7 +83,9 @@ The RecallRadar web result view now exposes an Evidence Passport panel when an o
 
 Browser export is intentionally unsigned because no local HMAC key is provisioned to the web client. The exported contract carries `snapshot_integrity: null`; the UI says **Not attached — no browser key configured** rather than implying that the packet is authenticated. If source freshness or the server's successful-sync timestamp is unavailable, the export shows that limitation instead of inventing a retrieval time. A future signed-browser workflow requires a separately reviewed key-provisioning design.
 
-## Expo mobile preview
+## Expo mobile preview (historical)
+
+> Mobile apps (iPhone/Android/iOS) are out of scope for now. The Expo preview note below is retained as historical implementation documentation only.
 
 The Expo result screen provides the same bounded local-only preview for a matched official record. It can share a JSON preview through the device share sheet only when the record has an HTTPS official source. The preview includes authority, jurisdiction, snapshot ID, compared-field count, verdict, and score, while setting `snapshot_integrity` to `null` and `signature_status` to `not_attached`.
 

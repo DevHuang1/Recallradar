@@ -29,7 +29,7 @@ The model may propose fields and explain. The deterministic matcher and active r
 
 ## Languages
 
-Prompted for English, Filipino, Burmese, Malay, and Thai. Translation review is deferred for now; summaries without a reviewed translation fall back to English.
+Prompted for English, Filipino, Burmese, Malay, Thai, and Mandarin. Translation review is deferred for now; summaries without a reviewed translation fall back to English.
 
 ## Known failure modes
 

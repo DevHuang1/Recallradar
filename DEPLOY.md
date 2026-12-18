@@ -413,20 +413,7 @@ docker compose -f docker-compose.prod.yml down
 
 ---
 
-## 10. Mobile app
-
-In the Expo app, tap **Server** and enter:
-
-```
-https://ai4sdg.huangbuilds.tech
-```
-
-The default `http://localhost:8080` only works in a simulator on the same
-machine.
-
----
-
-## 11. Troubleshooting
+## 10. Troubleshooting
 
 | Symptom | Fix |
 |---|---|

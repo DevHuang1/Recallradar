@@ -1,0 +1,55 @@
+{
+  "claim_grounding": {
+    "cases": 5,
+    "false_positive_records": 0,
+    "misses": [],
+    "record_accuracy": "5/5",
+    "verdict_accuracy": "5/5"
+  },
+  "explanation_guardrails": {
+    "cases": 5,
+    "misses": [],
+    "non_empty": "5/5",
+    "note": "Automated guardrail coverage only; semantic accuracy and translation fidelity still require human review.",
+    "required_phrase_checks": "9/9",
+    "unsafe_safe_claims": 0
+  },
+  "extraction": {
+    "batch_recall": "4/5",
+    "cases": 7,
+    "misses": [
+      "registration_with_spaces:registration",
+      "thai_warning_with_latin_ids:batch"
+    ],
+    "no_spurious_identifier_rate": "2/2",
+    "product_recall": "5/5",
+    "registration_recall": "4/5"
+  },
+  "fixtures": {
+    "claim_grounding": "fixtures/evaluation/claim-cases.json",
+    "explanation_guardrails": "fixtures/evaluation/explanation-cases.json",
+    "extraction": "fixtures/evaluation/extraction-cases.json",
+    "market_plan_guardrails": "fixtures/evaluation/market-plan-cases.json",
+    "matching": "fixtures/evaluation/matching-cases.json",
+    "records": 6
+  },
+  "market_plan_guardrails": {
+    "allow_list_accuracy": "9/9",
+    "cases": 9,
+    "misses": []
+  },
+  "matching": {
+    "cases": 7,
+    "false_red_on_negative": 0,
+    "misses": [],
+    "record_accuracy": "7/7",
+    "verdict_accuracy": "7/7"
+  },
+  "not_measured_here": [
+    "Groq vision OCR accuracy on label images",
+    "Groq text-model extraction and claim prose",
+    "Model-generated explanation accuracy and translation fidelity",
+    "Latency, cost, and provider failure rates"
+  ],
+  "suite": "deterministic-evaluation"
+}

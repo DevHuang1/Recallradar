@@ -6,6 +6,23 @@
   const fmt = (template, vars) => template.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? "");
   const SVG_NS = "http://www.w3.org/2000/svg";
 
+  let suggestModel = null;
+  let suggestModelPromise = null;
+  function loadSuggestModel() {
+    if (!suggestModelPromise) {
+      suggestModelPromise = import("/suggest-model.mjs")
+        .then((model) => {
+          suggestModel = model;
+          return model;
+        })
+        .catch(() => {
+          suggestModelPromise = null;
+          return null;
+        });
+    }
+    return suggestModelPromise;
+  }
+
   const icon = (href, cls = "icon") => {
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("class", cls);
@@ -24,6 +41,23 @@
   const navItems = [...document.querySelectorAll(".app-nav__item")];
   let lastRoute = "";
 
+  /* ---------- Lazy feature modules (js/app-{community,assistant,warning,demo}.js) ---------- */
+
+  window.RRappModules = window.RRappModules || {};
+  const modulePromises = {};
+  function ensureModule(name) {
+    if (!modulePromises[name]) {
+      modulePromises[name] = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = `/js/app-${name}.js`;
+        s.addEventListener("load", () => resolve(window.RRappModules[name]), { once: true });
+        s.addEventListener("error", () => reject(new Error(`module load failed: ${name}`)), { once: true });
+        document.head.appendChild(s);
+      }).catch((err) => { delete modulePromises[name]; throw err; });
+    }
+    return modulePromises[name];
+  }
+
   /* ---------- Preferences ---------- */
 
   const PREFS_KEY = "recallradar_app_v1";
@@ -32,12 +66,13 @@
     ["MY", "Malaysia"],
     ["PH", "Philippines"],
   ];
-  const defaults = { country: "SG", category: "", lang: "en-SG", notify: false, consent: null };
+  const defaults = { country: "SG", category: "", lang: "en-SG", notify: false, consent: null, easyRead: false, guideSeen: false, tourSeen: false };
   let prefs = { ...defaults };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
     if (saved && typeof saved === "object") prefs = { ...defaults, ...saved };
   } catch {}
+  document.documentElement.classList.toggle("large-text", Boolean(prefs.easyRead));
   if (prefs.category === "Cosmetics") prefs.category = "Cosmetic";
   if (!COUNTRIES.some(([code]) => code === prefs.country)) prefs.country = defaults.country;
   if (!["en-SG", "ms", "zh", "fil"].includes(prefs.lang)) prefs.lang = defaults.lang;
@@ -236,7 +271,7 @@
       setTimeout(jump, 200);
     }
     if (active !== "scan") stopCamera();
-    if (active === "community") loadTrending();
+    if (active === "community") ensureModule("community").then((m) => m?.loadTrending()).catch(() => {});
   }
 
   addEventListener("hashchange", route);
@@ -295,6 +330,14 @@
       if (!res.ok) return;
       lastMeta = await res.json();
       renderMeta(lastMeta);
+      try {
+        const manifest = lastMeta.manifest_id || "";
+        const seen = localStorage.getItem(ALERT_MANIFEST_KEY) || "";
+        if (manifest && manifest !== seen) {
+          localStorage.setItem(ALERT_MANIFEST_KEY, manifest);
+          if (prefs.notify && scans.length) scheduleAlertCheck();
+        }
+      } catch {}
     } catch {}
   }
 
@@ -418,6 +461,14 @@
 
   const ALERTS_KEY = "recallradar_alerts_v1";
   const ALERT_CHECK_KEY = "recallradar_alert_check_v1";
+  const ALERT_MANIFEST_KEY = "recallradar_alert_manifest_v1";
+  let alertCheckScheduled = false;
+  function scheduleAlertCheck() {
+    if (alertCheckScheduled) return;
+    alertCheckScheduled = true;
+    try { localStorage.setItem(ALERT_CHECK_KEY, String(Date.now())); } catch {}
+    setTimeout(() => checkSavedScans(false), 2500);
+  }
   let alerts = [];
 
   function loadAlerts() {
@@ -552,14 +603,21 @@
     const area = document.createElement("textarea");
     area.value = text;
     area.setAttribute("readonly", "");
-    area.style.position = "fixed";
-    area.style.opacity = "0";
+    area.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;";
     document.body.appendChild(area);
-    area.select();
+    const selection = document.getSelection();
+    const previous = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
     let ok = false;
     try {
+      area.focus({ preventScroll: true });
+      area.select();
+      area.setSelectionRange(0, text.length);
       ok = document.execCommand("copy");
     } catch {}
+    if (selection && previous) {
+      selection.removeAllRanges();
+      selection.addRange(previous);
+    }
     area.remove();
     return ok;
   }
@@ -729,6 +787,7 @@
     if (consentPrompt) {
       consentPrompt = false;
       if (!consentDecided()) setConsent(false, false);
+      queueTourAfterConsent();
     }
     resetSheetSize();
     layer.classList.remove("is-open");
@@ -835,6 +894,7 @@
       setConsent(countsSwitch.getAttribute("aria-checked") === "true", chatSwitch.getAttribute("aria-checked") === "true");
       consentPrompt = false;
       closeSheet();
+      queueTourAfterConsent();
       showToast(t("consent.saved", "Privacy choices saved"));
     });
     body.appendChild(save);
@@ -852,6 +912,7 @@
       setConsent(false, false);
       consentPrompt = false;
       closeSheet();
+      queueTourAfterConsent();
       showToast(t("consent.declined", "You can change this anytime in Settings."));
     });
     body.appendChild(dismiss);
@@ -864,6 +925,7 @@
 
   function maybeShowConsent() {
     if (consentDecided()) return;
+    if (!prefs.tourSeen && !prefs.demo) tourPending = true;
     setTimeout(() => {
       if (!consentDecided() && layer?.hidden) openConsent(false);
     }, 900);
@@ -930,6 +992,27 @@
     }
     lang.append(langLabel, segmented);
     body.appendChild(lang);
+
+    const easyRow = document.createElement("div");
+    easyRow.className = "settings-row";
+    const easyLeft = document.createElement("div");
+    const easyLabel = document.createElement("div");
+    easyLabel.className = "settings-row__label";
+    easyLabel.textContent = t("guide.easyRead", "Easy read: larger text");
+    const easyNote = document.createElement("div");
+    easyNote.className = "settings-note";
+    easyNote.textContent = t("guide.easyNote", "Bigger text and buttons for easier reading.");
+    easyLeft.append(easyLabel, easyNote);
+    const easySwitch = document.createElement("button");
+    easySwitch.type = "button";
+    easySwitch.className = "switch";
+    easySwitch.setAttribute("role", "switch");
+    easySwitch.setAttribute("aria-label", easyLabel.textContent);
+    easySwitch.setAttribute("aria-checked", String(Boolean(prefs.easyRead)));
+    easySwitch.dataset.easySwitch = "";
+    easySwitch.addEventListener("click", () => setEasyRead(!prefs.easyRead));
+    easyRow.append(easyLeft, easySwitch);
+    body.appendChild(easyRow);
 
     const notifyRow = document.createElement("div");
     notifyRow.className = "settings-row";
@@ -1196,7 +1279,105 @@
     openSheet("Alert others", buildShare, $("v-share"));
   }
 
-  /* ---------- Community ---------- */
+  function bundleMessage() {
+    const r = lastResult;
+    if (!r) return "";
+    const lines = [`[OFFICIAL RECALL ALERT — ${r.agency || "Regulator"}]`, `Product: ${r.name}`];
+    const ids = [
+      r.registration ? `Reg: ${r.registration}` : "",
+      r.batch ? `Batch: ${r.batch}` : "",
+      r.hazard ? `Hazard: ${r.hazard}` : "",
+    ].filter(Boolean);
+    if (ids.length) lines.push(ids.join(" · "));
+    if (r.text) lines.push(r.text);
+    if (r.url) lines.push(`Official notice: ${r.url}`);
+    if (r.passportUrl) lines.push(`Evidence passport: ${r.passportUrl}`);
+    if (r.manifest) lines.push(`Evidence manifest: ${r.manifest}`);
+    if (!r.url && !r.passportUrl) lines.push(`${location.origin}/recall.html`);
+    return lines.join("\n");
+  }
+
+  function buildBundleShare(body, message) {
+    const note = document.createElement("p");
+    note.className = "settings-note";
+    note.textContent = t("share.bundleSheetNote", "Send the full alert with the official link and evidence passport.");
+    body.appendChild(note);
+
+    const links = document.createElement("div");
+    links.className = "link-list";
+    const url = lastResult?.url || `${location.origin}/recall.html`;
+    const text = message.replace(url, "").trim();
+    const channels = [
+      ["WhatsApp", `https://wa.me/?text=${encodeURIComponent(message)}`],
+      ["Telegram", `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`],
+      ["SMS", `sms:?&body=${encodeURIComponent(message)}`],
+      ["Email", `mailto:?subject=${encodeURIComponent("RecallRadar recall alert")}&body=${encodeURIComponent(message)}`],
+    ];
+    for (const [name, href] of channels) {
+      const link = document.createElement("a");
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = name;
+      link.addEventListener("click", recordAlertShare);
+      links.appendChild(link);
+    }
+    body.appendChild(links);
+
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "btn btn--primary btn--block";
+    copy.textContent = t("share.copy", "Copy message");
+    copy.addEventListener("click", async () => {
+      const ok = await copyText(message);
+      if (ok) recordAlertShare();
+      showToast(ok ? t("share.bundleCopied", "Copied the alert with the official link and evidence passport.") : t("share.copyFailed", "Could not copy."));
+      if (!ok) area.focus();
+    });
+    body.appendChild(copy);
+
+    const manual = document.createElement("p");
+    manual.className = "settings-note";
+    manual.textContent = t("share.bundleManual", "Or select the message below and copy it.");
+    body.appendChild(manual);
+    const area = document.createElement("textarea");
+    area.className = "share-text";
+    area.readOnly = true;
+    area.rows = 8;
+    area.value = message;
+    area.setAttribute("aria-label", t("share.bundleManual", "Or select the message below and copy it."));
+    area.addEventListener("focus", () => area.select());
+    body.appendChild(area);
+  }
+
+  async function shareBundle() {
+    if (!lastResult) return;
+    if (!lastResult.passportUrl && lastResult.passportPromise) {
+      await Promise.race([
+        lastResult.passportPromise.catch(() => null),
+        new Promise((resolve) => setTimeout(resolve, 1800)),
+      ]);
+    }
+    const message = bundleMessage();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t("share.bundleTitle", "RecallRadar recall alert"), text: message });
+        recordAlertShare();
+        return;
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+      }
+    }
+    const ok = await copyText(message);
+    if (ok) {
+      recordAlertShare();
+      showToast(t("share.bundleCopied", "Copied the alert with the official link and evidence passport."));
+      return;
+    }
+    openSheet(t("share.bundle", "Share alert + evidence"), (body) => buildBundleShare(body, message), $("v-bundle"));
+  }
+
+  /* ---------- Community (shared state; lazy js/app-community.js) ---------- */
 
   const COUNTRY_NAMES = Object.fromEntries(COUNTRIES.map(([code, name]) => [code, name]));
   const COUNTRY_NAMES_ZH = { SG: "新加坡", MY: "马来西亚", PH: "菲律宾" };
@@ -1209,251 +1390,16 @@
         : COUNTRY_NAMES[code] || code;
   let trending = [];
   let trendingLoaded = false;
-  let trendingSort = "scans";
-  let communitySort = "foryou";
+
+  function loadTrending(force = false) {
+    ensureModule("community").then((m) => m?.loadTrending(force)).catch(() => {});
+  }
 
   function topValue(values) {
     const counts = new Map();
     for (const value of values) counts.set(value, (counts.get(value) || 0) + 1);
     return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "";
   }
-
-  function personalised(rows) {
-    const topCategory = topValue(scans.map((scan) => scan.category).filter(Boolean));
-    const topAgency = topValue(scans.map((scan) => scan.agency).filter(Boolean));
-    const own = new Set(scans.map((scan) => (scan.name || "").toLowerCase()));
-    return rows
-      .map((row) => {
-        let score = Math.log2((row.count || 0) + 1) + 0.5 * Math.log2((row.alerts || 0) + 1);
-        let reason = "";
-        if (row.category && row.category === topCategory) {
-          score += 2;
-          reason = fmt(t("community.reasonCategory", "Because you check {category}"), {
-            category: categoryLabel(row.category),
-          });
-        }
-        if (row.agency && row.agency === topAgency) {
-          score += 1;
-          if (!reason) {
-            reason = fmt(t("community.reasonAgency", "Because you check {agency}"), { agency: row.agency });
-          }
-        }
-        if (row.record_id && shares[row.record_id]) {
-          score += 1.5;
-          if (!reason) {
-            reason = t("community.reasonShared", "You alerted others about this");
-          }
-        }
-        if (own.has((row.product_name || "").toLowerCase())) {
-          score += 3;
-          reason = t("community.reasonOwn", "You checked this");
-        }
-        return { ...row, _score: score, _reason: reason };
-      })
-      .sort((a, b) => b._score - a._score || b.count - a.count);
-  }
-
-  async function openCommunityPassport(item, trigger) {
-    if (!item?.product_name || trigger.getAttribute("aria-busy") === "true") return;
-    trigger.setAttribute("aria-busy", "true");
-    try {
-      const res = await fetch("/api/passports", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ product_name: item.product_name, lang: apiLang() }),
-      });
-      if (!res.ok) throw new Error("passport");
-      const passport = await res.json();
-      if (!passport?.code) throw new Error("passport");
-      location.href = `/p/${encodeURIComponent(passport.code)}`;
-    } catch {
-      trigger.removeAttribute("aria-busy");
-      showToast(t("community.passportFailed", "Could not open the evidence passport. Try again."));
-    }
-  }
-
-  function renderTrending() {
-    const list = $("trending-list");
-    if (!list) return;
-    const query = ($("community-search")?.value || "").trim().toLowerCase();
-    const rows = trending.filter((item) => {
-      if (!query) return true;
-      return (item.product_name || "").toLowerCase().includes(query)
-        || (item.agency || "").toLowerCase().includes(query);
-    });
-
-    const status = $("community-status");
-    const empty = $("community-empty");
-    const meta = $("community-meta");
-    const isAlerts = communitySort === "alerts";
-    const total = trending.reduce((sum, item) => sum + (isAlerts ? item.alerts || 0 : item.count || 0), 0);
-    if (meta) {
-      const countryName = countryLabel(prefs.country);
-      if (!trending.length) {
-        meta.textContent = isAlerts
-          ? fmt(t("community.alertsEmpty", "No alerts shared yet in {country}"), { country: countryName })
-          : fmt(t("community.empty", "No scans yet in {country}"), { country: countryName });
-      } else if (prefs.lang === "en-SG") {
-        const sharedWord = total === 1 ? "alert" : "alerts";
-        const scansWord = total === 1 ? "scan" : "scans";
-        const productsWord = trending.length === 1 ? "product" : "products";
-        meta.textContent = isAlerts
-          ? `${total} ${sharedWord} shared across ${trending.length} ${productsWord} in ${countryName}`
-          : `${total} ${scansWord} across ${trending.length} ${productsWord} in ${countryName}`;
-      } else {
-        meta.textContent = isAlerts
-          ? fmt(t("community.alertsSummary", "{n} alerts shared across {m} products in {country}"), {
-            n: total,
-            m: trending.length,
-            country: countryName,
-          })
-          : fmt(t("community.summary", "{n} scans across {m} products in {country}"), {
-            n: total,
-            m: trending.length,
-            country: countryName,
-          });
-      }
-    }
-
-    const hint = $("community-hint");
-    const personalise = consentCounts() && scans.length > 0;
-    if (hint) {
-      if (!consentCounts()) {
-        hint.textContent = t("community.hintCountsOff", "Anonymous counts are off. Turn them on in Settings to join community trends.");
-      } else if (communitySort === "alerts") {
-        hint.textContent = t("community.alertsHint", "Counted when someone shares an alert.");
-      } else if (communitySort !== "foryou") {
-        hint.textContent = "";
-      } else if (!scans.length) {
-        hint.textContent = t("community.hintNone", "Scan a product to personalise this list.");
-      } else if (prefs.lang === "en-SG") {
-        hint.textContent = `Personalised from your ${scans.length} check${scans.length === 1 ? "" : "s"}.`;
-      } else {
-        hint.textContent = fmt(t("community.hint", "Personalised from {n} checks."), { n: scans.length });
-      }
-    }
-
-    const display = communitySort === "foryou" && personalise ? personalised(rows) : rows;
-
-    list.replaceChildren();
-    if (!display.length) {
-      if (empty) empty.hidden = false;
-      if (status) status.textContent = query ? t("community.noMatch", "Nothing matches that search.") : "";
-      return;
-    }
-    if (empty) empty.hidden = true;
-    if (status) status.textContent = "";
-
-    display.forEach((item, index) => {
-      const row = document.createElement("div");
-      row.className = "saved__row";
-
-      const rank = document.createElement("span");
-      rank.className = "saved__rank";
-      rank.textContent = String(index + 1);
-      row.appendChild(rank);
-
-      const body = document.createElement("div");
-      body.className = "saved__body";
-      const name = document.createElement("button");
-      name.type = "button";
-      name.className = "saved__name saved__name--link";
-      name.textContent = item.product_name;
-      name.setAttribute("aria-label", fmt(t("community.openPassport", "Open evidence passport for {name}"), { name: item.product_name }));
-      name.addEventListener("click", () => openCommunityPassport(item, name));
-      const detail = document.createElement("div");
-      detail.className = "saved__meta";
-      detail.textContent = [item.agency, item.category ? categoryLabel(item.category) : ""].filter(Boolean).join(" · ");
-      body.append(name, detail);
-      if (item._reason) {
-        const reason = document.createElement("div");
-        reason.className = "saved__reason";
-        reason.textContent = item._reason;
-        body.appendChild(reason);
-      }
-      row.appendChild(body);
-
-      const count = document.createElement("span");
-      count.className = "saved__count";
-      const n = isAlerts ? item.alerts || 0 : item.count || 0;
-      if (prefs.lang === "en-SG") {
-        count.textContent = isAlerts ? `${n} alert${n === 1 ? "" : "s"}` : `${n} scan${n === 1 ? "" : "s"}`;
-      } else {
-        count.textContent = fmt(
-          t(isAlerts ? "community.alertCount" : "community.scanCount", isAlerts ? "{n} alerts" : "{n} scans"),
-          { n }
-        );
-      }
-      row.appendChild(count);
-
-      list.appendChild(row);
-    });
-  }
-
-  async function loadTrending(force = false) {
-    const sort = communitySort === "alerts" ? "alerts" : "scans";
-    if (trendingLoaded && !force && trendingSort === sort) {
-      renderTrending();
-      return;
-    }
-    const status = $("community-status");
-    if (status) status.textContent = t("community.loading", "Loading community scans…");
-    const params = new URLSearchParams();
-    params.set("country", prefs.country);
-    if (prefs.category) params.set("category", prefs.category);
-    params.set("sort", sort);
-    params.set("limit", "20");
-    try {
-      const res = await fetch(`/api/community/trending?${params}`);
-      if (!res.ok) throw new Error("unavailable");
-      const data = await res.json();
-      trending = Array.isArray(data) ? data : [];
-      trendingSort = sort;
-      trendingLoaded = true;
-      renderTrending();
-    } catch {
-      trending = [];
-      if (status) status.textContent = t("community.unavailable", "Community scans are unavailable right now.");
-      if ($("community-empty")) $("community-empty").hidden = true;
-    }
-  }
-
-  $("community-search")?.addEventListener("input", renderTrending);
-
-  const sortButtons = [...document.querySelectorAll(".community-sort button")];
-  for (const button of sortButtons) {
-    button.addEventListener("click", () => {
-      communitySort = button.dataset.sort;
-      for (const sibling of sortButtons) sibling.setAttribute("aria-pressed", String(sibling === button));
-      trendingLoaded = false;
-      loadTrending(true);
-    });
-  }
-
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const mic = $("community-mic");
-  if (SpeechRecognition && mic) {
-    mic.hidden = false;
-    mic.addEventListener("click", () => {
-      const recognition = new SpeechRecognition();
-      recognition.lang = voiceLang();
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-      recognition.onstart = () => showToast("Listening…");
-      recognition.onresult = (event) => {
-        const text = event.results?.[0]?.[0]?.transcript || "";
-        if (text) {
-          $("community-search").value = text;
-          renderTrending();
-        }
-      };
-      recognition.onerror = () => showToast("Could not hear that. Try again.");
-      try {
-        recognition.start();
-      } catch {}
-    });
-  }
-
   /* ---------- Hero + categories ---------- */
 
   const heroSlides = [...document.querySelectorAll(".hero-slide")];
@@ -1835,29 +1781,40 @@
 
     function renderSuggestions() {
       if (!suggest.isConnected) return;
-      const query = input.value.trim().toLowerCase();
+      const queryRaw = input.value.trim();
+      const query = queryRaw.toLowerCase();
       const localSource = consentCounts()
         ? scans
           .filter((scan) => !prefs.category || scan.category === prefs.category)
           .map((scan) => scan.name)
         : [];
       const remoteSource = searchTrending.map((row) => row.product_name || "");
-      const pick = (names) => {
-        const seen = new Set();
-        return names
-          .filter((name) => {
-            const value = String(name || "").trim();
-            if (!value) return false;
-            const lower = value.toLowerCase();
-            if (seen.has(lower) || (query && !lower.includes(query))) return false;
-            seen.add(lower);
-            return true;
-          })
-          .slice(0, 6);
-      };
-      const local = pick(localSource);
-      const localNames = new Set(local.map((name) => name.toLowerCase()));
-      const remote = pick(remoteSource).filter((name) => !localNames.has(name.toLowerCase()));
+      let local;
+      let remote;
+      if (suggestModel?.rankSearchSuggestions) {
+        ({ local, remote } = suggestModel.rankSearchSuggestions({
+          query: queryRaw,
+          local: localSource,
+          remote: remoteSource,
+        }));
+      } else {
+        const pick = (names) => {
+          const seen = new Set();
+          return names
+            .filter((name) => {
+              const value = String(name || "").trim();
+              if (!value) return false;
+              const lower = value.toLowerCase();
+              if (seen.has(lower) || (query && !lower.includes(query))) return false;
+              seen.add(lower);
+              return true;
+            })
+            .slice(0, 6);
+        };
+        local = pick(localSource);
+        const localNames = new Set(local.map((name) => name.toLowerCase()));
+        remote = pick(remoteSource).filter((name) => !localNames.has(name.toLowerCase()));
+      }
       suggest.replaceChildren();
       if (!local.length && !remote.length) {
         suggest.hidden = true;
@@ -1904,6 +1861,9 @@
     attachVoice(mic, input, () => run());
     renderSuggestions();
     ensureSearchTrending().then(renderSuggestions);
+    loadSuggestModel().then(() => {
+      if (suggest.isConnected) renderSuggestions();
+    });
     run();
   }
 
@@ -1990,7 +1950,7 @@
     }
     const frame = captureFrame();
     stopCamera();
-    if (frame) handleImage(frame, "image/jpeg");
+    if (frame) reviewPhoto({ dataUrl: frame, mimeType: "image/jpeg" });
   });
 
   viewfinder?.addEventListener("click", () => camBtn?.click());
@@ -2013,7 +1973,7 @@
     }).catch(() => null);
     if (dataUrl) {
       const prepared = await prepareImage(String(dataUrl), file.type || "image/jpeg");
-      handleImage(prepared.dataUrl, prepared.mimeType);
+      reviewPhoto(prepared);
     }
   });
 
@@ -2040,6 +2000,333 @@
     if (!form.hidden) $("input-name")?.focus();
   });
 
+  function runSampleCheck() {
+    showForm(true);
+    $("input-name").value = "La Bliss Skin Brightening Cream";
+    $("input-reg").value = "NOT100200697K";
+    $("input-batch").value = "";
+    runMatch({
+      product_name: "La Bliss Skin Brightening Cream",
+      registration_no: "NOT100200697K",
+      batch_no: "",
+    });
+  }
+
+  $("sample-btn")?.addEventListener("click", runSampleCheck);
+
+  /* ---------- Guided check + easy read ---------- */
+
+  const guideCard = $("guide-card");
+  const guideBtn = $("guide-btn");
+
+  function syncGuideButton() {
+    if (!guideBtn) return;
+    const open = guideCard ? !guideCard.hidden : false;
+    guideBtn.setAttribute("aria-pressed", String(open));
+    guideBtn.textContent = t(open ? "guide.hide" : "guide.open", open ? "Hide step-by-step help" : "Step-by-step help");
+  }
+
+  function setGuide(open, markSeen = false) {
+    if (!guideCard) return;
+    guideCard.hidden = !open;
+    if (markSeen && !prefs.guideSeen) {
+      prefs.guideSeen = true;
+      savePrefs();
+    }
+    syncGuideButton();
+  }
+
+  guideBtn?.addEventListener("click", () => {
+    const opening = guideCard ? guideCard.hidden : false;
+    setGuide(opening, !opening);
+    if (opening) guideCard?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
+
+  $("guide-close")?.addEventListener("click", () => {
+    setGuide(false, true);
+    guideBtn?.focus();
+  });
+
+  $("guide-photo")?.addEventListener("click", () => {
+    if (!prefs.guideSeen) {
+      prefs.guideSeen = true;
+      savePrefs();
+    }
+    const input = $("photo");
+    if (input) {
+      input.value = "";
+      input.click();
+    }
+  });
+
+  $("guide-sample")?.addEventListener("click", () => {
+    setGuide(false, true);
+    runSampleCheck();
+  });
+
+  $("guide-listen")?.addEventListener("click", () => {
+    if (!("speechSynthesis" in window)) {
+      showToast(t("guide.speakUnavailable", "Read aloud is not available in this browser."));
+      return;
+    }
+    const steps = [...document.querySelectorAll("#guide-steps li")].map((li) => li.textContent.trim()).filter(Boolean);
+    const text = [t("guide.title", "Need help? Follow three steps"), ...steps].join(". ");
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = /[\u4e00-\u9fff]/.test(text) ? "zh-CN" : voiceLang();
+    speechSynthesis.speak(utterance);
+  });
+
+  function syncEasyRead() {
+    const on = Boolean(prefs.easyRead);
+    document.documentElement.classList.toggle("large-text", on);
+    const btn = $("easy-read-btn");
+    if (btn) {
+      btn.setAttribute("aria-pressed", String(on));
+      btn.textContent = t(on ? "guide.easyReadOff" : "guide.easyRead", on ? "Easy read: normal text" : "Easy read: larger text");
+    }
+    document.querySelectorAll("[data-easy-switch]").forEach((el) => el.setAttribute("aria-checked", String(on)));
+  }
+
+  function setEasyRead(on) {
+    prefs.easyRead = Boolean(on);
+    savePrefs();
+    syncEasyRead();
+    showToast(prefs.easyRead ? t("guide.easyOn", "Easy read on") : t("guide.easyOff", "Easy read off"));
+  }
+
+  $("easy-read-btn")?.addEventListener("click", () => setEasyRead(!prefs.easyRead));
+  document.addEventListener("rri18n:change", () => {
+    syncEasyRead();
+    syncGuideButton();
+  });
+
+  /* ---------- First-run guided tour ---------- */
+
+  const tourSteps = [
+    { selector: "#cam-btn", key: "tour.step1", fallback: "Tap the camera button to scan a product label." },
+    { selector: 'label[for="photo"]', key: "tour.step2", fallback: "Or tap here to choose a photo from your device." },
+    { selector: "#type-toggle", key: "tour.step3", fallback: "No photo? Tap here to type the product name or registration number." },
+    { selector: "#sample-btn", key: "tour.step4", fallback: "Tap here to try a sample check and see a full result." },
+  ];
+  let tourPending = false;
+  let tourState = null;
+
+  function endTour({ skipped = false } = {}) {
+    if (!tourState) return;
+    const state = tourState;
+    tourState = null;
+    if (state.target && state.onTargetClick) {
+      state.target.removeEventListener("click", state.onTargetClick, true);
+    }
+    window.removeEventListener("resize", state.reposition);
+    window.removeEventListener("scroll", state.reposition, true);
+    document.removeEventListener("keydown", state.onKeydown, true);
+    if (state.root && state.onWheel) state.root.removeEventListener("wheel", state.onWheel);
+    state.root?.remove();
+    prefs.tourSeen = true;
+    prefs.guideSeen = true;
+    savePrefs();
+    if (!skipped) {
+      // Completed; the user can now use the highlighted actions.
+    }
+  }
+
+  function positionTour() {
+    if (!tourState) return;
+    const { target, blocks, ring, tip } = tourState;
+    const rect = target.getBoundingClientRect();
+    const pad = 6;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const top = Math.max(0, rect.top - pad);
+    const bottom = Math.min(vh, rect.bottom + pad);
+    const left = Math.max(0, rect.left - pad);
+    const right = Math.min(vw, rect.right + pad);
+    const setBox = (el, x, y, w, h) => {
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.width = `${Math.max(0, w)}px`;
+      el.style.height = `${Math.max(0, h)}px`;
+    };
+    setBox(blocks.top, 0, 0, vw, top);
+    setBox(blocks.bottom, 0, bottom, vw, Math.max(0, vh - bottom));
+    setBox(blocks.left, 0, top, left, bottom - top);
+    setBox(blocks.right, right, top, Math.max(0, vw - right), bottom - top);
+    ring.style.left = `${left}px`;
+    ring.style.top = `${top}px`;
+    ring.style.width = `${Math.max(0, right - left)}px`;
+    ring.style.height = `${Math.max(0, bottom - top)}px`;
+    const margin = 12;
+    const tipW = Math.min(340, vw - margin * 2);
+    tip.style.width = `${tipW}px`;
+    const tipH = tip.offsetHeight || 140;
+    const tipLeft = Math.min(Math.max(margin, left + (right - left) / 2 - tipW / 2), vw - tipW - margin);
+    let tipTop = bottom + 14;
+    if (tipTop + tipH > vh - margin) tipTop = Math.max(margin, top - tipH - 14);
+    tip.style.left = `${tipLeft}px`;
+    tip.style.top = `${tipTop}px`;
+  }
+
+  function showTourStep(index) {
+    if (!tourState) return;
+    if (tourState.target && tourState.onTargetClick) {
+      tourState.target.removeEventListener("click", tourState.onTargetClick, true);
+      tourState.target = null;
+      tourState.onTargetClick = null;
+    }
+    const step = tourSteps[index];
+    if (!step) {
+      endTour();
+      return;
+    }
+    const target = document.querySelector(step.selector);
+    if (!target || target.offsetWidth === 0 || target.offsetHeight === 0) {
+      showTourStep(index + 1);
+      return;
+    }
+    target.scrollIntoView({ block: "center", behavior: "auto" });
+    tourState.index = index;
+    tourState.target = target;
+    const onTargetClick = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+      advanceTour(1);
+    };
+    tourState.onTargetClick = onTargetClick;
+    target.addEventListener("click", onTargetClick, true);
+    const count = tourSteps.length;
+    tourState.title.textContent = fmt(t("tour.stepOf", "Step {n} of {total}"), { n: index + 1, total: count });
+    tourState.body.textContent = t(step.key, step.fallback);
+    tourState.hint.textContent = t("tour.hint", "Tap the highlighted button or press Next.");
+    tourState.next.textContent = index + 1 >= count ? t("tour.done", "Done") : t("tour.next", "Next");
+    tourState.dots.textContent = tourSteps.map((_, i) => (i === index ? "●" : "○")).join(" ");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    tourState.root.classList.toggle("tour-root--instant", reduce);
+    positionTour();
+    requestAnimationFrame(() => {
+      if (tourState && tourState.index === index) positionTour();
+    });
+    tourState.next.focus({ preventScroll: true });
+  }
+
+  function advanceTour(direction = 1) {
+    if (!tourState) return;
+    const nextIndex = tourState.index + direction;
+    if (nextIndex >= tourSteps.length) {
+      endTour();
+      return;
+    }
+    showTourStep(nextIndex);
+  }
+
+  function startTour() {
+    if (tourState || prefs.tourSeen || prefs.demo) return;
+    const scanView = $("view-scan");
+    if (!scanView || scanView.hidden) {
+      if (location.hash && location.hash !== "#scan") location.hash = "scan";
+      setTimeout(() => {
+        if (!tourState && !prefs.tourSeen && scanView && !scanView.hidden) startTour();
+      }, 160);
+      return;
+    }
+    const root = document.createElement("div");
+    root.className = "tour-root";
+    root.id = "first-run-tour";
+    const blocks = {};
+    for (const name of ["top", "bottom", "left", "right"]) {
+      const block = document.createElement("div");
+      block.className = `tour-block tour-block--${name}`;
+      block.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      });
+      root.appendChild(block);
+      blocks[name] = block;
+    }
+    const ring = document.createElement("div");
+    ring.className = "tour-ring";
+    ring.setAttribute("aria-hidden", "true");
+    root.appendChild(ring);
+
+    const tip = document.createElement("div");
+    tip.className = "tour-tip";
+    tip.setAttribute("role", "dialog");
+    tip.setAttribute("aria-modal", "true");
+    tip.setAttribute("aria-labelledby", "tour-title");
+    const title = document.createElement("p");
+    title.className = "tour-title";
+    title.id = "tour-title";
+    title.setAttribute("aria-live", "polite");
+    const body = document.createElement("p");
+    body.className = "tour-body";
+    const hint = document.createElement("p");
+    hint.className = "tour-hint";
+    const dots = document.createElement("span");
+    dots.className = "tour-dots";
+    dots.setAttribute("aria-hidden", "true");
+    const actions = document.createElement("div");
+    actions.className = "tour-actions";
+    const skip = document.createElement("button");
+    skip.type = "button";
+    skip.className = "btn btn--quiet";
+    skip.id = "tour-skip";
+    skip.textContent = t("tour.skip", "Skip");
+    skip.addEventListener("click", () => endTour({ skipped: true }));
+    const next = document.createElement("button");
+    next.type = "button";
+    next.className = "btn btn--primary";
+    next.id = "tour-next";
+    next.addEventListener("click", () => {
+      if (tourState && tourState.index + 1 >= tourSteps.length) endTour();
+      else advanceTour(1);
+    });
+    actions.append(skip, next);
+    tip.append(title, body, hint, dots, actions);
+    root.appendChild(tip);
+    document.body.appendChild(root);
+
+    const onKeydown = (event) => {
+      if (!tourState) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        endTour({ skipped: true });
+      } else if (event.key === "Tab") {
+        const focusables = [tourState.skip, tourState.next];
+        const current = focusables.indexOf(document.activeElement);
+        if (event.shiftKey && current <= 0) {
+          event.preventDefault();
+          focusables[1].focus();
+        } else if (!event.shiftKey && current === focusables.length - 1) {
+          event.preventDefault();
+          focusables[0].focus();
+        }
+      }
+    };
+    const onWheel = (event) => event.preventDefault();
+    root.addEventListener("wheel", onWheel, { passive: false });
+    document.body.classList.add("tour-active");
+    tourState = {
+      root, blocks, ring, tip, title, body, hint, dots, skip, next,
+      index: -1, target: null, onTargetClick: null,
+      onWheel,
+      reposition: () => positionTour(),
+      onKeydown,
+    };
+    window.addEventListener("resize", tourState.reposition);
+    window.addEventListener("scroll", tourState.reposition, true);
+    document.addEventListener("keydown", onKeydown, true);
+    showTourStep(0);
+  }
+
+  function queueTourAfterConsent() {
+    if (!tourPending || prefs.tourSeen || prefs.demo) return;
+    tourPending = false;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => startTour(), reduce ? 60 : 420);
+  }
+
   /* ---------- Reading + matching ---------- */
 
   const safeHttps = (value) => {
@@ -2051,14 +2338,77 @@
     }
   };
 
+  const loadImage = (dataUrl) =>
+    new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error("image"));
+      image.src = dataUrl;
+    });
+
+  // On-device photo quality gate: reject clearly unusable photos before OCR.
+  async function assessPhotoQuality(dataUrl) {
+    const issues = [];
+    try {
+      const img = await loadImage(dataUrl);
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      if (Math.max(w, h) < 600 || Math.min(w, h) < 300) issues.push("small");
+      const max = 360;
+      const scale = Math.min(1, max / Math.max(w || 1, h || 1));
+      const cw = Math.max(1, Math.round(w * scale));
+      const ch = Math.max(1, Math.round(h * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = cw;
+      canvas.height = ch;
+      const ctx2d = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx2d) return { issues, metrics: {} };
+      ctx2d.drawImage(img, 0, 0, cw, ch);
+      const { data } = ctx2d.getImageData(0, 0, cw, ch);
+      const n = cw * ch;
+      const gray = new Float32Array(n);
+      let sum = 0;
+      let dark = 0;
+      let glare = 0;
+      for (let i = 0, p = 0; i < n; i++, p += 4) {
+        const r = data[p];
+        const g = data[p + 1];
+        const b = data[p + 2];
+        const y = 0.299 * r + 0.587 * g + 0.114 * b;
+        gray[i] = y;
+        sum += y;
+        if (y < 28) dark += 1;
+        if (r >= 250 && g >= 250 && b >= 250) glare += 1;
+      }
+      const mean = sum / n;
+      const darkFrac = dark / n;
+      const glareFrac = glare / n;
+      // Variance of Laplacian as a blur estimate.
+      let lapSum = 0;
+      let lapSq = 0;
+      let lapCount = 0;
+      for (let y = 1; y < ch - 1; y++) {
+        for (let x = 1; x < cw - 1; x++) {
+          const idx = y * cw + x;
+          const lap = 4 * gray[idx] - gray[idx - 1] - gray[idx + 1] - gray[idx - cw] - gray[idx + cw];
+          lapSum += lap;
+          lapSq += lap * lap;
+          lapCount += 1;
+        }
+      }
+      const lapVar = lapCount ? lapSq / lapCount - (lapSum / lapCount) ** 2 : 0;
+      if (mean < 52 || darkFrac > 0.55) issues.push("dark");
+      if (glareFrac > 0.42) issues.push("glare");
+      if (lapCount > 0 && lapVar < 45) issues.push("blur");
+      return { issues, metrics: { mean, darkFrac, glareFrac, lapVar } };
+    } catch {
+      return { issues, metrics: {} };
+    }
+  }
+
   async function prepareImage(dataUrl, mimeType = "image/jpeg") {
     try {
-      const img = await new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = () => reject(new Error("image"));
-        image.src = dataUrl;
-      });
+      const img = await loadImage(dataUrl);
       const maxDim = 1600;
       const width = img.naturalWidth || img.width;
       const height = img.naturalHeight || img.height;
@@ -2076,7 +2426,77 @@
     }
   }
 
+  let pendingPhoto = null;
+  const qualityMessages = {
+    small: () => t("quality.small", "The label looks small. Move closer so it fills the frame."),
+    dark: () => t("quality.dark", "Too dark. Move to a brighter place or turn on the light."),
+    glare: () => t("quality.glare", "Glare or flash reflection. Tilt the pack slightly and avoid direct flash."),
+    blur: () => t("quality.blur", "Too blurry. Hold still and tap the label to focus."),
+  };
+
+  function hideQualityGate() {
+    pendingPhoto = null;
+    const gate = $("quality-gate");
+    if (gate) gate.hidden = true;
+    const list = $("quality-issues");
+    if (list) list.replaceChildren();
+  }
+
+  function showQualityGate(issues) {
+    const gate = $("quality-gate");
+    if (!gate) return;
+    const list = $("quality-issues");
+    if (list) {
+      list.replaceChildren();
+      for (const issue of issues) {
+        const li = document.createElement("li");
+        li.textContent = (qualityMessages[issue] || (() => issue))();
+        list.appendChild(li);
+      }
+    }
+    gate.hidden = false;
+  }
+
+  async function reviewPhoto(prepared) {
+    hideQualityGate();
+    if ($("ocr-note")) $("ocr-note").hidden = true;
+    pendingPhoto = prepared;
+    const quality = await assessPhotoQuality(prepared.dataUrl);
+    if (!quality.issues?.length) {
+      const photo = pendingPhoto;
+      hideQualityGate();
+      handleImage(photo.dataUrl, photo.mimeType);
+      return;
+    }
+    showQualityGate(quality.issues);
+    setStatus(t("status.photoQuality", "Check the photo before reading the label."));
+  }
+
+  $("quality-use")?.addEventListener("click", () => {
+    const photo = pendingPhoto;
+    hideQualityGate();
+    if (photo) handleImage(photo.dataUrl, photo.mimeType);
+  });
+
+  $("quality-retake")?.addEventListener("click", () => {
+    hideQualityGate();
+    setStatus(t("quality.retakeHint", "Retake or choose another clear photo."));
+    const input = $("photo");
+    if (input) {
+      input.value = "";
+      input.click();
+    }
+  });
+
+  $("quality-type")?.addEventListener("click", () => {
+    hideQualityGate();
+    setStatus("");
+    showForm(true);
+    $("input-name")?.focus();
+  });
+
   async function handleImage(dataUrl, mimeType) {
+    hideQualityGate();
     if ($("ocr-note")) $("ocr-note").hidden = true;
     setStatus(t("status.reading", "Reading the label…"));
     try {
@@ -2233,6 +2653,30 @@
       record.hidden = true;
     }
 
+    const breakdown = $("v-breakdown");
+    if (breakdown) {
+      breakdown.replaceChildren();
+      const rows = matched && Array.isArray(data.field_breakdown) ? data.field_breakdown : [];
+      const fieldLabel = (field) => field === "product_name"
+        ? (zh ? "产品名称" : fil ? "Pangalan ng produkto" : "Product name")
+        : field === "registration_no"
+          ? (zh ? "注册号" : fil ? "Rehistro" : "Registration")
+          : (zh ? "批号" : fil ? "Batch" : "Batch");
+      for (const row of rows) {
+        const score = Number(row.blended_score ?? 0);
+        const symbol = score >= 0.85 ? "✓" : score >= 0.6 ? "~" : "✗";
+        const word = score >= 0.85
+          ? (zh ? "匹配" : fil ? "Tugma" : "Matches")
+          : score >= 0.6
+            ? (zh ? "接近" : fil ? "Malapit" : "Close")
+            : (zh ? "不同" : fil ? "Iba" : "Different");
+        const li = document.createElement("li");
+        li.textContent = `${symbol} ${fieldLabel(row.field)}: ${row.input_value || "—"} → ${row.matched_value || "—"} · ${word} (${Math.round(score * 100)}%)`;
+        breakdown.appendChild(li);
+      }
+      breakdown.hidden = rows.length === 0;
+    }
+
     const notice = $("v-notice");
     const url = safeHttps(matched?.official_source_url || "");
     if (url) {
@@ -2266,8 +2710,22 @@
       recordId: matched?.id || "",
       category: matched?.category || prefs.category,
       agency: matched?.agency || "",
+      hazard: matched?.hazard_substance || "",
+      registration: matched?.registration_no || "",
+      batch: matched?.batch_no || "",
+      manifest: data.manifest_id || "",
+      passportUrl: "",
+      passportPromise: null,
       explanation: [],
     };
+
+    const bundleBtn = $("v-bundle");
+    if (bundleBtn) {
+      const canBundle = verdict === "RED" && Boolean(matched);
+      bundleBtn.hidden = !canBundle;
+      const bundleLabel = $("v-bundle-label");
+      if (bundleLabel) bundleLabel.textContent = t("share.bundle", "Share alert + evidence");
+    }
 
     const result = $("result");
     $("scanner-area").hidden = true;
@@ -2305,22 +2763,27 @@
         .catch(() => {});
     }
 
-    fetch("/api/passports", {
+    lastResult.passportPromise = fetch("/api/passports", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...payload, lang: "en" }),
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((passport) => {
-        if (!passport?.code || seq !== resultSeq || !passportLink) return;
-        passportLink.href = `/p/${encodeURIComponent(passport.code)}`;
+        if (!passport?.code || seq !== resultSeq || !passportLink) return null;
+        const path = `/p/${encodeURIComponent(passport.code)}`;
+        passportLink.href = path;
         passportLink.textContent = t("passport.view", "View evidence passport");
         passportLink.hidden = false;
+        if (lastResult && seq === resultSeq) lastResult.passportUrl = `${location.origin}${path}`;
+        return passport;
       })
-      .catch(() => {});
+      .catch(() => null);
   }
 
   async function runMatch(payload) {
+    const checkBtn = $("check-btn");
+    if (checkBtn) { checkBtn.disabled = true; checkBtn.setAttribute("aria-busy", "true"); }
     setStatus(t("status.checking", "Checking official lists…"));
     try {
       const res = await fetch("/api/match", {
@@ -2334,6 +2797,8 @@
       renderResult(data, payload);
     } catch {
       setStatus(t("status.unavailable", "The recall list is unavailable right now. Try again when connected."), true);
+    } finally {
+      if (checkBtn) { checkBtn.disabled = false; checkBtn.removeAttribute("aria-busy"); }
     }
   }
 
@@ -2363,11 +2828,14 @@
     showForm(false);
     setStatus("");
     if ($("ocr-note")) $("ocr-note").hidden = true;
+    hideQualityGate();
+    if ($("v-bundle")) $("v-bundle").hidden = true;
     for (const id of ["input-name", "input-reg", "input-batch"]) $(id).value = "";
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   $("v-share")?.addEventListener("click", shareResult);
+  $("v-bundle")?.addEventListener("click", shareBundle);
 
   $("v-listen")?.addEventListener("click", () => {
     if (!("speechSynthesis" in window) || !lastResult) return;
@@ -2427,544 +2895,21 @@
     showToast(t("clear.done", "Your scans, alerts and chat were removed from this device."));
   });
 
-  /* ---------- Assistant ---------- */
-
-  let assistantThread = null;
-  let assistantInput = null;
-  function assistantContext() {
-    return {
-      lang: prefs.lang,
-      country: prefs.country,
-      category: prefs.category,
-      scans: consentCounts()
-        ? scans.slice(0, 8).map((scan) => ({
-          name: scan.name,
-          verdict: scan.verdict,
-          agency: scan.agency,
-          category: scan.category,
-          registration_no: scan.registration_no || "",
-          batch_no: scan.batch_no || "",
-        }))
-        : [],
-      memory: consentChat()
-        ? { topics: memory.topics, lastCategory: memory.lastCategory }
-        : null,
-    };
-  }
-
-  function assistantReplyText(blocks) {
-    return (blocks || [])
-      .map((block) => {
-        if (!block || typeof block !== "object") return "";
-        if (block.type === "text") return block.text || "";
-        if (block.type === "card") return [block.title, block.body].filter(Boolean).join(" — ");
-        return "";
-      })
-      .filter(Boolean)
-      .join("\n");
-  }
-
-  function assistantPrompts() {
-    const prompts = [];
-    if (consentCounts() && scans.length) prompts.push(t("assistant.chipLast", "What should I do about my last scan?"));
-    const category = consentCounts() ? topValue(scans.map((scan) => scan.category).filter(Boolean)) : "";
-    if (category) {
-      prompts.push(fmt(t("assistant.chipCategory", "Alert me about {category}"), { category: categoryLabel(category) }));
-    }
-    if (!scans.length) prompts.push(t("assistant.chipHow", "How do I scan a label?"));
-    prompts.push(t("assistant.chipNoMatch", "What does no match mean?"));
-    if (trending.length) prompts.push(t("assistant.chipTrending", "Which recalls are trending?"));
-    return [...new Set(prompts)].slice(0, 3);
-  }
-
-  function assistantNode(block) {
-    if (!block || typeof block !== "object") return null;
-    if (block.type === "text") {
-      const node = document.createElement("p");
-      node.className = "assistant-msg assistant-msg--bot";
-      node.textContent = block.text || "";
-      return node;
-    }
-    if (block.type === "card") {
-      const node = document.createElement("div");
-      node.className = `assistant-card assistant-card--${block.tone || "neutral"}`;
-      if (block.title) {
-        const title = document.createElement("h3");
-        title.textContent = block.title;
-        node.appendChild(title);
-      }
-      if (block.body) {
-        const body = document.createElement("p");
-        body.textContent = block.body;
-        node.appendChild(body);
-      }
-      return node;
-    }
-    if (block.type === "actions" && Array.isArray(block.actions)) {
-      const node = document.createElement("div");
-      node.className = "assistant-actions";
-      for (const action of block.actions) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "btn btn--secondary";
-        button.textContent = action.label || "";
-        button.addEventListener("click", () => applyAssistantAction(action));
-        node.appendChild(button);
-      }
-      return node;
-    }
-    return null;
-  }
-
-  function appendAssistantBlocks(container, blocks) {
-    for (const block of blocks || []) {
-      const node = assistantNode(block);
-      if (node) container.appendChild(node);
-    }
-    container.scrollTop = container.scrollHeight;
-  }
-
-  function applyAssistantAction(action) {
-    if (action.kind === "set_category") {
-      prefs.category = action.value;
-      savePrefs();
-      renderCatTiles();
-      renderChips();
-      trendingLoaded = false;
-      showToast(`Watching ${CATEGORY_LABELS[action.value] || action.value}`);
-    } else if (action.kind === "set_country") {
-      prefs.country = action.value;
-      savePrefs();
-      showToast("Country updated");
-      if (views.community && !views.community.hidden) loadTrending(true);
-    }
-    closeSheet();
-  }
-
-  function buildAssistant(body) {
-    const red = scans.filter((scan) => scan.verdict === "RED").length;
-    const intro = document.createElement("p");
-    intro.className = "settings-note";
-    intro.textContent = scans.length
-      ? `You have checked ${scans.length} product${scans.length === 1 ? "" : "s"}. ${red} ${red === 1 ? "is" : "are"} on official recall lists.`
-      : "Ask about a product, a category, or what a result means.";
-    body.appendChild(intro);
-
-    const scope = document.createElement("p");
-    scope.className = "settings-note";
-    scope.textContent = t("assistant.scope", "RecallRadar only. No personal questions.");
-    body.appendChild(scope);
-
-    const suggestions = document.createElement("div");
-    suggestions.className = "assistant-suggestions";
-    for (const prompt of assistantPrompts()) {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "chip";
-      chip.textContent = prompt;
-      chip.addEventListener("click", () => sendAssistant(prompt));
-      suggestions.appendChild(chip);
-    }
-    body.appendChild(suggestions);
-
-    const thread = document.createElement("div");
-    thread.className = "assistant-thread";
-    assistantThread = thread;
-    body.appendChild(thread);
-
-    if (consentChat() && chat.length) {
-      const recent = document.createElement("p");
-      recent.className = "settings-note";
-      recent.dataset.history = "label";
-      recent.textContent = t("assistant.recent", "Recent conversation");
-      thread.appendChild(recent);
-      for (const message of chat.slice(-8)) {
-        const node = document.createElement("p");
-        node.className = `assistant-msg assistant-msg--${message.role === "user" ? "user" : "bot"}`;
-        node.textContent = message.text;
-        node.dataset.history = "1";
-        thread.appendChild(node);
-      }
-      const clear = document.createElement("button");
-      clear.type = "button";
-      clear.className = "btn btn--quiet";
-      clear.textContent = t("assistant.clearChat", "Clear chat");
-      clear.addEventListener("click", () => {
-        clearChat();
-        thread.querySelectorAll("[data-history]").forEach((node) => node.remove());
-        clear.remove();
-        showToast(t("assistant.chatCleared", "Chat cleared from this device."));
-      });
-      body.appendChild(clear);
-    } else if (!consentChat()) {
-      const note = document.createElement("p");
-      note.className = "settings-note";
-      note.textContent = t("assistant.memoryOff", "Assistant memory is off. Turn it on in Settings to keep a transcript on this device.");
-      body.appendChild(note);
-    }
-
-    if (consentCounts() && scans.length) {
-      const last = scans[0];
-      const card = assistantNode({
-        type: "card",
-        title: `Last check: ${last.name}`,
-        body: [
-          last.agency,
-          categoryLabel(last.category),
-          last.verdict === "RED" ? "Recalled" : last.verdict === "AMBER" ? "Possible match" : "Not on synced lists",
-        ].filter(Boolean).join(" · "),
-        tone: last.verdict === "RED" ? "danger" : last.verdict === "AMBER" ? "warn" : "neutral",
-      });
-      if (card) thread.appendChild(card);
-    }
-
-    const row = document.createElement("div");
-    row.className = "assistant-input";
-    const input = document.createElement("input");
-    input.type = "text";
-    input.id = "assistant-input";
-    input.placeholder = "Ask RecallRadar";
-    input.setAttribute("aria-label", "Ask RecallRadar");
-    assistantInput = input;
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        sendAssistant(input.value);
-      }
-    });
-    const mic = document.createElement("button");
-    mic.type = "button";
-    mic.className = "icon-btn";
-    mic.setAttribute("aria-label", "Ask by voice");
-    mic.appendChild(icon("/assets/icons.svg#i-mic"));
-    attachVoice(mic, input, () => {});
-    const send = document.createElement("button");
-    send.type = "button";
-    send.className = "assistant-send";
-    send.setAttribute("aria-label", "Send");
-    send.appendChild(icon("/assets/icons.svg#i-chevron-right"));
-    send.addEventListener("click", () => sendAssistant(input.value));
-    row.append(input, mic, send);
-    body.appendChild(row);
-    setTimeout(() => input.focus(), 60);
-  }
-
-  async function sendAssistant(text) {
-    const message = String(text || "").trim();
-    if (!message || !assistantThread) return;
-    if (assistantInput) assistantInput.value = "";
-
-    const user = document.createElement("p");
-    user.className = "assistant-msg assistant-msg--user";
-    user.textContent = message;
-    assistantThread.appendChild(user);
-    appendChat("user", message);
-    noteMemory(message);
-
-    const thinking = document.createElement("p");
-    thinking.className = "assistant-msg assistant-msg--bot";
-    thinking.textContent = "Thinking…";
-    assistantThread.appendChild(thinking);
-    assistantThread.scrollTop = assistantThread.scrollHeight;
-
-    try {
-      const res = await fetch("/api/assistant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message,
-          context: assistantContext(),
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      thinking.remove();
-      if (!res.ok) throw new Error("unavailable");
-      const blocks = Array.isArray(data.blocks) ? data.blocks : [];
-      appendAssistantBlocks(assistantThread, blocks);
-      appendChat("bot", assistantReplyText(blocks));
-    } catch {
-      thinking.remove();
-      const error = document.createElement("p");
-      error.className = "assistant-msg assistant-msg--bot";
-      error.textContent = "The assistant is unavailable right now. Try again in a moment.";
-      assistantThread.appendChild(error);
-    }
-    assistantThread.scrollTop = assistantThread.scrollHeight;
-  }
+  /* ---------- Assistant (lazy js/app-assistant.js) ---------- */
 
   $("assistant-btn")?.addEventListener("click", () => {
-    openSheet("Ask RecallRadar", buildAssistant, $("assistant-btn"));
+    ensureModule("assistant").then((m) => m?.openAssistant($("assistant-btn"))).catch(() => {});
   });
   $("aside-assistant")?.addEventListener("click", () => {
-    openSheet("Ask RecallRadar", buildAssistant, $("aside-assistant"));
+    ensureModule("assistant").then((m) => m?.openAssistant($("aside-assistant"))).catch(() => {});
   });
 
-  /* ---------- Forwarded warning check ---------- */
-
-  function renderWarningResult(container, data, hadImage) {
-    container.replaceChildren();
-    const verdict = String(data.verdict || "UNVERIFIED").toUpperCase();
-    const copy = {
-      VERIFIED: { cls: "red", label: t("warning.verified", "Verified official recall"), symbol: "✗" },
-      PARTIAL: { cls: "amber", label: t("warning.partial", "Possible match — check details"), symbol: "?" },
-      UNVERIFIED: { cls: "neutral", label: t("warning.unverified", "No official match found") },
-      NOT_A_RECALL_CLAIM: { cls: "neutral", label: t("warning.notClaim", "Not a recall claim") },
-    }[verdict] || { cls: "neutral", label: t("warning.unverified", "No official match found") };
-
-    const card = document.createElement("div");
-    card.className = `verdict verdict--${copy.cls}`;
-    const seal = document.createElement("div");
-    seal.className = "verdict__seal";
-    seal.setAttribute("aria-hidden", "true");
-    if (copy.symbol) {
-      seal.textContent = copy.symbol;
-    } else {
-      seal.classList.add("verdict__seal--icon");
-      seal.appendChild(icon("/assets/icons.svg#i-unverified", "verdict__mark"));
-    }
-    const body = document.createElement("div");
-    body.className = "verdict__body";
-    const label = document.createElement("p");
-    label.className = "verdict__label";
-    label.textContent = copy.label;
-    const title = document.createElement("h2");
-    title.className = "verdict__title";
-    title.textContent = data.title || "";
-    const text = document.createElement("p");
-    text.className = "verdict__text";
-    text.textContent = data.explanation || "";
-    body.append(label, title, text);
-
-    const record = data.matched_record;
-    const zh = prefs.lang === "zh";
-    const fil = prefs.lang === "fil";
-    if (record) {
-      const recBox = document.createElement("div");
-      recBox.className = "result__record";
-      const recTitle = document.createElement("strong");
-      recTitle.textContent = record.product_name || "";
-      const details = [
-        record.agency,
-        record.recall_date,
-        record.hazard_substance ? `${zh ? "危害" : fil ? "Panganib" : "Hazard"}: ${record.hazard_substance}` : "",
-        record.registration_no ? `Reg. ${record.registration_no}` : "",
-        record.batch_no ? `Batch ${record.batch_no}` : "",
-      ].filter(Boolean);
-      const line = document.createElement("div");
-      line.textContent = details.join(" · ");
-      recBox.append(recTitle, line);
-      body.appendChild(recBox);
-    }
-    card.append(seal, body);
-    container.appendChild(card);
-
-    const noticeUrl = safeHttps(record?.official_source_url || "");
-    if (noticeUrl) {
-      const actions = document.createElement("div");
-      actions.className = "result__actions";
-      const link = document.createElement("a");
-      link.className = "btn btn--secondary";
-      link.href = noticeUrl;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.append(document.createTextNode(t("passport.official", "Official notice")), icon("/assets/icons.svg#i-external"));
-      actions.appendChild(link);
-      container.appendChild(actions);
-    }
-
-    if (hadImage && data.extracted_text) {
-      const block = document.createElement("div");
-      block.className = "warning-block";
-      const heading = document.createElement("h3");
-      heading.textContent = t("warning.extracted", "Extracted message");
-      const paragraph = document.createElement("p");
-      paragraph.textContent = data.extracted_text;
-      block.append(heading, paragraph);
-      container.appendChild(block);
-    }
-
-    if (data.share_correction) {
-      const block = document.createElement("div");
-      block.className = "warning-block";
-      const heading = document.createElement("h3");
-      heading.textContent = t("warning.correction", "Correction to share");
-      const paragraph = document.createElement("p");
-      paragraph.textContent = data.share_correction;
-      const actions = document.createElement("div");
-      actions.className = "result__actions";
-      const copyBtn = document.createElement("button");
-      copyBtn.type = "button";
-      copyBtn.className = "btn btn--secondary";
-      copyBtn.append(icon("/assets/icons.svg#i-copy"), document.createTextNode(t("warning.copy", "Copy correction")));
-      copyBtn.addEventListener("click", async () => {
-        const ok = await copyText(data.share_correction);
-        showToast(ok ? t("share.copied", "Copied the alert and link") : t("share.copyFailed", "Could not copy."));
-      });
-      actions.appendChild(copyBtn);
-      if (navigator.share) {
-        const shareBtn = document.createElement("button");
-        shareBtn.type = "button";
-        shareBtn.className = "btn btn--secondary";
-        shareBtn.append(icon("/assets/icons.svg#i-share"), document.createTextNode(t("warning.share", "Share correction")));
-        shareBtn.addEventListener("click", async () => {
-          try {
-            await navigator.share({ title: "RecallRadar", text: data.share_correction });
-          } catch (error) {
-            if (error?.name !== "AbortError") showToast(t("share.copyFailed", "Could not copy."));
-          }
-        });
-        actions.appendChild(shareBtn);
-      }
-      block.append(heading, paragraph, actions);
-      container.appendChild(block);
-    }
-
-    const provenance = document.createElement("p");
-    provenance.className = "ai-provenance";
-    const rawSource = String(data.source || "");
-    const sourceText = rawSource.startsWith("groq:")
-      ? fmt(t("warning.aiSource", "AI-assisted check · {source}"), { source: rawSource })
-      : t("warning.fallbackSource", "Deterministic check (AI unavailable)");
-    const confidence = Number(data.confidence);
-    const confidenceText = Number.isFinite(confidence) && confidence > 0
-      ? fmt(t("warning.confidence", "Confidence {n}%"), { n: Math.round(confidence * 100) })
-      : "";
-    provenance.textContent = [
-      sourceText,
-      confidenceText,
-      t("warning.review", "Official lists decide. Check the official notice before acting."),
-    ].filter(Boolean).join(" · ");
-    container.appendChild(provenance);
-  }
-
-  function buildWarningCheck(body) {
-    const intro = document.createElement("p");
-    intro.className = "settings-note";
-    intro.textContent = t(
-      "warning.intro",
-      "Paste a message or upload a screenshot. AI extracts the claim; official recall lists decide the verdict."
-    );
-    body.appendChild(intro);
-
-    const field = document.createElement("div");
-    field.className = "field";
-    const label = document.createElement("label");
-    label.className = "field__label";
-    label.htmlFor = "warning-text";
-    label.textContent = t("warning.messageLabel", "Forwarded message");
-    const textarea = document.createElement("textarea");
-    textarea.id = "warning-text";
-    textarea.className = "warning-textarea";
-    textarea.rows = 4;
-    textarea.placeholder = t("warning.messagePlaceholder", "Paste the warning message here");
-    field.append(label, textarea);
-    body.appendChild(field);
-
-    const uploadRow = document.createElement("div");
-    uploadRow.className = "warning-upload";
-    const uploadLabel = document.createElement("label");
-    uploadLabel.className = "btn btn--secondary";
-    uploadLabel.htmlFor = "warning-image";
-    uploadLabel.append(icon("/assets/icons.svg#i-image"), document.createTextNode(t("warning.upload", "Upload screenshot")));
-    const fileInput = document.createElement("input");
-    fileInput.id = "warning-image";
-    fileInput.type = "file";
-    fileInput.accept = "image/*";
-    fileInput.hidden = true;
-    let imageDataUrl = "";
-    let imageMime = "image/jpeg";
-    const fileNote = document.createElement("span");
-    fileNote.className = "settings-note";
-    fileInput.addEventListener("change", async () => {
-      const file = fileInput.files?.[0];
-      fileInput.value = "";
-      if (!file) return;
-      const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error("read failed"));
-        reader.readAsDataURL(file);
-      }).catch(() => null);
-      if (dataUrl) {
-        const prepared = await prepareImage(String(dataUrl), file.type || "image/jpeg");
-        imageDataUrl = prepared.dataUrl;
-        imageMime = prepared.mimeType;
-        fileNote.textContent = t("warning.screenshotSelected", "Screenshot selected");
-      }
-    });
-    uploadRow.append(uploadLabel, fileInput, fileNote);
-    body.appendChild(uploadRow);
-
-    if (prefs.demo) {
-      const sampleRow = document.createElement("div");
-      sampleRow.className = "warning-upload";
-      const sample = document.createElement("button");
-      sample.type = "button";
-      sample.className = "btn btn--quiet";
-      sample.textContent = t("warning.sample", "Use a sample warning");
-      sample.addEventListener("click", () => {
-        textarea.value = "Forwarded: Malaysia NPRA recalled La Bliss Skin Brightening Cream because it contains Tretinoin. Stop using it right now!";
-        textarea.focus();
-      });
-      sampleRow.appendChild(sample);
-      body.appendChild(sampleRow);
-    }
-
-    const submit = document.createElement("button");
-    submit.type = "button";
-    submit.className = "btn btn--primary btn--block";
-    submit.textContent = t("warning.check", "Check message");
-    const status = document.createElement("p");
-    status.className = "status-msg";
-    status.setAttribute("role", "status");
-    const result = document.createElement("div");
-    result.id = "warning-result";
-    result.className = "warning-result";
-    result.hidden = true;
-    body.append(submit, status, result);
-
-    submit.addEventListener("click", async () => {
-      const message = textarea.value.trim();
-      if (!message && !imageDataUrl) {
-        status.classList.add("is-error");
-        status.textContent = t("warning.needInput", "Paste a message or upload a screenshot first.");
-        return;
-      }
-      const hadImage = Boolean(imageDataUrl);
-      status.classList.remove("is-error");
-      status.textContent = t("warning.checking", "Checking message…");
-      result.hidden = true;
-      result.replaceChildren();
-      submit.disabled = true;
-      try {
-        const res = await fetch("/api/verify-claim", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            text: message || null,
-            image_base64: imageDataUrl || null,
-            mime_type: hadImage ? imageMime : null,
-            lang: apiLang(),
-          }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || t("warning.unavailable", "Could not check the message. Try again."));
-        status.textContent = "";
-        renderWarningResult(result, data, hadImage);
-        result.hidden = false;
-      } catch (error) {
-        status.classList.add("is-error");
-        status.textContent = error?.message || t("warning.unavailable", "Could not check the message. Try again.");
-      } finally {
-        submit.disabled = false;
-      }
-    });
-  }
+  /* ---------- Forwarded warning check (lazy js/app-warning.js) ---------- */
 
   /* ---------- Header actions ---------- */
 
   $("warning-btn")?.addEventListener("click", () => {
-    openSheet(t("warning.title", "Check a forwarded warning"), buildWarningCheck, $("warning-btn"));
+    ensureModule("warning").then((m) => m?.openWarning($("warning-btn"))).catch(() => {});
   });
   $("settings-btn")?.addEventListener("click", () => {
     openSheet("Settings", buildSettings, $("settings-btn"));
@@ -2973,291 +2918,39 @@
     openSheet("Notifications", buildNotifications, $("notif-btn"));
   });
 
-  /* ---------- Demo profile ---------- */
+  /* ---------- Demo profile (lazy js/app-demo.js) ---------- */
 
   function loadDemoProfile() {
-    const now = Date.now();
-    const demoScans = [
-      {
-        name: "La Bliss Skin Brightening Cream",
-        verdict: "RED",
-        agency: "Malaysia NPRA",
-        date: "2026-11-26",
-        category: "Cosmetic",
-        registration_no: "NOT100200697K",
-        batch_no: "",
-        url: "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
-        key: "La Bliss Skin Brightening Cream|RED",
-        at: now - 2 * 60 * 60 * 1000,
-        count: 4,
-      },
-      {
-        name: "Sahaana Fairness Cream",
-        verdict: "RED",
-        agency: "Malaysia NPRA",
-        date: "2023-10-24",
-        category: "Cosmetic",
-        registration_no: "",
-        batch_no: "",
-        url: "https://www.npra.gov.my/easyarticles/images/users/1052/2023 Oktober/10-2023-Sahaana-Fairness-Cream.pdf",
-        key: "Sahaana Fairness Cream|RED",
-        at: now - 26 * 60 * 60 * 1000,
-        count: 2,
-      },
-      {
-        name: "Rissa Skin Moisturiser",
-        verdict: "RED",
-        agency: "Malaysia NPRA",
-        date: "2023-01-04",
-        category: "Cosmetic",
-        registration_no: "",
-        batch_no: "",
-        url: "https://www.npra.gov.my/easyarticles/images/users/1052/2023 Januari/01-2023-b-Rissa-Skin-Moisturiser.pdf",
-        key: "Rissa Skin Moisturiser|RED",
-        at: now - 2 * 24 * 60 * 60 * 1000,
-        count: 1,
-      },
-      {
-        name: "Agelmin Tablet 10 mg (cetirizine)",
-        verdict: "RED",
-        agency: "Singapore HSA",
-        date: "2026-11-03",
-        category: "Medicine",
-        registration_no: "SIN12396P",
-        batch_no: "231871",
-        url: "https://www.hsa.gov.sg/announcements/retail-level-recall-of-agelmin-tablet-10-mg--batch--231871-/",
-        key: "Agelmin Tablet 10 mg (cetirizine)|RED",
-        at: now - 3 * 24 * 60 * 60 * 1000,
-        count: 2,
-      },
-      {
-        name: "Fucithalmic Eye Drops 1% (fusidic acid)",
-        verdict: "RED",
-        agency: "Singapore HSA",
-        date: "2026-11-18",
-        category: "Medicine",
-        registration_no: "SIN00726P",
-        batch_no: "L54121",
-        url: "https://www.hsa.gov.sg/announcements/recall-of-fucithalmic-eye-drops-1---fusidic-acid/",
-        key: "Fucithalmic Eye Drops 1% (fusidic acid)|RED",
-        at: now - 4 * 24 * 60 * 60 * 1000,
-        count: 1,
-      },
-      {
-        name: "Body Luxe Wonder Liniment 60mL",
-        verdict: "RED",
-        agency: "Philippines FDA",
-        date: "2019-10-11",
-        category: "Medicine",
-        registration_no: "",
-        batch_no: "",
-        url: "https://www.fda.gov.ph/fda-advisory-no-2019-359-public-health-warning-against-the-purchase-and-use-of-the-unregistered-drug-product-body-luxe-wonder-liniment-60ml/",
-        key: "Body Luxe Wonder Liniment 60mL|RED",
-        at: now - 6 * 24 * 60 * 60 * 1000,
-        count: 1,
-      },
-      {
-        name: "DAVAO BREAD STICKS, CRISP!CRACKLE!",
-        verdict: "RED",
-        agency: "Philippines FDA",
-        date: "2019-09-11",
-        category: "Food",
-        registration_no: "",
-        batch_no: "",
-        url: "https://www.fda.gov.ph/fda-advisory-no-2019-271-public-health-warning-against-the-purchase-and-consumption-of-the-following-unregistered-food-products/",
-        key: "DAVAO BREAD STICKS, CRISP!CRACKLE!|RED",
-        at: now - 7 * 24 * 60 * 60 * 1000,
-        count: 2,
-      },
-      {
-        name: "Aloe vera soothing gel",
-        verdict: "NEUTRAL",
-        agency: "",
-        date: "",
-        category: "Cosmetic",
-        registration_no: "",
-        batch_no: "",
-        url: "",
-        key: "Aloe vera soothing gel|NEUTRAL",
-        at: now - 9 * 24 * 60 * 60 * 1000,
-        count: 1,
-      },
-    ];
-    const demoAlerts = [
-      {
-        key: "La Bliss Skin Brightening Cream|RED",
-        name: "La Bliss Skin Brightening Cream",
-        verdict: "RED",
-        agency: "Malaysia NPRA",
-        date: "2026-11-26",
-        at: now - 2 * 60 * 60 * 1000,
-        read: false,
-      },
-      {
-        key: "Sahaana Fairness Cream|RED",
-        name: "Sahaana Fairness Cream",
-        verdict: "RED",
-        agency: "Malaysia NPRA",
-        date: "2023-10-24",
-        at: now - 26 * 60 * 60 * 1000,
-        read: false,
-      },
-      {
-        key: "Rissa Skin Moisturiser|RED",
-        name: "Rissa Skin Moisturiser",
-        verdict: "RED",
-        agency: "Malaysia NPRA",
-        date: "2023-01-04",
-        at: now - 2 * 24 * 60 * 60 * 1000,
-        read: true,
-      },
-      {
-        key: "Agelmin Tablet 10 mg (cetirizine)|RED",
-        name: "Agelmin Tablet 10 mg (cetirizine)",
-        verdict: "RED",
-        agency: "Singapore HSA",
-        date: "2026-11-03",
-        at: now - 3 * 24 * 60 * 60 * 1000,
-        read: false,
-      },
-      {
-        key: "Fucithalmic Eye Drops 1% (fusidic acid)|RED",
-        name: "Fucithalmic Eye Drops 1% (fusidic acid)",
-        verdict: "RED",
-        agency: "Singapore HSA",
-        date: "2026-11-18",
-        at: now - 4 * 24 * 60 * 60 * 1000,
-        read: false,
-      },
-      {
-        key: "Body Luxe Wonder Liniment 60mL|RED",
-        name: "Body Luxe Wonder Liniment 60mL",
-        verdict: "RED",
-        agency: "Philippines FDA",
-        date: "2019-10-11",
-        at: now - 6 * 24 * 60 * 60 * 1000,
-        read: true,
-      },
-      {
-        key: "DAVAO BREAD STICKS, CRISP!CRACKLE!|RED",
-        name: "DAVAO BREAD STICKS, CRISP!CRACKLE!",
-        verdict: "RED",
-        agency: "Philippines FDA",
-        date: "2019-09-11",
-        at: now - 7 * 24 * 60 * 60 * 1000,
-        read: true,
-      },
-    ];
-    const demoChat = [
-      {
-        role: "user",
-        text: "What does no match mean?",
-        at: now - 3 * 60 * 60 * 1000,
-      },
-      {
-        role: "bot",
-        text: "It means no match was found in the snapshots we hold. It is not a guarantee that a product is safe or genuine. Always open the official source before acting.",
-        at: now - 3 * 60 * 60 * 1000 + 4000,
-      },
-      {
-        role: "user",
-        text: "What should I do about my last scan?",
-        at: now - 60 * 60 * 1000,
-      },
-      {
-        role: "bot",
-        text: "Your last check, La Bliss Skin Brightening Cream, is on Malaysia NPRA's recall list. Read the official notice and alert the people you shop for.",
-        at: now - 60 * 60 * 1000 + 4000,
-      },
-      {
-        role: "user",
-        text: "Alert me about cosmetics",
-        at: now - 45 * 60 * 1000,
-      },
-      {
-        role: "bot",
-        text: "I can watch a category for you. Choose one below.",
-        at: now - 45 * 60 * 1000 + 4000,
-      },
-      {
-        role: "user",
-        text: "What is an Evidence Passport?",
-        at: now - 20 * 60 * 1000,
-      },
-      {
-        role: "bot",
-        text: "An Evidence Passport is a hash-backed record of one product check. It shows the agency, the official notice and the snapshot it came from — not a guarantee that a product is safe.",
-        at: now - 20 * 60 * 1000 + 4000,
-      },
-    ];
-    prefs = {
-      ...prefs,
-      country: "MY",
-      category: "Cosmetic",
-      lang: "en-SG",
-      notify: false,
-      demo: true,
-      consent: { version: CONSENT_VERSION, counts: true, chat: true, at: now },
-    };
-    try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-      localStorage.setItem(SCANS_KEY, JSON.stringify(demoScans));
-      localStorage.setItem(ALERTS_KEY, JSON.stringify(demoAlerts));
-      localStorage.setItem(SHARES_KEY, JSON.stringify({
-        "SYNC-MY-007EBF7F7B07": { name: "La Bliss Skin Brightening Cream", count: 2, at: now - 60 * 60 * 1000 },
-        "SYNC-MY-01F16CA2A173": { name: "Sahaana Fairness Cream", count: 1, at: now - 25 * 60 * 60 * 1000 },
-        "SYNC-MY-02A42357CA97": { name: "Natasya Gold Krim Herba", count: 1, at: now - 4 * 60 * 60 * 1000 },
-        "SYNC-PH-0036C750AEF8": { name: "PUBLIC HEALTH ADVISORY ON US-FDA ANNOUNCEMENT ON EXTENSIVELY DRUG-RESISTANT SALMONELLA IN MORINGA POWDER", count: 1, at: now - 5 * 60 * 60 * 1000 },
-      }));
-      localStorage.setItem(CHAT_KEY, JSON.stringify(demoChat));
-      localStorage.setItem(MEMORY_KEY, JSON.stringify({
-        topics: { scan: 4, recall: 5, safety: 2, alert: 2, passport: 1 },
-        lastCategory: "Cosmetic",
-        updated: now - 20 * 60 * 1000,
-      }));
-    } catch {}
-    location.reload();
+    ensureModule("demo").then((m) => m?.loadDemoProfile()).catch(() => {});
   }
 
   function removeDemoProfile() {
-    prefs.demo = false;
-    savePrefs();
-    try {
-      localStorage.removeItem(SCANS_KEY);
-      localStorage.removeItem(ALERTS_KEY);
-      localStorage.removeItem(SHARES_KEY);
-      localStorage.removeItem(CHAT_KEY);
-      localStorage.removeItem(MEMORY_KEY);
-    } catch {}
-    location.reload();
+    ensureModule("demo").then((m) => m?.removeDemoProfile()).catch(() => {});
   }
 
   function renderDemoBanner() {
-    const banner = $("demo-banner");
-    if (!banner) return;
-    banner.hidden = !prefs.demo;
-    if (!prefs.demo) {
-      banner.replaceChildren();
-      return;
-    }
-    banner.replaceChildren();
-    const body = document.createElement("div");
-    body.className = "demo-banner__body";
-    const title = document.createElement("h2");
-    title.textContent = t("demo.bannerTitle", "Demo profile");
-    const text = document.createElement("p");
-    text.textContent = t(
-      "demo.bannerText",
-      "Sample history previews For you, assistant suggestions and search. Products are real official records; scan counts are illustrative."
-    );
-    body.append(title, text);
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "btn btn--secondary";
-    remove.textContent = t("demo.remove", "Remove demo");
-    remove.addEventListener("click", removeDemoProfile);
-    banner.append(body, remove);
+    const m = window.RRappModules.demo;
+    if (m) { m.renderDemoBanner(); return; }
+    if (prefs.demo) ensureModule("demo").then((mm) => mm?.renderDemoBanner()).catch(() => {});
   }
+
+  /* ---------- Lazy module context ---------- */
+
+  window.RRappCtx = {
+    $, t, fmt, icon, voiceLang, apiLang, categoryLabel, countryLabel, topValue,
+    consentCounts, consentChat, appendChat, clearChat, noteMemory, attachVoice,
+    openSheet, closeSheet, safeHttps, showToast, copyText, prepareImage,
+    renderChips, renderCatTiles, savePrefs,
+    CATEGORY_LABELS, CONSENT_VERSION, PREFS_KEY, SCANS_KEY, ALERTS_KEY, SHARES_KEY, CHAT_KEY, MEMORY_KEY, views,
+    get prefs() { return prefs; }, set prefs(v) { prefs = v; },
+    get scans() { return scans; }, set scans(v) { scans = v; },
+    get alerts() { return alerts; }, set alerts(v) { alerts = v; },
+    get chat() { return chat; }, set chat(v) { chat = v; },
+    get shares() { return shares; }, set shares(v) { shares = v; },
+    get memory() { return memory; }, set memory(v) { memory = v; },
+    get trending() { return trending; }, set trending(v) { trending = v; },
+    get trendingLoaded() { return trendingLoaded; }, set trendingLoaded(v) { trendingLoaded = v; },
+  };
 
   /* ---------- Boot ---------- */
 
@@ -3267,6 +2960,7 @@
   shares = loadShares();
   memory = loadMemory();
   window.RRi18n?.setLang(prefs.lang || "en-SG");
+  syncEasyRead();
   renderScans();
   syncAlerts();
   renderDemoBanner();
@@ -3276,12 +2970,7 @@
   loadMeta();
 
   const lastAlertCheck = Number(localStorage.getItem(ALERT_CHECK_KEY) || 0);
-  if (prefs.notify && Date.now() - lastAlertCheck > 6 * 60 * 60 * 1000) {
-    try {
-      localStorage.setItem(ALERT_CHECK_KEY, String(Date.now()));
-    } catch {}
-    setTimeout(() => checkSavedScans(false), 2500);
-  }
+  if (prefs.notify && Date.now() - lastAlertCheck > 6 * 60 * 60 * 1000) scheduleAlertCheck();
   startHero();
   maybeShowConsent();
 

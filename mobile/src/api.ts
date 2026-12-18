@@ -15,10 +15,19 @@ import { displayedSummary, summaryForLang, translationLabel, translationNotice, 
 
 const CACHE_RECALLS_KEY = "recallradar_mobile_recalls_v1";
 const CACHE_RECALLS_META_KEY = "recallradar_mobile_recalls_meta_v1";
+const CACHE_RECALLS_PAGES_KEY = "recallradar_mobile_recalls_pages_v1";
+const CACHE_RECALLS_MANIFEST_KEY = "recallradar_mobile_recalls_manifest_v1";
 const CACHE_SOURCE_HEALTH_KEY = "recallradar_mobile_source_health_v1";
+const RECALLS_PAGE_SIZE = 200;
+const recallPageKey = (index: number) => `${CACHE_RECALLS_KEY}_page_${index}`;
 
 export async function clearCachedRecalls(): Promise<void> {
-  await AsyncStorage.multiRemove([CACHE_RECALLS_KEY, CACHE_RECALLS_META_KEY]);
+  const keys = [CACHE_RECALLS_KEY, CACHE_RECALLS_META_KEY, CACHE_RECALLS_PAGES_KEY, CACHE_RECALLS_MANIFEST_KEY];
+  const pageCount = Number(await AsyncStorage.getItem(CACHE_RECALLS_PAGES_KEY));
+  if (Number.isFinite(pageCount) && pageCount > 0) {
+    for (let i = 0; i < pageCount; i++) keys.push(recallPageKey(i));
+  }
+  await AsyncStorage.multiRemove(keys);
 }
 
 export async function getCachedRecallsSavedAt(): Promise<number | null> {
@@ -63,17 +72,99 @@ export async function fetchSourceHealth(baseUrl: string): Promise<SourceHealthRe
   }
 }
 
+async function readCachedRecalls(): Promise<RecallRecord[] | null> {
+  const pagesRaw = await AsyncStorage.getItem(CACHE_RECALLS_PAGES_KEY);
+  if (pagesRaw !== null) {
+    const pageCount = Number(pagesRaw);
+    if (!Number.isFinite(pageCount) || pageCount < 0) return null;
+    const records: RecallRecord[] = [];
+    for (let i = 0; i < pageCount; i++) {
+      const raw = await AsyncStorage.getItem(recallPageKey(i));
+      if (raw === null) return null;
+      try {
+        const page = JSON.parse(raw) as RecallRecord[];
+        if (!Array.isArray(page)) return null;
+        records.push(...page);
+      } catch {
+        return null;
+      }
+    }
+    return records;
+  }
+  // Legacy single-blob cache from before paginated sync; migrated on next successful sync.
+  const legacy = await AsyncStorage.getItem(CACHE_RECALLS_KEY);
+  if (legacy === null) return null;
+  try {
+    const parsed = JSON.parse(legacy) as RecallRecord[];
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeCachedRecalls(records: RecallRecord[], manifestTag: string | null): Promise<void> {
+  const pageCount = Math.ceil(records.length / RECALLS_PAGE_SIZE);
+  const previousCount = Number(await AsyncStorage.getItem(CACHE_RECALLS_PAGES_KEY));
+  for (let i = 0; i < pageCount; i++) {
+    await AsyncStorage.setItem(
+      recallPageKey(i),
+      JSON.stringify(records.slice(i * RECALLS_PAGE_SIZE, (i + 1) * RECALLS_PAGE_SIZE))
+    );
+  }
+  // Count key commits the new cache; page keys without it are ignored by readers.
+  await AsyncStorage.setItem(CACHE_RECALLS_PAGES_KEY, String(pageCount));
+  await AsyncStorage.setItem(CACHE_RECALLS_META_KEY, String(Date.now()));
+  if (manifestTag) await AsyncStorage.setItem(CACHE_RECALLS_MANIFEST_KEY, manifestTag);
+  else await AsyncStorage.removeItem(CACHE_RECALLS_MANIFEST_KEY);
+  await AsyncStorage.removeItem(CACHE_RECALLS_KEY);
+  if (Number.isFinite(previousCount) && previousCount > pageCount) {
+    for (let i = pageCount; i < previousCount; i++) await AsyncStorage.removeItem(recallPageKey(i));
+  }
+}
+
+async function fetchRecallPages(baseUrl: string): Promise<RecallRecord[]> {
+  const all: RecallRecord[] = [];
+  let offset = 0;
+  let pages = 0;
+  for (;;) {
+    const res = await fetch(`${baseUrl}/api/recalls?limit=${RECALLS_PAGE_SIZE}&offset=${offset}`);
+    if (!res.ok) throw new Error("HTTP error");
+    const page: RecallRecord[] = await res.json();
+    if (!Array.isArray(page) || page.length === 0) break;
+    all.push(...page);
+    offset += page.length;
+    if (page.length < RECALLS_PAGE_SIZE || ++pages > 1000) break;
+  }
+  return all;
+}
+
 export async function fetchRecalls(baseUrl: string): Promise<RecallRecord[]> {
   try {
-    const res = await fetch(`${baseUrl}/api/recalls`);
-    if (!res.ok) throw new Error("HTTP error");
-    const data: RecallRecord[] = await res.json();
-    await AsyncStorage.setItem(CACHE_RECALLS_KEY, JSON.stringify(data));
-    await AsyncStorage.setItem(CACHE_RECALLS_META_KEY, String(Date.now()));
-    return data;
+    let manifestTag: string | null = null;
+    try {
+      const meta = await fetchMeta(baseUrl);
+      if (meta.manifest_id) manifestTag = `${meta.manifest_id}|${meta.record_count}`;
+    } catch {}
+    if (manifestTag && (await AsyncStorage.getItem(CACHE_RECALLS_MANIFEST_KEY)) === manifestTag) {
+      const cached = await readCachedRecalls();
+      if (cached) return cached;
+    }
+    let records = await fetchRecallPages(baseUrl);
+    if (manifestTag) {
+      // Registry may have rotated mid-sync; redo once against the new manifest.
+      try {
+        const meta = await fetchMeta(baseUrl);
+        if (meta.manifest_id && `${meta.manifest_id}|${meta.record_count}` !== manifestTag) {
+          records = await fetchRecallPages(baseUrl);
+          manifestTag = `${meta.manifest_id}|${meta.record_count}`;
+        }
+      } catch {}
+    }
+    await writeCachedRecalls(records, manifestTag);
+    return records;
   } catch {
-    const cached = await AsyncStorage.getItem(CACHE_RECALLS_KEY);
-    return cached ? JSON.parse(cached) : [];
+    const cached = await readCachedRecalls();
+    return cached ?? [];
   }
 }
 

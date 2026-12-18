@@ -5,6 +5,12 @@
 - **Concept Brief:** `concepts_brief.md` (design note, not in this repository)
 - **Audit Baseline:** `frontend_audit_report.md` (design note, not in this repository), [frontend/README.md](../../frontend/README.md), [frontend/monitor/README.md](../../frontend/monitor/README.md)
 
+> **Scope note (December 2026):** the shipped web interface is English, Malay
+> and Mandarin, and the country selector covers Singapore, Malaysia and the
+> Philippines. Sections below that specify five-language parity (`en`, `fil`,
+> `my`, `ms`, `th`) are a target design, not current behaviour; Mandarin (`zh`)
+> shipped after this document was written.
+
 ---
 
 ## 1. Overview & Goals

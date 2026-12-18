@@ -29,7 +29,7 @@ The model output is a **proposal only**. `src/matcher.rs` and `src/registry.rs` 
 
 ## Languages
 
-The prompt requests literal label text. The UI supports English, Filipino, Burmese, Malay, and Thai; one clean synthetic image and three real food-pack photos passed for product-name retrieval and reg/batch abstention, but medicine/cosmetic recall labels, blur/glare, and non-Latin script quality are not yet measured.
+The prompt requests literal label text. The web interface ships in English, Malay and Mandarin; recall records can carry Burmese, Thai and Filipino summaries, with English fallback when a reviewed translation is missing; one clean synthetic image and three real food-pack photos passed for product-name retrieval and reg/batch abstention, but medicine/cosmetic recall labels, blur/glare, and non-Latin script quality are not yet measured.
 
 ## Known failure modes
 

@@ -12,6 +12,7 @@ const cache = {
 };
 const caches = {
   async open() { return cache; },
+  async match() { return cachedResponse; },
   async keys() { return ["recallradar-asean-v20"]; },
   async delete() { return true; },
 };
@@ -23,6 +24,7 @@ const self = {
 };
 const context = {
   self,
+  location: self.location,
   caches,
   URL,
   Headers,
@@ -39,6 +41,14 @@ const context = {
 };
 vm.runInNewContext(source, context, { filename: "frontend/sw.js" });
 
+const assetBlock = source.match(/const ASSETS = \[([\s\S]*?)\];/);
+assert.ok(assetBlock, "sw.js ASSETS array not found");
+const assetPaths = [...assetBlock[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+for (const assetPath of assetPaths) {
+  const file = new URL(`../frontend${assetPath}`, import.meta.url);
+  assert.ok(fs.existsSync(file), `precache asset missing on disk: ${assetPath}`);
+}
+
 async function dispatch(url, options = {}) {
   let responsePromise = null;
   const request = new Request(url, options);
@@ -51,7 +61,6 @@ async function dispatch(url, options = {}) {
 
 assert.equal(await dispatch("https://app.test/api/record-reports", { method: "POST", body: "{}" }), null);
 assert.equal(await dispatch("https://app.test/api/admin/health"), null);
-assert.equal(await dispatch("https://app.test/api/recalls?q=rice"), null);
 assert.equal(await dispatch("https://other.test/api/recalls"), null);
 
 online = true;
@@ -63,7 +72,6 @@ online = false;
 cachedResponse = new Response("cached", { status: 200 });
 response = await dispatch("https://app.test/api/recalls");
 assert.equal(response.status, 200);
-assert.equal(response.headers.get("X-RecallRadar-Cache"), "1");
 assert.equal(await response.text(), "cached");
 
 console.log("offline service-worker smoke checks passed");

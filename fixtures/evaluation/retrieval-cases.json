@@ -1,0 +1,31 @@
+{
+  "note": "Synthetic/small retrieval evaluation over the 6-record demo registry. Measures lexical retrieval grounding for AI helpers, not model answer quality.",
+  "records": "data/asean_recalls.json",
+  "cases": [
+    {"case_id": "exact_name_en", "query": "Is GlowPure Whitening Night Cream recalled?", "expected_any": ["PMAS-2026-MY-001"]},
+    {"case_id": "partial_name_ms", "query": "krim malam GlowPure", "expected_any": ["PMAS-2026-MY-001"]},
+    {"case_id": "brand_typo_en", "query": "GlowPurr Whitening Night Cream", "expected_any": ["PMAS-2026-MY-001"]},
+    {"case_id": "hazard_mercury_en", "query": "which product contains mercury", "expected_any": ["PMAS-2026-MY-001"]},
+    {"case_id": "hazard_tadalafil_en", "query": "undeclared tadalafil honey supplement", "expected_any": ["PMAS-2026-SG-008"]},
+    {"case_id": "hazard_sibutramine_typo", "query": "sibutramin coffee", "expected_any": ["PMAS-2026-SG-005"]},
+    {"case_id": "category_cosmetics_en", "query": "which cosmetics contain banned substances", "expected_any": ["PMAS-2026-MY-001", "PMAS-2026-PH-004"]},
+    {"case_id": "category_food_babies", "query": "food recalls for babies", "expected_any": ["PMAS-2026-PH-003"]},
+    {"case_id": "agency_singapore", "query": "Singapore HSA recalls", "expected_any": ["PMAS-2026-SG-005", "PMAS-2026-SG-008"]},
+    {"case_id": "hazard_mercury_ms", "query": "produk mengandungi merkuri", "expected_any": ["PMAS-2026-MY-001"]},
+    {"case_id": "hazard_phenylbutazone_ms", "query": "kapsul tradisional fenilbutazon", "expected_any": ["PMAS-2026-MY-007"]},
+    {"case_id": "hazard_mercury_th", "query": "ครีม ผสม ปรอท", "expected_any": ["PMAS-2026-MY-001"]},
+    {"case_id": "hazard_tadalafil_th", "query": "ทาดาลาฟิล น้ำผึ้ง", "expected_any": ["PMAS-2026-SG-008"]},
+    {"case_id": "category_cosmetics_th", "query": "เครื่องสำอาง", "expected_any": ["PMAS-2026-MY-001", "PMAS-2026-PH-004"]},
+    {"case_id": "category_cosmetics_zh_hazard", "query": "化妆品 汞", "expected_any": ["PMAS-2026-MY-001"]},
+    {"case_id": "category_food_zh", "query": "食品 召回", "expected_any": ["PMAS-2026-PH-003", "PMAS-2026-SG-005", "PMAS-2026-SG-008"]},
+    {"case_id": "registration", "query": "NOT230104567K", "expected_any": ["PMAS-2026-MY-001"]},
+    {"case_id": "batch", "query": "B2604A", "expected_any": ["PMAS-2026-MY-001"]},
+    {"case_id": "name_snippet", "query": "Rejuvenating Facial Toner", "expected_any": ["PMAS-2026-PH-004"]},
+    {"case_id": "name_typo", "query": "VitaKids Infant Milk Formla", "expected_any": ["PMAS-2026-PH-003"]},
+    {"case_id": "hazard_hydroquinone", "query": "hydroquinone and tretinoin toner", "expected_any": ["PMAS-2026-PH-004"]},
+    {"case_id": "hazard_cronobacter", "query": "cronobacter infant formula", "expected_any": ["PMAS-2026-PH-003"]},
+    {"case_id": "hazard_phenylbutazone_en", "query": "phenylbutazone capsule", "expected_any": ["PMAS-2026-MY-007"]},
+    {"case_id": "brand_energy", "query": "pure honey energy", "expected_any": ["PMAS-2026-SG-008"]},
+    {"case_id": "name_slimfast", "query": "slimfast detox coffee", "expected_any": ["PMAS-2026-SG-005"]}
+  ]
+}

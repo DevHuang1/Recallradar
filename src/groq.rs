@@ -37,6 +37,7 @@ fn lang_name(code: &str) -> &'static str {
         "ms" => "Malay (Bahasa Melayu)",
         "th" => "Thai",
         "fil" => "Filipino (Tagalog)",
+        "zh" => "Mandarin Chinese (Simplified)",
         _ => "English",
     }
 }

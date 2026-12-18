@@ -1,0 +1,17 @@
+{
+  "suite": "retrieval-evaluation",
+  "fixture": "fixtures/evaluation/retrieval-cases.json",
+  "records": "data/asean_recalls.json",
+  "cases": 25,
+  "baseline_before_upgrade": {
+    "top1": "13/25",
+    "hit_at_5": "13/25"
+  },
+  "current": {
+    "top1": "25/25",
+    "hit_at_5": "25/25",
+    "misses": []
+  },
+  "command": "cargo test --locked retrieval_evaluation_fixture -- --nocapture",
+  "note": "Lexical grounding retrieval over the 6-record demo registry (English, Malay, Thai, Chinese, hazard/category/agency/ID queries). Measures whether the expected record reaches the model context, not model answer accuracy."
+}

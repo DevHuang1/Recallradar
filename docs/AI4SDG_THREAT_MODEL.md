@@ -6,9 +6,9 @@ This document records the current security and safety threat model for the repos
 
 ## Scope and assumptions
 
-The scope is the static web PWA, the Expo iOS/Android client, the Rust/Axum API, the local JSON-backed registry and report stores, the configured source-sync process, and the optional bot/webhook integrations. The current pilot is limited to recall lookup, source inspection, label review, local household data, and optional issue/outcome reports.
+The scope is the static web PWA, the Rust/Axum API, the local JSON-backed registry and report stores, the configured source-sync process, and the optional bot/webhook integrations. Mobile apps (iPhone/Android/iOS) are out of scope for now; `mobile/` is retained as an inactive Expo prototype. The current pilot is limited to recall lookup, source inspection, label review, local household data, and optional issue/outcome reports.
 
-The system must not be treated as an emergency dispatch service, official regulatory certification, diagnosis or treatment system, or proof that a product is safe when no match is found. Live source completeness, partner agreements, deployment isolation, backups, monitoring, and mobile store controls remain release gates rather than assumptions in this model.
+The system must not be treated as an emergency dispatch service, official regulatory certification, diagnosis or treatment system, or proof that a product is safe when no match is found. Live source completeness, partner agreements, deployment isolation, backups, and monitoring remain release gates rather than assumptions in this model.
 
 ## Assets and security properties
 
@@ -19,18 +19,18 @@ The system must not be treated as an emergency dispatch service, official regula
 | Admin actions and review state | Authorization, auditability, non-repudiation | Admin API and security/release owner |
 | Community record/outcome reports | Minimization, integrity, bounded retention | API JSON stores and privacy owner |
 | Integration credentials and admin token | Confidentiality and rotation | Server environment/secrets owner |
-| Web/mobile cached data | User control, bounded retention, no false freshness | Browser storage and device owner |
-| Safety boundary and uncertainty wording | Integrity and availability | Reviewed web/mobile content |
+| Web cached data | User control, bounded retention, no false freshness | Browser storage and device owner |
+| Safety boundary and uncertainty wording | Integrity and availability | Reviewed web content |
 | API availability and source freshness | Availability and truthful status | Operations/data owner |
 
 ## Trust boundaries and flows
 
-1. **Public client to API.** Web and mobile clients send label, match, chat, scan, and report requests. Inputs are untrusted, can be replayed, and may contain sensitive household or product context.
+1. **Public client to API.** Web clients send label, match, chat, scan, and report requests. Inputs are untrusted, can be replayed, and may contain sensitive household or product context.
 2. **API to local persistence.** The server reads the registry and writes report/admin JSON files. File writes must be atomic; malformed or partial state must not be published as a valid snapshot.
 3. **Source-sync process to registry.** External agency content crosses into the server through source-specific parsing. Parser failure, schema drift, empty output, or unexpected source changes must fail closed and retain the last known-good state.
 4. **Admin client to protected API.** Administrative reads and writes cross an authorization boundary. The current shared admin token is a bounded pilot control, not a substitute for RBAC, identity, rotation, or audit evidence.
 5. **Server to optional AI and bot integrations.** Text or extracted fields may leave the server for configured integrations. Credentials remain server-side; integration availability or model output must not override official source evidence or safety boundaries.
-6. **Client to device storage.** Cached registry data, preferences, household records, and queued reports may persist on a browser or mobile device. The user must be able to understand and remove local data; no closed-app delivery promise is made.
+6. **Client to device storage.** Cached registry data, preferences, household records, and queued reports may persist in browser storage on the user's device. The user must be able to understand and remove local data; no closed-app delivery promise is made.
 
 ## Threat scenarios and mitigations
 
@@ -43,7 +43,7 @@ The system must not be treated as an emergency dispatch service, official regula
 | Malicious or duplicate community reports | Storage abuse, moderation burden, polluted signals | Structured fields, bounded bodies, atomic writes, report concurrency limits | Idempotency, retention/deletion policy, moderation ownership, abuse monitoring |
 | Sensitive data in logs, integrations, or reports | Privacy or safety harm | Minimized public health/bot responses, no privileged client secrets, explicit pilot scope | Data inventory, redaction tests, provider contracts, retention and deletion evidence |
 | Client cache or queue replay | Duplicate submission or stale interpretation | Offline uncertainty wording and client queue behavior | Full cold-start/reconnect/quota/migration tests and server-side deduplication evidence |
-| Browser or mobile compromise | Local data exposure or unsafe API calls | HTTPS production requirement, security headers, permission-denial fallback | Threat-led mobile review, privacy manifests, secure storage decision, dependency review |
+| Browser compromise | Local data exposure or unsafe API calls | HTTPS production requirement, security headers, permission-denial fallback | Threat-led browser review, dependency review |
 | Webhook spoofing or replay | False partner events or operational disruption | Integrations remain optional and server-configured | Signature verification, replay protection, endpoint-specific authentication and tests |
 | Cross-tenant or cross-country data leakage during expansion | Incorrect source or policy shown to users | Current deployment is a bounded single pilot scope | Tenant isolation, residency controls, authorization matrix, partner/legal review |
 
@@ -61,8 +61,8 @@ The system must not be treated as an emergency dispatch service, official regula
 ## Minimum evidence before pilot expansion
 
 1. A named security/privacy owner reviews this model against the deployed topology and data inventory.
-2. Tests cover authorization failures, request-size and concurrency behavior, report replay/deduplication, redaction, malformed source input, and secret absence from web/mobile bundles.
-3. A dependency review, threat-led mobile review, and documented admin-token rotation procedure are complete.
+2. Tests cover authorization failures, request-size and concurrency behavior, report replay/deduplication, redaction, malformed source input, and secret absence from web bundles.
+3. A dependency review and documented admin-token rotation procedure are complete.
 4. AI and webhook integrations have provider-specific data-flow, authentication, replay, and failure-mode tests before being enabled.
 5. Findings have an owner, severity, mitigation, and due date; unresolved high-severity findings block expansion.
 

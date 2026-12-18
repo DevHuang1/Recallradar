@@ -227,6 +227,8 @@ evidence.
 
 ### Mobile explanation and notice-intake draft (2026-12-16)
 
+> Historical note: mobile apps (iPhone/Android/iOS) are out of scope for now. The Expo work recorded here is retained as evaluation history only.
+
 - The Expo mobile result screen now requests `/api/explain` for every verdict,
   renders the three plain-language bullets with an AI/fallback provenance line,
   includes them in Read Aloud, and displays claim-check provenance.

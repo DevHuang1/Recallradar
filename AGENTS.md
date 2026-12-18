@@ -7,7 +7,8 @@ when editing code. If you change commands or architecture, update both.
 ## 1. What this is
 
 A public-good civic suite for ASEAN, submitted to the **UNDP & Tencent Youth
-AI4SDGs Impact Challenge** (deadline 31 Dec 2026). Four deployables, one repo:
+AI4SDGs Impact Challenge** (deadline 31 Dec 2026). Three active deployables, one
+repo:
 
 - `frontend/` — zero-build static PWA served by the Rust server. Three citizen
   apps (RecallRadar, Heat & haze, Food prices & floods) plus Source Health,
@@ -16,7 +17,9 @@ AI4SDGs Impact Challenge** (deadline 31 Dec 2026). Four deployables, one repo:
   matching, passports, corrections, bots.
 - `scrapers/` + `scripts/` — Python ingestion, immutable snapshots, manifests,
   replay, audit bundles.
-- `mobile/` — Expo / React Native client for the same flows.
+- `mobile/` — inactive Expo / React Native prototype retained in-tree. iPhone,
+  Android and iOS apps are **out of scope for now**; do not add mobile parity
+  work unless scope is reopened.
 
 Product thesis: every citizen-facing answer must trace to an official source, a
 snapshot, a parser version and a manifest hash — and must still work offline.
@@ -86,12 +89,6 @@ python3 -m venv .venv && .venv/bin/pip install jsonschema
 node --test frontend/tests/heat.test.mjs  # heat/haze model
 ```
 
-Mobile:
-
-```bash
-cd mobile && npm install && npx expo start
-```
-
 ## 4. Repo map
 
 | Path | Role |
@@ -128,7 +125,6 @@ cd mobile && npm install && npx expo start
 | `frontend/heat/*`, `frontend/escalation*`, `frontend/translation-status.mjs` | `node --test frontend/tests/heat.test.mjs frontend/tests/escalation.test.mjs frontend/tests/translation-status.test.mjs frontend/tests/heat-official-links.test.mjs` |
 | `frontend/sw.js` or shell assets | bump `CACHE_NAME` monotonically, update `CORE_ASSETS`, hard-reload test |
 | `frontend/*.html` | check metadata, relative links, and a mobile-width render |
-| `mobile/**` | `cd mobile && npm run typecheck && npm test`, then `npx expo start` and smoke-test on a device/simulator |
 | `docs/**`, `README.md` | relative links only; no absolute local paths |
 
 CI runs four jobs: `rust`, `contracts-and-benchmarks`, `offline-demo`,
@@ -161,14 +157,16 @@ CI runs four jobs: `rust`, `contracts-and-benchmarks`, `offline-demo`,
   no new runtime dependencies; defer non-critical work.
 - **Accessible by default.** Large text, dark mode, screen readers, focus
   management, no colour-only signals.
-- **Four languages, English fallback.** `en`, `fil`, `ms`, `th`; never ship
-  a missing key without a fallback. (Burmese dicts remain in code, dormant.)
+- **English, Malay and Mandarin interface, English fallback.** `ms` and `zh`
+  are the active web UI dictionaries (`th` stays in code, dormant). Record
+  summaries may carry Burmese and Thai. Never ship a missing key without a fallback.
 - **Plain language.** Short sentences, no jargon, no hedging that hides a hazard.
 - **Shareable.** Any page a user forwards should stand alone and preview
   correctly — the forward is the distribution channel.
 
 ## 8. Known gaps (Dec 2026)
 
+- Mobile apps (iPhone, Android, iOS) are out of scope for now; `mobile/` is an inactive prototype.
 - `frontend/app.js` is a single ~95 KB file with no automated coverage.
 - `?v=` cache-busting strings drift between `recall.html` and `sw.js`.
 - `frontend/heat/` is plain-language English; translation review is pending.

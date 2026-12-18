@@ -148,11 +148,19 @@ fn unverified_summary(lang: &str) -> &'static str {
         "ms" => "Tiada penarikan balik aktif ditemui dalam pendaftaran ASEAN yang disegerakkan. Ketiadaan dalam senarai ini tidak menjamin keselamatan atau ketulenan produk.",
         "th" => "ไม่พบการเรียกคืนที่ยังใช้งานอยู่ในฐานข้อมูลอาเซียนที่เชื่อมต่อ ทั้งนี้การไม่พบในรายการไม่ได้รับประกันว่าสินค้าปลอดภัยหรือเป็นของแท้",
         "fil" => "Walang aktibong recall na nahanap sa mga naka-sync na tala ng ASEAN. Ang kawalan sa listahan ay hindi garantiya na ligtas o tunay ang produkto.",
+        "zh" => "在已同步的东盟登记册中未发现有效召回记录。名单中没有记录并不保证产品安全或为正品。",
         _ => "No active recall found in synced ASEAN registries. Absence from these lists does not guarantee product safety or authenticity.",
     }
 }
 
-fn unverified_steps() -> Vec<String> {
+fn unverified_steps(lang: &str) -> Vec<String> {
+    if lang == "zh" {
+        return vec![
+            "请在所在国家的药品监管机构网站上直接核对注册编号。".to_string(),
+            "使用前检查包装封口、有效期和批号印刷质量。".to_string(),
+            "如果对药品或化妆品有疑问，请咨询注册药剂师或诊所。".to_string(),
+        ];
+    }
     vec![
         "Verify the registration number directly on your national FDA portal.".to_string(),
         "Inspect packaging seal, expiry date, and batch print quality before use.".to_string(),
@@ -191,7 +199,7 @@ pub fn match_against_registry(input: &ScanInput, records: &[RecallRecord]) -> Ma
             matched_record: None,
             extracted_input: input.clone(),
             plain_language_summary: unverified_summary(lang).to_string(),
-            reporting_steps: unverified_steps(),
+            reporting_steps: unverified_steps(lang),
             manifest_id: None,
             evidence_record_ids: vec![],
         };
@@ -344,7 +352,7 @@ pub fn match_against_registry(input: &ScanInput, records: &[RecallRecord]) -> Ma
             matched_record: None,
             extracted_input: input.clone(),
             plain_language_summary: unverified_summary(lang).to_string(),
-            reporting_steps: unverified_steps(),
+            reporting_steps: unverified_steps(lang),
             manifest_id: None,
             evidence_record_ids: vec![],
         }
@@ -407,5 +415,24 @@ mod tests {
         assert!(res.final_score < THRESHOLD_AMBER);
         assert!(res.matched_record.is_none());
         assert!(res.verdict_label.contains("Unverified"));
+    }
+
+    #[test]
+    fn unverified_summary_and_steps_are_localized_for_mandarin() {
+        let records = load_seed_records();
+        let input = ScanInput {
+            product_name: Some("Mandarin Locale Test Product".to_string()),
+            registration_no: Some("ZH-000001".to_string()),
+            batch_no: Some("ZH0001".to_string()),
+            lang: Some("zh".to_string()),
+        };
+        let res = match_against_registry(&input, &records);
+        assert_eq!(res.verdict, VerdictLevel::SlateGray);
+        assert!(res.plain_language_summary.contains("未发现"));
+        assert!(res.plain_language_summary.contains("不保证产品安全"));
+        assert!(res
+            .reporting_steps
+            .iter()
+            .any(|step| step.contains("注册编号")));
     }
 }

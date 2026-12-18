@@ -11,11 +11,18 @@ use std::collections::HashSet;
 
 use crate::models::RecallRecord;
 
+fn is_script_mark(ch: char) -> bool {
+    let c = ch as u32;
+    (0x0300..=0x036F).contains(&c)
+        || (0x0E31..=0x0E3A).contains(&c)
+        || (0x0E47..=0x0E4E).contains(&c)
+}
+
 fn normalize_text(input: &str) -> String {
     let mut out = String::new();
     let mut needs_space = false;
     for ch in input.chars() {
-        if ch.is_alphanumeric() {
+        if ch.is_alphanumeric() || is_script_mark(ch) {
             if needs_space && !out.is_empty() {
                 out.push(' ');
             }
@@ -217,30 +224,328 @@ fn is_stopword(token: &str) -> bool {
     )
 }
 
+fn is_cjk(ch: char) -> bool {
+    matches!(ch as u32, 0x3400..=0x4DBF | 0x4E00..=0x9FFF)
+}
+
+fn is_thai(ch: char) -> bool {
+    matches!(ch as u32, 0x0E00..=0x0E7F)
+}
+
+fn is_cjk_stop_char(ch: char) -> bool {
+    matches!(
+        ch,
+        '的' | '了'
+            | '和'
+            | '在'
+            | '是'
+            | '有'
+            | '与'
+            | '及'
+            | '或'
+            | '中'
+            | '对'
+            | '为'
+            | '不'
+            | '吗'
+            | '呢'
+            | '我'
+            | '你'
+            | '他'
+            | '她'
+            | '它'
+            | '们'
+            | '这'
+            | '那'
+            | '哪'
+            | '个'
+    )
+}
+
+fn push_token(seen: &mut HashSet<String>, out: &mut Vec<String>, token: &str) {
+    if !token.is_empty() && !is_stopword(token) && seen.insert(token.to_string()) {
+        out.push(token.to_string());
+    }
+}
+
 fn tokens(input: &str) -> Vec<String> {
     let mut seen = HashSet::new();
     let mut out = Vec::new();
-    for token in normalize_text(input).split_whitespace() {
-        let meaningful = token.chars().count() >= 3 || token.chars().any(|ch| ch.is_ascii_digit());
-        if meaningful && !is_stopword(token) && seen.insert(token.to_string()) {
-            out.push(token.to_string());
+    for word in normalize_text(input).split_whitespace() {
+        let chars: Vec<char> = word.chars().collect();
+        let mut index = 0usize;
+        while index < chars.len() {
+            let ch = chars[index];
+            if is_cjk(ch) {
+                let start = index;
+                while index < chars.len() && is_cjk(chars[index]) {
+                    index += 1;
+                }
+                let run = &chars[start..index];
+                if run.len() == 1 {
+                    if !is_cjk_stop_char(run[0]) {
+                        push_token(&mut seen, &mut out, &run[0].to_string());
+                    }
+                } else {
+                    for pair in run.windows(2) {
+                        push_token(&mut seen, &mut out, &pair.iter().collect::<String>());
+                    }
+                    for c in run {
+                        if !is_cjk_stop_char(*c) {
+                            push_token(&mut seen, &mut out, &c.to_string());
+                        }
+                    }
+                }
+            } else if is_thai(ch) || is_script_mark(ch) {
+                let start = index;
+                while index < chars.len() && (is_thai(chars[index]) || is_script_mark(chars[index]))
+                {
+                    index += 1;
+                }
+                let run = &chars[start..index];
+                if run.len() <= 2 {
+                    push_token(&mut seen, &mut out, &run.iter().collect::<String>());
+                } else {
+                    for pair in run.windows(2) {
+                        push_token(&mut seen, &mut out, &pair.iter().collect::<String>());
+                    }
+                    if run.len() <= 6 {
+                        push_token(&mut seen, &mut out, &run.iter().collect::<String>());
+                    }
+                }
+            } else {
+                let start = index;
+                while index < chars.len()
+                    && !is_cjk(chars[index])
+                    && !is_thai(chars[index])
+                    && !is_script_mark(chars[index])
+                {
+                    index += 1;
+                }
+                let token: String = chars[start..index].iter().collect();
+                let meaningful =
+                    token.chars().count() >= 3 || token.chars().any(|c| c.is_ascii_digit());
+                if meaningful {
+                    push_token(&mut seen, &mut out, &token);
+                }
+            }
         }
     }
     out
+}
+
+const CATEGORY_ALIASES: &[(&str, &[&str])] = &[
+    (
+        "medicine",
+        &[
+            "medicine",
+            "medicines",
+            "drug",
+            "drugs",
+            "ubat",
+            "gamot",
+            "药",
+            "药品",
+            "药物",
+            "ยา",
+        ],
+    ),
+    (
+        "food",
+        &[
+            "food",
+            "foods",
+            "makanan",
+            "pagkain",
+            "食品",
+            "食物",
+            "อาหาร",
+        ],
+    ),
+    (
+        "cosmetic",
+        &[
+            "cosmetic",
+            "cosmetics",
+            "kosmetik",
+            "kosmetiko",
+            "化妆品",
+            "美容",
+            "เครื่องสำอาง",
+        ],
+    ),
+    (
+        "medical device",
+        &[
+            "medical device",
+            "medical devices",
+            "device",
+            "devices",
+            "peranti",
+            "医疗器械",
+            "อุปกรณ์การแพทย์",
+        ],
+    ),
+];
+
+const HAZARD_ALIASES: &[(&str, &[&str])] = &[
+    ("mercury", &["mercury", "merkuri", "水银", "汞", "ปรอท"]),
+    ("tretinoin", &["tretinoin", "维a酸", "เตรติโนอิน"]),
+    (
+        "hydroquinone",
+        &["hydroquinone", "hidrokuinon", "对苯二酚", "ไฮโดรควิโนน"],
+    ),
+    (
+        "sibutramine",
+        &["sibutramine", "sibutramina", "西布曲明", "ไซบูทรามีน"],
+    ),
+    (
+        "phenylbutazone",
+        &["phenylbutazone", "fenilbutazon", "保泰松", "เฟนิลบิวทาโซน"],
+    ),
+    ("tadalafil", &["tadalafil", "他达拉非", "ทาดาลาฟิล"]),
+    (
+        "cronobacter",
+        &["cronobacter", "克罗诺杆菌", "ครอโนแบคเตอร์"],
+    ),
+];
+
+fn alias_present(normalized: &str, alias: &str) -> bool {
+    let alias_norm = normalize_text(alias);
+    if alias_norm.is_empty() {
+        return false;
+    }
+    if alias_norm.chars().any(|c| !c.is_ascii()) {
+        return normalized.contains(&alias_norm);
+    }
+    normalized.split_whitespace().any(|word| word == alias_norm)
+}
+
+fn category_hints(normalized: &str) -> HashSet<&'static str> {
+    let mut out = HashSet::new();
+    for (canonical, aliases) in CATEGORY_ALIASES {
+        if aliases.iter().any(|alias| alias_present(normalized, alias)) {
+            out.insert(*canonical);
+        }
+    }
+    out
+}
+
+fn hazard_hints(normalized: &str) -> HashSet<&'static str> {
+    let mut out = HashSet::new();
+    for (canonical, aliases) in HAZARD_ALIASES {
+        if aliases.iter().any(|alias| alias_present(normalized, alias)) {
+            out.insert(*canonical);
+        }
+    }
+    out
+}
+
+fn record_category_key(record_category: &str) -> Option<&'static str> {
+    let norm = normalize_text(record_category);
+    for (canonical, _) in CATEGORY_ALIASES {
+        if canonical.split_whitespace().all(|word| {
+            norm.split_whitespace()
+                .any(|part| part == word || part.starts_with(word))
+        }) {
+            return Some(*canonical);
+        }
+    }
+    None
+}
+
+fn levenshtein(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    if a.is_empty() {
+        return b.len();
+    }
+    if b.is_empty() {
+        return a.len();
+    }
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.iter().enumerate() {
+        let mut cur = vec![i + 1; b.len() + 1];
+        for (j, cb) in b.iter().enumerate() {
+            let cost = usize::from(ca != cb);
+            cur[j + 1] = (prev[j + 1] + 1).min(cur[j] + 1).min(prev[j] + cost);
+        }
+        prev = cur;
+    }
+    prev[b.len()]
+}
+
+fn is_latin_token(value: &str) -> bool {
+    value.chars().all(|ch| ch.is_ascii_alphanumeric())
+}
+
+fn token_match(query_token: &str, target: &str) -> f64 {
+    if query_token == target {
+        return 1.0;
+    }
+    let qn = query_token.chars().count();
+    let tn = target.chars().count();
+    if qn < 3 || tn < 3 {
+        return 0.0;
+    }
+    if qn >= 4 && tn >= 4 && (target.contains(query_token) || query_token.contains(target)) {
+        return 0.6;
+    }
+    if qn >= 4
+        && tn >= 4
+        && is_latin_token(query_token)
+        && is_latin_token(target)
+        && qn.max(tn) - qn.min(tn) <= 2
+    {
+        let max = if qn.max(tn) >= 7 { 2 } else { 1 };
+        if levenshtein(query_token, target) <= max {
+            return 0.75;
+        }
+    }
+    if !is_latin_token(query_token) && target.contains(query_token) {
+        return 0.6;
+    }
+    0.0
+}
+
+fn best_token_match(query_tokens: &[String], target_tokens: &HashSet<String>) -> (f64, usize) {
+    let mut score = 0.0;
+    let mut matched = 0usize;
+    for token in query_tokens {
+        let mut best = 0.0f64;
+        for target in target_tokens {
+            let similarity = token_match(token, target);
+            if similarity > best {
+                best = similarity;
+            }
+        }
+        if best > 0.0 {
+            score += best;
+            matched += 1;
+        }
+    }
+    (score, matched)
 }
 
 struct Query {
     normalized: String,
     alnum_upper: String,
     tokens: Vec<String>,
+    category_hints: HashSet<&'static str>,
+    hazard_hints: HashSet<&'static str>,
+    has_non_ascii: bool,
 }
 
 impl Query {
     fn new(text: &str) -> Self {
+        let normalized = normalize_text(text);
         Self {
-            normalized: normalize_text(text),
+            category_hints: category_hints(&normalized),
+            hazard_hints: hazard_hints(&normalized),
+            has_non_ascii: normalized.chars().any(|ch| !ch.is_ascii()),
             alnum_upper: normalize_id(text),
             tokens: tokens(text),
+            normalized,
         }
     }
 }
@@ -270,17 +575,52 @@ fn score_record(record: &RecallRecord, query: &Query) -> f64 {
 
     let name_tokens: HashSet<String> = tokens(&record.product_name).into_iter().collect();
     let brand_tokens: HashSet<String> = tokens(&record.brand).into_iter().collect();
-    let mut matched_name_tokens = 0usize;
-    for token in &query.tokens {
-        if name_tokens.contains(token) {
-            score += 5.0;
-            matched_name_tokens += 1;
-        } else if brand_tokens.contains(token) {
-            score += 2.0;
+    let (name_score, matched_name) = best_token_match(&query.tokens, &name_tokens);
+    score += name_score * 6.0;
+    if matched_name >= 2 {
+        score += matched_name as f64 * 1.5;
+    }
+    let (brand_score, _) = best_token_match(&query.tokens, &brand_tokens);
+    score += brand_score * 2.5;
+
+    let agency_tokens: HashSet<String> = tokens(&record.agency).into_iter().collect();
+    let (agency_score, _) = best_token_match(&query.tokens, &agency_tokens);
+    score += agency_score * 2.0;
+
+    let hazard_keys = hazard_hints(&normalize_text(&record.hazard_substance));
+    let hazard_alias_matches = query
+        .hazard_hints
+        .iter()
+        .filter(|key| hazard_keys.contains(*key))
+        .count();
+    if hazard_alias_matches > 0 {
+        score += 12.0 + (hazard_alias_matches.saturating_sub(1) as f64) * 4.0;
+    }
+    let hazard_tokens: HashSet<String> = tokens(&record.hazard_substance).into_iter().collect();
+    let (hazard_score, _) = best_token_match(&query.tokens, &hazard_tokens);
+    score += hazard_score * 5.0;
+
+    if let Some(category) = record_category_key(&record.category) {
+        if query.category_hints.contains(category) {
+            score += 6.0;
         }
     }
-    if matched_name_tokens >= 2 {
-        score += matched_name_tokens as f64 * 1.5;
+    let category_tokens: HashSet<String> = tokens(&record.category).into_iter().collect();
+    let (category_score, _) = best_token_match(&query.tokens, &category_tokens);
+    score += category_score * 2.5;
+
+    // Summary fields help multilingual queries and non-name questions, while
+    // staying out of the hot path for direct product-name matches.
+    if score == 0.0 || matched_name == 0 || query.has_non_ascii {
+        let summary = &record.plain_language_summary;
+        let mut summary_tokens: HashSet<String> = HashSet::new();
+        for text in [&summary.en, &summary.ms, &summary.th, &summary.fil] {
+            if !text.is_empty() {
+                summary_tokens.extend(tokens(text));
+            }
+        }
+        let (summary_score, _) = best_token_match(&query.tokens, &summary_tokens);
+        score += summary_score.min(6.0) * 1.5;
     }
 
     score
@@ -516,6 +856,59 @@ mod tests {
             format!("{filler} Warning: La Bliss Skin Brightening Cream contains Tretinoin.");
         let hits = relevant_records_for_text(&rows, &claim, 5);
         assert_eq!(hits.first().map(|r| r.id.as_str()), Some("A"));
+    }
+
+    #[test]
+    fn retrieval_evaluation_fixture() {
+        let raw_records =
+            std::fs::read_to_string("data/asean_recalls.json").expect("data/asean_recalls.json");
+        let records: Vec<RecallRecord> = serde_json::from_str(&raw_records).expect("parse records");
+        let raw_cases = std::fs::read_to_string("fixtures/evaluation/retrieval-cases.json")
+            .expect("retrieval-cases.json");
+        let fixture: serde_json::Value = serde_json::from_str(&raw_cases).expect("parse fixture");
+        let cases = fixture["cases"].as_array().expect("cases array");
+        let mut top1 = 0usize;
+        let mut hit5 = 0usize;
+        let mut misses = Vec::new();
+        for case in cases {
+            let query = case["query"].as_str().unwrap_or("");
+            let expected: Vec<&str> = case["expected_any"]
+                .as_array()
+                .map(|items| items.iter().filter_map(|v| v.as_str()).collect())
+                .unwrap_or_default();
+            let hits = relevant_records_for_text(&records, query, 5);
+            if hits
+                .first()
+                .is_some_and(|record| expected.contains(&record.id.as_str()))
+            {
+                top1 += 1;
+            }
+            if hits
+                .iter()
+                .any(|record| expected.contains(&record.id.as_str()))
+            {
+                hit5 += 1;
+            } else {
+                misses.push(case["case_id"].as_str().unwrap_or(query).to_string());
+            }
+        }
+        println!(
+            "{}",
+            serde_json::json!({
+                "suite": "retrieval-evaluation",
+                "cases": cases.len(),
+                "top1": format!("{top1}/{}", cases.len()),
+                "hit_at_5": format!("{hit5}/{}", cases.len()),
+                "misses": misses,
+            })
+        );
+        assert!(!cases.is_empty(), "retrieval fixture must have cases");
+        assert!(
+            top1 * 100 >= cases.len() * 92,
+            "retrieval top-1 regressed: {top1}/{}",
+            cases.len()
+        );
+        assert_eq!(hit5, cases.len(), "retrieval hit@5 must cover every case");
     }
 
     #[test]

@@ -18,7 +18,7 @@
   <header class="app-header">
     <div class="app-header__inner">
       <div class="brand-block">
-        <a class="brand" href="#scan"><img class="brand-logo" src="/assets/logo.png" alt="" width="226" height="180">RecallRadar</a>
+        <a class="brand" href="#scan"><img class="brand-logo" src="/assets/logo.png" alt="" width="113" height="90">RecallRadar</a>
         <span class="fresh" data-meta-freshness>Official data</span>
       </div>
       <div class="app-header__actions">
@@ -109,31 +109,25 @@
             <button class="hero-dot" type="button" data-dot="2" role="tab" aria-selected="false" aria-label="Instruction 3"></button>
           </div>
 
-          <div class="section-head">
-            <h2>Category</h2>
-            <button class="see-all" id="see-all" type="button">See All ›</button>
-          </div>
-          <nav class="cat-grid" id="cat-grid" aria-label="Product category">
-            <button class="cat-tile" type="button" data-category="Medicine" aria-pressed="false">
-              <span class="cat-circle"><svg aria-hidden="true"><use href="/assets/categories.svg#cat-medicine"></use></svg></span>
-              <span class="cat-label">Drugs</span>
-            </button>
-            <button class="cat-tile" type="button" data-category="Food" aria-pressed="false">
-              <span class="cat-circle"><svg aria-hidden="true"><use href="/assets/categories.svg#cat-food"></use></svg></span>
-              <span class="cat-label">Food</span>
-            </button>
-            <button class="cat-tile" type="button" data-category="Cosmetic" aria-pressed="false">
-              <span class="cat-circle"><svg aria-hidden="true"><use href="/assets/categories.svg#cat-cosmetics"></use></svg></span>
-              <span class="cat-label">Cosmetics</span>
-            </button>
-            <button class="cat-tile" type="button" data-category="Medical Devices" aria-pressed="false">
-              <span class="cat-circle"><svg aria-hidden="true"><use href="/assets/categories.svg#cat-devices"></use></svg></span>
-              <span class="cat-label">Medical Devices</span>
-            </button>
-          </nav>
-
           <div id="scanner-area">
             <h2 class="section-title">Scan a label</h2>
+
+            <section class="guide-card" id="guide-card" aria-labelledby="guide-title" hidden>
+              <div class="guide-card__head">
+                <h2 class="guide-title" id="guide-title">Need help? Follow three steps</h2>
+                <button class="btn btn--quiet" id="guide-close" type="button">Got it</button>
+              </div>
+              <ol class="guide-steps" id="guide-steps">
+                <li>Take or choose a clear photo of the label.</li>
+                <li>Check the name, registration number and batch fields.</li>
+                <li>Tap Check, then read or listen to the result.</li>
+              </ol>
+              <div class="guide-card__actions">
+                <button class="btn btn--primary" id="guide-photo" type="button">1. Add a photo</button>
+                <button class="btn btn--secondary" id="guide-sample" type="button">2. Try a sample check</button>
+                <button class="btn btn--secondary" id="guide-listen" type="button">Read the steps aloud</button>
+              </div>
+            </section>
 
             <div class="viewfinder" id="viewfinder" role="button" tabindex="0" aria-label="Start camera">
             <div class="viewfinder__idle">
@@ -166,7 +160,22 @@
           <p class="status-msg" id="scan-status" role="status"></p>
           <p class="ai-note" id="ocr-note" hidden></p>
 
-          <button class="btn btn--quiet" id="type-toggle" type="button">Type the name instead</button>
+          <div class="quality-gate" id="quality-gate" role="alert" hidden>
+            <p class="quality-gate__title" id="quality-title">This photo may be hard to read</p>
+            <ul class="quality-gate__list" id="quality-issues"></ul>
+            <div class="quality-gate__actions">
+              <button class="btn btn--primary" id="quality-retake" type="button">Retake photo</button>
+              <button class="btn btn--secondary" id="quality-use" type="button">Use this photo anyway</button>
+              <button class="btn btn--quiet" id="quality-type" type="button">Type the details instead</button>
+            </div>
+          </div>
+
+          <div class="scan-quiet-actions">
+            <button class="btn btn--quiet" id="type-toggle" type="button">Type the name instead</button>
+            <button class="btn btn--quiet" id="sample-btn" type="button">Try a sample check</button>
+            <button class="btn btn--quiet" id="guide-btn" type="button" aria-pressed="false">Step-by-step help</button>
+            <button class="btn btn--quiet" id="easy-read-btn" type="button" aria-pressed="false">Easy read: larger text</button>
+          </div>
 
           <form class="check-form" id="check-form" hidden>
             <div class="field">
@@ -193,8 +202,15 @@
                 <h2 class="verdict__title" id="v-title"></h2>
                 <p class="verdict__text" id="v-text"></p>
                 <div class="result__record" id="v-record" hidden></div>
+                <ul class="result__breakdown" id="v-breakdown" hidden></ul>
+                <p class="result__meta" id="v-meta"></p>
+                <a class="result__passport" id="v-passport" target="_blank" rel="noopener noreferrer" hidden></a>
                 <div class="result__actions">
                   <a class="btn btn--secondary" id="v-notice" href="#" target="_blank" rel="noopener noreferrer" hidden>Official notice <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-external"></use></svg></a>
+                  <button class="btn btn--primary" id="v-bundle" type="button" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-share"></use></svg>
+                    <span id="v-bundle-label">Share alert + evidence</span>
+                  </button>
                   <button class="btn btn--secondary" id="v-share" type="button">
                     <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-share"></use></svg>
                     Alert others
@@ -205,16 +221,37 @@
                   </button>
                   <button class="btn btn--quiet" id="v-again" type="button">Check another</button>
                 </div>
-                <p class="result__meta" id="v-meta"></p>
                 <div class="result__explain" id="v-explain" hidden>
                   <p class="ai-label" id="v-explain-label"></p>
                   <ul id="v-explain-list"></ul>
                   <p class="ai-provenance" id="v-explain-source"></p>
                 </div>
-                <a class="result__passport" id="v-passport" target="_blank" rel="noopener noreferrer" hidden></a>
               </div>
             </div>
           </section>
+
+          <div class="section-head">
+            <h2>Category</h2>
+            <button class="see-all" id="see-all" type="button">See All ›</button>
+          </div>
+          <nav class="cat-grid" id="cat-grid" aria-label="Product category">
+            <button class="cat-tile" type="button" data-category="Medicine" aria-pressed="false">
+              <span class="cat-circle"><svg aria-hidden="true"><use href="/assets/categories.svg#cat-medicine"></use></svg></span>
+              <span class="cat-label">Drugs</span>
+            </button>
+            <button class="cat-tile" type="button" data-category="Food" aria-pressed="false">
+              <span class="cat-circle"><svg aria-hidden="true"><use href="/assets/categories.svg#cat-food"></use></svg></span>
+              <span class="cat-label">Food</span>
+            </button>
+            <button class="cat-tile" type="button" data-category="Cosmetic" aria-pressed="false">
+              <span class="cat-circle"><svg aria-hidden="true"><use href="/assets/categories.svg#cat-cosmetics"></use></svg></span>
+              <span class="cat-label">Cosmetics</span>
+            </button>
+            <button class="cat-tile" type="button" data-category="Medical Devices" aria-pressed="false">
+              <span class="cat-circle"><svg aria-hidden="true"><use href="/assets/categories.svg#cat-devices"></use></svg></span>
+              <span class="cat-label">Medical Devices</span>
+            </button>
+          </nav>
 
           <section class="home-recalls" aria-labelledby="home-recalls-title">
             <div class="section-head">

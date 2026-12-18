@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+use crate::ai_retrieval;
 use crate::groq;
 use crate::matcher::match_against_registry;
 use crate::models::{ChatTurn, RecallRecord, ScanInput, VerdictLevel};
@@ -192,6 +193,16 @@ pub fn build_family_share_text(rec: &RecallRecord, lang: &str) -> String {
             rec.plain_language_summary.for_lang("fil"),
             rec.official_source_url
         ),
+        "zh" => format!(
+            "[官方召回警告 — {}]\n产品：{}\n批号：{} | 注册号：{}\n危害：{}\n官方摘要暂无中文版本，以下为英文原文。\n{}\n官方来源：{}",
+            rec.agency,
+            rec.product_name,
+            rec.batch_no,
+            rec.registration_no,
+            rec.hazard_substance,
+            rec.plain_language_summary.for_lang("en"),
+            rec.official_source_url
+        ),
         _ => format!(
             "[OFFICIAL RECALL ALERT — {}]\nProduct: {}\nBatch: {} | Reg: {}\nHazard: {}\n{}\nOfficial source: {}",
             rec.agency,
@@ -213,6 +224,7 @@ fn hazard_triage_steps(rec: &RecallRecord, lang: &str) -> (String, Vec<String>) 
             "my" => "စတီးရွိုက်ပါဝင်သော ဆေးကို သောက်သုံးမိပါက",
             "ms" => "Jika anda sudah mengambil kapsul ini",
             "th" => "หากคุณรับประทานยานี้ไปแล้ว",
+            "zh" => "如果你已经服用了这种胶囊",
             _ => "If you already took these capsules",
         };
         let steps = match lang {
@@ -220,6 +232,11 @@ fn hazard_triage_steps(rec: &RecallRecord, lang: &str) -> (String, Vec<String>) 
                 "ရက်ရှည်သောက်သုံးထားပါက ဆရာဝန်နှင့် မတိုင်ပင်ဘဲ ချက်ချင်းဖြတ်တောက်ခြင်း မပြုပါနှင့် (စတီးရွိုက်ဖြတ်တောက်မှု လက္ခဏာ ဖြစ်နိုင်ပါသည်)။".to_string(),
                 "ဆေးဘူးကို ယူဆောင်ပြီး အနီးဆုံးဆေးခန်း သို့မဟုတ် ဆရာဝန်ထံ ပြသပါ။".to_string(),
                 "ခေါင်းမူးခြင်း၊ အားနည်းခြင်း သို့မဟုတ် ဗိုက်အောင့်ခြင်း ဖြစ်ပါက အရေးပေါ်ပြသပါ။".to_string(),
+            ],
+            "zh" => vec![
+                "如果已服用超过两周，请不要在未就医的情况下突然停药——未标明的类固醇需要安全减量。".to_string(),
+                "今天带上药瓶或标签照片到诊所或药房。".to_string(),
+                "注意严重乏力、头晕、腹痛或面部/脚踝肿胀。".to_string(),
             ],
             _ => vec![
                 "If taken for more than 2 weeks, DO NOT stop suddenly without seeing a doctor — undeclared steroids require safe tapering.".to_string(),
@@ -231,28 +248,53 @@ fn hazard_triage_steps(rec: &RecallRecord, lang: &str) -> (String, Vec<String>) 
     }
 
     if haz.contains("cronobacter") {
-        let title = "If a baby already drank this formula".to_string();
-        let steps = vec![
-            "Stop using the tin immediately and switch to a verified formula or safe feeding option.".to_string(),
-            "Seek urgent pediatric care if the infant develops fever, poor feeding, crying, or unusual drowsiness.".to_string(),
-            "Keep the tin and batch code so doctors and the FDA can trace the lot.".to_string(),
-        ];
-        return (title, steps);
+        let (title, steps) = match lang {
+            "zh" => (
+                "如果婴儿已经喝了这种配方奶粉",
+                vec![
+                    "立即停止使用该罐产品，改用经核实安全的配方或喂养方式。".to_string(),
+                    "如果婴儿出现发热、吃奶差、异常哭闹或异常嗜睡，请立即就医。".to_string(),
+                    "保留罐子和批号，以便医生和监管机构追溯该批次。".to_string(),
+                ],
+            ),
+            _ => (
+                "If a baby already drank this formula",
+                vec![
+                    "Stop using the tin immediately and switch to a verified formula or safe feeding option.".to_string(),
+                    "Seek urgent pediatric care if the infant develops fever, poor feeding, crying, or unusual drowsiness.".to_string(),
+                    "Keep the tin and batch code so doctors and the FDA can trace the lot.".to_string(),
+                ],
+            ),
+        };
+        return (title.to_string(), steps);
     }
 
     if haz.contains("sibutramine") || haz.contains("tadalafil") {
-        let title = "If you already consumed this product".to_string();
-        let steps = vec![
-            "Stop consuming immediately and drink plain water.".to_string(),
-            "Seek emergency medical help right away if you feel chest pain, racing heartbeat, faintness, or sudden blood pressure drop.".to_string(),
-            "Tell the doctor the exact ingredient flagged in the official alert (Sibutramine / Tadalafil).".to_string(),
-        ];
-        return (title, steps);
+        let (title, steps) = match lang {
+            "zh" => (
+                "如果你已经食用该产品",
+                vec![
+                    "立即停止食用，并饮用白开水。".to_string(),
+                    "如果出现胸痛、心跳加快、昏厥或血压骤降，请立即就医。".to_string(),
+                    "告诉医生官方公告中检出的具体成分（西布曲明/他达拉非）。".to_string(),
+                ],
+            ),
+            _ => (
+                "If you already consumed this product",
+                vec![
+                    "Stop consuming immediately and drink plain water.".to_string(),
+                    "Seek emergency medical help right away if you feel chest pain, racing heartbeat, faintness, or sudden blood pressure drop.".to_string(),
+                    "Tell the doctor the exact ingredient flagged in the official alert (Sibutramine / Tadalafil).".to_string(),
+                ],
+            ),
+        };
+        return (title.to_string(), steps);
     }
 
     if haz.contains("mercury") || haz.contains("lead") || haz.contains("hydroquinone") {
         let title = match lang {
             "my" => "ဤအလှကုန်ကို လိမ်းမိထားပါက",
+            "zh" => "如果你已经涂抹了这种面霜或爽肤水",
             _ => "If you already applied this cream or toner",
         };
         let steps = match lang {
@@ -260,6 +302,11 @@ fn hazard_triage_steps(rec: &RecallRecord, lang: &str) -> (String, Vec<String>) 
                 "အရေပြားပေါ်ရှိ အလှကုန်ကို ဆပ်ပြာအပျော့နှင့် ရေသန့်ဖြင့် ချက်ချင်းဆေးကြောပါ။".to_string(),
                 "နေရောင်ခြည် တိုက်ရိုက်ထိတွေ့ခြင်းကို ရှောင်ကြဉ်ပြီး ဘူးကို လုံခြုံစွာ ပိတ်သိမ်းထားပါ။".to_string(),
                 "အရေပြားနီမြန်းခြင်း၊ ယားယံခြင်း သို့မဟုတ် လက်တုန်/ခေါင်းကိုက်ခြင်း ဖြစ်ပါက ဆရာဝန်နှင့် ပြသပါ။".to_string(),
+            ],
+            "zh" => vec![
+                "立即用温和肥皂和清水轻轻清洗皮肤上的产品。".to_string(),
+                "停止使用该产品，密封保存并远离儿童，避免刺激部位受强烈日晒。".to_string(),
+                "如果出现皮疹、皮肤变黑、手抖或持续头痛，请就医。".to_string(),
             ],
             _ => vec![
                 "Wash the skin gently with mild soap and clean water right away.".to_string(),
@@ -270,14 +317,26 @@ fn hazard_triage_steps(rec: &RecallRecord, lang: &str) -> (String, Vec<String>) 
         return (title.to_string(), steps);
     }
 
-    (
-        "If you already used this product".to_string(),
-        vec![
-            "Stop using the product immediately and keep the container as evidence.".to_string(),
-            "Consult a local clinic or pharmacist and show them this official alert.".to_string(),
-            "Report any side effects to your national FDA hotline.".to_string(),
-        ],
-    )
+    match lang {
+        "zh" => (
+            "如果你已经使用了该产品".to_string(),
+            vec![
+                "立即停止使用该产品，并保留容器作为证据。".to_string(),
+                "到当地诊所或药房咨询，并向他们出示此官方公告。".to_string(),
+                "向所在国家的药品监管机构报告任何副作用。".to_string(),
+            ],
+        ),
+        _ => (
+            "If you already used this product".to_string(),
+            vec![
+                "Stop using the product immediately and keep the container as evidence."
+                    .to_string(),
+                "Consult a local clinic or pharmacist and show them this official alert."
+                    .to_string(),
+                "Report any side effects to your national FDA hotline.".to_string(),
+            ],
+        ),
+    }
 }
 
 fn profile_triage_step(lang: &str, profile: Option<&str>) -> Option<String> {
@@ -286,14 +345,17 @@ fn profile_triage_step(lang: &str, profile: Option<&str>) -> Option<String> {
         ("child", "my") => "ကလေးငယ် သို့မဟုတ် မွေးကင်းစဖြစ်ပါက ဖျားခြင်း၊ အားနည်းခြင်း၊ နို့မစုပ်နိုင်ခြင်း သို့မဟုတ် အလွန်အမင်း အိပ်ငိုက်ခြင်း ရှိပါက ကလေးဆရာဝန်ထံ ချက်ချင်းပြသပါ။",
         ("child", "ms") => "Jika bayi atau kanak-kanak terlibat, dapatkan bantuan pakar pediatrik segera jika demam, lemah, enggan menyusu, atau sangat mengantuk.",
         ("child", "th") => "หากเป็นทารกหรือเด็กเล็ก ให้พบกุมารแพทย์ทันทีหากมีไข้ อ่อนแรง ดูดนมน้อย หรือซึมผิดปกติ",
+        ("child", "zh") => "如果涉及婴儿或儿童，出现发热、乏力、吃奶差或异常嗜睡，请立即联系儿科医生。",
         ("child", _) => "For a baby or child, contact a pediatrician promptly if there is fever, weakness, poor feeding, or unusual drowsiness.",
         ("pregnant", "my") => "ကိုယ်ဝန်ဆောင်ခြင်း သို့မဟုတ် နို့တိုက်နေပါက နောက်ထပ်မည်သည့်ဆေးမဆို မသောက်မီ သားဖွားဆရာဝန် သို့မဟုတ် ဆေးခန်းနှင့် တိုင်ပင်ပါ။",
         ("pregnant", "ms") => "Jika hamil atau menyusu, hubungi doktor atau klinik sebelum menggunakan produk lain.",
         ("pregnant", "th") => "หากกำลังตั้งครรภ์หรือให้นมบุตร โปรดปรึกษาแพทย์หรือคลินิกก่อนใช้ผลิตภัณฑ์อื่น",
+        ("pregnant", "zh") => "如果怀孕或哺乳，在使用其他产品前请咨询医生或诊所。",
         ("pregnant", _) => "If pregnant or breastfeeding, contact your doctor or clinic before using anything else.",
         ("elderly", "my") => "သက်ကြီးရွယ်အို သို့မဟုတ် နှလုံး၊ ကျောက်ကပ်နှင့် သွေးတိုးရောဂါရှိပါက ဆရာဝန်နှင့် အမြန်ဆုံးတိုင်ပင်ပါ။",
         ("elderly", "ms") => "Jika anda warga emas atau mempunyai masalah jantung, buah pinggang, atau tekanan darah, dapatkan nasihat doktor segera.",
         ("elderly", "th") => "หากเป็นผู้สูงอายุหรือมีโรคหัวใจ ไต หรือความดันโลหิต ควรปรึกษาแพทย์โดยเร็ว",
+        ("elderly", "zh") => "如果你年长，或有心脏、肾脏、血压问题，请尽快就医。",
         ("elderly", _) => "If you are an older adult or have heart, kidney, or blood-pressure conditions, seek medical advice promptly.",
         _ => return None,
     };
@@ -501,6 +563,13 @@ fn build_reporting_help_surface(surface_id: String, lang: &str) -> A2uiChatRespo
             "2. Kunan ng malinaw na larawan ang label at numero ng batch.",
             "3. Iulat ito sa Philippine FDA at ilakip ang opisyal na abiso.",
             "Itabi ang produkto, kunan ng larawan ang label at batch, at iulat ito sa Philippine FDA.",
+        ),
+        "zh" => (
+            "如何举报可疑产品",
+            "1. 立即停止使用，并保留包装和收据。",
+            "2. 拍摄正面标签、注册编号和批号的清晰照片。",
+            "3. 向所在国家的药品监管机构举报（马来西亚 NPRA、菲律宾 FDA 或新加坡 HSA）。",
+            "立即停止使用该产品。保留包装和收据，拍摄标签和批号照片，并向国家药品监管机构举报。",
         ),
         _ => (
             "How to report a recalled or suspicious product",
@@ -741,6 +810,14 @@ fn build_ai_answer_surface(
             "I-scan ang label",
             "Nakabatay ang sagot sa naka-sync na opisyal na listahan. Ang kawalan sa listahan ay hindi patunay na ligtas ang produkto.",
         ),
+        "zh" => (
+            "AI 助手 · 官方名单依据",
+            "朗读",
+            "最新召回",
+            "如何举报",
+            "扫描标签",
+            "答案依据已同步的官方召回名单。名单中没有记录并不代表产品安全。",
+        ),
         _ => (
             "AI HELPER · OFFICIAL LIST CONTEXT",
             "Read aloud",
@@ -917,6 +994,10 @@ fn build_zero_typing_welcome(surface_id: String, lang: &str) -> A2uiChatResponse
         "fil" => (
             "Anong produkto ang nais mong suriin?",
             "Pumili ng kategorya sa ibaba, magsalita, o i-type ang pangalan sa label. Sinusuri namin ang mga naka-sync na listahan ng recall sa ASEAN.",
+        ),
+        "zh" => (
+            "你要查询哪类产品？",
+            "无需打字——点击下方类别、直接说出名称，或输入标签上的名称。我们会同时核对马来西亚、菲律宾和新加坡的官方登记。",
         ),
         _ => (
             "What kind of product are you checking?",
@@ -1122,7 +1203,8 @@ pub async fn handle_chat(
 
     // A genuine question that is not a product lookup goes to the grounded AI helper.
     if looks_like_question(&lower) {
-        if let Ok(answer) = groq::answer_question(client, &all, raw_text, &req.history, lang).await
+        let shortlist = ai_retrieval::shortlist_for_text(&all, raw_text, 10);
+        if let Ok(answer) = groq::answer_question(client, &shortlist, raw_text, &req.history, lang).await
         {
             return build_ai_answer_surface(surface_id, &answer.title, &answer.answer, lang);
         }

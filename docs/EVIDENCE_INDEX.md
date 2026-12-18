@@ -1,6 +1,6 @@
 # Evidence Index — ASEAN Public Tools
 - **Build date:** 2026-12-08
-- **Status:** Implementation, deterministic, and synthetic provider-path evidence. Pilot field sessions and reviewer-backed translation review are deferred; no field or translation-accuracy results are claimed.
+- **Status:** Implementation, deterministic, and synthetic provider-path evidence. Pilot field sessions and reviewer-backed translation review are deferred; mobile apps (iPhone/Android/iOS) are out of scope for now, so mobile rows below are historical evidence only; no field or translation-accuracy results are claimed.
 
 ## 1. What this index is for
 
@@ -58,6 +58,9 @@ A reviewer should be able to answer:
 - Source policy: `scrapers/README.md` — live ingestion limited to official APIs, RSS, bulk downloads, or written permission; HTML/PDF parsers are fixture/manual-import only
 - Provider evaluation evidence: `docs/evidence/provider-evaluation-2026-12-08.md`
 - Provider capture/verifier: `scripts/capture_provider_evaluation.py`
+- Accuracy evidence pack (per-language/per-field OCR, matcher): `docs/evidence/accuracy-evidence-2026-12-18.md`, `docs/evidence/accuracy-evidence-2026-12-18.json`, `submission/ACCURACY_EVIDENCE.md` (builder: `scripts/build_accuracy_evidence.py`)
+- Deterministic evaluation report: `docs/evidence/deterministic-evaluation-2026-12-18.json`
+- AI grounding retrieval evaluation: `docs/evidence/retrieval-evaluation-2026-12-18.json` (fixture: `fixtures/evaluation/retrieval-cases.json`; 13/25 → 25/25 top-1)
 - Data-card measurement: `scripts/measure_data_card.py`
 - Mobile Sources smoke evidence: `docs/evidence/mobile-sources-tab-2026-12-08.md`
 - Mobile full-suite smoke evidence: `docs/evidence/mobile-full-suite-2026-12-08.md`
@@ -117,7 +120,7 @@ These are targets in `docs/pilot/PROTOCOL.md`; the field pilot is deferred, so t
 - Limited source coverage; absence of a record does not prove safety. Myanmar FDA recall coverage was removed entirely on 2026-12-10 after its domain was found serving injected unrelated content, and the Philippines FDA direct feed can be WAF-blocked even though Firecrawl verified the official category feeds.
 - Provider measurements use synthetic text, one clean generated OCR image, and three Open Food Facts food front-of-pack photos. Medicine/cosmetic recall labels, visible batch/registration extraction, and latency/cost still need review. Reviewer-backed translation review is deferred for now.
 - The live 207-record registry made an earlier claim-verification provider call fall back; the controlled 6-record demo registry is what the provider evaluation measures.
-- Mobile covers RecallRadar, Heat & haze, Food prices & floods, the Evidence Passport, local escalation and source health. The TSX typechecks, 17 Node tests cover the shared models and source-health formatting, and the full-suite Android emulator smoke test passed. iOS simulator/device rendering is still unverified because only Command Line Tools are installed.
+- Mobile apps are out of scope for now. Historical mobile prototype evidence only: the Expo client covered RecallRadar, Heat & haze, Food prices & floods, the Evidence Passport, local escalation and source health; 17 Node tests covered shared models and source-health formatting, and the full-suite Android emulator smoke test passed. iOS simulator/device rendering was never verified.
 - Heat & haze is English-only and uses screening bands, not national thresholds.
 - Audit events are append-only application logs, not tamper-evident storage.
 - The escalation tracker is local-only; it does not submit to a regulator or agency.

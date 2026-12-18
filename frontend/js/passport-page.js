@@ -20,11 +20,21 @@
       const t = (key, fallback) => window.RRi18n?.t(key, fallback) ?? fallback;
       const fmt = (template, vars) => template.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? "");
       const status = document.getElementById("status");
-      const code = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
+      const rawCode = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
+      const directPage = !rawCode || rawCode === "passport.html" || rawCode.endsWith(".html");
+      const code = directPage ? "" : rawCode;
       const safe = (value) => typeof value === "string" && value.startsWith("https://");
-      status.textContent = t("passport.loading", "Loading…");
       let payload = null;
       let missing = false;
+      if (directPage) {
+        missing = true;
+        status.textContent = t(
+          "passport.direct",
+          "Open a product result and tap “View evidence passport” to see its Evidence Passport here."
+        );
+      } else {
+        status.textContent = t("passport.loading", "Loading…");
+      }
       const render = (p) => {
         status.textContent = "";
         document.getElementById("content").hidden = false;
@@ -97,15 +107,24 @@
       };
       document.addEventListener("rri18n:change", () => {
         if (payload) render(payload);
-        else if (missing) status.textContent = t("passport.notFound", "Evidence passport not found.");
+        else if (missing) {
+          status.textContent = directPage
+            ? t(
+                "passport.direct",
+                "Open a product result and tap “View evidence passport” to see its Evidence Passport here."
+              )
+            : t("passport.notFound", "Evidence passport not found.");
+        }
       });
-      try {
-        const res = await fetch(`/api/passports/${encodeURIComponent(code)}`);
-        if (!res.ok) throw new Error("not found");
-        payload = await res.json();
-        render(payload);
-      } catch {
-        missing = true;
-        status.textContent = t("passport.notFound", "Evidence passport not found.");
+      if (!directPage) {
+        try {
+          const res = await fetch(`/api/passports/${encodeURIComponent(code)}`);
+          if (!res.ok) throw new Error("not found");
+          payload = await res.json();
+          render(payload);
+        } catch {
+          missing = true;
+          status.textContent = t("passport.notFound", "Evidence passport not found.");
+        }
       }
     })();
