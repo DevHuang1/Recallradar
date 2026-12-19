@@ -42,7 +42,7 @@ Field sessions are deferred by project decision on 2026-12-08. No pilot results 
 4. **Solution Overview:** Three low-bandwidth tools in one offline-first PWA + Rust/A2UI backend.
 5. **Responsible AI Architecture:** AI as bounded parameter/label extractor; deterministic registry & price math.
 6. **Live Demo Highlights:** Malaysia PriceCatcher + ADINet flood comparison, RecallRadar 2-tap triage, and the Heat & haze action card.
-7. **Implementation & Evaluation Evidence:** Working MVP, 239 verified Malaysia quotes, 205 Myanmar markets, 22,550 recall records, synthetic provider evaluation (15/15 extraction fields, 5/5 grounded claim verdicts, 4/4 market plans, one synthetic OCR contract check), and real food-pack OCR (3/3 product names, no invented reg/batch). No pilot/field metrics are claimed.
+7. **Implementation & Evaluation Evidence:** Working MVP, 239 verified Malaysia quotes, 205 Myanmar markets, 23,696 recall records, synthetic provider evaluation (15/15 extraction fields, 5/5 grounded claim verdicts, 4/4 market plans, one synthetic OCR contract check), and real food-pack OCR (3/3 product names, no invented reg/batch). No pilot/field metrics are claimed.
 8. **SDG Impact & Inclusion:** SDG 2 (Zero Hunger), SDG 3 (Good Health), SDG 11 (Resilient Cities), SDG 13 (Climate Action), SDG 16 (Transparent Institutions).
 9. **Sustainability & Scaling:** Open government/World Bank feeds, zero-login privacy, municipal/NGO adoption path.
 10. **Team & Ask:** Youth founders (18–35), March 2027 learning program readiness, US$5k–$10k grant use for Malaysia/ASEAN field pilots.
