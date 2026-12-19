@@ -134,6 +134,14 @@ Notes:
   sign-offs. To activate an immutable snapshot on the server, run
   `python3 scripts/snapshot.py build ... --activate` there and restart or reload
   the app.
+- **Git-pull data deploys:** the repository includes a compressed snapshot
+  bundle in `deploy/bundled-snapshot/`. On container start,
+  `deploy/start-app.sh` runs `scripts/activate_bundled_snapshot.py`. It verifies
+  the manifest id, SHA-256, byte size and row count, then activates the bundled
+  snapshot only when it is newer than the server's active manifest. A
+  `git pull --ff-only` followed by
+  `docker compose -f docker-compose.prod.yml up -d --build` updates both code
+  and recall data without overwriting later server-side correction manifests.
 - `.env` contains secrets. Leave it at mode `600` and never commit it.
 
 ---

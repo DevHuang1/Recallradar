@@ -6,4 +6,7 @@ case "${ADMIN_TOKEN:-}" in
     exit 1
     ;;
 esac
+if [ -f ./scripts/activate_bundled_snapshot.py ]; then
+  python3 ./scripts/activate_bundled_snapshot.py
+fi
 exec recallradar-asean
