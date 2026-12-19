@@ -1,6 +1,6 @@
 {
   "registry_version": "1.0.0",
-  "generated_at": "2026-12-08T00:00:00Z",
+  "generated_at": "2026-12-19T00:00:00Z",
   "sources": [
     {
       "source_id": "malaysia_npra",
@@ -10,13 +10,13 @@
       "dataset_kind": "recall",
       "canonical_url": "https://www.npra.gov.my/index.php/en/consumers/safety-information/cancellation-of-notified-cosmetic-products.html",
       "access_method": "manual",
-      "parser": "malaysia-npra@1.0.0",
+      "parser": "malaysia-npra@1.1.0",
       "contract_version": "1.0.0",
       "freshness_sla_hours": 72,
       "enabled": false,
       "retention_class": "public_metadata_only",
       "license_or_access_note": "Official public safety page; retain normalized metadata and source links.",
-      "notes": "Live HTML scraping disabled by source policy. Retained snapshot only until an official API, feed, or written permission is verified."
+      "notes": "Live HTML scraping disabled by source policy. Retained snapshot only until an official API, feed, or written permission is verified. On 2026-12-19, 173 registered product recall rows (2023–2026, with registration number, batch, reason and official NPRA link/PDF where present) were added offline from web.archive.org's copy of NPRA's official Product Recall table; no direct npra.gov.my scraping was used."
     },
     {
       "source_id": "philippines_fda",
@@ -32,13 +32,13 @@
         "https://www.fda.gov.ph/category/food-advisories/feed/"
       ],
       "access_method": "api",
-      "parser": "philippines-fda@1.1.0",
+      "parser": "philippines-fda@1.2.0",
       "contract_version": "1.0.0",
       "freshness_sla_hours": 48,
       "enabled": false,
       "retention_class": "public_metadata_only",
       "license_or_access_note": "Official public advisories via published RSS feeds and WordPress REST API; retain normalized metadata and source links.",
-      "notes": "Back-catalog imported 2026-12-10 via the official WordPress REST API (categories 5=Cosmetic Advisories, 6=Drugs Advisories, 13=Food Advisories; fetched via Firecrawl, 14,496 candidate records after EN/FIL dedupe and safety filtering). Retained-snapshot mode (enabled:false) so RSS-window syncs cannot overwrite the back-catalog; refresh by repeating the WP-API pull and rebuilding the snapshot. Direct feed requests may be blocked by the publisher WAF; failed syncs retain existing records."
+      "notes": "Back-catalog imported 2026-12-10 via the official WordPress REST API (categories 5=Cosmetic Advisories, 6=Drugs Advisories, 13=Food Advisories; fetched via Firecrawl, 14,496 candidate records after EN/FIL dedupe and safety filtering). Retained-snapshot mode (enabled:false) so RSS-window syncs cannot overwrite the back-catalog; refresh by repeating the WP-API pull or the offline workbook refresh in scripts/import_ph_workbook.py and rebuilding the snapshot. On 2026-12-19, 9,007 matched notices were refreshed from the official 'List of Unregistered Health Products' workbook with clean product rows, producing 21,950 Philippines FDA product records across 14,492 official notice URLs; 478 Device Advisories workbook rows were skipped because the inherited snapshot had no matching official FDA notice URL for those advisories. Workbook rows without a verified existing FDA URL are never imported. Direct feed requests may be blocked by the publisher WAF; failed syncs retain existing records."
     },
     {
       "source_id": "singapore_hsa",
@@ -48,13 +48,13 @@
       "dataset_kind": "recall",
       "canonical_url": "https://www.hsa.gov.sg/announcements",
       "access_method": "manual",
-      "parser": "singapore-hsa@1.0.0",
+      "parser": "singapore-hsa@1.1.0",
       "contract_version": "1.0.0",
       "freshness_sla_hours": 48,
       "enabled": false,
       "retention_class": "public_metadata_only",
       "license_or_access_note": "Official public announcements; retain normalized metadata and source links.",
-      "notes": "Live HTML scraping disabled by source policy. Retained snapshot only until an official API, feed, or written permission is verified."
+      "notes": "Live HTML scraping disabled by source policy. Retained snapshot only until an official API, feed, or written permission is verified. On 2026-12-19, 223 additional HSA product recalls and direct product safety actions (2007–2026) were added with official HSA notice links from the non-government Pipeworx sg-hsa-recalls gateway; general drug-safety risk summaries were excluded and the 7 existing batch-level records were retained. No direct hsa.gov.sg scraping was used."
     },
     {
       "source_id": "malaysia_pricecatcher",

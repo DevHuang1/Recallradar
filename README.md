@@ -143,6 +143,8 @@ python3 -m unittest discover -s scrapers -p "test_*.py"
 
 See [`scrapers/README.md`](scrapers/README.md) for the per-source behavior, `--only`, `--dry-run`, and the sync-status contract.
 
+For an offline refresh of the Philippines FDA back-catalog from the official workbook (no government-site scraping; unmatched workbook rows are skipped), use `scripts/import_ph_workbook.py`, then build and verify a new immutable snapshot with `scripts/snapshot.py build` and `verify`. For Malaysia/Singapore expansion, `scripts/import_my_sg_recalls.py` consumes non-government archive/gateway copies (web.archive.org for NPRA's recall table and Pipeworx for HSA recalls) while preserving official agency notice links; unmatched or general safety summaries are skipped. Keep registered-product lists from Malaysia/Singapore out of recall records because registration is not a recall warning.
+
 After an import succeeds, set `DATA_MODE=live` and `DATA_SOURCE_LABEL=Official recall sources` in `.env` and start the Rust server. After subsequent imports, use the ops console to reload the active registry.
 
 ### Ops console

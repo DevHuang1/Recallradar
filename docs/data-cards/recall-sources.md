@@ -2,8 +2,10 @@
 
 ## Sources
 
-- Malaysia NPRA — retained snapshot; live HTML scraping disabled by source policy pending an official API/feed/permission.
-- Philippines FDA — retained snapshot imported 2026-12-10 from the official WordPress REST API (14,492 advisory records, 2018–2026, fetched via Firecrawl); RSS sync disabled so recent-window syncs cannot overwrite the back-catalog.
+- Malaysia NPRA — retained snapshot with **370 records** (197 cosmetic cancellation records plus 173 registered-product recall rows with batch and reason from the official NPRA Product Recall table, retrieved via web.archive.org; no direct npra.gov.my scraping).
+- Philippines FDA — retained snapshot: back-catalog imported 2026-12-10 from the official WordPress REST API and refreshed offline on 2026-12-19 from the official `List of Unregistered Health Products` workbook. The active snapshot has 21,950 Philippines FDA product records across the same 14,492 official FDA notice URLs (2018–2026), with clear product names restored from the workbook where the workbook row matched an existing official FDA URL. Workbook rows that could not be tied to an existing official FDA notice URL (including 478 Device Advisories rows) were not imported. RSS sync disabled so recent-window syncs cannot overwrite the back-catalog.
+- Singapore HSA — retained snapshot with **230 records**: 7 original batch-level recall records plus 223 HSA product recalls and direct product safety actions (2007–2026) with official HSA notice links, fetched through the non-government Pipeworx `sg-hsa-recalls` gateway; general drug-safety risk summaries were excluded. No direct hsa.gov.sg scraping was used.
+- Malaysia NPRA and Singapore HSA registered-product CSVs are registration lists, not recall warnings, and are not imported as recall data.
 - Singapore HSA — retained snapshot; live HTML scraping disabled by source policy pending an official API/feed/permission.
 - Myanmar FDA — **recall coverage removed entirely on 2026-12-10**: the registry entry, demo records, and scraper parser were deleted, and MM is dropped from the citizen coverage list in `src/main.rs`. The source was quarantined on 2026-12-08 after a probe found hidden casino-spam links injected into the `fda.gov.mm` homepage and an incomplete TLS chain, and it never loaded a live record. Reintroduction requires a verified official source under the policy in `scrapers/README.md`. The World Bank Myanmar RTFP price source (`world_bank_mmr_rtfp`, MM) is a separate food-price source and is unaffected.
 
