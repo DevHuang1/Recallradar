@@ -18,7 +18,7 @@ previous interface is reused; the only carried asset is the logo.
 | `js/tour.js` | First-visit spotlight tour for the secondary pages (`about`, `sources`, `passport`): per-page steps, Skip/Next, auto-advance on the highlighted control, Escape to close, remembered per page. The main `recall.html` tour lives in `app.js` and starts only after the privacy sheet closes. |
 | `js/app-{community,assistant,warning,demo}.js` | Lazy feature modules split out of `app.js`, loaded on first use (Community tab, assistant/warning buttons, demo profile) via `ensureModule()`; shared state/helpers pass through `window.RRappCtx`, exports register on `window.RRappModules`. |
 | Photo quality gate | On-device check before OCR (small, dark, glare, blur) with specific retake guidance and an “use anyway” escape hatch plus manual entry. |
-| Guided check + easy read | First-run three-step guide card with read-aloud and one-tap sample; `Easy read` enlarges text/buttons (`html.large-text`), persisted in `recallradar_app_v1.easyRead`. |
+| Guided check + easy read | First-run three-step guide card with read-aloud and one-tap sample; `Easy read` (in Settings) enlarges text/buttons (`html.large-text`), persisted in `recallradar_app_v1.easyRead`. |
 | `Share alert + evidence` | RED verdict action bundling the official notice, matched fields, evidence manifest and evidence passport link in one forwardable message. |
 | `assets/icons.svg` | One original 24px icon sprite (1.75 stroke). |
 | `assets/sketches.svg` | Pencil-style page motifs (camera, label, people, shelf, document, lab, magnifier). Use with `.page-art` at 13%. |

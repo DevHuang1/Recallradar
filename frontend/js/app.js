@@ -2579,11 +2579,6 @@
   function syncEasyRead() {
     const on = Boolean(prefs.easyRead);
     document.documentElement.classList.toggle("large-text", on);
-    const btn = $("easy-read-btn");
-    if (btn) {
-      btn.setAttribute("aria-pressed", String(on));
-      btn.textContent = t(on ? "guide.easyReadOff" : "guide.easyRead", on ? "Easy read: normal text" : "Easy read: larger text");
-    }
     document.querySelectorAll("[data-easy-switch]").forEach((el) => el.setAttribute("aria-checked", String(on)));
   }
 
@@ -2594,7 +2589,6 @@
     showToast(prefs.easyRead ? t("guide.easyOn", "Easy read on") : t("guide.easyOff", "Easy read off"));
   }
 
-  $("easy-read-btn")?.addEventListener("click", () => setEasyRead(!prefs.easyRead));
   document.addEventListener("rri18n:change", () => {
     syncEasyRead();
     syncGuideButton();
