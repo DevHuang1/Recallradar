@@ -463,6 +463,20 @@ def build_record(
     product = clean_text(product_name)[:220]
     if len(product) < 3:
         return None
+    if normalize_name(product) in {
+        "tiada gambar ditemui",
+        "no image found",
+        "image not available",
+        "no image",
+        "tiada imej",
+        "gambar tidak dijumpai",
+        "n/a",
+        "na",
+        "null",
+        "unknown",
+        "untitled",
+    }:
+        return None
     hazard_value = clean_text(hazard)[:220] or "See official notice"
     date_value = recall_date or date.today().isoformat()
     category_value = category or infer_category(

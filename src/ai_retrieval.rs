@@ -681,10 +681,161 @@ pub fn shortlist_for_text(records: &[RecallRecord], text: &str, limit: usize) ->
         .collect()
 }
 
-/// True when the record's full normalized product name appears in the text.
+fn is_generic_name_token(token: &str) -> bool {
+    matches!(
+        token,
+        "skin"
+            | "cream"
+            | "creams"
+            | "lotion"
+            | "serum"
+            | "toner"
+            | "gel"
+            | "soap"
+            | "shampoo"
+            | "conditioner"
+            | "capsule"
+            | "capsules"
+            | "tablet"
+            | "tablets"
+            | "pill"
+            | "pills"
+            | "syrup"
+            | "drop"
+            | "drops"
+            | "injection"
+            | "injector"
+            | "spray"
+            | "powder"
+            | "sachet"
+            | "milk"
+            | "formula"
+            | "coffee"
+            | "drink"
+            | "food"
+            | "supplement"
+            | "supplements"
+            | "cosmetic"
+            | "cosmetics"
+            | "medicine"
+            | "medicines"
+            | "medical"
+            | "device"
+            | "devices"
+            | "original"
+            | "plus"
+            | "extra"
+            | "ultra"
+            | "super"
+            | "advanced"
+            | "brightening"
+            | "whitening"
+            | "fairness"
+            | "beauty"
+            | "face"
+            | "facial"
+            | "body"
+            | "hand"
+            | "foot"
+            | "night"
+            | "day"
+            | "daily"
+            | "care"
+            | "treatment"
+            | "solution"
+            | "liquid"
+            | "oil"
+            | "balm"
+            | "wax"
+            | "scrub"
+            | "mask"
+            | "cleansing"
+            | "foam"
+            | "moisturiser"
+            | "moisturizer"
+            | "sunscreen"
+            | "sunblock"
+            | "lip"
+            | "eye"
+            | "eyes"
+            | "hair"
+            | "herbal"
+            | "natural"
+            | "organic"
+            | "vitamin"
+            | "with"
+            | "and"
+            | "for"
+            | "the"
+            | "of"
+            | "mg"
+            | "ml"
+            | "g"
+            | "a"
+            | "e"
+            | "ip"
+            | "bp"
+            | "usp"
+    )
+}
+
+fn name_token_matches(name_token: &str, text_token: &str) -> bool {
+    if name_token == text_token {
+        return true;
+    }
+    name_token.strip_suffix('s').unwrap_or(name_token)
+        == text_token.strip_suffix('s').unwrap_or(text_token)
+}
+
+/// True when the forwarded text references the record's product by full name,
+/// or by a natural shorthand retaining the distinctive brand tokens (for
+/// example "La Bliss cream" for "La Bliss Skin Brightening Cream").
 pub fn message_references_name(record: &RecallRecord, text: &str) -> bool {
     let name = normalize_text(&record.product_name);
-    name.chars().count() >= 4 && normalize_text(text).contains(&name)
+    if name.chars().count() < 4 {
+        return false;
+    }
+    let text_norm = normalize_text(text);
+    if text_norm.contains(&name) {
+        return true;
+    }
+    let name_tokens: Vec<String> = name
+        .split_whitespace()
+        .filter(|token| token.chars().count() >= 2 || token.chars().any(|ch| ch.is_ascii_digit()))
+        .map(str::to_string)
+        .collect();
+    if name_tokens.len() < 2 {
+        return false;
+    }
+    let text_tokens: HashSet<String> = text_norm.split_whitespace().map(str::to_string).collect();
+    let matched: Vec<&String> = name_tokens
+        .iter()
+        .filter(|token| {
+            text_tokens
+                .iter()
+                .any(|text_token| name_token_matches(token, text_token))
+        })
+        .collect();
+    let distinctive: Vec<&String> = name_tokens
+        .iter()
+        .filter(|token| {
+            token.chars().count() >= 3
+                && !is_generic_name_token(token.as_str())
+                && !token.chars().all(|ch| ch.is_ascii_digit())
+        })
+        .collect();
+    if distinctive.is_empty() {
+        return matched.len() >= 2;
+    }
+    let matched_distinctive = distinctive
+        .iter()
+        .filter(|token| matched.iter().any(|hit| hit.as_str() == token.as_str()))
+        .count();
+    if distinctive.len() == 1 {
+        let only = distinctive[0];
+        return matched_distinctive == 1 && (matched.len() >= 2 || only.chars().count() >= 6);
+    }
+    matched_distinctive == distinctive.len() && matched.len() >= 2
 }
 
 /// True when a non-trivial identifier (registration or batch) appears in the
@@ -823,6 +974,21 @@ mod tests {
         assert!(identifier_in_text("SIN12396P", "reg: sin-12396p"));
         assert!(identifier_in_text("231871", "Batch 231871"));
         assert!(!identifier_in_text("231871", "Batch 999999"));
+    }
+
+    #[test]
+    fn shorthand_brand_plus_product_form_references_record() {
+        let rows = sample();
+        assert!(message_references_name(
+            &rows[0],
+            "Health alert: La Bliss cream contains mercury, stop using it."
+        ));
+        assert!(message_references_name(
+            &rows[0],
+            "La Bliss Skin Brightening"
+        ));
+        assert!(!message_references_name(&rows[0], "Try this new cream"));
+        assert!(!message_references_name(&rows[0], "This cleanser is great"));
     }
 
     #[test]

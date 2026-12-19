@@ -29,7 +29,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use regex::Regex;
 
 use axum::{
-    body::Bytes,
+    body::{to_bytes, Body, Bytes},
     extract::{ConnectInfo, DefaultBodyLimit, Multipart, Path as AxumPath, Query, Request, State},
     http::{header, HeaderMap, HeaderValue, Method, StatusCode},
     middleware::Next,
@@ -82,23 +82,311 @@ const TEXT_BODY_LIMIT: usize = 128 * 1024;
 // Base64-encoded photos/screenshots are larger than text JSON. Keep a
 // bounded image budget so real phone photos pass while abuse remains limited.
 const IMAGE_JSON_BODY_LIMIT: usize = 6 * 1024 * 1024;
+const MAX_DECODED_IMAGE_BYTES: usize = 4 * 1024 * 1024;
+const MAX_CLAIM_TEXT_CHARS: usize = 8_000;
 const EXPENSIVE_CONCURRENCY_LIMIT: usize = 4;
 const REPORT_CONCURRENCY_LIMIT: usize = 16;
+
+async fn api_error_envelope(request: Request, next: Next) -> Response {
+    let path = request.uri().path().to_string();
+    let response = next.run(request).await;
+    if !path.starts_with("/api/") {
+        return response;
+    }
+    let status = response.status();
+    if !status.is_client_error() && !status.is_server_error() {
+        return response;
+    }
+    let is_json = response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.trim_start().starts_with("application/json"));
+    if is_json {
+        // Our own OCR/rate-limit errors carry a stable machine code. Other
+        // 5xx bodies may contain filesystem/database details; replace them.
+        if status.is_server_error() {
+            let (mut parts, body) = response.into_parts();
+            let bytes = to_bytes(body, 64 * 1024).await.unwrap_or_default();
+            let parsed = serde_json::from_slice::<Value>(&bytes).ok();
+            let friendly = parsed
+                .as_ref()
+                .is_some_and(|value| value.get("code").is_some() || value.get("error").is_none());
+            if friendly {
+                return Response::from_parts(parts, Body::from(bytes));
+            }
+            parts.headers.remove(header::CONTENT_LENGTH);
+            parts.headers.insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("application/json"),
+            );
+            let payload = json!({
+                "error": "The service could not complete this request. Please try again.",
+                "code": "internal_error",
+            });
+            return Response::from_parts(parts, Body::from(payload.to_string()));
+        }
+        return response;
+    }
+    let (mut parts, _body) = response.into_parts();
+    let (message, code) = match status {
+        StatusCode::BAD_REQUEST => (
+            "Invalid request. Check the fields and try again.",
+            "bad_request",
+        ),
+        StatusCode::PAYLOAD_TOO_LARGE => ("The request is too large.", "payload_too_large"),
+        StatusCode::UNSUPPORTED_MEDIA_TYPE => (
+            "Use Content-Type: application/json.",
+            "unsupported_media_type",
+        ),
+        StatusCode::UNPROCESSABLE_ENTITY => (
+            "Some required fields are missing or invalid.",
+            "invalid_request",
+        ),
+        StatusCode::NOT_FOUND => ("Not found.", "not_found"),
+        StatusCode::METHOD_NOT_ALLOWED => ("Method not allowed.", "method_not_allowed"),
+        StatusCode::TOO_MANY_REQUESTS => (
+            "Too many requests. Please wait and try again.",
+            "rate_limited",
+        ),
+        StatusCode::REQUEST_TIMEOUT => ("Request timed out. Please try again.", "timeout"),
+        _ if status.is_server_error() => (
+            "The service could not complete this request. Please try again.",
+            "internal_error",
+        ),
+        _ => ("Request could not be completed.", "request_failed"),
+    };
+    parts.headers.remove(header::CONTENT_LENGTH);
+    parts.headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json"),
+    );
+    if !parts.headers.contains_key(header::CACHE_CONTROL) {
+        parts
+            .headers
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    let payload = json!({"error": message, "code": code});
+    Response::from_parts(parts, Body::from(payload.to_string()))
+}
+
+fn sniff_image_mime(bytes: &[u8]) -> Option<&'static str> {
+    if bytes.len() >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF {
+        return Some("image/jpeg");
+    }
+    if bytes.len() >= 8 && bytes[..8] == [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] {
+        return Some("image/png");
+    }
+    if bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        return Some("image/webp");
+    }
+    None
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ImageInputError {
+    BadData,
+    UnsupportedType,
+    TypeMismatch,
+    TooLarge,
+}
+
+impl ImageInputError {
+    fn into_api_error(self) -> Response {
+        let (status, code, message) = match self {
+            ImageInputError::BadData => (
+                StatusCode::BAD_REQUEST,
+                "invalid_image",
+                "The image data could not be read. Choose the photo again.",
+            ),
+            ImageInputError::UnsupportedType => (
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                "unsupported_image_type",
+                "Unsupported image type. Use a JPEG, PNG or WebP photo.",
+            ),
+            ImageInputError::TypeMismatch => (
+                StatusCode::BAD_REQUEST,
+                "image_type_mismatch",
+                "The image type does not match the photo. Choose the photo again.",
+            ),
+            ImageInputError::TooLarge => (
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "image_too_large",
+                "The image is too large. Choose a smaller photo.",
+            ),
+        };
+        (status, Json(json!({"error": message, "code": code}))).into_response()
+    }
+}
+
+fn normalize_image_mime(value: &str) -> String {
+    let base = value
+        .split(';')
+        .next()
+        .unwrap_or(value)
+        .trim()
+        .to_ascii_lowercase();
+    if base == "image/jpg" || base == "image/pjpeg" {
+        "image/jpeg".to_string()
+    } else {
+        base
+    }
+}
+
+fn validate_image_bytes(
+    bytes: &[u8],
+    declared_mime: Option<&str>,
+) -> Result<&'static str, ImageInputError> {
+    if bytes.is_empty() {
+        return Err(ImageInputError::BadData);
+    }
+    if bytes.len() > MAX_DECODED_IMAGE_BYTES {
+        return Err(ImageInputError::TooLarge);
+    }
+    let sniffed = sniff_image_mime(bytes).ok_or(ImageInputError::UnsupportedType)?;
+    if let Some(declared) = declared_mime.filter(|value| !value.trim().is_empty()) {
+        let declared = normalize_image_mime(declared);
+        if !matches!(declared.as_str(), "image/jpeg" | "image/png" | "image/webp") {
+            return Err(ImageInputError::UnsupportedType);
+        }
+        if declared != sniffed {
+            return Err(ImageInputError::TypeMismatch);
+        }
+    }
+    Ok(sniffed)
+}
+
+fn decode_image_input(
+    raw: &str,
+    declared_mime: Option<&str>,
+) -> Result<(Vec<u8>, &'static str), ImageInputError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(ImageInputError::BadData);
+    }
+    let (payload, prefix_mime) = if trimmed.starts_with("data:") {
+        let (meta, data) = trimmed.split_once(',').ok_or(ImageInputError::BadData)?;
+        if !meta.to_ascii_lowercase().contains(";base64") {
+            return Err(ImageInputError::BadData);
+        }
+        let mime = meta
+            .trim_start_matches("data:")
+            .split(';')
+            .next()
+            .filter(|value| !value.trim().is_empty());
+        (data.trim(), mime)
+    } else {
+        (trimmed, None)
+    };
+    let declared = declared_mime.or(prefix_mime);
+    // Reject absurd base64 payloads before decoding/allocation.
+    if payload.len() > (MAX_DECODED_IMAGE_BYTES / 3 + 8) * 4 + 1024 {
+        return Err(ImageInputError::TooLarge);
+    }
+    let compact: String = payload
+        .chars()
+        .filter(|ch| !ch.is_ascii_whitespace())
+        .collect();
+    let bytes = STANDARD
+        .decode(compact.as_bytes())
+        .map_err(|_| ImageInputError::BadData)?;
+    let mime = validate_image_bytes(&bytes, declared)?;
+    Ok((bytes, mime))
+}
+
+fn ocr_failure_response(failure: &groq::OcrFailure, screenshot: bool) -> Response {
+    use groq::OcrFailureKind;
+    let retry = failure.retry_after;
+    let (status, code, message) = match failure.kind {
+        OcrFailureKind::Busy => {
+            let wait = retry.unwrap_or(5);
+            let message = if screenshot {
+                format!(
+                    "The screenshot reader is busy. Please try again in {} seconds, or paste the message text instead.",
+                    wait
+                )
+            } else {
+                format!(
+                    "The photo reader is busy. Please try again in {} seconds, or type the details instead.",
+                    wait
+                )
+            };
+            (StatusCode::SERVICE_UNAVAILABLE, "ocr_busy", message)
+        }
+        OcrFailureKind::Unreadable => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "ocr_unreadable",
+            if screenshot {
+                "We could not read that screenshot. Try a clearer image, or paste the message text instead."
+                    .to_string()
+            } else {
+                "We could not read that photo. Try a clearer photo, or type the details instead."
+                    .to_string()
+            },
+        ),
+        OcrFailureKind::Unavailable | OcrFailureKind::Unconfigured => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ocr_unavailable",
+            if screenshot {
+                "Screenshot reading is unavailable right now. Paste the message text instead."
+                    .to_string()
+            } else {
+                "Photo reading is unavailable right now. Type the details instead.".to_string()
+            },
+        ),
+    };
+    let mut payload = json!({"error": message, "code": code});
+    if let Some(wait) = retry {
+        payload["retry_after"] = json!(wait);
+    }
+    let mut response = (status, Json(payload)).into_response();
+    if let Some(wait) = retry {
+        if let Ok(value) = HeaderValue::from_str(&wait.to_string()) {
+            response.headers_mut().insert(header::RETRY_AFTER, value);
+        }
+    }
+    response
+}
+
+fn sync_status_is_healthy(sync: &Value) -> bool {
+    if sync.get("status").and_then(Value::as_str) == Some("ok") {
+        return true;
+    }
+    // A legacy/rolling sync_status may say "partial" while every covered
+    // agency source is ok; trust the per-source checks in that case.
+    let sources = sync
+        .get("sources")
+        .or_else(|| sync.get("agencies"))
+        .and_then(Value::as_object);
+    let Some(sources) = sources else {
+        return false;
+    };
+    COVERED_AGENCIES.iter().all(|(agency, country_code)| {
+        let source = sources
+            .get(*agency)
+            .or_else(|| sources.get(*country_code))
+            .or_else(|| {
+                sources.values().find(|value| {
+                    value.get("agency").and_then(Value::as_str) == Some(*agency)
+                        || value.get("country_code").and_then(Value::as_str) == Some(*country_code)
+                })
+            });
+        let status = source
+            .and_then(|value| value.get("status"))
+            .and_then(Value::as_str);
+        let has_errors = source
+            .and_then(|value| value.get("errors"))
+            .and_then(Value::as_array)
+            .is_some_and(|errors| !errors.is_empty());
+        status == Some("ok") && !has_errors
+    })
+}
 
 async fn browser_error_page(request: Request, next: Next) -> Response {
     let path = request.uri().path();
     let is_page = matches!(*request.method(), Method::GET | Method::HEAD)
         && path != "/api"
-        && !path.starts_with("/api/")
-        && (request
-            .headers()
-            .get("sec-fetch-dest")
-            .is_some_and(|dest| dest == "document")
-            || request
-                .headers()
-                .get(header::ACCEPT)
-                .and_then(|value| value.to_str().ok())
-                .is_some_and(|accept| accept.contains("text/html")));
+        && !path.starts_with("/api/");
     let is_head = request.method() == Method::HEAD;
     let response = next.run(request).await;
     if !is_page {
@@ -115,7 +403,10 @@ async fn browser_error_page(request: Request, next: Next) -> Response {
     match tokio::fs::read_to_string(template).await {
         Ok(html) => (
             status,
-            [(header::CACHE_CONTROL, "no-store")],
+            [
+                (header::CACHE_CONTROL, "no-store"),
+                (header::CONTENT_TYPE, "text/html; charset=utf-8"),
+            ],
             Html(if is_head { String::new() } else { html }),
         )
             .into_response(),
@@ -170,12 +461,38 @@ async fn security_headers(request: Request, next: Next) -> Response {
 }
 
 async fn api_no_store(request: Request, next: Next) -> Response {
-    let is_api = request.uri().path().starts_with("/api/");
+    let path = request.uri().path().to_string();
+    let is_get = matches!(*request.method(), Method::GET | Method::HEAD);
+    let is_api = path.starts_with("/api/");
     let mut response = next.run(request).await;
-    if is_api && !response.headers().contains_key(header::CACHE_CONTROL) {
+    if (is_api || path == "/healthz") && !response.headers().contains_key(header::CACHE_CONTROL) {
         response
             .headers_mut()
             .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    } else if is_get
+        && response.status().is_success()
+        && !is_api
+        && !response.headers().contains_key(header::CACHE_CONTROL)
+    {
+        let content_type = response
+            .headers()
+            .get(header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let cache_value = if path == "/sw.js"
+            || content_type.starts_with("text/html")
+            || content_type.contains("javascript")
+            || content_type.starts_with("text/css")
+            || content_type.contains("json")
+        {
+            "no-cache"
+        } else {
+            "public, max-age=86400"
+        };
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static(cache_value));
     }
     response
 }
@@ -730,10 +1047,8 @@ fn data_meta_json(registry: &RecallRegistry) -> Value {
         "last_synced_unix": registry.last_synced_unix(),
         "data_mode": data_mode(),
         "source_label": data_source_label(),
-        "source_path": registry.source_path(),
         "manifest_id": registry.manifest_id(),
         "manifest_status": registry.manifest_status(),
-        "audit_events_path": AUDIT_EVENTS_FILE,
         "default_lang": env_or("DEFAULT_LANG", "en"),
         "agencies": registry.agencies(),
         "source_coverage": source_coverage_json(registry),
@@ -1287,8 +1602,7 @@ async fn readiness(State(state): State<AppState>) -> impl IntoResponse {
     let registry = state.registry.read().await;
     let snapshot_present = Path::new(registry_path()).is_file();
     let sync_status_present = Path::new(SYNC_STATUS_FILE).is_file();
-    let sync_status_healthy =
-        sync_status_json().get("status").and_then(Value::as_str) == Some("ok");
+    let sync_status_healthy = sync_status_is_healthy(&sync_status_json());
     let admin_token_configured =
         admin_token_is_usable(&std::env::var("ADMIN_TOKEN").unwrap_or_default(), &mode);
     let live_checks_pass = mode == "live"
@@ -1590,42 +1904,26 @@ async fn parse_label_text(
 async fn extract_label_fields(
     state: &AppState,
     req: ScanJsonRequest,
-) -> Result<ScanInput, (StatusCode, Json<Value>)> {
-    let cleaned = req
-        .image_base64
-        .split(',')
-        .next_back()
-        .unwrap_or(&req.image_base64)
-        .trim();
-    let bytes = STANDARD.decode(cleaned).map_err(|e| {
-        (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": format!("Invalid base64 image data: {}", e) })),
-        )
-    })?;
-    let mime = req.mime_type.unwrap_or_else(|| "image/jpeg".to_string());
+) -> Result<ScanInput, Response> {
+    let (bytes, mime) = decode_image_input(&req.image_base64, req.mime_type.as_deref())
+        .map_err(ImageInputError::into_api_error)?;
 
-    groq::extract_label_from_image(&state.http_client, &bytes, &mime, req.lang)
+    groq::extract_label_from_image(&state.http_client, &bytes, mime, req.lang)
         .await
-        .map_err(|msg| {
-            (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(json!({ "error": msg })),
-            )
-        })
+        .map_err(|failure| ocr_failure_response(&failure, false))
 }
 
 async fn scan_label_fields(
     State(state): State<AppState>,
     Json(req): Json<ScanJsonRequest>,
-) -> Result<Json<ScanInput>, (StatusCode, Json<Value>)> {
+) -> Result<Json<ScanInput>, Response> {
     extract_label_fields(&state, req).await.map(Json)
 }
 
 async fn scan_label_json(
     State(state): State<AppState>,
     Json(req): Json<ScanJsonRequest>,
-) -> Result<Json<MatchResponse>, (StatusCode, Json<Value>)> {
+) -> Result<Json<MatchResponse>, Response> {
     let extracted = extract_label_fields(&state, req).await?;
     let (mut response, manifest_id, _) = match_with_manifest(&state, &extracted).await;
     audit_match_event(
@@ -1642,9 +1940,9 @@ async fn scan_label_json(
 async fn scan_label_image(
     State(state): State<AppState>,
     mut multipart: Multipart,
-) -> Result<Json<MatchResponse>, (StatusCode, Json<Value>)> {
+) -> Result<Json<MatchResponse>, Response> {
     let mut image_bytes: Option<Vec<u8>> = None;
-    let mut mime_type = "image/jpeg".to_string();
+    let mut declared_mime: Option<String> = None;
     let mut lang: Option<String> = None;
 
     while let Ok(Some(field)) = multipart.next_field().await {
@@ -1655,15 +1953,19 @@ async fn scan_label_image(
             }
         } else if name == "image" {
             if let Some(ct) = field.content_type() {
-                mime_type = ct.to_string();
+                declared_mime = Some(ct.to_string());
             }
             match field.bytes().await {
                 Ok(bytes) => image_bytes = Some(bytes.to_vec()),
-                Err(e) => {
+                Err(_) => {
                     return Err((
                         StatusCode::BAD_REQUEST,
-                        Json(json!({ "error": format!("Failed to read uploaded image: {}", e) })),
-                    ));
+                        Json(json!({
+                            "error": "Could not read the uploaded photo. Choose the photo again.",
+                            "code": "invalid_image"
+                        })),
+                    )
+                        .into_response());
                 }
             }
         }
@@ -1672,18 +1974,19 @@ async fn scan_label_image(
     let bytes = image_bytes.ok_or_else(|| {
         (
             StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Missing 'image' file field in multipart upload." })),
+            Json(json!({
+                "error": "Missing 'image' file field in multipart upload.",
+                "code": "missing_image"
+            })),
         )
+            .into_response()
     })?;
+    let mime = validate_image_bytes(&bytes, declared_mime.as_deref())
+        .map_err(ImageInputError::into_api_error)?;
 
-    let extracted = groq::extract_label_from_image(&state.http_client, &bytes, &mime_type, lang)
+    let extracted = groq::extract_label_from_image(&state.http_client, &bytes, mime, lang)
         .await
-        .map_err(|msg| {
-            (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(json!({ "error": msg })),
-            )
-        })?;
+        .map_err(|failure| ocr_failure_response(&failure, false))?;
 
     let (mut response, manifest_id, _) = match_with_manifest(&state, &extracted).await;
     audit_match_event(
@@ -2028,7 +2331,8 @@ fn extract_claim_candidates(text: &str) -> ClaimCandidates {
     for capture in extractors.batch_label.captures_iter(text) {
         let value = capture.get(1).map(|matched| matched.as_str()).unwrap_or("");
         let cleaned = trim_claim_text(value);
-        if candidate_has_digit_and_letter(&cleaned) {
+        // Batch/lot codes can be purely numeric as well as alphanumeric.
+        if cleaned.chars().count() >= 3 && cleaned.chars().any(|ch| ch.is_ascii_digit()) {
             push_unique(&mut batch_numbers, &cleaned);
         }
     }
@@ -2183,58 +2487,282 @@ fn deterministic_claim_match(
     )
 }
 
+fn claim_error(status: StatusCode, code: &str, message: &str) -> Response {
+    (status, Json(json!({"error": message, "code": code}))).into_response()
+}
+
+fn normalized_batch_id(value: &str) -> String {
+    value
+        .chars()
+        .filter(|ch| ch.is_alphanumeric())
+        .map(|ch| ch.to_ascii_uppercase())
+        .collect()
+}
+
+fn claim_has_safe_negation(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    let english_negated = [
+        "not safe",
+        "unsafe",
+        "do not assume",
+        "don't assume",
+        "never assume",
+        "cannot assume",
+        "can't assume",
+        "not proven",
+        "does not prove",
+        "doesn't prove",
+        "not guarantee",
+        "does not guarantee",
+        "whether it is safe",
+        "if it is safe",
+        "if the product is safe",
+        "is it safe",
+    ]
+    .iter()
+    .any(|phrase| lower.contains(phrase));
+    let english_affirmed = !english_negated
+        && [
+            " is safe",
+            "safe to use",
+            "removed from the recall",
+            "removed from recall",
+            "no longer recalled",
+            "not recalled",
+            "taken off the recall",
+            "cleared from the recall",
+            "good news",
+        ]
+        .iter()
+        .any(|phrase| lower.contains(phrase));
+
+    let malay_negated = [
+        "tidak selamat",
+        "bukan selamat",
+        "jangan anggap",
+        "tidak dapat menjamin",
+        "tidak pasti",
+        "tidak membuktikan",
+    ]
+    .iter()
+    .any(|phrase| lower.contains(phrase));
+    let malay_affirmed = !malay_negated
+        && [
+            "selamat digunakan",
+            "tidak lagi ditarik balik",
+            "dikeluarkan dari senarai",
+            "bukan lagi recall",
+            "sudah selamat",
+        ]
+        .iter()
+        .any(|phrase| lower.contains(phrase));
+
+    let zh_negated = [
+        "不安全",
+        "是否安全",
+        "不能证明",
+        "不保证",
+        "无法确定",
+        "不确定",
+        "不代表安全",
+    ]
+    .iter()
+    .any(|phrase| text.contains(phrase));
+    let zh_affirmed = !zh_negated
+        && [
+            "是安全的",
+            "安全使用",
+            "可以安全",
+            "已移除",
+            "不在召回",
+            "没有被召回",
+            "已撤销召回",
+            "已移出",
+        ]
+        .iter()
+        .any(|phrase| text.contains(phrase));
+
+    let fil_negated = [
+        "hindi ligtas",
+        "huwag ipagpalagay",
+        "hindi nagpapatunay",
+        "hindi tiyak",
+    ]
+    .iter()
+    .any(|phrase| lower.contains(phrase));
+    let fil_affirmed = !fil_negated
+        && [
+            "ligtas gamitin",
+            "ligtas na",
+            "hindi na recall",
+            "tinanggal sa recall",
+            "hindi na kasama sa recall",
+        ]
+        .iter()
+        .any(|phrase| lower.contains(phrase));
+
+    english_affirmed || malay_affirmed || zh_affirmed || fil_affirmed
+}
+
+fn unverified_safe_explanation(lang: &str) -> &'static str {
+    match lang {
+        "ms" => "Tiada rekod sepadan ditemui dalam senarai disegerakkan semasa Malaysia NPRA, Philippines FDA dan Singapore HSA. Ini tidak membuktikan dakwaan itu benar atau palsu, atau produk itu selamat. Semak sumber asal dan FDA negara anda.",
+        "zh" => "在当前已同步的马来西亚 NPRA、菲律宾 FDA 和新加坡 HSA 名单中未找到匹配记录。这不能证明该说法真假，也不能证明产品安全。请核对原始来源和您所在国家的 FDA。",
+        "fil" => "Walang nakatugmang tala sa kasalukuyang naka-sync na listahan ng Malaysia NPRA, Philippines FDA at Singapore HSA. Hindi nito pinatutunayan kung totoo o mali ang pahayag o kung ligtas ang produkto. Suriin ang orihinal na pinagmulan at ang pambansang FDA.",
+        _ => "No matching record was found in the current synced Malaysia NPRA, Philippines FDA and Singapore HSA lists. This does not prove the claim is true or false or that the product is safe. Check the original source and your national FDA.",
+    }
+}
+
+fn unverified_scope_caution(lang: &str) -> &'static str {
+    match lang {
+        "ms" => "Skop: hanya senarai recall Malaysia NPRA, Philippines FDA dan Singapore HSA yang disegerakkan telah disemak. Tiada rekod sepadan tidak membuktikan produk selamat atau tiada recall wujud.",
+        "zh" => "范围：仅检查了已同步的马来西亚 NPRA、菲律宾 FDA 和新加坡 HSA 召回名单。未找到匹配记录并不证明产品安全，也不代表不存在召回。",
+        "fil" => "Saklaw: ang mga naka-sync na listahan ng recall ng Malaysia NPRA, Philippines FDA at Singapore HSA lamang ang sinuri. Ang walang katugmang tala ay hindi nagpapatunay na ligtas ang produkto o na walang recall.",
+        _ => "Scope: only the synced Malaysia NPRA, Philippines FDA and Singapore HSA recall lists were checked. No matching record does not prove the product is safe or that no recall exists.",
+    }
+}
+
+fn unverified_safe_correction(lang: &str) -> &'static str {
+    match lang {
+        "ms" => "Tiada rekod sepadan ditemui dalam senarai recall Malaysia NPRA, Philippines FDA dan Singapore HSA yang disegerakkan. Ini tidak membuktikan dakwaan itu benar atau palsu, atau produk itu selamat. Semak sumber rasmi FDA sebelum berkongsi.",
+        "zh" => "在已同步的马来西亚 NPRA、菲律宾 FDA 和新加坡 HSA 召回名单中未找到匹配记录。这不能证明该说法真假，也不能证明产品安全。分享前请核对官方 FDA 来源。",
+        "fil" => "Walang nakatugmang tala sa mga kasalukuyang naka-sync na listahan ng recall ng Malaysia NPRA, Philippines FDA at Singapore HSA. Hindi nito pinatutunayan kung totoo o mali ang pahayag o kung ligtas ang produkto. Suriin ang opisyal na FDA source bago ibahagi.",
+        _ => "No matching record was found in the currently synced Malaysia NPRA, Philippines FDA and Singapore HSA recall lists. This does not prove the claim is true or false or that the product is safe. Check the official FDA source before sharing.",
+    }
+}
+
+fn not_recall_safe_correction(lang: &str) -> &'static str {
+    match lang {
+        "ms" => "Mesej ini kelihatan bukan dakwaan recall atau keselamatan produk. RecallRadar tidak mengesahkan sebarang recall daripadanya.",
+        "zh" => "该消息似乎不是产品召回或安全声明。RecallRadar 未从中核实任何召回信息。",
+        "fil" => "Ang mensaheng ito ay mukhang hindi isang claim ng recall o kaligtasan ng produkto. Hindi nagpatunay ang RecallRadar ng anumang recall mula rito.",
+        _ => "This message does not appear to be a product recall or safety claim. RecallRadar did not verify any recall from it.",
+    }
+}
+
+fn explanation_mentions_scope(value: &str, lang: &str) -> bool {
+    match lang {
+        "ms" => value.contains("disegerakkan") || value.contains("Skop"),
+        "zh" => value.contains("已同步") || value.contains("范围"),
+        "fil" => {
+            value.to_lowercase().contains("naka-sync") || value.to_lowercase().contains("saklaw")
+        }
+        _ => value.to_lowercase().contains("synced") || value.to_lowercase().contains("scope"),
+    }
+}
+
+fn explanation_has_negative_overclaim(value: &str) -> bool {
+    let lower = value.to_lowercase();
+    let eng = lower.contains("there is no ")
+        || lower.contains("there are no ")
+        || lower.contains("does not exist")
+        || (lower.contains("no official") && lower.contains("recall"));
+    let ms = (lower.contains("tiada ") || lower.contains("tidak ada ")) && lower.contains("recall");
+    let fil =
+        (lower.contains("walang ") && lower.contains("recall")) || lower.contains("walang opisyal");
+    let zh = value.contains("没有召回")
+        || value.contains("不存在召回")
+        || value.contains("没有任何召回")
+        || value.contains("没有相关召回");
+    eng || ms || fil || zh
+}
+
+fn matches_batch_caveat_wording(value: &str) -> bool {
+    let lower = value.to_lowercase();
+    lower.contains("batch") || value.contains("批号")
+}
+
+fn localized_caveat_empty_batch(lang: &str, claimed: &str) -> String {
+    match lang {
+        "ms" => format!(
+            "Rekod rasmi tidak menyenaraikan nombor batch, jadi batch {claimed} yang didakwa tidak dapat disahkan daripadanya."
+        ),
+        "zh" => format!("官方记录未列出批号，因此无法据此核实所声称的批号 {claimed}。"),
+        "fil" => format!(
+            "Walang nakasaad na batch number sa opisyal na tala, kaya hindi mapapatunayan mula rito ang sinabing batch {claimed}."
+        ),
+        _ => format!(
+            "The official record does not list a batch number, so the claimed batch {claimed} cannot be verified from it."
+        ),
+    }
+}
+
+fn zh_fix_hazard_terms(value: String, context_has_tretinoin: bool) -> String {
+    let mut fixed = value
+        .replace("视黄醇（Tretinoin）", "维A酸（Tretinoin）")
+        .replace("视黄醇(Tretinoin)", "维A酸（Tretinoin）")
+        .replace("视黄醇（tretinoin）", "维A酸（Tretinoin）");
+    if context_has_tretinoin {
+        fixed = fixed.replace("视黄醇", "维A酸");
+    }
+    fixed
+}
+
 async fn verify_claim(
     State(state): State<AppState>,
     Json(req): Json<VerifyClaimRequest>,
-) -> Result<Json<ClaimVerificationResponse>, (StatusCode, Json<Value>)> {
+) -> Result<Json<ClaimVerificationResponse>, Response> {
     let lang = req.lang.as_deref().unwrap_or("en").to_string();
-    let mut text = req.text.unwrap_or_default().trim().to_string();
-    let had_image = req
+    let caption = req.text.unwrap_or_default().trim().to_string();
+    if caption.chars().count() > MAX_CLAIM_TEXT_CHARS {
+        return Err(claim_error(
+            StatusCode::BAD_REQUEST,
+            "message_too_long",
+            "This message is longer than 8,000 characters. Forward only the warning text, or upload a screenshot instead.",
+        ));
+    }
+    let image_raw = req
         .image_base64
         .as_deref()
-        .is_some_and(|value| !value.trim().is_empty());
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    let had_image = image_raw.is_some();
+    let mut text = caption;
+    let mut ocr_status = "not_provided".to_string();
+    let mut ocr_retry_after: Option<u64> = None;
 
-    if let Some(image) = req
-        .image_base64
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        let cleaned = image.split(',').next_back().unwrap_or(image).trim();
-        let bytes = STANDARD.decode(cleaned).map_err(|error| {
-            (
-                StatusCode::BAD_REQUEST,
-                Json(json!({ "error": format!("Invalid base64 image data: {}", error) })),
-            )
-        })?;
-        let mime = req.mime_type.unwrap_or_else(|| "image/jpeg".to_string());
-        match groq::transcribe_message_image(&state.http_client, &bytes, &mime).await {
+    if let Some(image) = image_raw {
+        let (bytes, mime) = decode_image_input(image, req.mime_type.as_deref())
+            .map_err(ImageInputError::into_api_error)?;
+        match groq::transcribe_message_image(&state.http_client, &bytes, mime).await {
             Ok(transcribed) => {
+                ocr_status = "succeeded".to_string();
                 if text.is_empty() {
                     text = transcribed;
                 } else {
                     text = format!("{}\n\n{}", text, transcribed);
                 }
             }
-            Err(error) => {
+            Err(failure) => {
                 if text.is_empty() {
-                    return Err((
-                        StatusCode::SERVICE_UNAVAILABLE,
-                        Json(json!({ "error": error })),
-                    ));
+                    return Err(ocr_failure_response(&failure, true));
                 }
+                ocr_status = match failure.kind {
+                    groq::OcrFailureKind::Busy => "busy",
+                    groq::OcrFailureKind::Unreadable => "unreadable",
+                    groq::OcrFailureKind::Unavailable => "unavailable",
+                    groq::OcrFailureKind::Unconfigured => "unconfigured",
+                }
+                .to_string();
+                ocr_retry_after = failure.retry_after;
+                tracing::warn!(ocr_status = %ocr_status, "screenshot OCR failed; checking caption only");
             }
         }
     }
 
     if text.trim().is_empty() {
-        return Err((
+        return Err(claim_error(
             StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Paste a message or upload a screenshot first." })),
+            "missing_input",
+            "Paste a message or upload a screenshot first.",
         ));
     }
-    const MAX_CLAIM_TEXT_CHARS: usize = 8_000;
     if text.chars().count() > MAX_CLAIM_TEXT_CHARS {
-        text = text.chars().take(MAX_CLAIM_TEXT_CHARS).collect();
+        return Err(claim_error(
+            StatusCode::BAD_REQUEST,
+            "message_too_long",
+            "The message and screenshot text together are longer than 8,000 characters. Shorten the message or upload only the screenshot.",
+        ));
     }
 
     let (records, manifest_id) = {
@@ -2245,12 +2773,13 @@ async fn verify_claim(
         "text": text.clone(),
         "lang": lang,
         "has_image": had_image,
+        "ocr_status": ocr_status,
     });
 
     // Bound model context: send only the most relevant records instead of the
     // entire (thousands-of-record) live registry. The deterministic fallback
     // below still checks the full registry if the provider is unavailable.
-    let candidates = ai_retrieval::shortlist_for_text(&records, &text, 10);
+    let candidates = ai_retrieval::shortlist_for_text(&records, &text, 8);
     let referenced = candidates.iter().find(|record| {
         ai_retrieval::message_references_name(record, &text)
             || (!record.registration_no.is_empty()
@@ -2258,18 +2787,65 @@ async fn verify_claim(
             || (!record.batch_no.is_empty()
                 && ai_retrieval::identifier_in_text(&record.batch_no, &text))
     });
+    let text_lower = text.to_lowercase();
+    let claimed_batch = extract_claim_candidates(&text)
+        .batch_numbers
+        .first()
+        .cloned();
+    let claim_is_safe_negation = claim_has_safe_negation(&text);
+    let mut guard_rejected = false;
     if let Ok(analysis) = groq::verify_claim(&state.http_client, &candidates, &text, &lang).await {
         let claimed_match_without_record =
             matches!(analysis.verdict.as_str(), "VERIFIED" | "PARTIAL")
                 && analysis.matched_record_id.is_none();
         let missed_named_record = analysis.verdict == "UNVERIFIED" && referenced.is_some();
-        if !claimed_match_without_record && !missed_named_record {
-            let matched_record = analysis
-                .matched_record_id
-                .as_ref()
-                .and_then(|id| records.iter().find(|record| &record.id == id).cloned());
+        let unsafe_verified_negation = analysis.verdict == "VERIFIED" && claim_is_safe_negation;
+        if !claimed_match_without_record && !missed_named_record && !unsafe_verified_negation {
+            let matched_record = if matches!(analysis.verdict.as_str(), "VERIFIED" | "PARTIAL") {
+                analysis
+                    .matched_record_id
+                    .as_ref()
+                    .and_then(|id| records.iter().find(|record| &record.id == id).cloned())
+            } else {
+                None
+            };
             let model_name = env_or("GROQ_MODEL", "openai/gpt-oss-120b");
             let source = format!("groq:{}", model_name);
+            let mut title = analysis.title;
+            let mut explanation = analysis.explanation;
+            let mut share_correction = analysis.share_correction;
+            if analysis.verdict == "UNVERIFIED" {
+                if explanation_has_negative_overclaim(&explanation) {
+                    explanation = unverified_safe_explanation(&lang).to_string();
+                } else if !explanation_mentions_scope(&explanation, &lang) {
+                    explanation =
+                        format!("{} {}", explanation.trim(), unverified_scope_caution(&lang));
+                }
+                share_correction = unverified_safe_correction(&lang).to_string();
+            } else if analysis.verdict == "NOT_A_RECALL_CLAIM" {
+                share_correction = not_recall_safe_correction(&lang).to_string();
+            } else if let Some(ref record) = matched_record {
+                if record.batch_no.trim().is_empty() {
+                    if let Some(ref claimed) = claimed_batch {
+                        if !matches_batch_caveat_wording(&explanation) {
+                            explanation = format!(
+                                "{} {}",
+                                explanation.trim(),
+                                localized_caveat_empty_batch(&lang, claimed)
+                            );
+                        }
+                    }
+                }
+            }
+            if lang == "zh" {
+                let context_tretinoin = text_lower.contains("tretinoin")
+                    || matched_record.as_ref().is_some_and(|record| {
+                        record.hazard_substance.to_lowercase().contains("tretinoin")
+                    });
+                title = zh_fix_hazard_terms(title, context_tretinoin);
+                explanation = zh_fix_hazard_terms(explanation, context_tretinoin);
+                share_correction = zh_fix_hazard_terms(share_correction, context_tretinoin);
+            }
             let evidence_record_ids = matched_record
                 .as_ref()
                 .map(|record| vec![record.id.clone()])
@@ -2281,15 +2857,17 @@ async fn verify_claim(
             };
             let response = ClaimVerificationResponse {
                 verdict: analysis.verdict,
-                title: analysis.title,
-                explanation: analysis.explanation,
+                title,
+                explanation,
                 matched_record,
                 extracted_text: text,
-                share_correction: analysis.share_correction,
+                share_correction,
                 source,
                 confidence: analysis.confidence,
                 manifest_id: manifest_id.clone(),
                 evidence_record_ids: evidence_record_ids.clone(),
+                ocr_status: ocr_status.clone(),
+                ocr_retry_after,
             };
             let output = serde_json::to_value(&response).unwrap_or(Value::Null);
             audit_exchange_event(
@@ -2307,6 +2885,7 @@ async fn verify_claim(
             .await;
             return Ok(Json(response));
         }
+        guard_rejected = true;
         // Ungrounded model outputs fall through to the deterministic claim
         // matcher rather than surfacing a model verdict without a record.
         tracing::warn!(
@@ -2317,50 +2896,150 @@ async fn verify_claim(
 
     let (fallback, candidates) = deterministic_claim_match(&records, &text, &lang);
     let matched_record = fallback.matched_record.clone();
-    let detail_hint = if lang != "fil"
-        && (!candidates.registration_numbers.is_empty() || !candidates.batch_numbers.is_empty())
-    {
-        " Registration and batch details from the message were used for matching."
+    let claimed_batch = candidates.batch_numbers.first().cloned();
+    let fallback_source = if guard_rejected {
+        "deterministic-guard"
     } else {
-        ""
+        "deterministic-fallback"
     };
     let (verdict, title, explanation, share_correction) = if let Some(ref record) = matched_record {
-        (
-            "PARTIAL".to_string(),
-            if lang == "fil" {
-                "May nakitang opisyal na recall — beripikahin ang detalye".to_string()
-            } else {
-                "Official recall found — verify the claim details".to_string()
-            },
-            if lang == "fil" {
-                format!(
-                    "Binabanggit ng mensaheng ito ang produktong nasa opisyal na tala ng recall ng {} ({}). Hindi awtomatikong napatunayan ang eksaktong pahayag. Tingnan ang opisyal na abiso bago ito ibahagi.",
-                    record.agency, record.hazard_substance
-                )
-            } else {
-                format!(
-                    "This message mentions a product that appears on an official {} recall list ({}). The exact wording of the forwarded claim could not be verified automatically. Check the official notice before sharing.",
-                    record.agency, record.hazard_substance
-                )
-            },
-            crate::a2ui::build_family_share_text(record, &lang),
-        )
-    } else if lang == "fil" {
+        let batch_mismatch = claimed_batch.as_deref().is_some_and(|claimed| {
+            !record.batch_no.trim().is_empty()
+                && normalized_batch_id(claimed) != normalized_batch_id(&record.batch_no)
+        });
+        let batch_unlisted = claimed_batch
+            .as_deref()
+            .is_some_and(|_| record.batch_no.trim().is_empty());
+        if claim_is_safe_negation {
+            let title = match lang.as_str() {
+                "ms" => "Recall rasmi masih menyenaraikan produk ini — dakwaan 'selamat' tidak disokong",
+                "zh" => "官方召回仍列出该产品——“安全/已移除”说法不成立",
+                "fil" => "Nakasaad pa rin ng opisyal na recall ang produkto — hindi suportado ang claim na 'ligtas'",
+                _ => "Official recall still lists this product — 'safe' claim not supported",
+            };
+            let explanation = match lang.as_str() {
+                "ms" => format!(
+                    "Mesej ini mendakwa produk ini selamat atau telah dikeluarkan daripada senarai recall, tetapi recall rasmi {} masih menyenaraikan {} kerana {}. Dakwaan itu tidak disokong. Semak notis rasmi sebelum menggunakan atau berkongsi.",
+                    record.agency, record.product_name, record.hazard_substance
+                ),
+                "zh" => format!(
+                    "该消息称产品安全或已从召回名单移除，但{}的官方召回仍列出{}（危害：{}）。该说法不成立。使用或分享前请核对官方公告。",
+                    record.agency, record.product_name, record.hazard_substance
+                ),
+                "fil" => format!(
+                    "Sinasabi ng mensaheng ito na ligtas ang produkto o tinanggal na sa listahan ng recall, ngunit nakalista pa rin sa opisyal na recall ng {} ang {} dahil sa {}. Hindi sinusuportahan ang claim na iyon. Suriin ang opisyal na abiso bago gamitin o ibahagi.",
+                    record.agency, record.product_name, record.hazard_substance
+                ),
+                _ => format!(
+                    "This message claims the product is safe or removed from the recall list, but the official {} recall still lists {} because of {}. That claim is not supported. Check the official notice before using or sharing.",
+                    record.agency, record.product_name, record.hazard_substance
+                ),
+            };
+            (
+                "PARTIAL".to_string(),
+                title.to_string(),
+                explanation,
+                crate::a2ui::build_family_share_text(record, &lang),
+            )
+        } else if batch_mismatch {
+            let claimed = claimed_batch.as_deref().unwrap_or("");
+            let title = match lang.as_str() {
+                "ms" => "Batch tidak sepadan dengan recall rasmi",
+                "zh" => "批号与官方召回不符",
+                "fil" => "Hindi tugma ang batch sa opisyal na recall",
+                _ => "Batch does not match the official recall",
+            };
+            let explanation = match lang.as_str() {
+                "ms" => format!(
+                    "Mesej mendakwa batch {claimed}, tetapi recall rasmi {} menyenaraikan batch {} untuk {} ({}). Batch yang didakwa tidak sepadan dengan batch yang ditarik balik; semak kod pada bungkusan dan notis rasmi.",
+                    record.agency, record.batch_no, record.product_name, record.hazard_substance
+                ),
+                "zh" => format!(
+                    "该消息声称批号为 {claimed}，但{}的官方召回列出{}的批号为 {}（{}）。所报批号与召回批号不符；请核对包装上的批号及官方公告。",
+                    record.agency, record.product_name, record.batch_no, record.hazard_substance
+                ),
+                "fil" => format!(
+                    "Sinasabi ng mensahe na batch {claimed}, ngunit nakalista sa opisyal na recall ng {} ang batch {} para sa {} ({}). Hindi tugma ang sinabing batch sa na-recalled na batch; suriin ang code sa pakete at ang opisyal na abiso.",
+                    record.agency, record.batch_no, record.product_name, record.hazard_substance
+                ),
+                _ => format!(
+                    "The message claims batch {claimed}, but the official {} recall lists batch {} for {} ({}). The claimed batch does not match the recalled batch; check the code on the package and the official notice.",
+                    record.agency, record.batch_no, record.product_name, record.hazard_substance
+                ),
+            };
+            (
+                "PARTIAL".to_string(),
+                title.to_string(),
+                explanation,
+                crate::a2ui::build_family_share_text(record, &lang),
+            )
+        } else {
+            let title = match lang.as_str() {
+                "ms" => "Recall rasmi ditemui — sahkan butiran dakwaan",
+                "zh" => "找到官方召回——请核对说法细节",
+                "fil" => "May nakitang opisyal na recall — beripikahin ang mga detalye",
+                _ => "Official recall found — verify the claim details",
+            };
+            let mut explanation = match lang.as_str() {
+                "ms" => format!(
+                    "Mesej ini menyebut {}, yang tersenarai dalam recall rasmi {} ({}). Rumusan tepat dakwaan yang dimajukan tidak dapat disahkan secara automatik. Semak notis rasmi sebelum berkongsi.",
+                    record.product_name, record.agency, record.hazard_substance
+                ),
+                "zh" => format!(
+                    "该消息提到{}，该产品出现在{}的官方召回名单中（{}）。系统无法自动核实转发说法的确切措辞。分享前请核对官方公告。",
+                    record.product_name, record.agency, record.hazard_substance
+                ),
+                "fil" => format!(
+                    "Binabanggit ng mensaheng ito ang {}, na nakalista sa opisyal na recall ng {} ({}). Hindi awtomatikong napatunayan ang eksaktong pahayag. Suriin ang opisyal na abiso bago ibahagi.",
+                    record.product_name, record.agency, record.hazard_substance
+                ),
+                _ => format!(
+                    "This message mentions {}, which appears on an official {} recall list ({}). The exact wording of the forwarded claim could not be verified automatically. Check the official notice before sharing.",
+                    record.product_name, record.agency, record.hazard_substance
+                ),
+            };
+            if batch_unlisted {
+                if let Some(ref claimed) = claimed_batch {
+                    explanation = format!(
+                        "{} {}",
+                        explanation.trim(),
+                        localized_caveat_empty_batch(&lang, claimed)
+                    );
+                }
+            }
+            (
+                "PARTIAL".to_string(),
+                title.to_string(),
+                explanation,
+                crate::a2ui::build_family_share_text(record, &lang),
+            )
+        }
+    } else {
+        let title = match lang.as_str() {
+            "ms" => "Tiada padanan rasmi ditemui",
+            "zh" => "未找到官方匹配",
+            "fil" => "Walang nahanap na opisyal na tugma",
+            _ => "No official match found",
+        };
         (
             "UNVERIFIED".to_string(),
-            "Walang nahanap na opisyal na tugma".to_string(),
-            "Walang tala sa naka-sync na listahan ng ASEAN na tumugma sa mensaheng ito. Hindi nito pinatutunayan kung totoo o mali ang mensahe. Tingnan ang orihinal na pinagmulan at ang pambansang FDA.".to_string(),
-            "Walang nahanap na opisyal na tugma sa naka-sync na listahan ng recall sa ASEAN. Huwag ibahagi bilang katotohanan ang babalang hindi pa beripikado. Tingnan ang opisyal na pinagmulan ng FDA.".to_string(),
+            title.to_string(),
+            unverified_safe_explanation(&lang).to_string(),
+            unverified_safe_correction(&lang).to_string(),
+        )
+    };
+    let (title, explanation, share_correction) = if lang == "zh" {
+        let context_tretinoin = text_lower.contains("tretinoin")
+            || matched_record
+                .as_ref()
+                .is_some_and(|record| record.hazard_substance.to_lowercase().contains("tretinoin"));
+        (
+            zh_fix_hazard_terms(title, context_tretinoin),
+            zh_fix_hazard_terms(explanation, context_tretinoin),
+            zh_fix_hazard_terms(share_correction, context_tretinoin),
         )
     } else {
-        (
-            "UNVERIFIED".to_string(),
-            "No official match found".to_string(),
-            "No record in the synced ASEAN lists matched this message. This does not prove the message is true or false. Check the original source and your national FDA."
-                .to_string(),
-            "No official match was found in the synced ASEAN recall lists. Do not share unverified warnings as fact. Check the official FDA source."
-                .to_string(),
-        )
+        (title, explanation, share_correction)
     };
 
     let evidence_record_ids = matched_record
@@ -2375,14 +3054,18 @@ async fn verify_claim(
     let response = ClaimVerificationResponse {
         verdict,
         title,
-        explanation: format!("{}{}", explanation, detail_hint),
+        explanation,
         matched_record,
         extracted_text: text,
         share_correction,
-        source: "deterministic-fallback".to_string(),
-        confidence: fallback.final_score,
+        source: fallback_source.to_string(),
+        // Deterministic fallback is a rule-based match, not a calibrated
+        // probability; keep model confidence at zero instead of showing 100%.
+        confidence: 0.0,
         manifest_id: manifest_id.clone(),
         evidence_record_ids: evidence_record_ids.clone(),
+        ocr_status: ocr_status.clone(),
+        ocr_retry_after,
     };
     let output = serde_json::to_value(&response).unwrap_or(Value::Null);
     audit_exchange_event(
@@ -3334,10 +4017,9 @@ async fn admin_ai_notice_draft(
             append_best_effort_audit(&state, event).await;
             Ok(Json(response))
         }
-        Err(ai_intake::IntakeError::BadRequest(message)) => Err((
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": message })),
-        )),
+        Err(ai_intake::IntakeError::BadRequest(message)) => {
+            Err((StatusCode::BAD_REQUEST, Json(json!({ "error": message }))))
+        }
         Err(ai_intake::IntakeError::Provider(message)) => Err((
             StatusCode::SERVICE_UNAVAILABLE,
             Json(json!({ "error": message })),
@@ -4236,7 +4918,9 @@ async fn main() {
         )
         .route(
             "/api/scan",
-            post(scan_label_image).layer(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT)),
+            post(scan_label_image)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(IMAGE_JSON_BODY_LIMIT)),
         )
         .route(
             "/api/explain",
@@ -4298,6 +4982,7 @@ async fn main() {
         .route("/p/:code", get(passport_page))
         .route("/api/sources", get(source_health))
         .route("/sources", get(source_health_page))
+        .route("/sources/", get(source_health_page))
         .nest("/api/admin", admin_routes)
         .route("/api/bots/health", get(bots_health))
         .route(
@@ -4319,6 +5004,7 @@ async fn main() {
         .layer(axum::middleware::from_fn(security_headers))
         .layer(axum::middleware::from_fn(browser_error_page))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
+        .layer(axum::middleware::from_fn(api_error_envelope))
         .layer(cors_layer())
         .layer(CompressionLayer::new())
         .with_state(state);
@@ -4722,5 +5408,102 @@ mod tests {
             total
         );
         assert!(paginate_records(records, Some(50), Some(10_000)).is_empty());
+    }
+
+    #[test]
+    fn sync_status_health_accepts_partial_header_when_every_covered_source_is_ok() {
+        let sync = json!({
+            "status": "partial",
+            "sources": {
+                "Malaysia NPRA": {"status": "ok", "errors": []},
+                "Philippines FDA": {"status": "ok", "errors": []},
+                "Singapore HSA": {"status": "ok", "errors": []}
+            }
+        });
+        assert!(sync_status_is_healthy(&sync));
+
+        let mut failing = sync.clone();
+        failing["sources"]["Singapore HSA"]["status"] = json!("error");
+        assert!(!sync_status_is_healthy(&failing));
+        assert!(!sync_status_is_healthy(
+            &json!({"status": "not_configured"})
+        ));
+        assert!(sync_status_is_healthy(&json!({"status": "ok"})));
+    }
+
+    #[test]
+    fn image_input_validation_checks_magic_bytes_and_declared_type() {
+        let jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
+        let png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        assert_eq!(sniff_image_mime(&jpeg), Some("image/jpeg"));
+        assert_eq!(sniff_image_mime(&png), Some("image/png"));
+        assert_eq!(
+            validate_image_bytes(&jpeg, Some("image/jpeg")),
+            Ok("image/jpeg")
+        );
+        assert_eq!(
+            validate_image_bytes(&jpeg, Some("image/png")),
+            Err(ImageInputError::TypeMismatch)
+        );
+        assert_eq!(
+            validate_image_bytes(&jpeg, Some("text/plain")),
+            Err(ImageInputError::UnsupportedType)
+        );
+        assert_eq!(
+            validate_image_bytes(b"not an image file", Some("image/jpeg")),
+            Err(ImageInputError::UnsupportedType)
+        );
+        assert_eq!(
+            validate_image_bytes(&[], None),
+            Err(ImageInputError::BadData)
+        );
+        let data_url = format!("data:image/jpeg;base64,{}", STANDARD.encode(jpeg));
+        let (decoded, mime) = decode_image_input(&data_url, None).expect("valid image data url");
+        assert_eq!(decoded, jpeg);
+        assert_eq!(mime, "image/jpeg");
+        assert!(decode_image_input("not-base64!!!", Some("image/jpeg")).is_err());
+    }
+
+    #[test]
+    fn claim_safety_helpers_catch_negation_and_fix_tretinoin_translation() {
+        assert!(claim_has_safe_negation(
+            "Good news: La Bliss Skin Brightening Cream is safe and was removed from the recall list."
+        ));
+        assert!(claim_has_safe_negation(
+            "La Bliss Skin Brightening Cream selamat digunakan dan dikeluarkan dari senarai recall."
+        ));
+        assert!(claim_has_safe_negation("La Bliss 已移除召回，是安全的"));
+        assert!(!claim_has_safe_negation(
+            "Do not assume it is safe until the official notice is checked."
+        ));
+        assert!(explanation_has_negative_overclaim(
+            "There is no FDA recall for Nestlé Milo due to melamine."
+        ));
+        assert!(!explanation_has_negative_overclaim(
+            "No matching record in the current synced Malaysia NPRA, Philippines FDA and Singapore HSA lists. This does not prove it is safe."
+        ));
+        assert_eq!(
+            zh_fix_hazard_terms("含有视黄醇（Tretinoin）".to_string(), true),
+            "含有维A酸（Tretinoin）"
+        );
+        assert_eq!(
+            zh_fix_hazard_terms("视黄醇是维生素A".to_string(), false),
+            "视黄醇是维生素A"
+        );
+    }
+
+    #[test]
+    fn numeric_batch_claims_are_extracted_for_mismatch_wording() {
+        let candidates = extract_claim_candidates(
+            "Agelmin Tablet 10 mg batch 999999 was recalled for dissolution. Batch 231871 is official.",
+        );
+        assert!(candidates
+            .batch_numbers
+            .iter()
+            .any(|value| value == "999999"));
+        assert!(candidates
+            .batch_numbers
+            .iter()
+            .any(|value| value == "231871"));
     }
 }

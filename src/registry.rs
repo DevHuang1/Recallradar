@@ -99,6 +99,167 @@ fn verify_manifest_files(data_root: &Path, manifest: &Value) -> Result<(), Strin
     Ok(())
 }
 
+const SEARCH_CATEGORY_ALIASES: &[(&str, &[&str])] = &[
+    (
+        "Medicine",
+        &[
+            "medicine",
+            "medicines",
+            "drug",
+            "drugs",
+            "ubat",
+            "gamot",
+            "药",
+            "药品",
+            "药物",
+            "ยา",
+        ],
+    ),
+    (
+        "Food",
+        &[
+            "food",
+            "foods",
+            "makanan",
+            "pagkain",
+            "食品",
+            "食物",
+            "อาหาร",
+        ],
+    ),
+    (
+        "Cosmetic",
+        &[
+            "cosmetic",
+            "cosmetics",
+            "kosmetik",
+            "kosmetiko",
+            "化妆品",
+            "美容",
+            "เครื่องสำอาง",
+        ],
+    ),
+    (
+        "Medical Devices",
+        &[
+            "medical device",
+            "medical devices",
+            "device",
+            "devices",
+            "peranti",
+            "医疗器械",
+            "อุปกรณ์การแพทย์",
+        ],
+    ),
+];
+
+fn is_placeholder_product_name(name: &str) -> bool {
+    let normalized = name
+        .trim()
+        .trim_matches(|ch: char| !ch.is_alphanumeric())
+        .to_lowercase();
+    matches!(
+        normalized.as_str(),
+        "tiada gambar ditemui"
+            | "no image found"
+            | "image not available"
+            | "no image"
+            | "tiada imej"
+            | "gambar tidak dijumpai"
+            | "n/a"
+            | "na"
+            | "null"
+            | "unknown"
+            | "untitled"
+    )
+}
+
+fn search_tokens(value: &str) -> Vec<String> {
+    value
+        .split(|ch: char| !ch.is_alphanumeric())
+        .filter(|token| !token.is_empty())
+        .map(|token| token.to_lowercase())
+        .collect()
+}
+
+fn search_alnum(value: &str) -> String {
+    value
+        .chars()
+        .filter(|ch| ch.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+fn query_category(query: &str) -> Option<&'static str> {
+    let normalized = query.trim().to_lowercase();
+    SEARCH_CATEGORY_ALIASES
+        .iter()
+        .find(|(_, aliases)| aliases.contains(&normalized.as_str()))
+        .map(|(category, _)| *category)
+}
+
+fn category_matches(record_category: &str, canonical: &str) -> bool {
+    let record_category = record_category.trim().to_lowercase();
+    match canonical {
+        "Medicine" => matches!(record_category.as_str(), "medicine" | "drugs" | "drug"),
+        "Food" => matches!(record_category.as_str(), "food" | "foods"),
+        "Cosmetic" => matches!(
+            record_category.as_str(),
+            "cosmetic" | "cosmetics" | "kosmetik"
+        ),
+        "Medical Devices" => matches!(
+            record_category.as_str(),
+            "medical device" | "medical devices" | "devices" | "device"
+        ),
+        other => record_category == other.to_lowercase(),
+    }
+}
+
+fn record_matches_query(record: &RecallRecord, query: &str) -> bool {
+    let query = query.trim().to_lowercase();
+    if query.is_empty() {
+        return true;
+    }
+    if let Some(category) = query_category(&query) {
+        if category_matches(&record.category, category) {
+            return true;
+        }
+    }
+    let hay = format!(
+        "{} {} {} {} {} {} {}",
+        record.product_name,
+        record.brand,
+        record.registration_no,
+        record.batch_no,
+        record.hazard_substance,
+        record.agency,
+        record.category
+    )
+    .to_lowercase();
+    let hay_alnum = search_alnum(&hay);
+    let query_alnum = search_alnum(&query);
+    if query_alnum.chars().count() >= 6 && hay_alnum.contains(&query_alnum) {
+        return true;
+    }
+    let tokens = search_tokens(&query);
+    if tokens.is_empty() {
+        return false;
+    }
+    if !query.is_ascii() && hay.contains(&query) {
+        return true;
+    }
+    let hay_tokens = search_tokens(&hay);
+    tokens.iter().all(|token| {
+        if !token.is_ascii() {
+            return hay.contains(token.as_str());
+        }
+        hay_tokens.iter().any(|candidate| {
+            candidate == token
+                || (token.chars().count() >= 3 && candidate.starts_with(token.as_str()))
+        })
+    })
+}
+
 impl RecallRegistry {
     pub fn load_filtered<P: AsRef<Path>>(path: P, delisted_ids: &[String]) -> Result<Self, String> {
         Self::load_records(path.as_ref(), delisted_ids, None, "legacy", Vec::new())
@@ -207,7 +368,7 @@ impl RecallRegistry {
         manifest_status: &str,
         manifest_sources: Vec<Value>,
     ) -> Result<Self, String> {
-        let mut records = Vec::new();
+        let mut records: Vec<RecallRecord> = Vec::new();
         let mut seen = HashSet::new();
         let mut last_synced_unix = 0;
         for path in paths {
@@ -243,6 +404,10 @@ impl RecallRegistry {
                 records.push(record);
             }
         }
+        // Some scraped rows leak layout alt-text ("Tiada gambar ditemui") into
+        // product_name. Keep the immutable snapshot untouched, but never serve
+        // such placeholders as if they were real recalled products.
+        records.retain(|record| !is_placeholder_product_name(&record.product_name));
         records.retain(|record| !delisted_ids.iter().any(|id| id == &record.id));
         let source_path = paths
             .first()
@@ -324,17 +489,7 @@ impl RecallRegistry {
                     }
                 }
                 if let Some(ref q) = text_q {
-                    let hay = format!(
-                        "{} {} {} {} {} {}",
-                        rec.product_name,
-                        rec.brand,
-                        rec.registration_no,
-                        rec.batch_no,
-                        rec.hazard_substance,
-                        rec.agency
-                    )
-                    .to_lowercase();
-                    if !hay.contains(q) {
+                    if !record_matches_query(rec, q) {
                         return false;
                     }
                 }
@@ -540,6 +695,74 @@ mod tests {
             .expect("legacy fallback");
         assert!(registry.manifest_id().is_none());
         assert_eq!(registry.len(), 1);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn placeholder_scraper_product_names_are_filtered_on_load() {
+        assert!(is_placeholder_product_name("Tiada gambar ditemui"));
+        assert!(is_placeholder_product_name("  Tiada Gambar Ditemui!  "));
+        assert!(!is_placeholder_product_name("GlowPure Cream"));
+
+        let root = temp_root("placeholder");
+        let mut placeholder = valid_record();
+        placeholder.id = "placeholder-1".to_string();
+        placeholder.product_name = "Tiada gambar ditemui".to_string();
+        let mut real = valid_record();
+        real.id = "real-1".to_string();
+        let path = root.join("records.json");
+        fs::write(
+            &path,
+            serde_json::to_string(&vec![placeholder, real]).unwrap(),
+        )
+        .expect("write records");
+        let registry = RecallRegistry::load_filtered(&path, &[]).expect("load records");
+        assert_eq!(registry.len(), 1);
+        assert_eq!(registry.all()[0].id, "real-1");
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn search_understands_category_aliases_without_midword_false_hits() {
+        let mut medicine = valid_record();
+        medicine.id = "med-1".to_string();
+        medicine.product_name = "Paracetamol 500mg".to_string();
+        medicine.category = "Medicine".to_string();
+        let mut cosmetic = valid_record();
+        cosmetic.id = "cosm-1".to_string();
+        cosmetic.product_name = "RUBATO VITAMIN B5 CREAM".to_string();
+        cosmetic.category = "Cosmetic".to_string();
+        let root = temp_root("search");
+        let path = root.join("records.json");
+        fs::write(
+            &path,
+            serde_json::to_string(&vec![medicine, cosmetic]).unwrap(),
+        )
+        .expect("write records");
+        let registry = RecallRegistry::load_filtered(&path, &[]).expect("load records");
+
+        let ubat = registry.filter(None, None, Some("ubat"));
+        assert_eq!(ubat.len(), 1);
+        assert_eq!(ubat[0].id, "med-1");
+
+        let kosmetik = registry.filter(None, None, Some("kosmetik"));
+        assert_eq!(kosmetik.len(), 1);
+        assert_eq!(kosmetik[0].id, "cosm-1");
+
+        let chinese = registry.filter(None, None, Some("化妆品"));
+        assert_eq!(chinese.len(), 1);
+        assert_eq!(chinese[0].id, "cosm-1");
+
+        // Typo/prefix tolerance on a product token still works.
+        let mut bliss = valid_record();
+        bliss.id = "bliss-1".to_string();
+        bliss.product_name = "La Bliss Skin Brightening Cream".to_string();
+        fs::write(&path, serde_json::to_string(&vec![bliss]).unwrap()).expect("rewrite records");
+        let registry = RecallRegistry::load_filtered(&path, &[]).expect("reload records");
+        let hits = registry.filter(None, None, Some("la blis"));
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].id, "bliss-1");
+        assert!(registry.filter(None, None, Some("药品")).is_empty());
         let _ = fs::remove_dir_all(root);
     }
 }

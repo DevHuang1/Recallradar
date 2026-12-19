@@ -13,12 +13,13 @@
     .status img { height: 56px; width: auto; }
   </style>
 </head>
-<body>
+<body data-status="offline">
   <main class="status">
     <img src="/assets/logo.png" alt="RecallRadar" width="70" height="56">
     <h1>You’re offline</h1>
     <p style="color:var(--ink-2)">Connect to the internet and try again. Saved scans stay on this device.</p>
     <a class="btn btn--primary" href="/recall.html">Open RecallRadar</a>
   </main>
+  <script src="/js/status-page.js" defer></script>
 </body>
 </html>

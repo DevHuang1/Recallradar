@@ -48,8 +48,8 @@
   --surface: #ffffff;
   --surface-tint: #eceee8;
   --ink: #1c1c1e;
-  --ink-2: #6e6e73;
-  --ink-3: #8e8e93;
+  --ink-2: #48484d;
+  --ink-3: #5c5c60;
   --line: rgba(60, 60, 67, 0.14);
   --line-strong: rgba(60, 60, 67, 0.22);
   --green-700: #14663a;
@@ -84,4 +84,5 @@
   --shell: 480px;
   --rail: 232px;
   --content-max: 1320px;
+  --header-h: 76px;
 }

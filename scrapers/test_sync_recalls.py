@@ -137,6 +137,36 @@ class CategoryInferenceTests(unittest.TestCase):
             "Food",
         )
 
+    def test_placeholder_product_names_are_rejected_before_snapshot(self):
+        source = sync.SOURCES[0]
+        self.assertIsNone(
+            sync.build_record(
+                source=source,
+                product_name="Tiada gambar ditemui",
+                hazard="Mercury",
+                recall_date="2026-11-26",
+                source_url="https://example.test/notice",
+            )
+        )
+        self.assertIsNone(
+            sync.build_record(
+                source=source,
+                product_name="  ",
+                hazard="Mercury",
+                recall_date="2026-11-26",
+                source_url="https://example.test/notice",
+            )
+        )
+        record = sync.build_record(
+            source=source,
+            product_name="Glow Cream",
+            hazard="Mercury",
+            recall_date="2026-11-26",
+            source_url="https://example.test/notice",
+        )
+        self.assertIsNotNone(record)
+        self.assertEqual(record["product_name"], "Glow Cream")
+
 
 class SyncStatusHelperTests(unittest.TestCase):
     def test_last_success_helper_reads_global_and_per_source_values(self):

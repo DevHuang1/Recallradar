@@ -152,6 +152,8 @@ pub struct ClaimVerificationResponse {
     pub title: String,
     pub explanation: String,
     pub matched_record: Option<RecallRecord>,
+    /// Untrusted plain text extracted from the message/screenshot. Clients must
+    /// render it with textContent (never as HTML).
     pub extracted_text: String,
     pub share_correction: String,
     pub source: String,
@@ -160,6 +162,12 @@ pub struct ClaimVerificationResponse {
     pub manifest_id: Option<String>,
     #[serde(default)]
     pub evidence_record_ids: Vec<String>,
+    /// Per-modality screenshot OCR outcome: not_provided, succeeded, busy,
+    /// unreadable, unavailable or unconfigured.
+    #[serde(default)]
+    pub ocr_status: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ocr_retry_after: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

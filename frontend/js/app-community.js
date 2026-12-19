@@ -66,11 +66,15 @@ async function openCommunityPassport(item, trigger) {
   if (!item?.product_name || trigger.getAttribute("aria-busy") === "true") return;
   trigger.setAttribute("aria-busy", "true");
   try {
-    const res = await fetch("/api/passports", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ product_name: item.product_name, lang: apiLang() }),
-    });
+    const res = await ctx.fetchWithTimeout(
+      "/api/passports",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product_name: item.product_name, lang: apiLang() }),
+      },
+      15000
+    );
     if (!res.ok) throw new Error("passport");
     const passport = await res.json();
     if (!passport?.code) throw new Error("passport");
@@ -213,7 +217,7 @@ async function loadTrending(force = false) {
   params.set("sort", sort);
   params.set("limit", "20");
   try {
-    const res = await fetch(`/api/community/trending?${params}`);
+    const res = await ctx.fetchWithTimeout(`/api/community/trending?${params}`, {}, 15000);
     if (!res.ok) throw new Error("unavailable");
     const data = await res.json();
     ctx.trending = Array.isArray(data) ? data : [];
@@ -222,7 +226,12 @@ async function loadTrending(force = false) {
     renderTrending();
   } catch {
     ctx.trending = [];
-    if (status) status.textContent = t("community.unavailable", "Community scans are unavailable right now.");
+    if (status) {
+      status.textContent =
+        navigator.onLine === false
+          ? t("offline.community", "You're offline. Community trends are not available until you reconnect.")
+          : t("community.unavailable", "Community scans are unavailable right now.");
+    }
     if ($("community-empty")) $("community-empty").hidden = true;
   }
 }
@@ -248,7 +257,6 @@ if (SpeechRecognition && mic) {
     recognition.lang = voiceLang();
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
-    recognition.onstart = () => showToast("Listening…");
     recognition.onresult = (event) => {
       const text = event.results?.[0]?.[0]?.transcript || "";
       if (text) {
@@ -256,7 +264,8 @@ if (SpeechRecognition && mic) {
         renderTrending();
       }
     };
-    recognition.onerror = () => showToast("Could not hear that. Try again.");
+    recognition.onstart = () => showToast(t("voice.listening", "Listening…"));
+    recognition.onerror = () => showToast(t("voice.hearFailed", "Could not hear that. Try again."));
     try {
       recognition.start();
     } catch {}

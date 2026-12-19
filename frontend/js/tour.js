@@ -65,7 +65,7 @@
     } catch {}
   }
 
-  function endTour() {
+  function endTour({ restoreFocus = true } = {}) {
     if (!state) return;
     const current = state;
     state = null;
@@ -79,6 +79,20 @@
     if (current.onWheel) current.root.removeEventListener("wheel", current.onWheel);
     current.root.remove();
     markSeen();
+    if (restoreFocus) {
+      const landing = document.querySelector("#page-lang, header a.btn--quiet, .brand");
+      landing?.focus?.({ preventScroll: true });
+    }
+  }
+
+  function tourFocusableList() {
+    if (!state) return [];
+    const list = [];
+    const target = state.target;
+    const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    if (target && target.matches?.(selector)) list.push(target);
+    list.push(state.skip, state.next);
+    return list;
   }
 
   function positionTour() {
@@ -154,7 +168,7 @@
     const onTargetClick = (event) => {
       if (isLast) {
         // Let the last highlighted link/control do its real action after closing.
-        endTour();
+        endTour({ restoreFocus: false });
         return;
       }
       event.preventDefault();
@@ -199,12 +213,15 @@
     tip.setAttribute("role", "dialog");
     tip.setAttribute("aria-modal", "true");
     tip.setAttribute("aria-labelledby", "tour-title");
+    tip.setAttribute("aria-describedby", "tour-body");
     const title = document.createElement("p");
     title.className = "tour-title";
     title.id = "tour-title";
-    title.setAttribute("aria-live", "polite");
     const body = document.createElement("p");
     body.className = "tour-body";
+    body.id = "tour-body";
+    body.setAttribute("aria-live", "polite");
+    body.setAttribute("aria-atomic", "true");
     const hint = document.createElement("p");
     hint.className = "tour-hint";
     const dots = document.createElement("span");
@@ -217,7 +234,7 @@
     skip.className = "btn btn--quiet";
     skip.id = "tour-skip";
     skip.textContent = t("tour.skip", "Skip");
-    skip.addEventListener("click", endTour);
+    skip.addEventListener("click", () => endTour());
     const next = document.createElement("button");
     next.type = "button";
     next.className = "btn btn--primary";
@@ -239,15 +256,18 @@
         event.preventDefault();
         endTour();
       } else if (event.key === "Tab") {
-        const focusables = [state.skip, state.next];
+        const focusables = tourFocusableList();
+        if (!focusables.length) return;
         const current = focusables.indexOf(document.activeElement);
-        if (event.shiftKey && current <= 0) {
-          event.preventDefault();
-          focusables[1].focus();
-        } else if (!event.shiftKey && current === focusables.length - 1) {
-          event.preventDefault();
-          focusables[0].focus();
-        }
+        const nextIndex = event.shiftKey
+          ? current <= 0
+            ? focusables.length - 1
+            : current - 1
+          : current === -1
+            ? 0
+            : (current + 1) % focusables.length;
+        event.preventDefault();
+        focusables[nextIndex].focus();
       }
     };
     const onWheel = (event) => event.preventDefault();

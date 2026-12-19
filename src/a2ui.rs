@@ -152,63 +152,90 @@ fn wrap_a2ui(
 
 /// Generates a verified, rumor-proof "Warn My Family" message for Viber / WhatsApp / Messenger.
 pub fn build_family_share_text(rec: &RecallRecord, lang: &str) -> String {
+    let batch = rec.batch_no.trim();
+    let reg = rec.registration_no.trim();
+    let (batch_label, reg_label) = match lang {
+        "my" => ("Batch", "Reg"),
+        "ms" => ("Kelompok", "Reg"),
+        "th" => ("ล็อต", "ทะเบียน"),
+        "fil" => ("Batch", "Rehistro"),
+        "zh" => ("批号", "注册号"),
+        _ => ("Batch", "Reg"),
+    };
+    let mut ids = Vec::new();
+    let separator = if lang == "zh" { "：" } else { ": " };
+    if !batch.is_empty() {
+        ids.push(format!("{batch_label}{separator}{batch}"));
+    }
+    if !reg.is_empty() {
+        ids.push(format!("{reg_label}{separator}{reg}"));
+    }
+    let ids_line = if ids.is_empty() {
+        String::new()
+    } else {
+        format!("{}\n", ids.join(" | "))
+    };
+
     match lang {
         "my" => format!(
-            "[တရားဝင် သတိပေးချက် - {}]\nထုတ်ကုန်: {}\nBatch: {} | Reg: {}\nအန္တရာယ်: {}\n{}\nတရားဝင်လင့်ခ်: {}",
+            "[တရားဝင် သတိပေးချက် - {}]\nထုတ်ကုန်: {}\n{}အန္တရာယ်: {}\n{}\nတရားဝင်လင့်ခ်: {}",
             rec.agency,
             rec.product_name,
-            rec.batch_no,
-            rec.registration_no,
+            ids_line,
             rec.hazard_substance,
             rec.plain_language_summary.for_lang("my"),
             rec.official_source_url
         ),
         "ms" => format!(
-            "[AMARAN RASMI {}]\nProduk: {}\nKelompok: {} | Reg: {}\nBahaya: {}\n{}\nSumber rasmi: {}",
+            "[AMARAN RASMI {}]\nProduk: {}\n{}Bahaya: {}\n{}\nSumber rasmi: {}",
             rec.agency,
             rec.product_name,
-            rec.batch_no,
-            rec.registration_no,
+            ids_line,
             rec.hazard_substance,
             rec.plain_language_summary.for_lang("ms"),
             rec.official_source_url
         ),
         "th" => format!(
-            "[ประกาศเตือนอย่างเป็นทางการ {}]\nสินค้า: {}\nล็อต: {} | ทะเบียน: {}\nอันตราย: {}\n{}\nแหล่งข้อมูลทางการ: {}",
+            "[ประกาศเตือนอย่างเป็นทางการ {}]\nสินค้า: {}\n{}อันตราย: {}\n{}\nแหล่งข้อมูลทางการ: {}",
             rec.agency,
             rec.product_name,
-            rec.batch_no,
-            rec.registration_no,
+            ids_line,
             rec.hazard_substance,
             rec.plain_language_summary.for_lang("th"),
             rec.official_source_url
         ),
-        "fil" => format!(
-            "[OPISYAL NA BABALA NG RECALL — {}]\nProdukto: {}\nBatch: {} | Rehistro: {}\nPanganib: {}\n{}\nWala pang nasuring salin sa Filipino ang opisyal na buod; English ang ipinapakita.\nOfficial source: {}",
-            rec.agency,
-            rec.product_name,
-            rec.batch_no,
-            rec.registration_no,
-            rec.hazard_substance,
-            rec.plain_language_summary.for_lang("fil"),
-            rec.official_source_url
-        ),
+        "fil" => {
+            let has_fil = !rec.plain_language_summary.fil.trim().is_empty();
+            let note = if has_fil {
+                ""
+            } else {
+                "Wala pang nasuring salin sa Filipino ang opisyal na buod; English ang ipinapakita.\n"
+            };
+            format!(
+                "[OPISYAL NA BABALA NG RECALL — {}]\nProdukto: {}\n{}Panganib: {}\n{}\n{}\nOfficial source: {}",
+                rec.agency,
+                rec.product_name,
+                ids_line,
+                rec.hazard_substance,
+                note,
+                rec.plain_language_summary.for_lang("fil"),
+                rec.official_source_url
+            )
+        }
         "zh" => format!(
-            "[官方召回警告 — {}]\n产品：{}\n批号：{} | 注册号：{}\n危害：{}\n官方摘要暂无中文版本，以下为英文原文。\n{}\n官方来源：{}",
+            "[官方召回警告 — {}]\n产品：{}\n{}危害：{}\n官方摘要暂无中文版本，以下为英文原文。\n{}\n官方来源：{}",
             rec.agency,
             rec.product_name,
-            rec.batch_no,
-            rec.registration_no,
+            ids_line,
             rec.hazard_substance,
             rec.plain_language_summary.for_lang("en"),
             rec.official_source_url
         ),
         _ => format!(
-            "[OFFICIAL RECALL ALERT — {}]\nProduct: {}\nBatch: {} | Reg: {}\nHazard: {}\n{}\nOfficial source: {}",
+            "[OFFICIAL RECALL ALERT — {}]\nProduct: {}\n{}Hazard: {}\n{}\nOfficial source: {}",
             rec.agency,
             rec.product_name,
-            rec.batch_no,
-            rec.registration_no,
+            ids_line,
             rec.hazard_substance,
             rec.plain_language_summary.for_lang("en"),
             rec.official_source_url
@@ -1204,11 +1231,69 @@ pub async fn handle_chat(
     // A genuine question that is not a product lookup goes to the grounded AI helper.
     if looks_like_question(&lower) {
         let shortlist = ai_retrieval::shortlist_for_text(&all, raw_text, 10);
-        if let Ok(answer) = groq::answer_question(client, &shortlist, raw_text, &req.history, lang).await
+        if let Ok(answer) =
+            groq::answer_question(client, &shortlist, raw_text, &req.history, lang).await
         {
             return build_ai_answer_surface(surface_id, &answer.title, &answer.answer, lang);
         }
     }
 
     build_verdict_surface(surface_id, raw_text, registry, lang)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::LocalizedSummary;
+
+    fn record(batch: &str, fil_summary: &str) -> RecallRecord {
+        RecallRecord {
+            id: "rec-1".to_string(),
+            product_name: "La Bliss Skin Brightening Cream".to_string(),
+            brand: "La Bliss".to_string(),
+            category: "Cosmetic".to_string(),
+            registration_no: "NOT100200697K".to_string(),
+            batch_no: batch.to_string(),
+            agency: "Malaysia NPRA".to_string(),
+            country_code: "MY".to_string(),
+            hazard_substance: "Tretinoin".to_string(),
+            warning_level: "Official public alert".to_string(),
+            recall_date: "2026-11-26".to_string(),
+            official_source_url: "https://www.npra.gov.my/notice".to_string(),
+            plain_language_summary: LocalizedSummary {
+                en: "Official summary.".to_string(),
+                my: String::new(),
+                ms: "Ringkasan rasmi.".to_string(),
+                th: String::new(),
+                fil: fil_summary.to_string(),
+            },
+            reporting_steps: vec![],
+            provenance: None,
+            translation_metadata: None,
+        }
+    }
+
+    #[test]
+    fn family_share_text_omits_empty_batch_and_uses_localized_fields() {
+        for lang in ["en", "ms", "zh", "fil"] {
+            let text = build_family_share_text(&record("", "Opisyal na buod."), lang);
+            assert!(!text.contains("Batch: "), "{lang}: {text}");
+            assert!(!text.contains("Kelompok: "), "{lang}: {text}");
+            assert!(!text.contains("批号： |"), "{lang}: {text}");
+            assert!(text.contains("NOT100200697K"), "{lang}: {text}");
+            assert!(
+                text.contains("https://www.npra.gov.my/notice"),
+                "{lang}: {text}"
+            );
+        }
+        let empty_batch = build_family_share_text(&record("", "Opisyal na buod."), "en");
+        assert!(!empty_batch.contains("Batch"));
+        let zh = build_family_share_text(&record("B2604A", "Opisyal na buod."), "zh");
+        assert!(zh.contains("批号：B2604A"));
+        assert!(zh.contains("官方摘要暂无中文版本"));
+        assert!(zh.contains("Official summary."));
+        let fil = build_family_share_text(&record("B2604A", "Opisyal na buod."), "fil");
+        assert!(fil.contains("Opisyal na buod."));
+        assert!(!fil.contains("Wala pang nasuring salin"));
+    }
 }

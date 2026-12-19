@@ -5,13 +5,16 @@
   const DYNAMIC = {};
   const PLACEHOLDERS = {};
   const PLACEHOLDER_SELECTORS = ["#app-search", "#community-search", "#input-name", "#input-reg", "#input-batch"];
+  const SUPPORTED = ["en-SG", "ms", "th", "zh", "fil"];
 
   const originals = new WeakMap();
   let lang = "en-SG";
-  const loaded = new Set();
+  const loaded = new Set(["en-SG", "en", ""]);
   const pending = new Map();
 
-  const base = () => (lang === "ms" ? "ms" : lang === "th" ? "th" : lang === "zh" ? "zh" : lang === "fil" ? "fil" : "");
+  const normalize = (value) => (SUPPORTED.includes(value) ? value : "en-SG");
+  const baseFor = (value) => (value === "ms" ? "ms" : value === "th" ? "th" : value === "zh" ? "zh" : value === "fil" ? "fil" : "");
+  const base = () => baseFor(lang);
 
   function translateText() {
     const map = STATIC[base()] || null;
@@ -37,38 +40,46 @@
   }
 
   function applyPlaceholders() {
-    const map = PLACEHOLDERS[base()] || null;
-    const fallbackMap = PLACEHOLDERS.ms || null;
+    const code = base();
+    const map = code ? PLACEHOLDERS[code] || null : null;
     for (const selector of PLACEHOLDER_SELECTORS) {
       const el = document.querySelector(selector);
       if (!el) continue;
-      if (!el.dataset.originalPh) el.dataset.originalPh = el.getAttribute("placeholder") || (fallbackMap && fallbackMap[selector]) || "";
-      el.setAttribute("placeholder", map ? map[selector] || (fallbackMap && fallbackMap[selector]) || el.dataset.originalPh : el.dataset.originalPh);
+      if (!el.dataset.originalPh) el.dataset.originalPh = el.getAttribute("placeholder") || "";
+      el.setAttribute("placeholder", (code && map && map[selector]) || el.dataset.originalPh);
     }
   }
 
   function apply() {
-    document.documentElement.lang = lang === "ms" ? "ms" : lang === "th" ? "th" : lang === "zh" ? "zh-Hans" : lang === "fil" ? "fil" : "en-SG";
+    document.documentElement.lang =
+      lang === "ms" ? "ms" : lang === "th" ? "th" : lang === "zh" ? "zh-Hans" : lang === "fil" ? "fil" : "en-SG";
     translateText();
     applyPlaceholders();
   }
 
   function t(key, fallback) {
     const map = DYNAMIC[base()];
-    return (map && map[key]) || fallback || key;
+    const translated = map && map[key];
+    return translated || fallback || key;
   }
 
   function loadLang(code) {
-    if (!code || loaded.has(code)) return Promise.resolve();
-    if (pending.has(code)) return pending.get(code);
+    const key = baseFor(code);
+    if (!key || loaded.has(key)) return Promise.resolve(true);
+    if (pending.has(key)) return pending.get(key);
     const promise = new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = `/js/i18n-${code}.js`;
-      script.addEventListener("load", () => resolve(), { once: true });
-      script.addEventListener("error", () => reject(new Error(`i18n load failed: ${code}`)), { once: true });
+      script.src = `/js/i18n-${key}.js`;
+      script.addEventListener("load", () => resolve(true), { once: true });
+      script.addEventListener("error", () => reject(new Error(`i18n load failed: ${key}`)), { once: true });
       document.head.appendChild(script);
-    }).finally(() => pending.delete(code));
-    pending.set(code, promise);
+    })
+      .then(() => {
+        loaded.add(key);
+        return true;
+      })
+      .finally(() => pending.delete(key));
+    pending.set(key, promise);
     return promise;
   }
 
@@ -77,18 +88,34 @@
     if (data.dynamic) DYNAMIC[code] = data.dynamic;
     if (data.placeholders) PLACEHOLDERS[code] = data.placeholders;
     loaded.add(code);
-    if (base() === code) {
-      apply();
-      document.dispatchEvent(new CustomEvent("rri18n:change", { detail: { lang } }));
-    }
+    if (base() === code) apply();
   }
 
-  function setLang(next) {
-    lang = next || "en-SG";
-    loadLang(base()).catch(() => {});
+  // Resolves true only after the dictionary is available. On failure the
+  // current language and document lang stay unchanged.
+  async function setLang(next) {
+    const desired = normalize(next);
+    const code = baseFor(desired);
+    if (code && !loaded.has(code)) {
+      try {
+        await loadLang(desired);
+      } catch {
+        return false;
+      }
+    }
+    lang = desired;
     apply();
     document.dispatchEvent(new CustomEvent("rri18n:change", { detail: { lang } }));
+    return true;
   }
 
-  window.RRi18n = { setLang, t, apply, current: () => lang, register };
+  window.RRi18n = {
+    setLang,
+    t,
+    apply,
+    current: () => lang,
+    register,
+    loadLang,
+    isLoaded: (code) => loaded.has(baseFor(normalize(code))),
+  };
 })();

@@ -1,9 +1,10 @@
-const CACHE = "recallradar-v38";
+const CACHE = "recallradar-v39";
 const ASSETS = [
   "/recall.html",
   "/about.html",
   "/sources/index.html",
   "/passport.html",
+  "/manifest.json",
   "/css/tokens.css",
   "/css/base.css",
   "/css/components.css",
@@ -11,18 +12,31 @@ const ASSETS = [
   "/js/motion.js",
   "/js/tour.js",
   "/js/app.js",
+  "/js/app-community.js",
+  "/js/app-assistant.js",
+  "/js/app-warning.js",
+  "/js/app-demo.js",
   "/js/i18n.js",
+  "/js/i18n-ms.js",
+  "/js/i18n-zh.js",
+  "/js/i18n-fil.js",
   "/js/about-page.js",
   "/js/sources-page.js",
   "/js/passport-page.js",
+  "/js/status-page.js",
   "/js/redirect.js",
+  "/suggest-model.mjs",
   "/assets/logo.png",
   "/assets/icons.svg",
   "/assets/hero.svg",
   "/assets/categories.svg",
   "/assets/sketches.svg",
   "/status/offline.html",
+  "/status/not-found.html",
+  "/status/server-error.html",
   "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/icons/icon-maskable-512.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -47,15 +61,31 @@ const networkFirst = async (request, fallback) => {
     }
     return res;
   } catch {
-    const cached = await caches.match(request);
+    const cached =
+      (await caches.match(request)) || (await caches.match(request, { ignoreVary: true }));
     if (cached) return cached;
-    if (fallback) return caches.match(fallback);
+    if (fallback) {
+      const fallbackResponse =
+        (await caches.match(fallback)) || (await caches.match(fallback, { ignoreVary: true }));
+      if (fallbackResponse) return fallbackResponse;
+    }
     return Response.error();
   }
 };
 
+const navigationFallback = (pathname) => {
+  if (pathname === "/" || pathname === "/index.html" || pathname === "/recall.html") return "/recall.html";
+  if (pathname === "/sources" || pathname === "/sources/" || pathname === "/sources/index.html") {
+    return "/sources/index.html";
+  }
+  if (pathname === "/about.html") return "/about.html";
+  if (pathname === "/passport.html") return "/passport.html";
+  return "/status/offline.html";
+};
+
 const cacheFirst = async (request) => {
-  const cached = await caches.match(request);
+  const cached =
+    (await caches.match(request)) || (await caches.match(request, { ignoreVary: true }));
   if (cached) return cached;
   const res = await fetch(request);
   if (res.ok) {
@@ -92,7 +122,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/")) return;
 
   if (event.request.mode === "navigate") {
-    event.respondWith(networkFirst(event.request, "/status/offline.html"));
+    event.respondWith(networkFirst(event.request, navigationFallback(url.pathname)));
     return;
   }
   event.respondWith(cacheFirst(event.request));

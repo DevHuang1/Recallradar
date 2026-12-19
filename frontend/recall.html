@@ -78,7 +78,7 @@
           </div>
 
           <section class="hero" id="hero" aria-roledescription="carousel" aria-label="How to scan">
-            <article class="hero-slide is-active" aria-roledescription="slide" aria-label="1 of 3">
+            <article class="hero-slide is-active" aria-roledescription="slide" aria-label="1 of 3" aria-hidden="false">
               <div class="hero-copy">
                 <p class="hero-eyebrow">Before you scan</p>
                 <h2>How to Scan</h2>
@@ -86,7 +86,7 @@
               </div>
               <div class="hero-art" aria-hidden="true"><svg><use href="/assets/hero.svg#hero-scan"></use></svg></div>
             </article>
-            <article class="hero-slide" aria-roledescription="slide" aria-label="2 of 3">
+            <article class="hero-slide" aria-roledescription="slide" aria-label="2 of 3" aria-hidden="true" inert>
               <div class="hero-copy">
                 <p class="hero-eyebrow">Step two</p>
                 <h2>Check the batch</h2>
@@ -94,7 +94,7 @@
               </div>
               <div class="hero-art" aria-hidden="true"><svg><use href="/assets/hero.svg#hero-check"></use></svg></div>
             </article>
-            <article class="hero-slide" aria-roledescription="slide" aria-label="3 of 3">
+            <article class="hero-slide" aria-roledescription="slide" aria-label="3 of 3" aria-hidden="true" inert>
               <div class="hero-copy">
                 <p class="hero-eyebrow">Step three</p>
                 <h2>Act on the result</h2>
@@ -103,10 +103,13 @@
               <div class="hero-art" aria-hidden="true"><svg><use href="/assets/hero.svg#hero-act"></use></svg></div>
             </article>
           </section>
-          <div class="hero-dots" role="tablist" aria-label="Instructions">
-            <button class="hero-dot is-active" type="button" data-dot="0" role="tab" aria-selected="true" aria-label="Instruction 1"></button>
-            <button class="hero-dot" type="button" data-dot="1" role="tab" aria-selected="false" aria-label="Instruction 2"></button>
-            <button class="hero-dot" type="button" data-dot="2" role="tab" aria-selected="false" aria-label="Instruction 3"></button>
+          <div class="hero-controls">
+            <div class="hero-dots" role="group" aria-label="Choose an instruction">
+              <button class="hero-dot is-active" type="button" data-dot="0" aria-pressed="true" aria-label="Instruction 1: How to Scan"></button>
+              <button class="hero-dot" type="button" data-dot="1" aria-pressed="false" aria-label="Instruction 2: Check the batch"></button>
+              <button class="hero-dot" type="button" data-dot="2" aria-pressed="false" aria-label="Instruction 3: Act on the result"></button>
+            </div>
+            <button class="hero-pause" id="hero-pause" type="button" aria-pressed="false" aria-label="Pause carousel">Pause</button>
           </div>
 
           <div id="scanner-area">
@@ -129,7 +132,7 @@
               </div>
             </section>
 
-            <div class="viewfinder" id="viewfinder" role="button" tabindex="0" aria-label="Start camera">
+            <div class="viewfinder" id="viewfinder">
             <div class="viewfinder__idle">
               <svg class="viewfinder__sketch" aria-hidden="true"><use href="/assets/sketches.svg#sk-camera"></use></svg>
               <p class="viewfinder__hint">Point at the label</p>
@@ -146,11 +149,11 @@
               <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-camera"></use></svg>
               <span id="cam-btn-label">Start camera</span>
             </button>
-            <label class="btn btn--secondary" for="photo">
+            <button class="btn btn--secondary" id="photo-btn" type="button">
               <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-image"></use></svg>
-              Choose a photo
-            </label>
-            <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+              <span id="photo-btn-label">Choose a photo</span>
+            </button>
+            <input id="photo" type="file" accept="image/jpeg,image/png,image/webp,image/*" capture="environment" hidden>
             <button class="btn btn--secondary" id="warning-btn" type="button">
               <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-alert"></use></svg>
               <span>Check a forwarded warning</span>
@@ -161,7 +164,7 @@
           <p class="ai-note" id="ocr-note" hidden></p>
 
           <div class="quality-gate" id="quality-gate" role="alert" hidden>
-            <p class="quality-gate__title" id="quality-title">This photo may be hard to read</p>
+            <p class="quality-gate__title" id="quality-title" tabindex="-1">This photo may be hard to read</p>
             <ul class="quality-gate__list" id="quality-issues"></ul>
             <div class="quality-gate__actions">
               <button class="btn btn--primary" id="quality-retake" type="button">Retake photo</button>
@@ -171,13 +174,14 @@
           </div>
 
           <div class="scan-quiet-actions">
-            <button class="btn btn--quiet" id="type-toggle" type="button">Type the name instead</button>
+            <button class="btn btn--quiet" id="type-toggle" type="button" aria-expanded="false" aria-controls="check-form">Type the name instead</button>
             <button class="btn btn--quiet" id="sample-btn" type="button">Try a sample check</button>
             <button class="btn btn--quiet" id="guide-btn" type="button" aria-pressed="false">Step-by-step help</button>
             <button class="btn btn--quiet" id="easy-read-btn" type="button" aria-pressed="false">Easy read: larger text</button>
           </div>
 
           <form class="check-form" id="check-form" hidden>
+            <p class="field__error" id="form-error" role="alert" hidden></p>
             <div class="field">
               <label class="field__label" for="input-name">Product name</label>
               <input class="input" id="input-name" type="text" placeholder="Name on the package" autocomplete="off">
@@ -194,7 +198,8 @@
           </form>
           </div>
 
-          <section class="result" id="result" hidden>
+          <section class="result" id="result" role="region" aria-labelledby="v-title" tabindex="-1" hidden>
+            <p class="visually-hidden" id="result-announce" role="status" aria-live="polite"></p>
             <div class="verdict" id="verdict-card">
               <div class="verdict__seal" id="v-seal" aria-hidden="true"></div>
               <div class="verdict__body">
@@ -202,7 +207,8 @@
                 <h2 class="verdict__title" id="v-title"></h2>
                 <p class="verdict__text" id="v-text"></p>
                 <div class="result__record" id="v-record" hidden></div>
-                <ul class="result__breakdown" id="v-breakdown" hidden></ul>
+                <h3 class="visually-hidden" id="v-breakdown-title">Field match breakdown</h3>
+                <ul class="result__breakdown" id="v-breakdown" aria-labelledby="v-breakdown-title" hidden></ul>
                 <p class="result__meta" id="v-meta"></p>
                 <a class="result__passport" id="v-passport" target="_blank" rel="noopener noreferrer" hidden></a>
                 <div class="result__actions">
@@ -215,13 +221,13 @@
                     <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-share"></use></svg>
                     Alert others
                   </button>
-                  <button class="btn btn--quiet" id="v-listen" type="button" hidden>
+                  <button class="btn btn--quiet" id="v-listen" type="button" aria-pressed="false" hidden>
                     <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-speaker"></use></svg>
-                    Listen
+                    <span id="v-listen-label">Listen</span>
                   </button>
                   <button class="btn btn--quiet" id="v-again" type="button">Check another</button>
                 </div>
-                <div class="result__explain" id="v-explain" hidden>
+                <div class="result__explain" id="v-explain" hidden aria-live="polite">
                   <p class="ai-label" id="v-explain-label"></p>
                   <ul id="v-explain-list"></ul>
                   <p class="ai-provenance" id="v-explain-source"></p>
@@ -373,7 +379,7 @@
   <div class="sheet-layer" id="sheet-layer" hidden>
     <div class="sheet-backdrop" data-close-sheet></div>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-      <div class="sheet__handle" id="sheet-handle" role="button" tabindex="0" aria-label="Expand or collapse sheet" aria-expanded="false"><span class="sheet__handle-bar" aria-hidden="true"></span></div>
+      <div class="sheet__handle" id="sheet-handle" aria-hidden="true"><span class="sheet__handle-bar"></span></div>
       <div class="sheet-head">
         <h2 class="sheet__title" id="sheet-title">Settings</h2>
         <button class="icon-btn" type="button" data-close-sheet aria-label="Close">

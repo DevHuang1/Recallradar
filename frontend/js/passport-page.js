@@ -7,18 +7,47 @@
       const select = document.getElementById("page-lang");
       if (select) {
         select.value = lang;
-        select.addEventListener("change", () => {
+        select.addEventListener("change", async () => {
+          const previous = select.dataset.active || "en-SG";
+          const ok = window.RRi18n ? await window.RRi18n.setLang(select.value) : true;
+          if (!ok) {
+            select.value = previous;
+            select.focus();
+            return;
+          }
+          select.dataset.active = select.value;
           prefs.lang = select.value;
           try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch {}
-          window.RRi18n?.setLang(select.value);
+        });
+        select.dataset.active = lang;
+        const syncSelectLabel = () => {
+          select.setAttribute("aria-label", window.RRi18n?.t("settings.language", "Language") ?? "Language");
+        };
+        syncSelectLabel();
+        document.addEventListener("rri18n:change", syncSelectLabel);
+      }
+      if (window.RRi18n) {
+        window.RRi18n.setLang(lang).then((ok) => {
+          if (!ok && select) {
+            select.value = "en-SG";
+            window.RRi18n.setLang("en-SG");
+          }
         });
       }
-      window.RRi18n?.setLang(lang);
     })();
 
 (async () => {
       const t = (key, fallback) => window.RRi18n?.t(key, fallback) ?? fallback;
       const fmt = (template, vars) => template.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? "");
+      const localeTag = () => ({ ms: "ms-MY", zh: "zh-CN", fil: "fil-PH" }[window.RRi18n?.current()] || "en-SG");
+      let pageProduct = "";
+      const syncTitle = () => {
+        document.title = pageProduct
+          ? `${t("passport.docTitle", "Evidence Passport")} · ${pageProduct}`
+          : `${t("passport.docTitle", "Evidence Passport")} · RecallRadar`;
+      };
+      syncTitle();
+      document.addEventListener("rri18n:change", syncTitle);
       const status = document.getElementById("status");
       const rawCode = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
       const directPage = !rawCode || rawCode === "passport.html" || rawCode.endsWith(".html");
@@ -78,7 +107,7 @@
           facts.append(dt, dd);
         };
         add(t("passport.code", "Code"), p.code);
-        add(t("passport.created", "Created"), p.created_at_unix ? new Date(p.created_at_unix * 1000).toLocaleString() : "");
+        add(t("passport.created", "Created"), p.created_at_unix ? new Date(p.created_at_unix * 1000).toLocaleString(localeTag()) : "");
         add(t("passport.manifest", "Manifest"), p.manifest_id);
         add(t("passport.manifestStatus", "Manifest status"), p.manifest_status);
         add(t("passport.agencies", "Agencies"), p.agencies);
@@ -87,13 +116,22 @@
         add(t("passport.resultHash", "Result hash"), p.output_hash);
 
         const record = p.matched_record;
+        pageProduct = record?.product_name || "";
+        syncTitle();
         const box = document.getElementById("record");
         box.replaceChildren();
         if (record) {
           const h = document.createElement("h2");
           h.textContent = t("passport.matched", "Matched record");
           const line = document.createElement("p");
-          line.textContent = [record.product_name, record.agency, record.recall_date].filter(Boolean).join(" · ");
+          line.textContent = [
+            record.product_name,
+            record.agency,
+            record.recall_date,
+            record.hazard_substance ? `${t("result.hazard", "Hazard")}: ${record.hazard_substance}` : "",
+            record.registration_no ? `${t("result.reg", "Reg.")} ${record.registration_no}` : "",
+            record.batch_no ? `${t("result.batch", "Batch")} ${record.batch_no}` : "",
+          ].filter(Boolean).join(" · ");
           box.append(h, line);
           if (safe(record.official_source_url)) {
             const link = document.createElement("a");

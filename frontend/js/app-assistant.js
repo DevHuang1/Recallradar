@@ -2,7 +2,6 @@
   const ctx = window.RRappCtx;
   const { $, CATEGORY_LABELS, appendChat, attachVoice, categoryLabel, clearChat, closeSheet, consentChat, consentCounts, fmt, icon, noteMemory, openSheet, renderCatTiles, renderChips, savePrefs, showToast, t, topValue, views } = ctx;
 
-
 let suggestModel = null;
 import("/suggest-model.mjs").then((model) => { suggestModel = model; }).catch(() => {});
 
@@ -149,24 +148,27 @@ function applyAssistantAction(action) {
     savePrefs();
     renderCatTiles();
     renderChips();
-    trendingLoaded = false;
-    showToast(`Watching ${CATEGORY_LABELS[action.value] || action.value}`);
+    ctx.trendingLoaded = false;
+    showToast(fmt(t("assistant.watching", "Watching {category}"), { category: categoryLabel(action.value) || action.value }));
   } else if (action.kind === "set_country") {
     ctx.prefs.country = action.value;
     savePrefs();
-    showToast("Country updated");
-    if (views.community && !views.community.hidden) loadTrending(true);
+    showToast(t("assistant.countryUpdated", "Country updated"));
+    if (views.community && !views.community.hidden) ctx.loadTrending?.(true);
   }
   closeSheet();
 }
 
 function buildAssistant(body) {
+  const total = ctx.scans.length;
   const red = ctx.scans.filter((scan) => scan.verdict === "RED").length;
   const intro = document.createElement("p");
   intro.className = "settings-note";
-  intro.textContent = ctx.scans.length
-    ? `You have checked ${ctx.scans.length} product${ctx.scans.length === 1 ? "" : "s"}. ${red} ${red === 1 ? "is" : "are"} on official recall lists.`
-    : "Ask about a product, a category, or what a result means.";
+  intro.textContent = !total
+    ? t("assistant.introEmpty", "Ask about a product, a category, or what a result means.")
+    : total === 1
+      ? fmt(t("assistant.introOne", "You have checked 1 product. {red} on official recall lists."), { red })
+      : fmt(t("assistant.introMany", "You have checked {n} products. {red} are on official recall lists."), { n: total, red });
   body.appendChild(intro);
 
   const scope = document.createElement("p");
@@ -188,6 +190,7 @@ function buildAssistant(body) {
 
   const thread = document.createElement("div");
   thread.className = "assistant-thread";
+  thread.setAttribute("aria-live", "polite");
   assistantThread = thread;
   body.appendChild(thread);
 
@@ -226,12 +229,18 @@ function buildAssistant(body) {
     const last = ctx.scans[0];
     const card = assistantNode({
       type: "card",
-      title: `Last check: ${last.name}`,
+      title: fmt(t("assistant.lastCheck", "Last check: {name}"), { name: last.name }),
       body: [
         last.agency,
         categoryLabel(last.category),
-        last.verdict === "RED" ? "Recalled" : last.verdict === "AMBER" ? "Possible match" : "Not on synced lists",
-      ].filter(Boolean).join(" · "),
+        last.verdict === "RED"
+          ? t("assistant.status.recalled", "Recalled")
+          : last.verdict === "AMBER"
+            ? t("assistant.status.possible", "Possible match")
+            : t("assistant.status.notOnList", "Not on synced lists"),
+      ]
+        .filter(Boolean)
+        .join(" · "),
       tone: last.verdict === "RED" ? "danger" : last.verdict === "AMBER" ? "warn" : "neutral",
     });
     if (card) thread.appendChild(card);
@@ -242,8 +251,8 @@ function buildAssistant(body) {
   const input = document.createElement("input");
   input.type = "text";
   input.id = "assistant-input";
-  input.placeholder = "Ask RecallRadar";
-  input.setAttribute("aria-label", "Ask RecallRadar");
+  input.placeholder = t("assistant.inputPlaceholder", "Ask RecallRadar");
+  input.setAttribute("aria-label", t("assistant.inputAria", "Ask RecallRadar"));
   assistantInput = input;
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
@@ -254,13 +263,13 @@ function buildAssistant(body) {
   const mic = document.createElement("button");
   mic.type = "button";
   mic.className = "icon-btn";
-  mic.setAttribute("aria-label", "Ask by voice");
+  mic.setAttribute("aria-label", t("assistant.voiceAria", "Ask by voice"));
   mic.appendChild(icon("/assets/icons.svg#i-mic"));
   attachVoice(mic, input, () => {});
   const send = document.createElement("button");
   send.type = "button";
   send.className = "assistant-send";
-  send.setAttribute("aria-label", "Send");
+  send.setAttribute("aria-label", t("assistant.sendAria", "Send"));
   send.appendChild(icon("/assets/icons.svg#i-chevron-right"));
   send.addEventListener("click", () => sendAssistant(input.value));
   row.append(input, mic, send);
@@ -282,19 +291,23 @@ async function sendAssistant(text) {
 
   const thinking = document.createElement("p");
   thinking.className = "assistant-msg assistant-msg--bot";
-  thinking.textContent = "Thinking…";
+  thinking.textContent = t("assistant.thinking", "Thinking…");
   assistantThread.appendChild(thinking);
   assistantThread.scrollTop = assistantThread.scrollHeight;
 
   try {
-    const res = await fetch("/api/assistant", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message,
-        context: assistantContext(),
-      }),
-    });
+    const res = await ctx.fetchWithTimeout(
+      "/api/assistant",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message,
+          context: assistantContext(),
+        }),
+      },
+      30000
+    );
     const data = await res.json().catch(() => ({}));
     thinking.remove();
     if (!res.ok) throw new Error("unavailable");
@@ -305,13 +318,18 @@ async function sendAssistant(text) {
     thinking.remove();
     const error = document.createElement("p");
     error.className = "assistant-msg assistant-msg--bot";
-    error.textContent = "The assistant is unavailable right now. Try again in a moment.";
+    error.textContent =
+      navigator.onLine === false
+        ? t("offline.assistant", "You're offline. The assistant needs a connection; scan checks still work offline.")
+        : t("assistant.unavailable", "The assistant is unavailable right now. Try again in a moment.");
     assistantThread.appendChild(error);
   }
   assistantThread.scrollTop = assistantThread.scrollHeight;
 }
 
-
   window.RRappModules = window.RRappModules || {};
-  window.RRappModules.assistant = { openAssistant: (returnEl) => openSheet("Ask RecallRadar", buildAssistant, returnEl) };
+  window.RRappModules.assistant = {
+    openAssistant: (returnEl) =>
+      openSheet(t("assistant.title", "Ask RecallRadar"), buildAssistant, returnEl, "assistant"),
+  };
 })();

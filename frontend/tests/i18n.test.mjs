@@ -55,3 +55,79 @@ test("Tagalog is wired into the language switchers", () => {
     assert.match(html, /<option value="fil">Tagalog<\/option>/);
   }
 });
+
+test("every frontend t() key exists in every active locale", () => {
+  const jsDir = new URL("../js/", import.meta.url);
+  const files = [...new Set([
+    "app.js",
+    "app-community.js",
+    "app-assistant.js",
+    "app-warning.js",
+    "about-page.js",
+    "sources-page.js",
+    "passport-page.js",
+    "status-page.js",
+    "tour.js",
+  ])];
+  const keys = new Set();
+  for (const file of files) {
+    const source = readFileSync(new URL(file, jsDir), "utf8");
+    for (const match of source.matchAll(/\bt\(\s*["']([^"']+)["']/g)) keys.add(match[1]);
+  }
+  for (const key of [
+    "meta.state.fresh",
+    "meta.state.aging",
+    "meta.state.stale",
+    "meta.state.demo",
+    "meta.state.unknown",
+    "meta.status.ok",
+    "meta.status.partial",
+    "meta.status.not_configured",
+    "meta.status.unknown",
+    "sources.status.ok",
+    "sources.status.error",
+    "sources.status.not_configured",
+    "sources.status.stale",
+  ]) keys.add(key);
+  for (const lang of ["ms", "zh", "fil"]) {
+    const missing = [...keys].filter((key) => !(DYNAMIC[lang]?.[key] || STATIC[lang]?.[key]));
+    assert.deepEqual(missing, [], `${lang} is missing t() keys: ${missing.join(", ")}`);
+  }
+});
+
+test("active locales translate every visible static HTML string", () => {
+  const allow = new Set([
+    "RecallRadar",
+    "English",
+    "Melayu",
+    "Tagalog",
+    "About, privacy & terms · RecallRadar",
+    "Evidence Passport · RecallRadar",
+    "Source health · RecallRadar",
+  ]);
+  for (const page of ["recall.html", "about.html", "passport.html", "sources/index.html"]) {
+    let html = readFileSync(new URL(`../${page}`, import.meta.url), "utf8");
+    html = html
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/<style[\s\S]*?<\/style>/gi, "")
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/&amp;/g, "&");
+    const texts = new Set();
+    for (const match of html.matchAll(/>([^<>]+)</g)) {
+      const text = match[1].replace(/\s+/g, " ").trim();
+      if (text && /[A-Za-z]/.test(text) && text.length > 1 && !allow.has(text)) texts.add(text);
+    }
+    for (const lang of ["ms", "zh", "fil"]) {
+      const missing = [...texts].filter((text) => !STATIC[lang]?.[text]);
+      assert.deepEqual(missing, [], `${lang} ${page} missing static strings: ${missing.join(" | ")}`);
+    }
+  }
+});
+
+test("active locale dictionaries keep identical dynamic key coverage", () => {
+  const reference = Object.keys(DYNAMIC.ms).sort();
+  for (const lang of ["zh", "fil"]) {
+    assert.deepEqual(Object.keys(DYNAMIC[lang]).sort(), reference, `${lang} dynamic key drift`);
+    assert.deepEqual(Object.keys(STATIC[lang]).sort(), Object.keys(STATIC.ms).sort(), `${lang} static key drift`);
+  }
+});

@@ -16,6 +16,144 @@ fn normalize_name(input: &str) -> String {
         .join(" ")
 }
 
+fn is_generic_product_token(token: &str) -> bool {
+    matches!(
+        token,
+        "skin"
+            | "cream"
+            | "creams"
+            | "lotion"
+            | "serum"
+            | "toner"
+            | "gel"
+            | "soap"
+            | "shampoo"
+            | "conditioner"
+            | "capsule"
+            | "capsules"
+            | "tablet"
+            | "tablets"
+            | "pill"
+            | "pills"
+            | "syrup"
+            | "drop"
+            | "drops"
+            | "injection"
+            | "injector"
+            | "spray"
+            | "powder"
+            | "sachet"
+            | "milk"
+            | "formula"
+            | "coffee"
+            | "drink"
+            | "food"
+            | "supplement"
+            | "supplements"
+            | "cosmetic"
+            | "cosmetics"
+            | "medicine"
+            | "medicines"
+            | "medical"
+            | "device"
+            | "devices"
+            | "original"
+            | "plus"
+            | "extra"
+            | "ultra"
+            | "super"
+            | "advanced"
+            | "brightening"
+            | "whitening"
+            | "fairness"
+            | "beauty"
+            | "face"
+            | "facial"
+            | "body"
+            | "hand"
+            | "foot"
+            | "night"
+            | "day"
+            | "daily"
+            | "care"
+            | "treatment"
+            | "solution"
+            | "liquid"
+            | "oil"
+            | "balm"
+            | "wax"
+            | "scrub"
+            | "mask"
+            | "cleansing"
+            | "foam"
+            | "moisturiser"
+            | "moisturizer"
+            | "sunscreen"
+            | "sunblock"
+            | "lip"
+            | "eye"
+            | "eyes"
+            | "hair"
+            | "herbal"
+            | "natural"
+            | "organic"
+            | "vitamin"
+            | "with"
+            | "and"
+            | "for"
+            | "the"
+            | "of"
+            | "mg"
+            | "ml"
+            | "g"
+    )
+}
+
+fn product_tokens(input: &str) -> Vec<String> {
+    normalize_name(input)
+        .split(|ch: char| !ch.is_alphanumeric())
+        .filter(|token| !token.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+fn product_token_matches(a: &str, b: &str) -> bool {
+    a == b || a.strip_suffix('s').unwrap_or(a) == b.strip_suffix('s').unwrap_or(b)
+}
+
+/// Shortened label names ("La Bliss cream", "Panadol") should rank their full
+/// official product above shorter unrelated products that happen to have a
+/// similar edit distance. Only distinctive tokens count, and every
+/// distinctive input token must appear in the official name. The score stays
+/// below the RED threshold so a shorthand name remains a possible match.
+fn shortened_name_score(input: &str, target: &str) -> f64 {
+    let input_tokens: Vec<String> = product_tokens(input)
+        .into_iter()
+        .filter(|token| {
+            token.chars().count() >= 2
+                && !token.chars().all(|ch| ch.is_ascii_digit())
+                && !is_generic_product_token(token)
+        })
+        .collect();
+    if input_tokens.is_empty() || input_tokens.len() > 8 {
+        return 0.0;
+    }
+    if !input_tokens.iter().any(|token| token.chars().count() >= 4) {
+        return 0.0;
+    }
+    let target_tokens = product_tokens(target);
+    let all_match = input_tokens.iter().all(|token| {
+        target_tokens
+            .iter()
+            .any(|candidate| product_token_matches(token, candidate))
+    });
+    if all_match {
+        0.82
+    } else {
+        0.0
+    }
+}
+
 fn normalize_id(input: &str) -> String {
     input
         .chars()
@@ -149,7 +287,7 @@ fn unverified_summary(lang: &str) -> &'static str {
         "th" => "ไม่พบการเรียกคืนที่ยังใช้งานอยู่ในฐานข้อมูลอาเซียนที่เชื่อมต่อ ทั้งนี้การไม่พบในรายการไม่ได้รับประกันว่าสินค้าปลอดภัยหรือเป็นของแท้",
         "fil" => "Walang aktibong recall na nahanap sa mga naka-sync na tala ng ASEAN. Ang kawalan sa listahan ay hindi garantiya na ligtas o tunay ang produkto.",
         "zh" => "在已同步的东盟登记册中未发现有效召回记录。名单中没有记录并不保证产品安全或为正品。",
-        _ => "No active recall found in synced ASEAN registries. Absence from these lists does not guarantee product safety or authenticity.",
+        _ => "No active recall found in the official recall lists we sync. Absence from these lists does not guarantee product safety or authenticity.",
     }
 }
 
@@ -235,10 +373,11 @@ pub fn match_against_registry(input: &ScanInput, records: &[RecallRecord]) -> Ma
         }
 
         if let Some(ref name_val) = name_in {
-            let (jw, lev, blended) = blended_similarity(
+            let (jw, lev, base_blended) = blended_similarity(
                 &normalize_name(name_val),
                 &normalize_name(&record.product_name),
             );
+            let blended = base_blended.max(shortened_name_score(name_val, &record.product_name));
             let eff_w = WEIGHT_NAME / active_weight_sum;
             let contrib = eff_w * blended;
             total += contrib;
@@ -434,5 +573,53 @@ mod tests {
             .reporting_steps
             .iter()
             .any(|step| step.contains("注册编号")));
+    }
+
+    #[test]
+    fn shorthand_name_prefers_full_official_product_over_lookalike() {
+        let base = load_seed_records()[0].clone();
+        let mut la_bliss = base.clone();
+        la_bliss.id = "LA-BLISS".to_string();
+        la_bliss.product_name = "La Bliss Skin Brightening Cream".to_string();
+        la_bliss.batch_no = String::new();
+        let mut lookalike = base;
+        lookalike.id = "LA-LUISA".to_string();
+        lookalike.product_name = "LA LUISA".to_string();
+        lookalike.batch_no = String::new();
+        let records = vec![lookalike, la_bliss];
+        for query in ["La Bliss", "La Bliss cream"] {
+            let input = ScanInput {
+                product_name: Some(query.to_string()),
+                registration_no: None,
+                batch_no: None,
+                lang: Some("en".to_string()),
+            };
+            let res = match_against_registry(&input, &records);
+            assert_eq!(
+                res.matched_record.as_ref().map(|record| record.id.as_str()),
+                Some("LA-BLISS"),
+                "query {query} scored {}",
+                res.final_score
+            );
+            assert!(
+                res.final_score >= 0.78 && res.final_score < THRESHOLD_RED,
+                "shorthand query {query} should be a strong but non-RED match, got {}",
+                res.final_score
+            );
+        }
+        let exact = match_against_registry(
+            &ScanInput {
+                product_name: Some("La Bliss Skin Brightening Cream".to_string()),
+                registration_no: None,
+                batch_no: None,
+                lang: Some("en".to_string()),
+            },
+            &records,
+        );
+        assert_eq!(exact.verdict, VerdictLevel::Red);
+        assert_eq!(
+            exact.matched_record.map(|record| record.id),
+            Some("LA-BLISS".to_string())
+        );
     }
 }
