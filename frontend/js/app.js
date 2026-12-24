@@ -7,7 +7,7 @@ import {
   categoryLabel as categoryLabelFor,
 } from "./app-prefs.mjs";
 import { fmt, freshnessState, freshnessAge } from "./app-format.mjs";
-import { speechFriendly, speechLocale } from "./app-speech.mjs";
+import { speechFriendly, speechLocale, speechVoiceCandidates } from "./app-speech.mjs";
 import {
   fetchWithTimeout,
   isValidMeta,
@@ -2547,12 +2547,19 @@ import {
     try {
       const voices = synth.getVoices?.() || [];
       if (voices.length) {
-        const wanted = utterance.lang.toLowerCase();
-        const prefix = wanted.slice(0, 2);
-        const match =
-          voices.find((voice) => String(voice.lang || "").replace("_", "-").toLowerCase() === wanted) ||
-          voices.find((voice) => String(voice.lang || "").toLowerCase().startsWith(prefix));
-        if (match) utterance.voice = match;
+        const normalized = voices.map((voice) => ({
+          voice,
+          lang: String(voice.lang || "").replace("_", "-").toLowerCase(),
+        }));
+        const match = speechVoiceCandidates(prefs.lang)
+          .map((candidate) => candidate.toLowerCase())
+          .map(
+            (candidate) =>
+              normalized.find((entry) => entry.lang === candidate) ||
+              normalized.find((entry) => entry.lang.startsWith(candidate)),
+          )
+          .find(Boolean);
+        if (match) utterance.voice = match.voice;
       }
     } catch {}
     let started = false;

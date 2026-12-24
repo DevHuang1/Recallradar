@@ -1,15 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { speechFriendly, speechLocale } from "../js/app-speech.mjs";
+import { speechFriendly, speechLocale, speechVoiceCandidates } from "../js/app-speech.mjs";
 
-test("speech locale maps every active UI language", () => {
+test("speech locale maps the four active UI languages", () => {
+  assert.equal(speechLocale("en-SG"), "en-SG");
   assert.equal(speechLocale("ms"), "ms-MY");
   assert.equal(speechLocale("zh"), "zh-CN");
   assert.equal(speechLocale("fil"), "fil-PH");
-  assert.equal(speechLocale("th"), "th-TH");
-  assert.equal(speechLocale("en-SG"), "en-SG");
+  assert.equal(speechLocale("th"), "en-SG");
   assert.equal(speechLocale("unknown"), "en-SG");
+});
+
+test("voice candidates cover the four languages with Tagalog fallbacks", () => {
+  assert.deepEqual(speechVoiceCandidates("en-SG"), ["en-SG", "en"]);
+  assert.deepEqual(speechVoiceCandidates("ms"), ["ms-MY", "ms"]);
+  assert.deepEqual(speechVoiceCandidates("zh"), ["zh-CN", "zh-Hans", "zh"]);
+  assert.deepEqual(speechVoiceCandidates("fil"), ["fil-PH", "fil", "tl-PH", "tl", "en-PH"]);
+  assert.deepEqual(speechVoiceCandidates("th"), ["en-SG", "en"]);
 });
 
 test("speechFriendly strips URLs and duplicate punctuation", () => {
