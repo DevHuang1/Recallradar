@@ -311,6 +311,33 @@ import {
 
   addEventListener("hashchange", route);
 
+  // Route links are hash links. Clicking the link for the current route does
+  // not fire hashchange, so handle it explicitly: return to the scanner start
+  // (or top of the view) instead of silently doing nothing.
+  document.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    if (!href.startsWith("#") || href === "#") return;
+    const target = href.slice(1);
+    if (!views[target]) return;
+    event.preventDefault();
+    const current = location.hash.replace("#", "") || "scan";
+    if (target !== current) {
+      location.hash = target;
+      return;
+    }
+    if (target === "scan") {
+      if (lastResult || !$("result")?.hidden) resetScanView({ focus: false });
+      route();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      $("cam-btn")?.focus({ preventScroll: true });
+    } else {
+      route();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  });
+
   /* ---------- Freshness + app meta ---------- */
 
   function setFreshness(meta) {

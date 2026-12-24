@@ -54,3 +54,9 @@ test("share sheets and info pages can read aloud", () => {
   assert.match(sources, /id="sources-listen"/);
   assert.match(sourcesJs, /sources-listen/);
 });
+
+test("same-route hash links reset/scroll instead of doing nothing", () => {
+  assert.match(app, /target !== current/);
+  assert.match(app, /resetScanView\(\{ focus: false \}\)/);
+  assert.match(html, /href="#scan">Check a product<\/a>/);
+});
