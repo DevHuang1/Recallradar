@@ -229,7 +229,9 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+.search-suggest__row { min-width: 0; }
 .search-suggest .chip {
+  min-width: 0;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -840,7 +842,8 @@
 }
 
 .community-sort {
-  width: max-content;
+  width: 100%;
+  max-width: 100%;
   margin-top: var(--space-3);
 }
 .community-hint {
@@ -1551,3 +1554,35 @@ html.high-contrast {
 
 #v-listen { min-height: 48px; }
 #check-btn { min-height: 54px; }
+
+/* ---------- Mobile catalog + header responsiveness ---------- */
+
+@media (max-width: 480px) {
+  .view { padding-inline: var(--space-3); }
+  .app-header { gap: var(--space-2); padding-inline: var(--space-3); }
+  .brand { font-size: 1rem; gap: 4px; }
+  .brand-logo { height: 28px; }
+  .app-header__actions { gap: 0; }
+  html .app-header .icon-btn { width: 40px; height: 40px; }
+  .hero-art { width: 104px; height: 92px; flex-basis: 104px; }
+  .hero-copy { max-width: 62%; }
+  .saved--card { padding-inline: var(--space-4); }
+  .saved__row { flex-wrap: wrap; }
+  .saved__name { -webkit-line-clamp: 3; }
+  .saved__row .tag { max-width: 46%; }
+  .saved__row--button .tag { margin-left: auto; }
+  .saved__count { margin-left: auto; }
+  .saved__row > .saved__meta { margin-left: auto; }
+  .saved__row > a { margin-left: auto; }
+  .saved__reason { overflow-wrap: anywhere; }
+  .section-head { flex-wrap: wrap; }
+  .section-head h2 { min-width: 0; }
+  .home-recalls .tag {
+    white-space: normal;
+    height: auto;
+    min-height: 24px;
+    text-align: center;
+  }
+  .cat-circle { width: 56px; height: 56px; }
+  .cat-circle svg { width: 40px; height: 40px; }
+}

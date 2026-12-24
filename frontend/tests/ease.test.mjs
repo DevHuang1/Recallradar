@@ -60,3 +60,15 @@ test("same-route hash links reset/scroll instead of doing nothing", () => {
   assert.match(app, /resetScanView\(\{ focus: false \}\)/);
   assert.match(html, /href="#scan">Check a product<\/a>/);
 });
+
+test("product catalog rows and chip filters are responsive on mobile", () => {
+  const base = readFileSync(new URL("../css/base.css", import.meta.url), "utf8");
+  assert.match(base, /overflow-x: clip;/);
+  assert.match(css, /\.community-sort \{[\s\S]*?width: 100%;/);
+  assert.match(css, /@media \(max-width: 480px\)/);
+  assert.match(css, /\.saved__row \{ flex-wrap: wrap; \}/);
+  assert.match(css, /\.saved__name \{ -webkit-line-clamp: 3; \}/);
+  const components = readFileSync(new URL("../css/components.css", import.meta.url), "utf8");
+  assert.match(components, /\.chip-row \{[\s\S]*?flex-wrap: wrap;/);
+  assert.doesNotMatch(components, /\.chip-row \{[\s\S]*?overflow-x: auto;/);
+});

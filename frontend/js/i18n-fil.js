@@ -558,6 +558,11 @@
     "offline.checkQueued": "Offline ka. Awtomatiko naming susuriin kapag bumalik ang koneksyon.",
     "share.readAloud": "Basahin nang malakas ang mensahe",
     "share.readFailed": "Hindi mabasa nang malakas ang mensahe.",
+    "voice.keyboardFallback": "Hindi available ang voice typing sa browser na ito. I-tap ang field at gamitin ang microphone ng iyong keyboard.",
+    "voice.denied": "Na-block ang microphone access. Payagan ang microphone sa browser settings, o gamitin ang keyboard microphone.",
+    "voice.noMic": "Walang nakitang microphone sa device na ito. Gamitin ang keyboard microphone.",
+    "voice.network": "Kailangan ng internet connection ang voice recognition sa browser na ito. Suriin ang iyong connection at subukang muli.",
+    "voice.langUnsupported": "Hindi sinusuportahan ang wikang ito para sa voice typing sa browser na ito. Subukan ang Ingles, o gamitin ang keyboard microphone.",
   },
   "placeholders": {
     "#app-search": "Maghanap",

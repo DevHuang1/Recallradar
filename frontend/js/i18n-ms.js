@@ -558,6 +558,11 @@
     "offline.checkQueued": "Anda luar talian. Kami akan menyemak secara automatik apabila anda kembali dalam talian.",
     "share.readAloud": "Baca mesej dengan lantang",
     "share.readFailed": "Tidak dapat membaca mesej dengan lantang.",
+    "voice.keyboardFallback": "Taip suara tidak tersedia dalam pelayar ini. Ketik medan dan gunakan mikrofon papan kekunci anda.",
+    "voice.denied": "Akses mikrofon disekat. Benarkan mikrofon dalam tetapan pelayar anda, atau gunakan mikrofon papan kekunci.",
+    "voice.noMic": "Tiada mikrofon ditemui pada peranti ini. Gunakan mikrofon papan kekunci.",
+    "voice.network": "Pengecaman suara memerlukan sambungan internet dalam pelayar ini. Semak sambungan anda dan cuba lagi.",
+    "voice.langUnsupported": "Bahasa ini tidak disokong untuk taip suara dalam pelayar ini. Cuba Bahasa Inggeris, atau gunakan mikrofon papan kekunci.",
   },
   "placeholders": {
     "#app-search": "Cari",

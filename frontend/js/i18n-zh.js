@@ -558,6 +558,11 @@
     "offline.checkQueued": "你已离线。恢复联网后会自动查询。",
     "share.readAloud": "朗读消息",
     "share.readFailed": "无法朗读该消息。",
+    "voice.keyboardFallback": "此浏览器无法使用语音输入。请点按输入框，改用键盘麦克风。",
+    "voice.denied": "麦克风权限被阻止。请在浏览器设置中允许麦克风，或改用键盘麦克风。",
+    "voice.noMic": "此设备未找到麦克风。请改用键盘麦克风。",
+    "voice.network": "此浏览器需要联网才能进行语音识别。请检查网络后重试。",
+    "voice.langUnsupported": "此浏览器不支持该语言的语音输入。请尝试英语，或改用键盘麦克风。",
   },
   "placeholders": {
     "#app-search": "搜索",

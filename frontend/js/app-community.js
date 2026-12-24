@@ -248,13 +248,11 @@ for (const button of sortButtons) {
   });
 }
 
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const mic = $("community-mic");
-if (SpeechRecognition && mic) {
-  mic.hidden = false;
-  if (typeof attachVoice === "function") {
-    attachVoice(mic, $("community-search"), () => renderTrending());
-  }
+if (mic && typeof attachVoice === "function") {
+  // attachVoice shows the button even without Web Speech support and falls
+  // back to focusing the field for the mobile keyboard microphone.
+  attachVoice(mic, $("community-search"), () => renderTrending());
 }
 
 

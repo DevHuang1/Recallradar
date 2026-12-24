@@ -40,32 +40,94 @@ window.addEventListener("DOMContentLoaded", () => {
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
       listenBtn.hidden = true;
     } else {
-      listenBtn.addEventListener("click", () => {
-        const synth = window.speechSynthesis;
-        if (synth.speaking) {
-          synth.cancel();
+      const synth = window.speechSynthesis;
+      let pageSpeechToken = 0;
+      const currentVoices = () => {
+        try { return synth.getVoices?.() || []; } catch { return []; }
+      };
+      // Warm the voice list early: mobile engines often return [] at first
+      // and only populate after voiceschanged.
+      currentVoices();
+      const primeVoices = () => currentVoices();
+      document.addEventListener("pointerdown", primeVoices, { once: true });
+      const waitForVoices = async () => {
+        let voices = currentVoices();
+        if (voices.length) return voices;
+        await new Promise((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            try { synth.removeEventListener?.("voiceschanged", onChange); } catch {}
+            resolve();
+          };
+          const onChange = () => { if (currentVoices().length) finish(); };
+          try { synth.addEventListener?.("voiceschanged", onChange); } catch {}
+          setTimeout(finish, 1200);
+        });
+        return currentVoices();
+      };
+      const pickVoice = (voices) => {
+        const candidates =
+          prefs.lang === "ms" ? ["ms-MY", "ms"]
+          : prefs.lang === "zh" ? ["zh-CN", "zh-Hans", "zh"]
+          : prefs.lang === "fil" ? ["fil-PH", "fil", "tl-PH", "tl", "en-PH"]
+          : ["en-SG", "en"];
+        const normalized = voices.map((voice) => ({ voice, lang: String(voice.lang || "").replace("_", "-").toLowerCase() }));
+        for (const candidate of candidates) {
+          const exact = normalized.find((entry) => entry.lang === candidate.toLowerCase());
+          if (exact) return exact.voice;
+        }
+        for (const candidate of candidates) {
+          const prefix = normalized.find((entry) => entry.lang.startsWith(candidate.toLowerCase()));
+          if (prefix) return prefix.voice;
+        }
+        return null;
+      };
+      const chunkText = (value) => {
+        const limit = 180;
+        const sentences = String(value).match(/[^.!?。！？]+[.!?。！？]*/g) || [String(value)];
+        const chunks = [];
+        let current = "";
+        for (const sentence of sentences) {
+          const piece = sentence.trim();
+          if (!piece) continue;
+          if (piece.length > limit) {
+            if (current) { chunks.push(current); current = ""; }
+            for (let i = 0; i < piece.length; i += limit) chunks.push(piece.slice(i, i + limit));
+          } else if (!current) current = piece;
+          else if (current.length + 1 + piece.length <= limit) current += " " + piece;
+          else { chunks.push(current); current = piece; }
+        }
+        if (current) chunks.push(current);
+        return chunks;
+      };
+      listenBtn.addEventListener("click", async () => {
+        if (synth.speaking || synth.paused || synth.pending) {
+          pageSpeechToken += 1;
+          try { synth.cancel(); } catch {}
           return;
         }
         const main = document.querySelector("main.doc");
-        const text = String((main || document.body).innerText || "")
-          .replace(/\s+/g, " ")
-          .trim();
+        const text = String((main || document.body).innerText || "").replace(/\s+/g, " ").trim();
         if (!text) return;
-        const utterance = new SpeechSynthesisUtterance(text);
+        const token = ++pageSpeechToken;
+        const voices = await waitForVoices();
+        if (token !== pageSpeechToken) return;
         const tag = prefs.lang === "ms" ? "ms-MY" : prefs.lang === "zh" ? "zh-CN" : prefs.lang === "fil" ? "fil-PH" : "en-SG";
-        utterance.lang = tag;
-        utterance.rate = prefs.speechRate === "slow" ? 0.8 : 1;
-        const voices = synth.getVoices?.() || [];
-        if (voices.length) {
-          const wanted = tag.toLowerCase();
-          const prefix = wanted.slice(0, 2);
-          const match =
-            voices.find((voice) => String(voice.lang || "").replace("_", "-").toLowerCase() === wanted) ||
-            voices.find((voice) => String(voice.lang || "").toLowerCase().startsWith(prefix));
-          if (match) utterance.voice = match;
-        }
-        synth.cancel();
-        synth.speak(utterance);
+        const voice = pickVoice(voices);
+        const chunks = chunkText(text);
+        const speakNext = (index) => {
+          if (token !== pageSpeechToken || index >= chunks.length) return;
+          const utterance = new SpeechSynthesisUtterance(chunks[index]);
+          utterance.lang = tag;
+          utterance.rate = prefs.speechRate === "slow" ? 0.8 : 1;
+          if (voice) utterance.voice = voice;
+          utterance.onend = () => speakNext(index + 1);
+          utterance.onerror = () => {};
+          try { synth.speak(utterance); } catch {}
+        };
+        speakNext(0);
       });
     }
   }

@@ -1,4 +1,4 @@
-const CACHE = "recallradar-v50";
+const CACHE = "recallradar-v52";
 // Precache only the boot shell. Lazy modules, locale dictionaries, secondary
 // pages and large icons are cached on demand by cacheFirst() below.
 const ASSETS = [

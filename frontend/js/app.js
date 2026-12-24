@@ -7,7 +7,7 @@ import {
   categoryLabel as categoryLabelFor,
 } from "./app-prefs.mjs";
 import { fmt, freshnessState, freshnessAge } from "./app-format.mjs";
-import { speechFriendly, speechLocale, speechTranscript, speechVoiceCandidates } from "./app-speech.mjs";
+import { chunkSpeech, pickSpeechVoice, speechFriendly, speechLocale, speechTranscript, speechVoiceCandidates } from "./app-speech.mjs";
 import {
   fetchWithTimeout,
   isValidMeta,
@@ -2130,56 +2130,100 @@ import {
   function attachVoice(button, input, onDone) {
     if (!button || !input) return;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      button.hidden = true;
-      return;
-    }
     button.hidden = false;
     setVoicePressed(button, false);
+    if (!SpeechRecognition) {
+      // Fallback for browsers without the Web Speech API (e.g. Firefox,
+      // Samsung Internet on some devices, older iOS): focus the field so the
+      // mobile keyboard's built-in microphone dictation can be used.
+      button.addEventListener("click", () => {
+        input.focus();
+        showToast(
+          t(
+            "voice.keyboardFallback",
+            "Voice typing isn't available in this browser. Tap the field and use your keyboard's microphone instead."
+          )
+        );
+      });
+      return;
+    }
     button.addEventListener("click", () => {
       const sameButton = activeVoiceButton === button;
       stopListening();
       if (sameButton) return;
-      const recognition = new SpeechRecognition();
-      recognition.lang = voiceLang();
-      recognition.interimResults = true;
-      recognition.maxAlternatives = 1;
+      const candidates = speechVoiceCandidates(prefs.lang);
       let committed = false;
-      const finish = () => {
-        if (activeVoiceRecognition === recognition) {
-          activeVoiceRecognition = null;
-          activeVoiceButton = null;
-        }
-        setVoicePressed(button, false);
-      };
-      recognition.onstart = () => {
+      const startWith = (candidateIndex) => {
+        const recognition = new SpeechRecognition();
+        recognition.lang = candidates[candidateIndex] || voiceLang();
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        recognition.maxAlternatives = 1;
+        const finish = () => {
+          if (activeVoiceRecognition === recognition) {
+            activeVoiceRecognition = null;
+            activeVoiceButton = null;
+          }
+          setVoicePressed(button, false);
+        };
+        recognition.onstart = () => {
+          activeVoiceRecognition = recognition;
+          activeVoiceButton = button;
+          setVoicePressed(button, true);
+          showToast(t("voice.listening", "Listening…"));
+        };
+        recognition.onresult = (event) => {
+          const { text, hasFinal } = speechTranscript(event.results);
+          if (!text) return;
+          input.value = text;
+          if (hasFinal && !committed) {
+            committed = true;
+            onDone?.(text);
+            try {
+              recognition.stop();
+            } catch {}
+          }
+        };
+        recognition.onend = finish;
+        recognition.onerror = (event) => {
+          const code = event?.error || "";
+          finish();
+          if (code === "aborted") return;
+          if (code === "language-not-supported" && candidateIndex + 1 < candidates.length) {
+            startWith(candidateIndex + 1);
+            return;
+          }
+          const messages = {
+            "voice.denied":
+              "Microphone access was blocked. Allow microphone in your browser settings, or use the keyboard microphone.",
+            "voice.noMic": "No microphone was found on this device. Use the keyboard microphone instead.",
+            "voice.network":
+              "Voice recognition needs an internet connection in this browser. Check your connection and try again.",
+            "voice.langUnsupported":
+              "This language isn't supported for voice typing in this browser. Try English, or use the keyboard microphone.",
+            "voice.hearFailed": "Could not hear that. Try again.",
+          };
+          const key =
+            code === "not-allowed" || code === "service-not-allowed"
+              ? "voice.denied"
+              : code === "audio-capture"
+                ? "voice.noMic"
+                : code === "network"
+                  ? "voice.network"
+                  : code === "language-not-supported"
+                    ? "voice.langUnsupported"
+                    : "voice.hearFailed";
+          showToast(t(key, messages[key]));
+        };
         activeVoiceRecognition = recognition;
         activeVoiceButton = button;
-        setVoicePressed(button, true);
-        showToast(t("voice.listening", "Listening…"));
-      };
-      recognition.onresult = (event) => {
-        const { text, hasFinal } = speechTranscript(event.results);
-        if (!text) return;
-        input.value = text;
-        if (hasFinal && !committed) {
-          committed = true;
-          onDone?.(text);
+        try {
+          recognition.start();
+        } catch {
+          finish();
         }
       };
-      recognition.onend = finish;
-      recognition.onerror = (event) => {
-        finish();
-        if (event?.error === "aborted") return;
-        showToast(t("voice.hearFailed", "Could not hear that. Try again."));
-      };
-      activeVoiceRecognition = recognition;
-      activeVoiceButton = button;
-      try {
-        recognition.start();
-      } catch {
-        finish();
-      }
+      startWith(0);
     });
   }
 
@@ -2757,21 +2801,81 @@ import {
   let speechActive = false;
   let activeUtterance = null;
   let speechStartTimer = null;
+  let speechResumeTimer = null;
+  let speechGeneration = 0;
+  let cachedVoices = [];
+  let voicesPrimed = false;
 
-  function clearSpeechStartTimer() {
+  function rememberVoices() {
+    try {
+      const voices = window.speechSynthesis?.getVoices?.() || [];
+      if (voices.length) cachedVoices = voices;
+    } catch {}
+    return cachedVoices;
+  }
+
+  // Mobile Chrome/Android and Safari often return an empty voice list until
+  // after voiceschanged fires. Prime the list at boot and on first touch so
+  // a later tap already has voices; speakText also waits briefly if needed.
+  function primeSpeechVoices() {
+    if (!("speechSynthesis" in window)) return;
+    rememberVoices();
+    if (voicesPrimed) return;
+    voicesPrimed = true;
+    try {
+      window.speechSynthesis.addEventListener?.("voiceschanged", rememberVoices);
+    } catch {}
+  }
+
+  async function ensureVoices() {
+    primeSpeechVoices();
+    if (cachedVoices.length) return cachedVoices;
+    rememberVoices();
+    if (cachedVoices.length) return cachedVoices;
+    await new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        try {
+          window.speechSynthesis.removeEventListener?.("voiceschanged", onChange);
+        } catch {}
+        resolve();
+      };
+      const onChange = () => {
+        rememberVoices();
+        if (cachedVoices.length) finish();
+      };
+      try {
+        window.speechSynthesis.addEventListener?.("voiceschanged", onChange);
+      } catch {}
+      setTimeout(finish, 1200);
+    });
+    return rememberVoices();
+  }
+
+  primeSpeechVoices();
+  document.addEventListener("pointerdown", primeSpeechVoices, { once: true });
+
+  function clearSpeechTimers() {
     if (speechStartTimer) {
       clearTimeout(speechStartTimer);
       speechStartTimer = null;
     }
+    if (speechResumeTimer) {
+      clearInterval(speechResumeTimer);
+      speechResumeTimer = null;
+    }
   }
 
   function clearUtteranceHandlers() {
-    clearSpeechStartTimer();
+    clearSpeechTimers();
     if (!activeUtterance) return;
-    activeUtterance.onstart = null;
-    activeUtterance.onend = null;
-    activeUtterance.onerror = null;
+    const utterance = activeUtterance;
     activeUtterance = null;
+    utterance.onstart = null;
+    utterance.onend = null;
+    utterance.onerror = null;
   }
 
   function syncListenButton() {
@@ -2784,17 +2888,24 @@ import {
   }
 
   function stopSpeaking() {
+    speechGeneration += 1;
     clearUtteranceHandlers();
     if ("speechSynthesis" in window) {
-      try {
-        speechSynthesis.cancel();
-      } catch {}
+      const synth = window.speechSynthesis;
+      // Only cancel when actually speaking/queued/paused: an unconditional
+      // cancel() immediately before speak() silently drops utterances on
+      // some mobile engines.
+      if (synth.speaking || synth.pending || synth.paused) {
+        try {
+          synth.cancel();
+        } catch {}
+      }
     }
     speechActive = false;
     syncListenButton();
   }
 
-  function speakText(text, { onStart, onEnd, onError } = {}) {
+  async function speakText(text, { onStart, onEnd, onError } = {}) {
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
       onError?.("unsupported");
       return false;
@@ -2805,77 +2916,104 @@ import {
       return false;
     }
     const synth = window.speechSynthesis;
+    const generation = ++speechGeneration;
     clearUtteranceHandlers();
-    try {
-      synth.cancel();
-    } catch {}
-    const utterance = new SpeechSynthesisUtterance(spoken);
-    activeUtterance = utterance;
-    utterance.lang = speechLocale(prefs.lang);
-    utterance.rate = prefs.speechRate === "slow" ? 0.8 : 1;
-    // Voice lists load asynchronously in Chrome/Safari, so an empty initial
-    // getVoices() must not fail the request. Pick a matching voice when one is
-    // already known; otherwise let the engine use the utterance language.
-    try {
-      const voices = synth.getVoices?.() || [];
-      if (voices.length) {
-        const normalized = voices.map((voice) => ({
-          voice,
-          lang: String(voice.lang || "").replace("_", "-").toLowerCase(),
-        }));
-        const match = speechVoiceCandidates(prefs.lang)
-          .map((candidate) => candidate.toLowerCase())
-          .map(
-            (candidate) =>
-              normalized.find((entry) => entry.lang === candidate) ||
-              normalized.find((entry) => entry.lang.startsWith(candidate)),
-          )
-          .find(Boolean);
-        if (match) utterance.voice = match.voice;
-      }
-    } catch {}
+    const wasActive = Boolean(synth.speaking || synth.pending || synth.paused);
+    if (wasActive) {
+      try {
+        synth.cancel();
+      } catch {}
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      if (generation !== speechGeneration) return false;
+    }
+    const voices = await ensureVoices();
+    if (generation !== speechGeneration) return false;
+    const voice = pickSpeechVoice(voices, prefs.lang);
+    const chunks = chunkSpeech(spoken);
+    if (!chunks.length) {
+      onError?.("empty");
+      return false;
+    }
     let started = false;
-    utterance.onstart = () => {
-      if (activeUtterance !== utterance) return;
-      started = true;
-      clearSpeechStartTimer();
-      speechActive = true;
-      syncListenButton();
-      onStart?.();
-    };
-    utterance.onend = () => {
-      if (activeUtterance === utterance) activeUtterance = null;
-      clearSpeechStartTimer();
-      speechActive = false;
-      syncListenButton();
-      onEnd?.();
-    };
-    utterance.onerror = () => {
-      if (activeUtterance === utterance) activeUtterance = null;
-      clearSpeechStartTimer();
-      speechActive = false;
-      syncListenButton();
-      onError?.("speech_error");
-    };
-    try {
-      synth.speak(utterance);
-      speechStartTimer = setTimeout(() => {
-        if (activeUtterance !== utterance || started) return;
-        clearUtteranceHandlers();
+    let failed = false;
+    const fail = (reason) => {
+      if (failed || generation !== speechGeneration) return;
+      failed = true;
+      clearUtteranceHandlers();
+      if (synth.speaking || synth.pending || synth.paused) {
         try {
           synth.cancel();
         } catch {}
+      }
+      speechActive = false;
+      syncListenButton();
+      onError?.(reason);
+    };
+    const speakChunk = (index) => {
+      if (failed || generation !== speechGeneration) return;
+      if (index >= chunks.length) {
+        clearSpeechTimers();
         speechActive = false;
         syncListenButton();
-        onError?.("no_voices");
-      }, 4000);
-      return true;
-    } catch {
-      clearUtteranceHandlers();
-      if (activeUtterance === utterance) activeUtterance = null;
-      onError?.("speech_error");
-      return false;
-    }
+        onEnd?.();
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(chunks[index]);
+      activeUtterance = utterance;
+      utterance.lang = speechLocale(prefs.lang);
+      utterance.rate = prefs.speechRate === "slow" ? 0.8 : 1;
+      if (voice) utterance.voice = voice;
+      utterance.onstart = () => {
+        if (activeUtterance !== utterance || generation !== speechGeneration) return;
+        started = true;
+        if (speechStartTimer) {
+          clearTimeout(speechStartTimer);
+          speechStartTimer = null;
+        }
+        speechActive = true;
+        syncListenButton();
+        if (index === 0) onStart?.();
+      };
+      utterance.onend = () => {
+        if (generation !== speechGeneration || failed) return;
+        if (activeUtterance === utterance) activeUtterance = null;
+        if (index + 1 < chunks.length) speakChunk(index + 1);
+        else {
+          clearSpeechTimers();
+          speechActive = false;
+          syncListenButton();
+          onEnd?.();
+        }
+      };
+      utterance.onerror = (event) => {
+        if (generation !== speechGeneration || failed) return;
+        if (event?.error === "interrupted" || event?.error === "canceled") return;
+        fail("speech_error");
+      };
+      try {
+        synth.speak(utterance);
+      } catch {
+        fail("speech_error");
+      }
+    };
+    speakChunk(0);
+    // Chrome mobile/desktop pauses long utterances; chunking mostly avoids
+    // it, and a periodic resume() is a harmless safety net while paused.
+    speechResumeTimer = setInterval(() => {
+      if (generation !== speechGeneration) {
+        clearInterval(speechResumeTimer);
+        speechResumeTimer = null;
+        return;
+      }
+      try {
+        if (synth.paused) synth.resume();
+      } catch {}
+    }, 4000);
+    speechStartTimer = setTimeout(() => {
+      if (generation !== speechGeneration || started) return;
+      fail("no_voices");
+    }, 6000);
+    return true;
   }
 
   $("guide-listen")?.addEventListener("click", () => {
