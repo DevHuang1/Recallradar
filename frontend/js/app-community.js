@@ -1,6 +1,6 @@
 (() => {
   const ctx = window.RRappCtx;
-  const { $, apiLang, categoryLabel, consentCounts, countryLabel, fmt, showToast, t, topValue, voiceLang } = ctx;
+  const { $, apiLang, categoryLabel, consentCounts, countryLabel, fmt, showToast, t, topValue, voiceLang, attachVoice } = ctx;
 
 let trendingSort = "scans";
 let communitySort = "foryou";
@@ -252,24 +252,9 @@ const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecogni
 const mic = $("community-mic");
 if (SpeechRecognition && mic) {
   mic.hidden = false;
-  mic.addEventListener("click", () => {
-    const recognition = new SpeechRecognition();
-    recognition.lang = voiceLang();
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onresult = (event) => {
-      const text = event.results?.[0]?.[0]?.transcript || "";
-      if (text) {
-        $("community-search").value = text;
-        renderTrending();
-      }
-    };
-    recognition.onstart = () => showToast(t("voice.listening", "Listening…"));
-    recognition.onerror = () => showToast(t("voice.hearFailed", "Could not hear that. Try again."));
-    try {
-      recognition.start();
-    } catch {}
-  });
+  if (typeof attachVoice === "function") {
+    attachVoice(mic, $("community-search"), () => renderTrending());
+  }
 }
 
 

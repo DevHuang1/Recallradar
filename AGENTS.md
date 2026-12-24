@@ -108,7 +108,7 @@ node --test frontend/tests/*.test.mjs     # pure frontend models + i18n
 | `src/corrections.rs`, `src/publish.rs` | proposal policy; new snapshot + manifest |
 | `src/sources.rs`, `src/bots.rs` | source-health classification; LINE/Viber |
 | `frontend/js/app.js` | RecallRadar app shell (ES module; imports the pure app modules below) |
-| `frontend/js/app-{storage,prefs,format,api}.mjs` | pure storage keys, prefs, formatting/freshness, fetch + API response validators |
+| `frontend/js/app-{storage,prefs,format,api,speech}.mjs` | pure storage keys, prefs, formatting/freshness, fetch + API response validators, speech helpers |
 | `frontend/js/app-*.js` | lazy modules: community, assistant, warning, demo |
 | `frontend/js/i18n*.js` | locale dictionaries (`en` source, `ms`, `zh`, `fil`; `th` dormant) |
 | `frontend/sources/`, `frontend/passport.html`, `frontend/about.html` | Source health, Evidence Passport, About |

@@ -7,6 +7,7 @@ import {
   categoryLabel as categoryLabelFor,
 } from "./app-prefs.mjs";
 import { fmt, freshnessState, freshnessAge } from "./app-format.mjs";
+import { speechFriendly, speechLocale } from "./app-speech.mjs";
 import {
   fetchWithTimeout,
   isValidMeta,
@@ -17,7 +18,7 @@ import {
 (() => {
   const $ = (id) => document.getElementById(id);
   const t = (key, fallback) => window.RRi18n?.t(key, fallback) ?? fallback;
-  const voiceLang = () => (prefs.lang === "ms" ? "ms-MY" : prefs.lang === "th" ? "th-TH" : prefs.lang === "zh" ? "zh-CN" : prefs.lang === "fil" ? "fil-PH" : "en-SG");
+  const voiceLang = () => speechLocale(prefs.lang);
   const apiLang = () => (prefs.lang === "en-SG" ? "en" : prefs.lang);
   const SVG_NS = "http://www.w3.org/2000/svg";
   const localeTag = () => ({ ms: "ms-MY", zh: "zh-CN", fil: "fil-PH" }[prefs?.lang] || "en-SG");
@@ -1838,6 +1839,30 @@ import {
 
   /* ---------- Search ---------- */
 
+  let activeVoiceRecognition = null;
+  let activeVoiceButton = null;
+
+  function setVoicePressed(button, pressed) {
+    if (button) button.setAttribute("aria-pressed", String(pressed));
+  }
+
+  function stopListening() {
+    const recognition = activeVoiceRecognition;
+    const button = activeVoiceButton;
+    activeVoiceRecognition = null;
+    activeVoiceButton = null;
+    if (recognition) {
+      recognition.onstart = null;
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      try {
+        recognition.abort();
+      } catch {}
+    }
+    setVoicePressed(button, false);
+  }
+
   function attachVoice(button, input, onDone) {
     if (!button || !input) return;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1846,22 +1871,47 @@ import {
       return;
     }
     button.hidden = false;
+    setVoicePressed(button, false);
     button.addEventListener("click", () => {
+      const sameButton = activeVoiceButton === button;
+      stopListening();
+      if (sameButton) return;
       const recognition = new SpeechRecognition();
       recognition.lang = voiceLang();
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
-      recognition.onstart = () => showToast(t("voice.listening", "Listening…"));
-      recognition.onerror = () => showToast(t("voice.hearFailed", "Could not hear that. Try again."));
+      const finish = () => {
+        if (activeVoiceRecognition === recognition) {
+          activeVoiceRecognition = null;
+          activeVoiceButton = null;
+        }
+        setVoicePressed(button, false);
+      };
+      recognition.onstart = () => {
+        activeVoiceRecognition = recognition;
+        activeVoiceButton = button;
+        setVoicePressed(button, true);
+        showToast(t("voice.listening", "Listening…"));
+      };
       recognition.onresult = (event) => {
         const text = event.results?.[0]?.[0]?.transcript || "";
         if (!text) return;
         input.value = text;
         onDone?.(text);
       };
+      recognition.onend = finish;
+      recognition.onerror = (event) => {
+        finish();
+        if (event?.error === "aborted") return;
+        showToast(t("voice.hearFailed", "Could not hear that. Try again."));
+      };
+      activeVoiceRecognition = recognition;
+      activeVoiceButton = button;
       try {
         recognition.start();
-      } catch {}
+      } catch {
+        finish();
+      }
     });
   }
 
@@ -2435,8 +2485,17 @@ import {
 
   let speechActive = false;
   let activeUtterance = null;
+  let speechStartTimer = null;
+
+  function clearSpeechStartTimer() {
+    if (speechStartTimer) {
+      clearTimeout(speechStartTimer);
+      speechStartTimer = null;
+    }
+  }
 
   function clearUtteranceHandlers() {
+    clearSpeechStartTimer();
     if (!activeUtterance) return;
     activeUtterance.onstart = null;
     activeUtterance.onend = null;
@@ -2451,14 +2510,6 @@ import {
     btn.setAttribute("aria-pressed", String(speechActive));
     if (label) label.textContent = speechActive ? t("listen.stop", "Stop") : t("listen.start", "Listen");
     btn.setAttribute("aria-label", speechActive ? t("listen.stopAria", "Stop reading aloud") : t("listen.startAria", "Read the result aloud"));
-  }
-
-  function speechFriendly(text) {
-    return String(text || "")
-      .replace(/https?:\/\/\S+/gi, " ")
-      .replace(/\s*[.。!?！？]{2,}\s*/g, ". ")
-      .replace(/\s+/g, " ")
-      .trim();
   }
 
   function stopSpeaking() {
@@ -2482,43 +2533,66 @@ import {
       onError?.("empty");
       return false;
     }
-    let voices = [];
-    try {
-      voices = speechSynthesis.getVoices?.() || [];
-    } catch {}
-    if (!voices.length) {
-      onError?.("no_voices");
-      return false;
-    }
+    const synth = window.speechSynthesis;
     clearUtteranceHandlers();
     try {
-      speechSynthesis.cancel();
+      synth.cancel();
     } catch {}
     const utterance = new SpeechSynthesisUtterance(spoken);
     activeUtterance = utterance;
-    utterance.lang = prefs.lang === "ms" ? "ms-MY" : prefs.lang === "zh" ? "zh-CN" : prefs.lang === "fil" ? "fil-PH" : prefs.lang === "th" ? "th-TH" : "en-SG";
+    utterance.lang = speechLocale(prefs.lang);
+    // Voice lists load asynchronously in Chrome/Safari, so an empty initial
+    // getVoices() must not fail the request. Pick a matching voice when one is
+    // already known; otherwise let the engine use the utterance language.
+    try {
+      const voices = synth.getVoices?.() || [];
+      if (voices.length) {
+        const wanted = utterance.lang.toLowerCase();
+        const prefix = wanted.slice(0, 2);
+        const match =
+          voices.find((voice) => String(voice.lang || "").replace("_", "-").toLowerCase() === wanted) ||
+          voices.find((voice) => String(voice.lang || "").toLowerCase().startsWith(prefix));
+        if (match) utterance.voice = match;
+      }
+    } catch {}
+    let started = false;
     utterance.onstart = () => {
       if (activeUtterance !== utterance) return;
+      started = true;
+      clearSpeechStartTimer();
       speechActive = true;
       syncListenButton();
       onStart?.();
     };
     utterance.onend = () => {
       if (activeUtterance === utterance) activeUtterance = null;
+      clearSpeechStartTimer();
       speechActive = false;
       syncListenButton();
       onEnd?.();
     };
     utterance.onerror = () => {
       if (activeUtterance === utterance) activeUtterance = null;
+      clearSpeechStartTimer();
       speechActive = false;
       syncListenButton();
       onError?.("speech_error");
     };
     try {
-      speechSynthesis.speak(utterance);
+      synth.speak(utterance);
+      speechStartTimer = setTimeout(() => {
+        if (activeUtterance !== utterance || started) return;
+        clearUtteranceHandlers();
+        try {
+          synth.cancel();
+        } catch {}
+        speechActive = false;
+        syncListenButton();
+        onError?.("no_voices");
+      }, 4000);
       return true;
     } catch {
+      clearUtteranceHandlers();
       if (activeUtterance === utterance) activeUtterance = null;
       onError?.("speech_error");
       return false;
@@ -3864,11 +3938,13 @@ import {
 
   addEventListener("pagehide", () => {
     stopCamera();
+    stopListening();
     if (speechActive) stopSpeaking();
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       stopCamera();
+      stopListening();
       if (speechActive) stopSpeaking();
     }
   });

@@ -23,6 +23,7 @@ test("service worker precaches only the boot shell", () => {
     "/js/app-prefs.mjs",
     "/js/app-format.mjs",
     "/js/app-api.mjs",
+    "/js/app-speech.mjs",
     "/status/offline.html",
   ]) {
     assert.ok(assets.includes(boot), `boot shell asset precached: ${boot}`);

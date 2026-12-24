@@ -18,6 +18,7 @@ previous interface is reused; the only carried asset is the logo.
 | `js/app-prefs.mjs` | Pure preference defaults, validation/normalization, load/save and category-label helpers. |
 | `js/app-format.mjs` | Pure `fmt()` template helper and freshness age/tier helpers (`fresh`/`aging`/`stale`/`demo`). |
 | `js/app-api.mjs` | `fetchWithTimeout` and runtime response validators for `/api/meta`, `/api/match`, `/api/passports`; `scripts/check-api-contract.mjs` checks the samples in `benchmarks/run.sh`. |
+| `js/app-speech.mjs` | Pure speech locale mapping and text cleanup shared by read-aloud and microphone input. |
 | `suggest-model.mjs` | Pure adaptive-suggestion model imported on demand: recency-weighted For You ranking, typo-tolerant search suggestions, verdict-aware assistant prompt selection. Tested in `tests/suggest-model.test.mjs`. |
 | `js/tour.js` | First-visit spotlight tour for the secondary pages (`about`, `sources`, `passport`): per-page steps, Skip/Next, auto-advance on the highlighted control, Escape to close, remembered per page. The main `recall.html` tour lives in `app.js` and starts only after the privacy sheet closes. |
 | `js/app-{community,assistant,warning,demo}.js` | Lazy feature modules split out of `app.js`, loaded on first use (Community tab, assistant/warning buttons, demo profile) via `ensureModule()`; shared state/helpers pass through `window.RRappCtx`, exports register on `window.RRappModules`. |
@@ -45,7 +46,7 @@ previous interface is reused; the only carried asset is the logo.
 
 ## Offline tiers
 
-The service worker precaches only the boot shell and four pure app modules;
+The service worker precaches only the boot shell and five pure app modules;
 lazy modules, locale dictionaries and secondary pages cache on demand.
 `/api/meta`, `/api/recalls` and `/api/community/trending` are network-first,
 while `/api/match` and `/api/passports` are online-only (a failed offline match
