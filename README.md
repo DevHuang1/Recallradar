@@ -107,6 +107,10 @@ because they require a new source adapter and snapshot.
 - **Languages**: English, Malay, Mandarin and Tagalog dictionaries with English
   fallback; `th` remains dormant in code. Recall summaries carry translation
   provenance labels.
+- **Voice search and read-aloud**: live microphone dictation fills the search
+  field while speaking, and results can be read aloud. Speech recognition uses
+  the browser/OS speech service (audio is not received or stored by RecallRadar);
+  read-aloud uses the device speech voice. See `/about.html` for the disclosure.
 - **Evidence Passport and Source health** pages show provenance, sync state and
   coverage limitations.
 - **Demo profile**: Settings → Demo profile loads real official records with
