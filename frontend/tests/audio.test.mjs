@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { speechFriendly, speechLocale, speechVoiceCandidates } from "../js/app-speech.mjs";
+import { speechFriendly, speechLocale, speechTranscript, speechVoiceCandidates } from "../js/app-speech.mjs";
 
 test("speech locale maps the four active UI languages", () => {
   assert.equal(speechLocale("en-SG"), "en-SG");
@@ -42,4 +42,24 @@ test("community mic reuses the shared voice receiver", () => {
   const community = readFileSync(new URL("../js/app-community.js", import.meta.url), "utf8");
   assert.match(community, /attachVoice\(mic, \$\("community-search"\)/);
   assert.doesNotMatch(community, /new SpeechRecognition\(\)/);
+});
+
+test("live transcript streams interim text and marks final", () => {
+  const interim = speechTranscript([
+    { 0: { transcript: "GlowPure" }, isFinal: false },
+  ]);
+  assert.deepEqual(interim, { text: "GlowPure", hasFinal: false });
+  const fin = speechTranscript([
+    { 0: { transcript: "GlowPure" }, isFinal: true },
+    { 0: { transcript: "Night Cream" }, isFinal: true },
+  ]);
+  assert.deepEqual(fin, { text: "GlowPure Night Cream", hasFinal: true });
+  assert.deepEqual(speechTranscript([]), { text: "", hasFinal: false });
+});
+
+test("microphone updates the textbox on interim results", () => {
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.match(app, /recognition\.interimResults = true;/);
+  assert.match(app, /const \{ text, hasFinal \} = speechTranscript\(event\.results\);/);
+  assert.match(app, /input\.value = text;/);
 });

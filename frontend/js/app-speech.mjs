@@ -21,3 +21,16 @@ export function speechFriendly(text) {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+// Collapse SpeechRecognitionResultList-style results into the current
+// transcript and whether any segment has finalized.
+export function speechTranscript(results) {
+  let text = "";
+  let hasFinal = false;
+  for (const result of results || []) {
+    const piece = String(result?.[0]?.transcript || "").trim();
+    if (piece) text += (text ? " " : "") + piece;
+    if (result?.isFinal) hasFinal = true;
+  }
+  return { text, hasFinal };
+}

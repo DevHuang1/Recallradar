@@ -7,7 +7,7 @@ import {
   categoryLabel as categoryLabelFor,
 } from "./app-prefs.mjs";
 import { fmt, freshnessState, freshnessAge } from "./app-format.mjs";
-import { speechFriendly, speechLocale, speechVoiceCandidates } from "./app-speech.mjs";
+import { speechFriendly, speechLocale, speechTranscript, speechVoiceCandidates } from "./app-speech.mjs";
 import {
   fetchWithTimeout,
   isValidMeta,
@@ -1878,8 +1878,9 @@ import {
       if (sameButton) return;
       const recognition = new SpeechRecognition();
       recognition.lang = voiceLang();
-      recognition.interimResults = false;
+      recognition.interimResults = true;
       recognition.maxAlternatives = 1;
+      let committed = false;
       const finish = () => {
         if (activeVoiceRecognition === recognition) {
           activeVoiceRecognition = null;
@@ -1894,10 +1895,13 @@ import {
         showToast(t("voice.listening", "Listening…"));
       };
       recognition.onresult = (event) => {
-        const text = event.results?.[0]?.[0]?.transcript || "";
+        const { text, hasFinal } = speechTranscript(event.results);
         if (!text) return;
         input.value = text;
-        onDone?.(text);
+        if (hasFinal && !committed) {
+          committed = true;
+          onDone?.(text);
+        }
       };
       recognition.onend = finish;
       recognition.onerror = (event) => {
