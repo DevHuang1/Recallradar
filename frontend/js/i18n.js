@@ -16,8 +16,18 @@
   const baseFor = (value) => (value === "ms" ? "ms" : value === "th" ? "th" : value === "zh" ? "zh" : value === "fil" ? "fil" : "");
   const base = () => baseFor(lang);
 
+  const translatedNodes = new Set();
+
   function translateText() {
     const map = STATIC[base()] || null;
+    if (!map) {
+      // English: only revert nodes a previous locale changed, no DOM walk.
+      for (const node of translatedNodes) {
+        if (originals.has(node)) node.nodeValue = originals.get(node);
+      }
+      translatedNodes.clear();
+      return;
+    }
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -28,14 +38,13 @@
       const original = originals.get(node);
       const key = original.trim();
       if (!key) continue;
-      const translated = map ? map[key] : null;
-      if (translated) {
-        const lead = original.match(/^\s*/)[0];
-        const trail = original.match(/\s*$/)[0];
-        node.nodeValue = lead + translated + trail;
-      } else {
-        node.nodeValue = original;
-      }
+      const translated = map[key];
+      const next = translated
+        ? original.match(/^\s*/)[0] + translated + original.match(/\s*$/)[0]
+        : original;
+      if (node.nodeValue !== next) node.nodeValue = next;
+      if (next !== original) translatedNodes.add(node);
+      else translatedNodes.delete(node);
     }
   }
 
@@ -118,4 +127,13 @@
     loadLang,
     isLoaded: (code) => loaded.has(baseFor(normalize(code))),
   };
+
+  // Start fetching the saved non-English dictionary before app.js boots so
+  // the first await in bootApp() usually resolves from an in-flight request.
+  try {
+    const saved = JSON.parse(localStorage.getItem("recallradar_app_v1") || "null");
+    if (saved && saved.lang) loadLang(saved.lang).catch(() => {});
+  } catch {
+    // Storage unavailable: default English boot proceeds unchanged.
+  }
 })();

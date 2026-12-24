@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Verify a recorded decision against an offline audit bundle.
 
-This command is deliberately honest about its scope: it replays the recorded
-audit event, manifest, evidence record IDs, and hashes. It does not re-execute
-the Rust matcher. Use the repository's Rust tests when matcher re-execution is
-required.
+It verifies the recorded audit event, manifest, evidence record IDs, and
+hashes, and re-executes the Rust matcher through the server binary's
+`--replay-match` CLI to confirm the recorded verdict and evidence still follow
+from the supplied input and snapshot records.
 
 Usage:
   python3 scripts/replay.py \
@@ -17,6 +17,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -105,8 +107,9 @@ def verify_manifest_files(bundle: Path, manifest: dict) -> list[Path]:
     return resolved
 
 
-def load_records(files: list[Path]) -> dict[str, dict]:
+def load_records(files: list[Path]) -> tuple[dict[str, dict], list[dict]]:
     records: dict[str, dict] = {}
+    ordered: list[dict] = []
     for path in files:
         if path.suffix == ".jsonl":
             rows = load_jsonl(path)
@@ -117,7 +120,42 @@ def load_records(files: list[Path]) -> dict[str, dict]:
             record_id = record.get("id")
             if record_id:
                 records[record_id] = record
-    return records
+                ordered.append(record)
+    return records, ordered
+
+
+def find_matcher_binary(explicit: str | None) -> Path:
+    candidates = []
+    if explicit:
+        candidates.append(Path(explicit))
+    env_bin = os.environ.get("RECALLRADAR_BIN")
+    if env_bin:
+        candidates.append(Path(env_bin))
+    root = Path(__file__).resolve().parents[1]
+    candidates.extend([root / "target" / "debug" / "recallradar-asean", root / "target" / "release" / "recallradar-asean"])
+    for candidate in candidates:
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return candidate
+    raise SystemExit(
+        "matcher binary not found; run `cargo build --locked` or set RECALLRADAR_BIN"
+    )
+
+
+def replay_with_matcher(binary: Path, input_data: dict, records: list[dict], manifest_id: str) -> dict:
+    request = {"input": input_data, "records": records, "manifest_id": manifest_id}
+    completed = subprocess.run(
+        [str(binary), "--replay-match"],
+        input=json.dumps(request),
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    if completed.returncode != 0:
+        raise SystemExit(f"matcher replay failed: {completed.stderr.strip()}")
+    try:
+        return json.loads(completed.stdout)
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"matcher replay returned invalid JSON: {error}")
 
 
 def find_event(events: list[dict], fixture: dict) -> dict:
@@ -139,6 +177,7 @@ def main() -> int:
     parser.add_argument("--bundle", required=True)
     parser.add_argument("--input", required=True)
     parser.add_argument("--expected", required=True)
+    parser.add_argument("--matcher-bin", default=None)
     args = parser.parse_args()
 
     bundle = Path(args.bundle).resolve()
@@ -150,7 +189,7 @@ def main() -> int:
     if info and info.get("manifest_id") != manifest.get("manifest_id"):
         errors.append("bundle manifest ID does not match active manifest")
     record_files = verify_manifest_files(bundle, manifest)
-    records = load_records(record_files)
+    records, ordered_records = load_records(record_files)
 
     audit_path = bundle / "data" / "audit_events.jsonl"
     if not audit_path.exists():
@@ -189,10 +228,32 @@ def main() -> int:
         if not event.get(required):
             errors.append(f"audit event is missing {required}")
 
+    matcher_binary = find_matcher_binary(args.matcher_bin)
+    replayed = replay_with_matcher(
+        matcher_binary, fixture.get("input", {}), ordered_records, manifest.get("manifest_id", "")
+    )
+    replayed_response = replayed.get("response", {})
+    replayed_ids = sorted(replayed_response.get("evidence_record_ids") or [])
+    replayed_verdict = replayed_response.get("verdict")
+    if replayed_ids != event_records:
+        errors.append(
+            f"replayed matcher evidence record IDs differ: replayed={replayed_ids} event={event_records}"
+        )
+    if replayed_verdict != event.get("verdict"):
+        errors.append(
+            f"replayed matcher verdict differs: replayed={replayed_verdict} event={event.get('verdict')}"
+        )
+    if replayed_response.get("manifest_id") != manifest.get("manifest_id"):
+        errors.append("replayed matcher manifest binding differs from active manifest")
+    if replayed.get("rule_version") != event.get("rule_version"):
+        errors.append(
+            f"replayed matcher rule version differs: replayed={replayed.get('rule_version')} event={event.get('rule_version')}"
+        )
+
     result = {
         "ok": not errors,
-        "mode": "recorded-decision-verification",
-        "note": "Verifies the recorded audit event, manifest, hashes, and evidence IDs; does not re-execute the Rust matcher.",
+        "mode": "recorded-decision-verification+matcher-replay",
+        "note": "Verifies the recorded audit event, manifest, hashes, and evidence IDs, then re-executes the Rust matcher via --replay-match.",
         "bundle": str(bundle),
         "manifest_id": manifest.get("manifest_id"),
         "event_id": event.get("event_id"),
@@ -201,6 +262,13 @@ def main() -> int:
         "evidence_record_ids": event_records,
         "rule_version": event.get("rule_version"),
         "verdict": event.get("verdict"),
+        "matcher_replay": {
+            "executed": True,
+            "binary": str(matcher_binary),
+            "verdict": replayed_verdict,
+            "evidence_record_ids": replayed_ids,
+            "output_hash": replayed.get("output_hash"),
+        },
         "differences": errors,
     }
     print(json.dumps(result, indent=2))

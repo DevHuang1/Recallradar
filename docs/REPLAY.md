@@ -1,7 +1,7 @@
 # Replay a Recorded Decision
 
-`scripts/replay.py` verifies a decision that was recorded in an offline audit bundle. It is a
-**recorded-decision verifier**, not a second implementation of the Rust matcher.
+`scripts/replay.py` verifies a decision that was recorded in an offline audit bundle **and**
+re-executes the Rust matcher through the server binary's `--replay-match` CLI.
 
 ## What it verifies
 
@@ -10,15 +10,19 @@
 - the audit event's manifest ID, output hash, rule version, verdict, and evidence record IDs
 - that every evidence record ID exists in the bundled snapshot
 - the expected fixture's manifest, output hash, rule version, verdict, and evidence IDs
+- that the Rust matcher (`--replay-match`) returns the recorded verdict, evidence IDs, manifest
+  binding and rule version from the fixture input and bundled snapshot records
+- the hash chain of `data/audit_journal.jsonl` when present in the bundle
 
 ## What it does not verify
 
-- it does not re-run the Rust matching algorithm
 - it does not prove that the upstream regulator notice is truthful or current
 - it does not provide a digital signature; hashes prove byte identity only
 
-If matcher re-execution is required, run `cargo test --locked` and the HTTP integration test in
-`scripts/test_audit_bundle_flow.py`.
+The Rust binary must already be built (`cargo build --locked`), or `RECALLRADAR_BIN` /
+`--matcher-bin` must point at it. `benchmarks/run.sh` adds a tampered-input case
+(`fixtures/replay/tampered-label.json`) that must fail because the replayed verdict and evidence
+no longer match the recorded event.
 
 ## Command
 
@@ -50,3 +54,4 @@ freshness SLAs, per-source health from the manifest, and the included artifact h
 - `fixtures/replay/no-match-expected.json` — no-match expectation
 - `fixtures/replay/sample-expected-bad.json` — negative expectation for an output-hash mismatch
 - `fixtures/replay/sample-expected-manifest-bad.json` — negative expectation for a manifest mismatch
+- `fixtures/replay/tampered-label.json` — altered input that the matcher must no longer map to the recorded evidence

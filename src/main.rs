@@ -1,4 +1,5 @@
 mod a2ui;
+mod admin;
 mod ai_intake;
 mod ai_retrieval;
 mod assistant;
@@ -10,12 +11,15 @@ mod db;
 mod evidence_passport;
 mod file_lock;
 mod groq;
+mod http;
+mod journal;
 mod matcher;
 mod models;
 mod passport;
 mod publish;
 mod registry;
 mod sources;
+mod state;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::convert::Infallible;
@@ -30,9 +34,8 @@ use regex::Regex;
 
 use axum::{
     body::{to_bytes, Body, Bytes},
-    extract::{ConnectInfo, DefaultBodyLimit, Multipart, Path as AxumPath, Query, Request, State},
-    http::{header, HeaderMap, HeaderValue, Method, StatusCode},
-    middleware::Next,
+    extract::{DefaultBodyLimit, Multipart, Path as AxumPath, Query, State},
+    http::{header, HeaderMap, HeaderValue, StatusCode},
     response::{Html, IntoResponse, Response},
     routing::{get, post},
     Json, Router,
@@ -42,15 +45,17 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::sync::RwLock;
 use tower::limit::ConcurrencyLimitLayer;
-use tower_http::{compression::CompressionLayer, cors::CorsLayer, services::ServeDir};
+use tower_http::{compression::CompressionLayer, services::ServeDir};
 use tracing::{info, warn};
 
 use crate::a2ui::{A2uiChatRequest, A2uiChatResponse};
+use crate::admin::*;
 use crate::audit::{append_event, hash_json, new_event_id, new_unique_id, AuditEvent};
 use crate::corrections::{
     can_transition, validate_proposal, validate_resolution, CorrectionHistoryEntry,
     CorrectionProposal, CorrectionProposalRequest, CorrectionResolutionRequest,
 };
+use crate::http::*;
 use crate::matcher::match_against_registry;
 use crate::models::{
     AdminState, ClaimVerificationResponse, CommunityFlag, CommunityFlagRequest,
@@ -62,6 +67,7 @@ use crate::models::{
 use crate::passport::EvidencePassport;
 use crate::publish::{activate_publication, build_publication, restore_active_manifest};
 use crate::registry::RecallRegistry;
+use crate::state::*;
 
 const DATA_FILE: &str = "data/asean_recalls.json";
 const LIVE_DATA_FILE: &str = "data/live_recalls.json";
@@ -71,6 +77,7 @@ const REPORTS_FILE: &str = "data/record_reports.json";
 const OUTCOME_REPORTS_FILE: &str = "data/outcome_reports.json";
 const SIGNOFFS_FILE: &str = "data/regulator_signoffs.json";
 const AUDIT_EVENTS_FILE: &str = "data/audit_events.jsonl";
+const AUDIT_JOURNAL_FILE: &str = "data/audit_journal.jsonl";
 const PASSPORTS_FILE: &str = "data/passports.json";
 const CORRECTIONS_FILE: &str = "data/correction_proposals.json";
 const COMMUNITY_FILE: &str = "data/community_flags.json";
@@ -86,89 +93,6 @@ const MAX_DECODED_IMAGE_BYTES: usize = 4 * 1024 * 1024;
 const MAX_CLAIM_TEXT_CHARS: usize = 8_000;
 const EXPENSIVE_CONCURRENCY_LIMIT: usize = 4;
 const REPORT_CONCURRENCY_LIMIT: usize = 16;
-
-async fn api_error_envelope(request: Request, next: Next) -> Response {
-    let path = request.uri().path().to_string();
-    let response = next.run(request).await;
-    if !path.starts_with("/api/") {
-        return response;
-    }
-    let status = response.status();
-    if !status.is_client_error() && !status.is_server_error() {
-        return response;
-    }
-    let is_json = response
-        .headers()
-        .get(header::CONTENT_TYPE)
-        .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value.trim_start().starts_with("application/json"));
-    if is_json {
-        // Our own OCR/rate-limit errors carry a stable machine code. Other
-        // 5xx bodies may contain filesystem/database details; replace them.
-        if status.is_server_error() {
-            let (mut parts, body) = response.into_parts();
-            let bytes = to_bytes(body, 64 * 1024).await.unwrap_or_default();
-            let parsed = serde_json::from_slice::<Value>(&bytes).ok();
-            let friendly = parsed
-                .as_ref()
-                .is_some_and(|value| value.get("code").is_some() || value.get("error").is_none());
-            if friendly {
-                return Response::from_parts(parts, Body::from(bytes));
-            }
-            parts.headers.remove(header::CONTENT_LENGTH);
-            parts.headers.insert(
-                header::CONTENT_TYPE,
-                HeaderValue::from_static("application/json"),
-            );
-            let payload = json!({
-                "error": "The service could not complete this request. Please try again.",
-                "code": "internal_error",
-            });
-            return Response::from_parts(parts, Body::from(payload.to_string()));
-        }
-        return response;
-    }
-    let (mut parts, _body) = response.into_parts();
-    let (message, code) = match status {
-        StatusCode::BAD_REQUEST => (
-            "Invalid request. Check the fields and try again.",
-            "bad_request",
-        ),
-        StatusCode::PAYLOAD_TOO_LARGE => ("The request is too large.", "payload_too_large"),
-        StatusCode::UNSUPPORTED_MEDIA_TYPE => (
-            "Use Content-Type: application/json.",
-            "unsupported_media_type",
-        ),
-        StatusCode::UNPROCESSABLE_ENTITY => (
-            "Some required fields are missing or invalid.",
-            "invalid_request",
-        ),
-        StatusCode::NOT_FOUND => ("Not found.", "not_found"),
-        StatusCode::METHOD_NOT_ALLOWED => ("Method not allowed.", "method_not_allowed"),
-        StatusCode::TOO_MANY_REQUESTS => (
-            "Too many requests. Please wait and try again.",
-            "rate_limited",
-        ),
-        StatusCode::REQUEST_TIMEOUT => ("Request timed out. Please try again.", "timeout"),
-        _ if status.is_server_error() => (
-            "The service could not complete this request. Please try again.",
-            "internal_error",
-        ),
-        _ => ("Request could not be completed.", "request_failed"),
-    };
-    parts.headers.remove(header::CONTENT_LENGTH);
-    parts.headers.insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("application/json"),
-    );
-    if !parts.headers.contains_key(header::CACHE_CONTROL) {
-        parts
-            .headers
-            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    }
-    let payload = json!({"error": message, "code": code});
-    Response::from_parts(parts, Body::from(payload.to_string()))
-}
 
 fn sniff_image_mime(bytes: &[u8]) -> Option<&'static str> {
     if bytes.len() >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF {
@@ -382,294 +306,6 @@ fn sync_status_is_healthy(sync: &Value) -> bool {
     })
 }
 
-async fn browser_error_page(request: Request, next: Next) -> Response {
-    let path = request.uri().path();
-    let is_page = matches!(*request.method(), Method::GET | Method::HEAD)
-        && path != "/api"
-        && !path.starts_with("/api/");
-    let is_head = request.method() == Method::HEAD;
-    let response = next.run(request).await;
-    if !is_page {
-        return response;
-    }
-    let status = response.status();
-    let template = if status == StatusCode::NOT_FOUND {
-        "frontend/status/not-found.html"
-    } else if status.is_server_error() {
-        "frontend/status/server-error.html"
-    } else {
-        return response;
-    };
-    match tokio::fs::read_to_string(template).await {
-        Ok(html) => (
-            status,
-            [
-                (header::CACHE_CONTROL, "no-store"),
-                (header::CONTENT_TYPE, "text/html; charset=utf-8"),
-            ],
-            Html(if is_head { String::new() } else { html }),
-        )
-            .into_response(),
-        Err(_) => response,
-    }
-}
-
-async fn security_headers(request: Request, next: Next) -> Response {
-    // HSTS is only meaningful over HTTPS; behind a TLS-terminating load
-    // balancer the original scheme arrives as X-Forwarded-Proto.
-    let https = request
-        .headers()
-        .get("x-forwarded-proto")
-        .and_then(|value| value.to_str().ok())
-        .is_some_and(|proto| proto.eq_ignore_ascii_case("https"))
-        || std::env::var("FORCE_HTTPS").is_ok_and(|value| value == "1");
-    let mut response = next.run(request).await;
-    let headers = response.headers_mut();
-    headers.insert(
-        header::X_CONTENT_TYPE_OPTIONS,
-        HeaderValue::from_static("nosniff"),
-    );
-    headers.insert(
-        header::REFERRER_POLICY,
-        HeaderValue::from_static("strict-origin-when-cross-origin"),
-    );
-    headers.insert(
-        header::HeaderName::from_static("permissions-policy"),
-        HeaderValue::from_static("camera=(self), microphone=(self), geolocation=()"),
-    );
-    headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
-    // Inline scripts were removed; style-src keeps 'unsafe-inline' for the
-    // few static style attributes in the shell, status and lab pages.
-    headers.insert(
-        header::CONTENT_SECURITY_POLICY,
-        HeaderValue::from_static(
-            "default-src 'self'; base-uri 'self'; form-action 'self'; \
-             frame-ancestors 'none'; object-src 'none'; \
-             script-src 'self'; style-src 'self' 'unsafe-inline'; \
-             img-src 'self' data: blob:; font-src 'self' data:; \
-             connect-src 'self'; media-src 'self' blob:; \
-             worker-src 'self' blob:; manifest-src 'self'",
-        ),
-    );
-    if https {
-        headers.insert(
-            header::STRICT_TRANSPORT_SECURITY,
-            HeaderValue::from_static("max-age=31536000; includeSubDomains"),
-        );
-    }
-    response
-}
-
-async fn api_no_store(request: Request, next: Next) -> Response {
-    let path = request.uri().path().to_string();
-    let is_get = matches!(*request.method(), Method::GET | Method::HEAD);
-    let is_api = path.starts_with("/api/");
-    let mut response = next.run(request).await;
-    if (is_api || path == "/healthz") && !response.headers().contains_key(header::CACHE_CONTROL) {
-        response
-            .headers_mut()
-            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    } else if is_get
-        && response.status().is_success()
-        && !is_api
-        && !response.headers().contains_key(header::CACHE_CONTROL)
-    {
-        let content_type = response
-            .headers()
-            .get(header::CONTENT_TYPE)
-            .and_then(|value| value.to_str().ok())
-            .unwrap_or("")
-            .to_ascii_lowercase();
-        let cache_value = if path == "/sw.js"
-            || content_type.starts_with("text/html")
-            || content_type.contains("javascript")
-            || content_type.starts_with("text/css")
-            || content_type.contains("json")
-        {
-            "no-cache"
-        } else {
-            "public, max-age=86400"
-        };
-        response
-            .headers_mut()
-            .insert(header::CACHE_CONTROL, HeaderValue::from_static(cache_value));
-    }
-    response
-}
-
-/// Emit a privacy-minimized completion record for API operations.
-///
-/// The log deliberately excludes query strings, headers, request bodies, and response bodies.
-async fn api_request_observability(request: Request, next: Next) -> Response {
-    let method = request.method().clone();
-    let path = request.uri().path().to_string();
-    let started = Instant::now();
-    let response = next.run(request).await;
-    if path.starts_with("/api/") {
-        info!(
-            method = %method,
-            path = %path,
-            status = response.status().as_u16(),
-            duration_ms = started.elapsed().as_secs_f64() * 1000.0,
-            "api request completed"
-        );
-    }
-    response
-}
-
-struct RateBucket {
-    tokens: f64,
-    last: Instant,
-}
-
-/// Per-client token buckets for POST /api/* abuse control. In-memory by
-/// design: limits are per replica, which is sufficient behind a load
-/// balancer (aggregate limit scales with replica count); persisted state
-/// is never keyed by this limiter.
-struct RateLimiter {
-    buckets: std::sync::Mutex<HashMap<String, RateBucket>>,
-}
-
-impl RateLimiter {
-    fn new() -> Self {
-        Self {
-            buckets: std::sync::Mutex::new(HashMap::new()),
-        }
-    }
-
-    fn allow(&self, key: &str, capacity: f64, refill_per_sec: f64) -> bool {
-        self.allow_at(key, capacity, refill_per_sec, Instant::now())
-    }
-
-    fn allow_at(&self, key: &str, capacity: f64, refill_per_sec: f64, now: Instant) -> bool {
-        let mut buckets = self.buckets.lock().unwrap_or_else(|p| p.into_inner());
-        if buckets.len() > 8192 {
-            buckets.retain(|_, bucket| now.duration_since(bucket.last) < Duration::from_secs(600));
-        }
-        let bucket = buckets.entry(key.to_string()).or_insert(RateBucket {
-            tokens: capacity,
-            last: now,
-        });
-        let elapsed = now.duration_since(bucket.last).as_secs_f64();
-        bucket.tokens = (bucket.tokens + elapsed * refill_per_sec).min(capacity);
-        bucket.last = now;
-        if bucket.tokens >= 1.0 {
-            bucket.tokens -= 1.0;
-            true
-        } else {
-            false
-        }
-    }
-}
-
-fn forwarded_client_ip(x_forwarded_for: &str) -> Option<&str> {
-    x_forwarded_for
-        .split(',')
-        .next()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-}
-
-fn client_ip_key(request: &Request) -> String {
-    // X-Forwarded-For is spoofable; only trust it when the deployment
-    // explicitly sits behind a proxy that sets it (TRUST_PROXY=1).
-    let trust_proxy = std::env::var("TRUST_PROXY")
-        .is_ok_and(|value| value == "1" || value.eq_ignore_ascii_case("true"));
-    if trust_proxy {
-        if let Some(xff) = request
-            .headers()
-            .get("x-forwarded-for")
-            .and_then(|value| value.to_str().ok())
-        {
-            if let Some(first) = forwarded_client_ip(xff) {
-                return first.to_string();
-            }
-        }
-    }
-    request
-        .extensions()
-        .get::<ConnectInfo<SocketAddr>>()
-        .map(|info| info.0.ip().to_string())
-        .unwrap_or_else(|| "unknown".to_string())
-}
-
-fn rate_tier(path: &str) -> (&'static str, f64, f64) {
-    const EXPENSIVE: [&str; 9] = [
-        "/api/scan",
-        "/api/scan-json",
-        "/api/label-fields",
-        "/api/parse-text",
-        "/api/a2ui/chat",
-        "/api/assistant",
-        "/api/match",
-        "/api/explain",
-        "/api/verify-claim",
-    ];
-    if EXPENSIVE.contains(&path)
-        || path.starts_with("/api/monitor/")
-        || path.starts_with("/api/bots/")
-    {
-        ("expensive", 10.0, 0.5)
-    } else if path.starts_with("/api/record-reports")
-        || path.starts_with("/api/outcome-reports")
-        || path.starts_with("/api/community-flags")
-        || path == "/api/passports"
-    {
-        ("write", 4.0, 0.2)
-    } else {
-        ("api", 30.0, 1.0)
-    }
-}
-
-async fn rate_limit(State(state): State<AppState>, request: Request, next: Next) -> Response {
-    if request.method() != Method::POST || !request.uri().path().starts_with("/api/") {
-        return next.run(request).await;
-    }
-    let (tier, capacity, refill) = rate_tier(request.uri().path());
-    let key = format!("{}|{}", tier, client_ip_key(&request));
-    if state.rate_limiter.allow(&key, capacity, refill) {
-        next.run(request).await
-    } else {
-        (
-            StatusCode::TOO_MANY_REQUESTS,
-            [(header::RETRY_AFTER, "5")],
-            Json(json!({"error": "Too many requests. Please wait and try again."})),
-        )
-            .into_response()
-    }
-}
-
-/// Bound every API request so a hung upstream or slow client cannot hold
-/// a handler (and its concurrency permit / file locks) forever.
-async fn api_request_timeout(request: Request, next: Next) -> Response {
-    if !request.uri().path().starts_with("/api/") {
-        return next.run(request).await;
-    }
-    match tokio::time::timeout(Duration::from_secs(60), next.run(request)).await {
-        Ok(response) => response,
-        Err(_) => (
-            StatusCode::REQUEST_TIMEOUT,
-            Json(json!({"error": "Request timed out. Please try again."})),
-        )
-            .into_response(),
-    }
-}
-
-#[derive(Clone)]
-struct AppState {
-    registry: Arc<RwLock<RecallRegistry>>,
-    admin_state: Arc<RwLock<AdminState>>,
-    report_lock: Arc<tokio::sync::Mutex<()>>,
-    report_db: Option<db::ReportRepository>,
-    audit_lock: Arc<tokio::sync::Mutex<()>>,
-    passport_lock: Arc<tokio::sync::Mutex<()>>,
-    correction_lock: Arc<tokio::sync::Mutex<()>>,
-    publication_lock: Arc<tokio::sync::Mutex<()>>,
-    http_client: reqwest::Client,
-    registry_watch: Arc<std::sync::Mutex<RegistryWatch>>,
-    rate_limiter: Arc<RateLimiter>,
-}
-
 #[derive(Debug, Deserialize)]
 struct RecallFilterQuery {
     agency: Option<String>,
@@ -766,7 +402,7 @@ fn source_coverage_json(registry: &RecallRegistry) -> Value {
         .and_then(Value::as_str)
         .unwrap_or("not_configured");
     let global_last_run = sync.get("last_run_unix").and_then(Value::as_u64);
-    let all_records = registry.all();
+    let all_records = registry.records();
 
     Value::Array(
         COVERED_AGENCIES
@@ -869,72 +505,6 @@ fn now_unix() -> u64 {
         .unwrap_or(0)
 }
 
-fn admin_token() -> String {
-    env_or("ADMIN_TOKEN", "dev-admin")
-}
-
-fn admin_token_is_usable(configured_token: &str, mode: &str) -> bool {
-    !configured_token.trim().is_empty()
-        && !(mode.eq_ignore_ascii_case("live") && configured_token.trim() == "dev-admin")
-}
-
-/// Constant-time string equality for secret comparison: running time does
-/// not depend on where (or whether) the inputs differ.
-fn constant_time_eq(a: &str, b: &str) -> bool {
-    let (a, b) = (a.as_bytes(), b.as_bytes());
-    let mut diff = (a.len() ^ b.len()) as u32;
-    for index in 0..a.len().max(b.len()) {
-        let x = a.get(index).copied().unwrap_or(0);
-        let y = b.get(index).copied().unwrap_or(0);
-        diff |= (x ^ y) as u32;
-    }
-    diff == 0
-}
-
-fn admin_authorized(headers: &HeaderMap) -> bool {
-    headers
-        .get("x-admin-token")
-        .and_then(|value| value.to_str().ok())
-        .filter(|_| admin_token_is_usable(&admin_token(), &data_mode()))
-        .map(|value| constant_time_eq(value.trim(), &admin_token()))
-        .unwrap_or(false)
-}
-
-fn cors_layer() -> CorsLayer {
-    if data_mode() != "live" {
-        return CorsLayer::permissive();
-    }
-    let origin = env_or("CORS_ORIGIN", "");
-    if origin.is_empty() {
-        CorsLayer::new()
-    } else {
-        CorsLayer::new().allow_origin(
-            origin
-                .parse::<HeaderValue>()
-                .expect("CORS_ORIGIN must be a valid origin"),
-        )
-    }
-}
-
-fn unauthorized() -> (StatusCode, Json<Value>) {
-    (
-        StatusCode::UNAUTHORIZED,
-        Json(json!({ "error": "Invalid or missing X-Admin-Token header." })),
-    )
-}
-
-async fn admin_no_store(
-    request: axum::http::Request<axum::body::Body>,
-    next: axum::middleware::Next,
-) -> axum::response::Response {
-    let mut response = next.run(request).await;
-    response.headers_mut().insert(
-        axum::http::header::CACHE_CONTROL,
-        axum::http::HeaderValue::from_static("no-store, private"),
-    );
-    response
-}
-
 fn load_admin_state() -> AdminState {
     std::fs::read_to_string(ADMIN_STATE_FILE)
         .ok()
@@ -996,76 +566,6 @@ fn save_admin_state(state: &AdminState) -> Result<(), String> {
         .map_err(|error| format!("Failed to save admin state: {}", error))
 }
 
-fn load_registry(admin: &AdminState) -> Result<RecallRegistry, String> {
-    RecallRegistry::load_active_or_fallback("data", registry_path(), &admin.delisted_ids)
-}
-
-/// Tracks the mtimes of the active manifest and registry source file so
-/// read handlers can notice when another replica (or the publisher)
-/// activated a new snapshot and reload without an explicit admin call.
-struct RegistryWatch {
-    last_check: Instant,
-    manifest_mtime: Option<SystemTime>,
-    source_mtime: Option<SystemTime>,
-}
-
-impl RegistryWatch {
-    fn new(registry: &RecallRegistry) -> Self {
-        Self {
-            last_check: Instant::now(),
-            manifest_mtime: file_mtime("data/live/active_manifest.json"),
-            source_mtime: file_mtime(&registry.source_path()),
-        }
-    }
-}
-
-fn file_mtime(path: &str) -> Option<SystemTime> {
-    std::fs::metadata(path)
-        .and_then(|metadata| metadata.modified())
-        .ok()
-}
-
-async fn reload_registry(state: &AppState) -> Result<(), String> {
-    // Always reload admin state from disk so replicas converge on the
-    // shared file instead of trusting only this process's memory.
-    let admin = load_admin_state();
-    *state.admin_state.write().await = admin.clone();
-    let registry = load_registry(&admin)?;
-    *state.registry.write().await = registry;
-    Ok(())
-}
-
-async fn maybe_reload_registry(state: &AppState) {
-    let (stored_manifest, stored_source) = {
-        let mut watch = state
-            .registry_watch
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if watch.last_check.elapsed() < Duration::from_secs(5) {
-            return;
-        }
-        watch.last_check = Instant::now();
-        (watch.manifest_mtime, watch.source_mtime)
-    };
-    let source_path = state.registry.read().await.source_path();
-    let manifest_mtime = file_mtime("data/live/active_manifest.json");
-    let source_mtime = file_mtime(&source_path);
-    if manifest_mtime == stored_manifest && source_mtime == stored_source {
-        return;
-    }
-    match reload_registry(state).await {
-        Ok(()) => {
-            let mut watch = state
-                .registry_watch
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            watch.manifest_mtime = manifest_mtime;
-            watch.source_mtime = source_mtime;
-        }
-        Err(error) => warn!("registry auto-reload failed: {}", error),
-    }
-}
-
 fn data_meta_json(registry: &RecallRegistry) -> Value {
     json!({
         "record_count": registry.len(),
@@ -1081,7 +581,7 @@ fn data_meta_json(registry: &RecallRegistry) -> Value {
 }
 
 fn data_quality_json(registry: &RecallRegistry) -> Value {
-    let records = registry.all();
+    let records = registry.records();
     let complete_records = records
         .iter()
         .filter(|record| {
@@ -1476,10 +976,9 @@ async fn match_with_manifest(
     input: &ScanInput,
 ) -> (MatchResponse, Option<String>, String) {
     let registry = state.registry.read().await;
-    let records = registry.all();
     let manifest_id = registry.manifest_id();
     let manifest_status = registry.manifest_status().to_string();
-    let mut response = match_against_registry(input, &records);
+    let mut response = match_against_registry(input, registry.records());
     response.manifest_id = manifest_id.clone();
     response.evidence_record_ids = response
         .matched_record
@@ -1526,6 +1025,144 @@ async fn append_best_effort_audit(state: &AppState, event: AuditEvent) {
     if let Err(error) = append_event(AUDIT_EVENTS_FILE, &event) {
         warn!("Could not append audit event: {}", error);
     }
+}
+
+fn audit_event_exists(event_id: &str) -> bool {
+    let Ok(raw) = std::fs::read_to_string(AUDIT_EVENTS_FILE) else {
+        return false;
+    };
+    raw.lines().any(|line| {
+        serde_json::from_str::<Value>(line)
+            .ok()
+            .and_then(|value| {
+                value
+                    .get("event_id")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            })
+            .is_some_and(|existing| existing == event_id)
+    })
+}
+
+fn ensure_audit_event(event: &AuditEvent) -> Result<(), String> {
+    if audit_event_exists(&event.event_id) {
+        return Ok(());
+    }
+    append_event(AUDIT_EVENTS_FILE, event)
+}
+
+/// Reconcile uncommitted journal transactions after a crash or partial write.
+/// Sign-off and passport intents are completed idempotently; a correction
+/// publication intent without a commit is rolled back to the old manifest
+/// and the old proposal state.
+fn recover_pending_transactions() -> Result<usize, String> {
+    let entries = journal::read_verified_entries(AUDIT_JOURNAL_FILE)?;
+    let finished: HashSet<String> = entries
+        .iter()
+        .filter(|entry| entry.phase == "commit" || entry.phase == "recovery")
+        .map(|entry| entry.tx_id.clone())
+        .collect();
+    let mut recovered = 0usize;
+    let mut seen: HashSet<String> = HashSet::new();
+    for entry in &entries {
+        if entry.phase != "intent"
+            || finished.contains(&entry.tx_id)
+            || !seen.insert(entry.tx_id.clone())
+        {
+            continue;
+        }
+        let payload = &entry.payload;
+        match entry.kind.as_str() {
+            "regulator_signoff" => {
+                let signoff: RegulatorSignoff =
+                    serde_json::from_value(payload.get("signoff").cloned().unwrap_or(Value::Null))
+                        .map_err(|error| format!("journal signoff payload invalid: {}", error))?;
+                let audit: AuditEvent = serde_json::from_value(
+                    payload.get("audit_event").cloned().unwrap_or(Value::Null),
+                )
+                .map_err(|error| format!("journal signoff audit payload invalid: {}", error))?;
+                let mut signoffs = load_regulator_signoffs()?;
+                if !signoffs.iter().any(|existing| existing.id == signoff.id) {
+                    signoffs.push(signoff);
+                    save_regulator_signoffs(&signoffs)?;
+                }
+                ensure_audit_event(&audit)?;
+            }
+            "passport_created" => {
+                let passport: EvidencePassport =
+                    serde_json::from_value(payload.get("passport").cloned().unwrap_or(Value::Null))
+                        .map_err(|error| format!("journal passport payload invalid: {}", error))?;
+                let audit: AuditEvent = serde_json::from_value(
+                    payload.get("audit_event").cloned().unwrap_or(Value::Null),
+                )
+                .map_err(|error| format!("journal passport audit payload invalid: {}", error))?;
+                let mut passports = load_passports()?;
+                if !passports.contains_key(&passport.code) {
+                    passports.insert(passport.code.clone(), passport);
+                    save_passports(&passports)?;
+                }
+                ensure_audit_event(&audit)?;
+            }
+            "publish_correction" => {
+                let old_active_b64 = payload
+                    .get("old_active_b64")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| {
+                        "journal publish intent is missing old_active_b64".to_string()
+                    })?;
+                let old_active = STANDARD
+                    .decode(old_active_b64)
+                    .map_err(|error| format!("journal old manifest base64 invalid: {}", error))?;
+                restore_active_manifest(Path::new("data/live/active_manifest.json"), &old_active)?;
+                if let (Some(proposal_id), Some(old_proposal_value)) = (
+                    payload.get("proposal_id").and_then(Value::as_str),
+                    payload.get("old_proposal"),
+                ) {
+                    if let Ok(old_proposal) =
+                        serde_json::from_value::<CorrectionProposal>(old_proposal_value.clone())
+                    {
+                        if let Ok(mut proposals) = load_corrections() {
+                            if let Some(index) = proposals.iter().position(|p| p.id == proposal_id)
+                            {
+                                proposals[index] = old_proposal;
+                                let _ = save_corrections(&proposals);
+                            }
+                        }
+                    }
+                }
+                let record_id = payload
+                    .get("record_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
+                let rollback_event = admin_audit_event(
+                    "correction_publication_rolled_back",
+                    &json!({
+                        "tx_id": entry.tx_id,
+                        "proposal_id": payload.get("proposal_id"),
+                        "new_manifest_id": payload.get("new_manifest_id"),
+                    }),
+                    if record_id.is_empty() {
+                        vec![]
+                    } else {
+                        vec![record_id]
+                    },
+                    None,
+                );
+                ensure_audit_event(&rollback_event)?;
+            }
+            _ => {}
+        }
+        journal::append_entry(
+            AUDIT_JOURNAL_FILE,
+            &entry.kind,
+            "recovery",
+            &entry.tx_id,
+            json!({"action": "recovered"}),
+        )?;
+        recovered += 1;
+    }
+    Ok(recovered)
 }
 
 fn admin_audit_event(
@@ -1706,14 +1343,27 @@ async fn readiness(State(state): State<AppState>) -> impl IntoResponse {
 
 async fn meta(State(state): State<AppState>) -> Json<Value> {
     maybe_reload_registry(&state).await;
-    let registry = state.registry.read().await;
-    Json(data_meta_json(&registry))
+    {
+        let cache = state.meta_cache.read().await;
+        if let Some((at, value)) = cache.as_ref() {
+            if at.elapsed() < Duration::from_secs(5) {
+                return Json(value.clone());
+            }
+        }
+    }
+    let value = {
+        let registry = state.registry.read().await;
+        data_meta_json(&registry)
+    };
+    *state.meta_cache.write().await = Some((Instant::now(), value.clone()));
+    Json(value)
 }
 
 /// Slice a filtered registry page. With neither `limit` nor `offset`
 /// present the full filtered list is returned (back-compatible for
 /// existing clients); otherwise limit defaults to 50 and is clamped
 /// to 1..=200 so browsers never download the whole registry at once.
+#[cfg_attr(not(test), allow(dead_code))]
 fn paginate_records(
     records: Vec<RecallRecord>,
     limit: Option<usize>,
@@ -1732,14 +1382,14 @@ async fn list_recalls(
 ) -> Json<Vec<RecallRecord>> {
     maybe_reload_registry(&state).await;
     let registry = state.registry.read().await;
-    Json(paginate_records(
-        registry.filter(
-            params.agency.as_deref(),
-            params.category.as_deref(),
-            params.q.as_deref(),
-        ),
-        params.limit,
-        params.offset,
+    let limit = params.limit.unwrap_or(50).clamp(1, 200);
+    let offset = params.offset.unwrap_or(0);
+    Json(registry.filter_page(
+        params.agency.as_deref(),
+        params.category.as_deref(),
+        params.q.as_deref(),
+        offset,
+        limit,
     ))
 }
 
@@ -1813,24 +1463,6 @@ async fn create_passport(
         )
     })?;
 
-    let _guard = state.passport_lock.lock().await;
-    let mut passports = load_passports().map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    if let Some(existing) = passports.get(&passport.code) {
-        return Ok(Json(existing.clone()));
-    }
-    passports.insert(passport.code.clone(), passport.clone());
-    save_passports(&passports).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-
     let event = AuditEvent {
         event_id: new_event_id(),
         event_type: "evidence_passport_created".to_string(),
@@ -1846,10 +1478,51 @@ async fn create_passport(
         verdict: Some(passport.verdict.clone()),
         passport_code: Some(passport.code.clone()),
     };
-    let _audit_guard = state.audit_lock.lock().await;
-    if let Err(error) = append_event(AUDIT_EVENTS_FILE, &event) {
-        warn!("Could not append passport audit event: {}", error);
+    let _guard = state.passport_lock.lock().await;
+    let mut passports = load_passports().map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    if let Some(existing) = passports.get(&passport.code) {
+        return Ok(Json(existing.clone()));
     }
+    let tx_id = new_unique_id("tx");
+    journal::append_entry(
+        AUDIT_JOURNAL_FILE,
+        "passport_created",
+        "intent",
+        &tx_id,
+        json!({"passport": passport, "audit_event": event}),
+    )
+    .map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    passports.insert(passport.code.clone(), passport.clone());
+    save_passports(&passports).map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+    })?;
+    let _audit_guard = state.audit_lock.lock().await;
+    if let Err(error) = ensure_audit_event(&event) {
+        warn!(
+            "Could not append passport audit event (journal will recover it): {}",
+            error
+        );
+    }
+    let _ = journal::append_entry(
+        AUDIT_JOURNAL_FILE,
+        "passport_created",
+        "commit",
+        &tx_id,
+        json!({"passport_code": passport.code, "audit_event_id": event.event_id}),
+    );
     Ok(Json(passport))
 }
 
@@ -3346,167 +3019,6 @@ async fn submit_community_vote(
     Ok(Json(json!({ "ok": true, "flag": body })))
 }
 
-async fn admin_list_community_flags(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let _guard = state.report_lock.lock().await;
-    let store = load_community_store();
-    let records = state.registry.read().await.all();
-    let rows = community_flags_json(&store, &records, true);
-    Ok(Json(json!({ "flags": rows, "total": rows.len() })))
-}
-
-/// Authority-ready export of citizen community flags. The ops team can
-/// forward this CSV to the relevant regulator through official channels;
-/// nothing is sent anywhere automatically.
-async fn admin_export_community_flags(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Response, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let _guard = state.report_lock.lock().await;
-    let store = load_community_store();
-    let records = state.registry.read().await.all();
-    fn csv_escape(value: &str) -> String {
-        if value.contains(',') || value.contains('"') || value.contains('\n') {
-            format!("\"{}\"", value.replace('"', "\"\""))
-        } else {
-            value.to_string()
-        }
-    }
-    let mut out = String::from(
-        "flag_id,product_name,registration_no,batch_no,flag_type,status,\
-         votes_counterfeit,votes_genuine,votes_saw_same,first_seen_unix,\
-         last_vote_unix,official_match\n",
-    );
-    for flag in store
-        .flags
-        .iter()
-        .filter(|flag| flag.status != "hidden")
-        .filter(|flag| data_mode() == "demo" || !flag.id.starts_with("cf_demo_"))
-    {
-        let count = |kind: &str| {
-            store
-                .votes
-                .iter()
-                .filter(|vote| vote.flag_id == flag.id && vote.vote == kind)
-                .count()
-        };
-        let (counterfeit, genuine, saw_same) = (
-            count("counterfeit").to_string(),
-            count("genuine").to_string(),
-            count("saw_same").to_string(),
-        );
-        let last_vote = store
-            .votes
-            .iter()
-            .filter(|vote| vote.flag_id == flag.id)
-            .map(|vote| vote.created_at_unix)
-            .max()
-            .unwrap_or(0)
-            .to_string();
-        let official = official_record_for(&records, flag)
-            .map(|record| format!("{} ({})", record.agency, record.country_code))
-            .unwrap_or_default();
-        let row = [
-            flag.id.as_str(),
-            flag.product_name.as_str(),
-            flag.registration_no.as_str(),
-            flag.batch_no.as_str(),
-            flag.flag_type.as_str(),
-            flag.status.as_str(),
-            counterfeit.as_str(),
-            genuine.as_str(),
-            saw_same.as_str(),
-            &flag.created_at_unix.to_string(),
-            last_vote.as_str(),
-            official.as_str(),
-        ];
-        out.push_str(
-            &row.iter()
-                .map(|value| csv_escape(value))
-                .collect::<Vec<_>>()
-                .join(","),
-        );
-        out.push('\n');
-    }
-    Ok((
-        [
-            (header::CONTENT_TYPE, "text/csv; charset=utf-8"),
-            (
-                header::CONTENT_DISPOSITION,
-                "attachment; filename=\"community-flags-export.csv\"",
-            ),
-        ],
-        out,
-    )
-        .into_response())
-}
-
-async fn admin_update_community_flag(
-    State(state): State<AppState>,
-    AxumPath(id): AxumPath<String>,
-    headers: HeaderMap,
-    Json(req): Json<CommunityFlagStatusRequest>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let status = req.status.trim().to_lowercase();
-    if !["active", "reviewed", "hidden"].contains(&status.as_str()) {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Choose a valid flag status." })),
-        ));
-    }
-    let _guard = state.report_lock.lock().await;
-    let mut store = load_community_store();
-    let Some(flag) = store.flags.iter_mut().find(|flag| flag.id == id) else {
-        return Err((
-            StatusCode::NOT_FOUND,
-            Json(json!({ "error": "That community flag was not found." })),
-        ));
-    };
-    flag.status = status.clone();
-    save_community_store(&store).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    append_best_effort_audit(
-        &state,
-        admin_audit_event(
-            "community_flag_status",
-            &json!({ "flag_id": id, "status": status }),
-            vec![id.clone()],
-            None,
-        ),
-    )
-    .await;
-    Ok(Json(json!({ "ok": true, "flag_id": id, "status": status })))
-}
-
-fn valid_outcome_code(value: &str, max_chars: usize) -> bool {
-    !value.is_empty()
-        && value.chars().count() <= max_chars
-        && value
-            .chars()
-            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '_' | '-'))
-}
-
-fn optional_outcome_code(value: Option<String>, max_chars: usize) -> Option<String> {
-    value
-        .map(|value| value.trim().to_string())
-        .filter(|value| valid_outcome_code(value, max_chars))
-}
-
 async fn submit_outcome_report(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -3686,893 +3198,6 @@ async fn submit_outcome_report(
         [(header::CACHE_CONTROL, "no-store")],
         Json(json!({ "ok": true, "report_id": report_id })),
     ))
-}
-
-fn outcome_summary_json(reports: &[OutcomeReport]) -> Value {
-    fn count_by<F>(reports: &[OutcomeReport], field: F) -> Value
-    where
-        F: Fn(&OutcomeReport) -> String,
-    {
-        let mut counts = std::collections::BTreeMap::<String, usize>::new();
-        for report in reports {
-            *counts.entry(field(report)).or_default() += 1;
-        }
-        Value::Object(
-            counts
-                .into_iter()
-                .map(|(key, count)| {
-                    (
-                        key,
-                        if count < 5 {
-                            json!("suppressed")
-                        } else {
-                            json!(count)
-                        },
-                    )
-                })
-                .collect(),
-        )
-    }
-    json!({
-        "total": reports.len(),
-        "by_context": count_by(reports, |report| report.context.clone()),
-        "by_outcome": count_by(reports, |report| report.outcome.clone()),
-        "by_action": count_by(reports, |report| report.action.clone()),
-        "by_usefulness": count_by(reports, |report| report.usefulness.clone().unwrap_or_else(|| "not_rated".to_string())),
-        "by_language": count_by(reports, |report| report.language.clone()),
-        "by_mode": count_by(reports, |report| report.mode.clone()),
-        "by_country": count_by(reports, |report| report.country_code.clone().unwrap_or_else(|| "not_provided".to_string())),
-        "by_status": count_by(reports, |report| report.status.clone()),
-        "small_cell_threshold": 5,
-    })
-}
-
-async fn admin_outcome_reports(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let _guard = state.report_lock.lock().await;
-    let reports = if let Some(database) = &state.report_db {
-        database.all_outcomes().await.map_err(|error| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({"error": error.to_string()})),
-            )
-        })?
-    } else {
-        load_outcome_reports()
-    };
-    Ok(Json(json!({
-        "reports": reports,
-        "summary": outcome_summary_json(&reports),
-    })))
-}
-
-async fn admin_outcome_summary(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let _guard = state.report_lock.lock().await;
-    let reports = if let Some(database) = &state.report_db {
-        database.all_outcomes().await.map_err(|error| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({"error": error.to_string()})),
-            )
-        })?
-    } else {
-        load_outcome_reports()
-    };
-    Ok(Json(outcome_summary_json(&reports)))
-}
-
-async fn admin_update_outcome_status(
-    State(state): State<AppState>,
-    AxumPath(id): AxumPath<String>,
-    headers: HeaderMap,
-    Json(req): Json<OutcomeReportStatusRequest>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let status = req.status.trim().to_lowercase();
-    if ![
-        "new",
-        "reviewed",
-        "accepted",
-        "duplicate",
-        "needs_followup",
-        "rejected",
-    ]
-    .contains(&status.as_str())
-    {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Invalid outcome report status." })),
-        ));
-    }
-    let _guard = state.report_lock.lock().await;
-    if let Some(database) = &state.report_db {
-        let updated = database
-            .update_outcome_status(&id, &status, (status != "new").then_some(now_unix() as i64))
-            .await
-            .map_err(|error| {
-                (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    Json(json!({"error": error.to_string()})),
-                )
-            })?;
-        if !updated {
-            return Err((
-                StatusCode::NOT_FOUND,
-                Json(json!({ "error": "Outcome report not found." })),
-            ));
-        }
-        return Ok(Json(json!({ "ok": true })));
-    }
-    let mut reports = load_outcome_reports();
-    let Some(report) = reports.iter_mut().find(|report| report.id == id) else {
-        return Err((
-            StatusCode::NOT_FOUND,
-            Json(json!({ "error": "Outcome report not found." })),
-        ));
-    };
-    report.status = status.clone();
-    report.reviewed_at_unix = if status == "new" {
-        None
-    } else {
-        Some(now_unix())
-    };
-    save_outcome_reports(&reports).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    Ok(Json(json!({ "ok": true })))
-}
-
-async fn admin_state_handler(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let admin = state.admin_state.read().await.clone();
-    let registry = state.registry.read().await;
-    let raw_records: Vec<RecallRecord> = registry.all();
-    let records: Vec<Value> = raw_records
-        .iter()
-        .map(|record| {
-            json!({
-                "record": record,
-                "delisted": admin.delisted_ids.iter().any(|id| id == &record.id),
-            })
-        })
-        .collect();
-    let meta = data_meta_json(&registry);
-    let quality = data_quality_json(&registry);
-    drop(registry);
-    let reports = {
-        let _guard = state.report_lock.lock().await;
-        if let Some(database) = &state.report_db {
-            database.all_records().await.map_err(|error| {
-                (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    Json(json!({ "error": error.to_string() })),
-                )
-            })?
-        } else {
-            load_record_reports()
-        }
-    };
-    let signoffs = load_regulator_signoffs().map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    let corrections = load_corrections().map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-
-    Ok(Json(json!({
-        "meta": meta,
-        "quality": quality,
-        "records": records,
-        "reports": reports,
-        "delisted_ids": admin.delisted_ids,
-        "state_updated_unix": admin.last_updated_unix,
-        "sync": sync_status_json(),
-        "signoffs": signoffs,
-        "corrections": corrections,
-    })))
-}
-
-async fn admin_signoff(
-    State(state): State<AppState>,
-    AxumPath(id): AxumPath<String>,
-    headers: HeaderMap,
-    Json(req): Json<RegulatorSignoffRequest>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let reviewer = req.reviewer.trim();
-    let decision = req.decision.trim().to_lowercase();
-    let note = req.note.trim();
-    if reviewer.is_empty() || reviewer.chars().count() > 160 {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            Json(json!({"error": "Reviewer name is required."})),
-        ));
-    }
-    if ![
-        "approved",
-        "verified",
-        "needs_changes",
-        "needs_correction",
-        "rejected",
-    ]
-    .contains(&decision.as_str())
-    {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            Json(
-                json!({"error": "Decision must be approved, rejected, needs_changes, verified, or needs_correction."}),
-            ),
-        ));
-    }
-    if note.chars().count() < 4 || note.chars().count() > 1200 {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            Json(json!({"error": "Add a note between 4 and 1,200 characters."})),
-        ));
-    }
-    let registry = state.registry.read().await;
-    let Some(record) = registry.all().into_iter().find(|record| record.id == id) else {
-        return Err((
-            StatusCode::NOT_FOUND,
-            Json(json!({"error": "Recall record not found."})),
-        ));
-    };
-    let signoff = RegulatorSignoff {
-        id: new_unique_id("signoff"),
-        record_id: record.id,
-        agency: record.agency,
-        reviewer: reviewer.to_string(),
-        decision: decision.clone(),
-        note: note.to_string(),
-        manifest_id: registry.manifest_id(),
-        created_at_unix: now_unix(),
-    };
-    drop(registry);
-    let _guard = state.audit_lock.lock().await;
-    let mut signoffs = load_regulator_signoffs().map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({"error": error})),
-        )
-    })?;
-    signoffs.push(signoff.clone());
-    save_regulator_signoffs(&signoffs).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({"error": error})),
-        )
-    })?;
-    let audit = AuditEvent {
-        event_id: new_event_id(),
-        event_type: "regulator_signoff_recorded".to_string(),
-        actor_type: "regulator".to_string(),
-        input_hash: hash_json(&req).unwrap_or_default(),
-        output_hash: hash_json(&signoff).unwrap_or_default(),
-        dataset_manifest: signoff.manifest_id.clone(),
-        record_ids: vec![signoff.record_id.clone()],
-        rule_version: "review-policy@1.0.0".to_string(),
-        model_version: None,
-        human_review: "completed".to_string(),
-        created_at_unix: now_unix(),
-        verdict: None,
-        passport_code: None,
-    };
-    append_event(AUDIT_EVENTS_FILE, &audit).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({"error": error})),
-        )
-    })?;
-    Ok(Json(json!({"ok": true, "signoff": signoff})))
-}
-
-async fn admin_update_report(
-    State(state): State<AppState>,
-    AxumPath(id): AxumPath<String>,
-    headers: HeaderMap,
-    Json(req): Json<ReportStatusRequest>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let status = req.status.trim().to_lowercase();
-    if !["new", "reviewing", "resolved", "dismissed"].contains(&status.as_str()) {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Status must be new, reviewing, resolved, or dismissed." })),
-        ));
-    }
-    let _guard = state.report_lock.lock().await;
-    if let Some(database) = &state.report_db {
-        let updated = database
-            .update_record_status(&id, &status, (status != "new").then_some(now_unix() as i64))
-            .await
-            .map_err(|error| {
-                (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    Json(json!({"error": error.to_string()})),
-                )
-            })?;
-        if !updated {
-            return Err((
-                StatusCode::NOT_FOUND,
-                Json(json!({ "error": "Record report not found." })),
-            ));
-        }
-        return Ok(Json(json!({ "ok": true })));
-    }
-    let mut reports = load_record_reports();
-    let Some(report) = reports.iter_mut().find(|report| report.id == id) else {
-        return Err((
-            StatusCode::NOT_FOUND,
-            Json(json!({ "error": "Record report not found." })),
-        ));
-    };
-    report.status = status.clone();
-    report.reviewed_at_unix = if status == "new" {
-        None
-    } else {
-        Some(now_unix())
-    };
-    let report_record_id = report.record_id.clone();
-    save_record_reports(&reports).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    drop(_guard);
-    let manifest_id = state.registry.read().await.manifest_id();
-    let event = admin_audit_event(
-        "citizen_report_status_changed",
-        &json!({"report_id": id, "status": status}),
-        vec![report_record_id],
-        manifest_id,
-    );
-    append_best_effort_audit(&state, event).await;
-    Ok(Json(json!({ "ok": true })))
-}
-
-async fn admin_ai_notice_draft(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(req): Json<ai_intake::IntakeRequest>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    match ai_intake::draft_from_notice(&state.http_client, &req).await {
-        Ok(response) => {
-            let manifest_id = state.registry.read().await.manifest_id();
-            let event = admin_audit_event(
-                "ai_notice_draft_generated",
-                &json!({
-                    "source_url": req.source_url.trim(),
-                    "notice_chars": req.notice_text.chars().count(),
-                    "model": response["model"],
-                    "is_complete": response["is_complete"],
-                }),
-                Vec::new(),
-                manifest_id,
-            );
-            append_best_effort_audit(&state, event).await;
-            Ok(Json(response))
-        }
-        Err(ai_intake::IntakeError::BadRequest(message)) => {
-            Err((StatusCode::BAD_REQUEST, Json(json!({ "error": message }))))
-        }
-        Err(ai_intake::IntakeError::Provider(message)) => Err((
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(json!({ "error": message })),
-        )),
-    }
-}
-
-async fn admin_create_correction(
-    State(state): State<AppState>,
-    AxumPath(id): AxumPath<String>,
-    headers: HeaderMap,
-    Json(req): Json<CorrectionProposalRequest>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    validate_proposal(&req)
-        .map_err(|error| (StatusCode::BAD_REQUEST, Json(json!({ "error": error }))))?;
-    let (manifest_id, record_exists) = {
-        let registry = state.registry.read().await;
-        (registry.manifest_id(), registry.has_record(&id))
-    };
-    if !record_exists {
-        return Err((
-            StatusCode::NOT_FOUND,
-            Json(json!({ "error": "Recall record not found." })),
-        ));
-    }
-    let submitted_by = req.submitted_by.trim().to_string();
-    let reason = req.reason.trim().to_string();
-    let now = now_unix();
-    let proposal = CorrectionProposal {
-        id: new_unique_id("corr"),
-        record_id: id.clone(),
-        proposed_changes: req
-            .proposed_changes
-            .iter()
-            .map(|change| corrections::ProposedFieldChange {
-                field: change.field.trim().to_string(),
-                proposed_value: change.proposed_value.trim().to_string(),
-            })
-            .collect(),
-        reason: reason.clone(),
-        supporting_url: req.supporting_url.trim().to_string(),
-        submitted_by: submitted_by.clone(),
-        status: "proposed".to_string(),
-        manifest_id: manifest_id.clone(),
-        created_at_unix: now,
-        resolved_at_unix: None,
-        resolution_note: None,
-        resulting_manifest_id: None,
-        publication_state: "not_published".to_string(),
-        history: vec![CorrectionHistoryEntry {
-            status: "proposed".to_string(),
-            note: reason,
-            reviewer: submitted_by,
-            created_at_unix: now,
-            publication_state: "not_published".to_string(),
-            resulting_manifest_id: None,
-        }],
-    };
-    let _guard = state.correction_lock.lock().await;
-    let mut proposals = load_corrections().map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    proposals.push(proposal.clone());
-    save_corrections(&proposals).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    drop(_guard);
-    let event = admin_audit_event(
-        "correction_proposed",
-        &json!({"record_id": id, "correction_id": proposal.id}),
-        vec![id],
-        proposal.manifest_id.clone(),
-    );
-    append_best_effort_audit(&state, event).await;
-    Ok(Json(json!({ "ok": true, "correction": proposal })))
-}
-
-async fn admin_list_corrections(
-    headers: HeaderMap,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let corrections = load_corrections().map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    Ok(Json(json!({ "corrections": corrections })))
-}
-
-async fn admin_resolve_correction(
-    State(state): State<AppState>,
-    AxumPath(id): AxumPath<String>,
-    headers: HeaderMap,
-    Json(req): Json<CorrectionResolutionRequest>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    validate_resolution(&req)
-        .map_err(|error| (StatusCode::BAD_REQUEST, Json(json!({ "error": error }))))?;
-    let status = req.status.trim().to_string();
-    let note = req.note.trim().to_string();
-    let reviewer = req.reviewer.trim().to_string();
-    let _guard = state.correction_lock.lock().await;
-    let mut proposals = load_corrections().map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    let Some(proposal) = proposals.iter_mut().find(|proposal| proposal.id == id) else {
-        return Err((
-            StatusCode::NOT_FOUND,
-            Json(json!({ "error": "Correction proposal not found." })),
-        ));
-    };
-    if !can_transition(&proposal.status, &status) {
-        return Err((
-            StatusCode::CONFLICT,
-            Json(json!({"error": format!(
-                "Cannot move correction from '{}' to '{}'. Publication is not implemented.",
-                proposal.status, status
-            )})),
-        ));
-    }
-    let now = now_unix();
-    proposal.status = status.clone();
-    proposal.resolved_at_unix = Some(now);
-    proposal.resolution_note = Some(note.clone());
-    proposal.resulting_manifest_id = None;
-    proposal.publication_state = "not_published".to_string();
-    proposal.history.push(CorrectionHistoryEntry {
-        status: status.clone(),
-        note,
-        reviewer,
-        created_at_unix: now,
-        publication_state: "not_published".to_string(),
-        resulting_manifest_id: None,
-    });
-    let updated = proposal.clone();
-    save_corrections(&proposals).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    drop(_guard);
-    let event = admin_audit_event(
-        "correction_resolved",
-        &json!({"record_id": updated.record_id, "correction_id": updated.id, "status": status}),
-        vec![updated.record_id.clone()],
-        updated.manifest_id.clone(),
-    );
-    append_best_effort_audit(&state, event).await;
-    Ok(Json(json!({ "ok": true, "correction": updated })))
-}
-
-async fn admin_publish_correction(
-    State(state): State<AppState>,
-    AxumPath(id): AxumPath<String>,
-    headers: HeaderMap,
-    Json(req): Json<PublishCorrectionRequest>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let reviewer = req.reviewer.trim();
-    let note = req.note.trim();
-    if reviewer.chars().count() < 2 || reviewer.chars().count() > 160 {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            Json(json!({"error": "Reviewer must be between 2 and 160 characters."})),
-        ));
-    }
-    if note.chars().count() < 4 || note.chars().count() > 1200 {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            Json(json!({"error": "Publication note must be between 4 and 1,200 characters."})),
-        ));
-    }
-    if !req.official_source_checked {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            Json(
-                json!({"error": "Confirm that the official source was checked before publishing."}),
-            ),
-        ));
-    }
-
-    let _correction_guard = state.correction_lock.lock().await;
-    let _publication_guard = state.publication_lock.lock().await;
-    let mut proposals = load_corrections().map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    let Some(index) = proposals.iter().position(|proposal| proposal.id == id) else {
-        return Err((
-            StatusCode::NOT_FOUND,
-            Json(json!({"error": "Correction proposal not found."})),
-        ));
-    };
-    let proposal = proposals[index].clone();
-    if proposal.status != "approved" {
-        return Err((
-            StatusCode::CONFLICT,
-            Json(json!({"error": "Only an approved correction can be published."})),
-        ));
-    }
-    if proposal.publication_state != "not_published" {
-        return Err((
-            StatusCode::CONFLICT,
-            Json(json!({"error": "Correction has already been published."})),
-        ));
-    }
-    let (records, active_manifest_id) = {
-        let registry = state.registry.read().await;
-        (registry.all(), registry.manifest_id())
-    };
-    let Some(active_manifest_id) = active_manifest_id else {
-        return Err((
-            StatusCode::CONFLICT,
-            Json(json!({"error": "Correction publication requires an active manifest."})),
-        ));
-    };
-    if proposal.manifest_id.as_deref() != Some(active_manifest_id.as_str()) {
-        return Err((
-            StatusCode::CONFLICT,
-            Json(
-                json!({"error": "The active manifest changed since this proposal was reviewed; re-review before publishing."}),
-            ),
-        ));
-    }
-
-    let now = now_unix();
-    let publication = build_publication(
-        Path::new("data"),
-        &active_manifest_id,
-        &records,
-        &proposal,
-        reviewer,
-        now,
-    )
-    .map_err(|error| (StatusCode::CONFLICT, Json(json!({ "error": error }))))?;
-    let old_active = std::fs::read(&publication.active_path).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(
-                json!({"error": format!("Could not read the current active manifest: {}", error)}),
-            ),
-        )
-    })?;
-    activate_publication(&publication).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({"error": error})),
-        )
-    })?;
-
-    let updated_proposal = {
-        let proposal = &mut proposals[index];
-        proposal.status = "published".to_string();
-        proposal.publication_state = "published".to_string();
-        proposal.resulting_manifest_id = Some(publication.manifest_id.clone());
-        proposal.resolved_at_unix = Some(now);
-        proposal.resolution_note = Some(note.to_string());
-        proposal.history.push(CorrectionHistoryEntry {
-            status: "published".to_string(),
-            note: note.to_string(),
-            reviewer: reviewer.to_string(),
-            created_at_unix: now,
-            publication_state: "published".to_string(),
-            resulting_manifest_id: Some(publication.manifest_id.clone()),
-        });
-        proposal.clone()
-    };
-    if let Err(error) = save_corrections(&proposals) {
-        let _ = restore_active_manifest(&publication.active_path, &old_active);
-        return Err((
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(
-                json!({"error": format!("Publication was rolled back because the proposal could not be saved: {}", error)}),
-            ),
-        ));
-    }
-    drop(_publication_guard);
-    drop(_correction_guard);
-
-    reload_registry(&state).await.map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({"error": format!("Published manifest could not be reloaded: {}", error)})),
-        )
-    })?;
-    let event = admin_audit_event(
-        "correction_published",
-        &json!({
-            "record_id": updated_proposal.record_id,
-            "correction_id": updated_proposal.id,
-            "previous_manifest_id": active_manifest_id,
-            "new_manifest_id": publication.manifest_id,
-        }),
-        vec![updated_proposal.record_id.clone()],
-        Some(publication.manifest_id.clone()),
-    );
-    append_best_effort_audit(&state, event).await;
-
-    Ok(Json(json!({
-        "ok": true,
-        "correction": updated_proposal,
-        "publication": {
-            "manifest_id": publication.manifest_id,
-            "snapshot_id": publication.snapshot_id,
-            "record_id": publication.record.id,
-        }
-    })))
-}
-
-async fn record_history(
-    State(state): State<AppState>,
-    AxumPath(id): AxumPath<String>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    let (manifest_id, record_exists) = {
-        let registry = state.registry.read().await;
-        (registry.manifest_id(), registry.has_record(&id))
-    };
-    if !record_exists {
-        return Err((
-            StatusCode::NOT_FOUND,
-            Json(json!({ "error": "Recall record not found." })),
-        ));
-    }
-    let proposals = load_corrections().map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    let corrections: Vec<Value> = proposals
-        .iter()
-        .filter(|proposal| proposal.record_id == id)
-        .map(|proposal| {
-            json!({
-                "id": proposal.id,
-                "status": proposal.status,
-                "proposed_changes": proposal.proposed_changes,
-                "reason": proposal.reason,
-                "supporting_url": proposal.supporting_url,
-                "manifest_id": proposal.manifest_id,
-                "created_at_unix": proposal.created_at_unix,
-                "resolved_at_unix": proposal.resolved_at_unix,
-                "publication_state": proposal.publication_state,
-                "resulting_manifest_id": proposal.resulting_manifest_id,
-                "history": proposal.history.iter().map(|entry| json!({
-                    "status": entry.status,
-                    "created_at_unix": entry.created_at_unix,
-                    "publication_state": entry.publication_state,
-                    "resulting_manifest_id": entry.resulting_manifest_id,
-                })).collect::<Vec<_>>(),
-            })
-        })
-        .collect();
-    Ok(Json(json!({
-        "record_id": id,
-        "manifest_id": manifest_id,
-        "corrections": corrections,
-    })))
-}
-
-async fn admin_delist(
-    State(state): State<AppState>,
-    AxumPath(id): AxumPath<String>,
-    headers: HeaderMap,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let _publication_guard = state.publication_lock.lock().await;
-    let mut admin = load_admin_state();
-    if !admin.delisted_ids.contains(&id) {
-        admin.delisted_ids.push(id.clone());
-    }
-    admin.last_updated_unix = now_unix();
-    save_admin_state(&admin).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    *state.admin_state.write().await = admin;
-    reload_registry(&state).await.map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    let manifest_id = state.registry.read().await.manifest_id();
-    let event = admin_audit_event(
-        "record_delisted",
-        &json!({"record_id": id, "action": "delist"}),
-        vec![id],
-        manifest_id,
-    );
-    append_best_effort_audit(&state, event).await;
-    Ok(Json(json!({ "ok": true })))
-}
-
-async fn admin_approve(
-    State(state): State<AppState>,
-    AxumPath(id): AxumPath<String>,
-    headers: HeaderMap,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let _publication_guard = state.publication_lock.lock().await;
-    let mut admin = load_admin_state();
-    admin.delisted_ids.retain(|delisted| delisted != &id);
-    admin.last_updated_unix = now_unix();
-    save_admin_state(&admin).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    *state.admin_state.write().await = admin;
-    reload_registry(&state).await.map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    let manifest_id = state.registry.read().await.manifest_id();
-    let event = admin_audit_event(
-        "record_approved",
-        &json!({"record_id": id, "action": "approve"}),
-        vec![id],
-        manifest_id,
-    );
-    append_best_effort_audit(&state, event).await;
-    Ok(Json(json!({ "ok": true })))
-}
-
-async fn admin_reload(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    if !admin_authorized(&headers) {
-        return Err(unauthorized());
-    }
-    let _publication_guard = state.publication_lock.lock().await;
-    let admin = load_admin_state();
-    *state.admin_state.write().await = admin.clone();
-    let registry = load_registry(&admin).map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-    })?;
-    let meta = data_meta_json(&registry);
-    let manifest_id = registry.manifest_id();
-    *state.registry.write().await = registry;
-    let event = admin_audit_event(
-        "registry_reloaded",
-        &json!({"action": "reload"}),
-        vec![],
-        manifest_id,
-    );
-    append_best_effort_audit(&state, event).await;
-    Ok(Json(json!({ "ok": true, "meta": meta })))
 }
 
 async fn bots_health() -> Json<Value> {
@@ -4861,8 +3486,56 @@ fn load_local_env() -> usize {
     loaded
 }
 
+#[derive(Debug, Deserialize)]
+struct ReplayMatchRequest {
+    input: ScanInput,
+    records: Vec<RecallRecord>,
+    #[serde(default)]
+    manifest_id: Option<String>,
+}
+
+fn run_replay_match_cli() -> ! {
+    use std::io::Read;
+    let mut raw = String::new();
+    if let Err(error) = std::io::stdin().read_to_string(&mut raw) {
+        eprintln!("could not read replay request from stdin: {}", error);
+        std::process::exit(1);
+    }
+    let request: ReplayMatchRequest = match serde_json::from_str(&raw) {
+        Ok(request) => request,
+        Err(error) => {
+            eprintln!("invalid replay request JSON: {}", error);
+            std::process::exit(1);
+        }
+    };
+    let mut response = match_against_registry(&request.input, &request.records);
+    response.manifest_id = request.manifest_id.clone();
+    response.evidence_record_ids = response
+        .matched_record
+        .as_ref()
+        .map(|record| vec![record.id.clone()])
+        .unwrap_or_default();
+    let output_hash = hash_json(&response).unwrap_or_default();
+    let payload = json!({
+        "rule_version": "match-rules@1.0.0",
+        "output_hash": output_hash,
+        "response": response,
+    });
+    match serde_json::to_string_pretty(&payload) {
+        Ok(text) => println!("{}", text),
+        Err(error) => {
+            eprintln!("could not serialize replay response: {}", error);
+            std::process::exit(1);
+        }
+    }
+    std::process::exit(0);
+}
+
 #[tokio::main]
 async fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--replay-match") {
+        run_replay_match_cli();
+    }
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
@@ -4878,9 +3551,15 @@ async fn main() {
         .unwrap_or(false);
     tracing::info!(cwd = %cwd, assistant_live, "assistant provider configuration");
 
+    if let Err(error) = recover_pending_transactions() {
+        warn!("audit journal recovery failed: {}", error);
+    }
     let admin_state = load_admin_state();
-    let registry =
-        load_registry(&admin_state).expect("Failed to load recall registry for DATA_MODE");
+    let load_admin = admin_state.clone();
+    let registry = tokio::task::spawn_blocking(move || load_registry(&load_admin))
+        .await
+        .expect("Failed to load recall registry for DATA_MODE")
+        .expect("Failed to load recall registry for DATA_MODE");
     let report_db = match std::env::var("DATABASE_URL") {
         Ok(url) if !url.trim().is_empty() => Some(
             db::connect_and_migrate(&url)
@@ -4906,6 +3585,7 @@ async fn main() {
         publication_lock: Arc::new(tokio::sync::Mutex::new(())),
         http_client: reqwest::Client::new(),
         registry_watch: Arc::new(std::sync::Mutex::new(registry_watch)),
+        meta_cache: Arc::new(RwLock::new(None)),
         rate_limiter: Arc::new(RateLimiter::new()),
     };
 
@@ -4937,6 +3617,16 @@ async fn main() {
             post(admin_update_community_flag),
         )
         .layer(axum::middleware::from_fn(admin_no_store));
+
+    {
+        let watcher_state = state.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(5)).await;
+                maybe_reload_registry(&watcher_state).await;
+            }
+        });
+    }
 
     let app = Router::new()
         .route("/api/health", get(health))

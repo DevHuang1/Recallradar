@@ -95,7 +95,11 @@ node --test frontend/tests/*.test.mjs     # pure frontend models + i18n
 
 | Path | Role |
 |---|---|
-| `src/main.rs` | router, app state, static hosting, error pages, tests |
+| `src/main.rs` | router, handlers, static hosting, tests |
+| `src/state.rs` | `AppState`, registry watch/reload helpers |
+| `src/http.rs` | middleware: cache headers, rate limit, security headers, timeouts, compression errors |
+| `src/admin.rs` | admin token auth and `/api/admin/*` handlers |
+| `src/journal.rs` | hash-chained audit journal (`data/audit_journal.jsonl`), startup recovery hooks |
 | `src/matcher.rs` | deterministic match + confidence; never says "safe" on no match |
 | `src/registry.rs` | dataset load, manifest verification, delist state |
 | `src/groq.rs` | OCR, grounded chat, summaries — proposal only |
@@ -103,7 +107,8 @@ node --test frontend/tests/*.test.mjs     # pure frontend models + i18n
 | `src/passport.rs` | manifest-bound Evidence Passport, deterministic codes |
 | `src/corrections.rs`, `src/publish.rs` | proposal policy; new snapshot + manifest |
 | `src/sources.rs`, `src/bots.rs` | source-health classification; LINE/Viber |
-| `frontend/js/app.js` | RecallRadar app shell (large, single file — see gaps) |
+| `frontend/js/app.js` | RecallRadar app shell (ES module; imports the pure app modules below) |
+| `frontend/js/app-{storage,prefs,format,api}.mjs` | pure storage keys, prefs, formatting/freshness, fetch + API response validators |
 | `frontend/js/app-*.js` | lazy modules: community, assistant, warning, demo |
 | `frontend/js/i18n*.js` | locale dictionaries (`en` source, `ms`, `zh`, `fil`; `th` dormant) |
 | `frontend/sources/`, `frontend/passport.html`, `frontend/about.html` | Source health, Evidence Passport, About |
@@ -112,10 +117,11 @@ node --test frontend/tests/*.test.mjs     # pure frontend models + i18n
 | `src/main.rs` `/api/admin/*` | admin API, `X-Admin-Token`, network-only (no UI console shipped) |
 | `scrapers/` | per-agency fetch/parse, `sync_status.json` |
 | `scripts/snapshot.py` | build/verify immutable snapshots and manifests |
-| `scripts/audit_bundle.py`, `scripts/replay.py` | offline export and replay |
+| `scripts/audit_bundle.py`, `scripts/replay.py` | offline export/verify and replay (re-executes `--replay-match`) |
+| `scripts/check-api-contract.mjs` | runtime validator contract check run by `benchmarks/run.sh` |
 | `schemas/` | JSON contracts — change with fixtures and validator |
 | `benchmarks/` | offline cases + `run.sh` gate |
-| `docs/` | architecture, corrections, replay, source spec, frontend design |
+| `docs/` | architecture, corrections, replay, source spec, offline tiers, frontend design |
 
 ## 5. Verification matrix
 
@@ -183,6 +189,7 @@ CI runs four jobs: `rust`, `contracts-and-benchmarks`, `offline-demo`,
 
 - `docs/ARCHITECTURE.md` — containers, boundaries, request flow.
 - `docs/CORRECTIONS.md`, `docs/REPLAY.md` — correction and replay scope.
+- `docs/OFFLINE_TIERS.md` — service-worker cache tiers, stale badge, online retry.
 - `docs/sources/SOURCE_REGISTRY_AND_SNAPSHOTS_SPEC.md` — provenance spec.
 - `frontend/README.md` — clean-room frontend contract.
 - `submission/README.md` — reviewer walkthrough and evidence.

@@ -148,12 +148,16 @@ Without a key the deterministic form, router and offline cache still work.
 
 ## Installable offline PWA
 
-`frontend/sw.js` precaches the app shell and caches `/api/meta` and
-`/api/recalls` network-first, with a cached shell fallback for offline
-navigation. Local icons live in `frontend/icons/` and are referenced by
-`frontend/manifest.json` (192, 512, maskable, Apple touch, favicon).
-`/api/admin/*` is always network-only and is never written to the cache. Bump
-`CACHE` in `frontend/sw.js` when shell assets or locale dictionaries change.
+`frontend/sw.js` precaches only the boot shell and caches `/api/meta`,
+`/api/recalls` and `/api/community/trending` network-first, with a cached shell
+fallback for offline navigation. Lazy modules, locale dictionaries and secondary
+pages cache on demand; match and passport requests are online-only. The header
+freshness badge shows manifest age (`fresh`/`aging`/`stale`/`demo`). See
+[docs/OFFLINE_TIERS.md](docs/OFFLINE_TIERS.md) for the full matrix. Local icons
+live in `frontend/icons/` and are referenced by `frontend/manifest.json` (192,
+512, maskable, Apple touch, favicon). `/api/admin/*` is always network-only and
+is never written to the cache. Bump `CACHE` in `frontend/sw.js` when shell
+assets or locale dictionaries change.
 
 ## Live data ingestion
 

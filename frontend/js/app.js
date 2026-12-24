@@ -1,9 +1,24 @@
+import { STORAGE_KEYS } from "./app-storage.mjs";
+import {
+  COUNTRIES,
+  CATEGORY_LABELS,
+  loadPrefs,
+  savePrefs as persistPrefs,
+  categoryLabel as categoryLabelFor,
+} from "./app-prefs.mjs";
+import { fmt, freshnessState, freshnessAge } from "./app-format.mjs";
+import {
+  fetchWithTimeout,
+  isValidMeta,
+  isValidMatchResponse,
+  isValidPassport,
+} from "./app-api.mjs";
+
 (() => {
   const $ = (id) => document.getElementById(id);
   const t = (key, fallback) => window.RRi18n?.t(key, fallback) ?? fallback;
   const voiceLang = () => (prefs.lang === "ms" ? "ms-MY" : prefs.lang === "th" ? "th-TH" : prefs.lang === "zh" ? "zh-CN" : prefs.lang === "fil" ? "fil-PH" : "en-SG");
   const apiLang = () => (prefs.lang === "en-SG" ? "en" : prefs.lang);
-  const fmt = (template, vars) => template.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? "");
   const SVG_NS = "http://www.w3.org/2000/svg";
   const localeTag = () => ({ ms: "ms-MY", zh: "zh-CN", fil: "fil-PH" }[prefs?.lang] || "en-SG");
   const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -31,23 +46,6 @@
       top: Math.max(0, top),
       behavior: instant || prefersReducedMotion() ? "auto" : "smooth",
     });
-  }
-
-  async function fetchWithTimeout(url, options = {}, timeoutMs = 40000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      return await fetch(url, { ...options, signal: controller.signal });
-    } catch (error) {
-      if (error?.name === "AbortError") {
-        const timeout = new Error("timeout");
-        timeout.code = "timeout";
-        throw timeout;
-      }
-      throw error;
-    } finally {
-      clearTimeout(timer);
-    }
   }
 
   let suggestModel = null;
@@ -112,60 +110,18 @@
 
   /* ---------- Preferences ---------- */
 
-  const PREFS_KEY = "recallradar_app_v1";
-  const COUNTRIES = [
-    ["SG", "Singapore"],
-    ["MY", "Malaysia"],
-    ["PH", "Philippines"],
-  ];
-  const defaults = { country: "SG", category: "", lang: "en-SG", notify: false, consent: null, easyRead: false, guideSeen: false, tourSeen: false };
-  let prefs = { ...defaults };
-  try {
-    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
-    if (saved && typeof saved === "object") prefs = { ...defaults, ...saved };
-  } catch {}
+  const PREFS_KEY = STORAGE_KEYS.prefs;
+  let prefs = loadPrefs(localStorage);
   document.documentElement.classList.toggle("large-text", Boolean(prefs.easyRead));
-  if (prefs.category === "Cosmetics") prefs.category = "Cosmetic";
-  if (!COUNTRIES.some(([code]) => code === prefs.country)) prefs.country = defaults.country;
-  if (!["en-SG", "ms", "zh", "fil"].includes(prefs.lang)) prefs.lang = defaults.lang;
-  const CATEGORY_LABELS = {
-    Medicine: "Medicine",
-    Cosmetic: "Cosmetics",
-    Food: "Food",
-    "Medical Devices": "Devices",
-  };
-  const CATEGORY_LABELS_ZH = {
-    Medicine: "药品",
-    Cosmetic: "化妆品",
-    Food: "食品",
-    "Medical Devices": "医疗器械",
-  };
-  const CATEGORY_LABELS_MS = {
-    Medicine: "Ubat",
-    Cosmetic: "Kosmetik",
-    Food: "Makanan",
-    "Medical Devices": "Peranti",
-  };
-  const CATEGORY_LABELS_FIL = {
-    Medicine: "Gamot",
-    Cosmetic: "Kosmetiko",
-    Food: "Pagkain",
-    "Medical Devices": "Mga medikal na device",
-  };
-  const categoryLabel = (code) =>
-    (prefs.lang === "zh" ? CATEGORY_LABELS_ZH[code] : prefs.lang === "ms" ? CATEGORY_LABELS_MS[code] : prefs.lang === "fil" ? CATEGORY_LABELS_FIL[code] : CATEGORY_LABELS[code]) || code;
-  const savePrefs = () => {
-    try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-    } catch {}
-  };
+  const categoryLabel = (code) => categoryLabelFor(prefs.lang, code);
+  const savePrefs = () => persistPrefs(localStorage, prefs);
 
   /* ---------- Consent + local memory ---------- */
 
   const CONSENT_VERSION = 1;
-  const CHAT_KEY = "recallradar_chat_v1";
-  const SHARES_KEY = "recallradar_shares_v1";
-  const MEMORY_KEY = "recallradar_assistant_memory_v1";
+  const CHAT_KEY = STORAGE_KEYS.chat;
+  const SHARES_KEY = STORAGE_KEYS.shares;
+  const MEMORY_KEY = STORAGE_KEYS.memory;
   const CHAT_LIMIT = 40;
   const consentDecided = () => prefs.consent?.version === CONSENT_VERSION;
   const consentCounts = () => Boolean(prefs.consent?.counts);
@@ -351,10 +307,10 @@
     const badge = document.querySelector("[data-meta-freshness]");
     if (!badge) return;
     const now = Math.floor(Date.now() / 1000);
-    const age = Math.max(0, now - (meta.last_synced_unix || now));
-    const state = meta.data_mode === "demo" ? "demo" : age < 86400 ? "fresh" : age < 604800 ? "aging" : "stale";
+    const age = freshnessAge(meta, now);
+    const state = freshnessState(meta, now);
     const when = !meta.last_synced_unix
-      ? t("meta.time.unknown", "unknown")
+      ? t("meta.time.unknown", "—")
       : age < 60
         ? t("meta.time.justNow", "just now")
         : age < 3600
@@ -364,9 +320,8 @@
             : fmt(t("meta.time.days", "{n}d ago"), { n: Math.floor(age / 86400) });
     badge.classList.remove("freshness-fresh", "freshness-aging", "freshness-stale", "freshness-demo", "freshness-unknown", "freshness-unavailable");
     badge.classList.add(`freshness-${state}`);
-    badge.textContent = fmt(t("meta.badge", "{tag} · {state} · {n} records · {when}"), {
+    badge.textContent = fmt(t("meta.badge", "{tag} · {n} records · {when}"), {
       tag: meta.data_mode === "demo" ? t("meta.tag.demo", "Demo data") : t("meta.tag.official", "Official data"),
-      state: t(`meta.state.${state}`, state),
       n: meta.record_count.toLocaleString(localeTag()),
       when,
     });
@@ -398,7 +353,9 @@
     try {
       const res = await fetchWithTimeout("/api/meta", {}, 15000);
       if (!res.ok) return;
-      lastMeta = await res.json();
+      const data = await res.json();
+      if (!isValidMeta(data)) return;
+      lastMeta = data;
       renderMeta(lastMeta);
       try {
         const manifest = lastMeta.manifest_id || "";
@@ -418,7 +375,7 @@
 
   /* ---------- Saved scans ---------- */
 
-  const SCANS_KEY = "recallradar_scans_v1";
+  const SCANS_KEY = STORAGE_KEYS.scans;
   let scans = [];
 
   function loadScans() {
@@ -529,9 +486,9 @@
 
   /* ---------- Alerts ---------- */
 
-  const ALERTS_KEY = "recallradar_alerts_v1";
-  const ALERT_CHECK_KEY = "recallradar_alert_check_v1";
-  const ALERT_MANIFEST_KEY = "recallradar_alert_manifest_v1";
+  const ALERTS_KEY = STORAGE_KEYS.alerts;
+  const ALERT_CHECK_KEY = STORAGE_KEYS.alertCheck;
+  const ALERT_MANIFEST_KEY = STORAGE_KEYS.alertManifest;
   let alertCheckScheduled = false;
   function scheduleAlertCheck() {
     if (alertCheckScheduled) return;
@@ -646,6 +603,7 @@
         );
         if (!res.ok) continue;
         const data = await res.json();
+        if (!isValidMatchResponse(data)) continue;
         if (data.verdict !== "RED" && data.verdict !== "AMBER") continue;
         const key = `${scan.name}|${data.verdict}`;
         if (alerts.some((alert) => alert.key === key)) continue;
@@ -3537,7 +3495,7 @@
       )
         .then((res) => (res.ok ? res.json() : null))
         .then((passport) => {
-          if (!passport?.code) return null;
+          if (!isValidPassport(passport)) return null;
           const path = `/p/${encodeURIComponent(passport.code)}`;
           if (lastResult && lastResult.recordId === targetId && lastResult.name === targetName) {
             lastResult.passportUrl = `${location.origin}${path}`;
@@ -3553,7 +3511,15 @@
     }
   }
 
+  let pendingOfflineMatch = null;
+  addEventListener("online", () => {
+    const pending = pendingOfflineMatch;
+    pendingOfflineMatch = null;
+    if (pending && appBooted) runMatch(pending);
+  });
+
   async function runMatch(payload) {
+    pendingOfflineMatch = null;
     clearFormError();
     const checkBtn = $("check-btn");
     if (checkBtn) {
@@ -3585,9 +3551,11 @@
         throw new Error(data.error || "match");
       }
       const data = await res.json();
+      if (!isValidMatchResponse(data)) throw new Error("contract");
       setStatus("");
       renderResult(data, payload);
     } catch (error) {
+      if (navigator.onLine === false) pendingOfflineMatch = payload;
       const message =
         error?.code === "timeout"
           ? t("status.checkTimeout", "Checking took too long. Check your connection and try again.")

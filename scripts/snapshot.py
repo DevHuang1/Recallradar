@@ -32,6 +32,48 @@ def canonical_bytes(value) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
+GENESIS_HASH = "0" * 64
+
+
+def aggregate_manifest_status(statuses: list[str]) -> str:
+    if not statuses:
+        return "error"
+    if all(status == "ok" for status in statuses):
+        return "ok"
+    if all(status == "failed" for status in statuses):
+        return "error"
+    return "partial"
+
+
+def audit_journal_head(path: Path) -> str | None:
+    """Return the verified chain head of data/audit_journal.jsonl, or None."""
+    if not path.exists():
+        return None
+    entries = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            entries.append(json.loads(line))
+    if not entries:
+        return None
+    previous = GENESIS_HASH
+    for index, entry in enumerate(entries):
+        body = {
+            "seq": entry.get("seq"),
+            "entry_id": entry.get("entry_id"),
+            "prev_hash": entry.get("prev_hash"),
+            "kind": entry.get("kind"),
+            "phase": entry.get("phase"),
+            "tx_id": entry.get("tx_id"),
+            "payload": entry.get("payload", {}),
+            "created_at_unix": entry.get("created_at_unix"),
+        }
+        expected = sha256_bytes(canonical_bytes(body))
+        if entry.get("seq") != index + 1 or entry.get("prev_hash") != previous or entry.get("entry_hash") != expected:
+            raise SystemExit(f"audit journal chain is invalid at entry {index + 1}")
+        previous = expected
+    return previous
+
+
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -196,33 +238,58 @@ def cmd_build(args) -> int:
     grouped: dict[str, list] = {}
     for record in records:
         grouped.setdefault(record["provenance"]["source_id"], []).append(record)
+    override_statuses: dict[str, dict] = {}
+    if getattr(args, "source_status", None):
+        status_raw = json.loads(Path(args.source_status).read_text())
+        entries = status_raw.get("sources", status_raw) if isinstance(status_raw, dict) else status_raw
+        for item in entries:
+            source_id = item.get("source_id")
+            status = item.get("status")
+            if not source_id or status not in {"ok", "stale", "failed", "retained_stale"}:
+                raise SystemExit(f"invalid source status entry: {item}")
+            override_statuses[source_id] = item
+    for source_id in override_statuses:
+        if source_id not in grouped:
+            source = source_by_id.get(source_id)
+            if not source:
+                raise SystemExit(f"source status references unknown source_id: {source_id}")
+            override_statuses[source_id].setdefault("parser_version", source.get("parser", "unknown@0.0.0"))
     source_results = []
-    for source_id, group in sorted(grouped.items()):
+    all_source_ids = sorted(set(grouped) | set(override_statuses))
+    for source_id in all_source_ids:
+        group = grouped.get(source_id, [])
+        override = override_statuses.get(source_id, {})
         group_payload = b"".join(canonical_bytes(record) + b"\n" for record in group)
         published = [
             record["provenance"]["source_published_at"] or retrieved_at for record in group
         ]
+        parser_version = (
+            group[0]["provenance"]["parser_version"]
+            if group
+            else override.get("parser_version", f"{source_id}@0.0.0")
+        )
         source_results.append(
             {
                 "source_id": source_id,
                 "snapshot_id": snapshot_id,
-                "status": "ok",
+                "status": override.get("status", "ok"),
                 "retrieved_at": retrieved_at,
                 "published_at_min": min(published) if published else None,
                 "published_at_max": max(published) if published else None,
                 "record_count": len(group),
-                "parser_version": group[0]["provenance"]["parser_version"],
+                "parser_version": parser_version,
                 "content_sha256": sha256_bytes(group_payload),
-                "error_code": None,
+                "error_code": override.get("error_code"),
             }
         )
+    manifest_status = aggregate_manifest_status([item["status"] for item in source_results])
 
     manifest_body = {
         "parent_manifest_id": parent,
         "created_at": retrieved_at,
         "schema_version": SCHEMA_VERSION,
         "application_version": APP_VERSION,
-        "status": "ok",
+        "status": manifest_status,
         "activated_at": retrieved_at if args.activate else None,
         "activated_by": args.actor if args.activate else None,
         "sources": source_results,
@@ -243,6 +310,9 @@ def cmd_build(args) -> int:
         },
         "active": bool(args.activate),
     }
+    journal_head = audit_journal_head(out_root / "audit_journal.jsonl")
+    if journal_head:
+        manifest_body["audit_journal_head"] = journal_head
     manifest_digest = sha256_bytes(canonical_bytes(manifest_body))[:8]
     manifest_id = f"manifest-{retrieved_at.replace(':', '').replace('-', '')}-{manifest_digest}"
     manifest = {"manifest_id": manifest_id, **manifest_body}
@@ -310,6 +380,7 @@ def main() -> int:
     build.add_argument("--out", default=None)
     build.add_argument("--activate", action="store_true")
     build.add_argument("--actor", default="local-cli")
+    build.add_argument("--source-status", default=None, help="optional JSON source status overrides")
     build.set_defaults(func=cmd_build)
 
     verify = sub.add_parser("verify", help="verify a manifest and its files offline")

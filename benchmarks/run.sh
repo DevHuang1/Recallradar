@@ -33,6 +33,14 @@ echo "== recall parser tests =="
 echo '{"status":"pass","note":"parser tests ok"}'
 
 echo "== replay CLI =="
+if [ ! -x "target/debug/recallradar-asean" ] && [ ! -x "target/release/recallradar-asean" ]; then
+  if command -v cargo >/dev/null 2>&1; then
+    cargo build --locked >/dev/null 2>&1
+  else
+    echo "replay CLI requires the Rust matcher binary; run cargo build --locked" >&2
+    exit 1
+  fi
+fi
 "$PY" scripts/replay.py \
   --bundle fixtures/replay/bundle \
   --input fixtures/replay/sample-label.json \
@@ -50,11 +58,27 @@ for negative in sample-expected-bad.json sample-expected-manifest-bad.json; do
     exit 1
   fi
 done
+if "$PY" scripts/replay.py \
+  --bundle fixtures/replay/bundle \
+  --input fixtures/replay/tampered-label.json \
+  --expected fixtures/replay/sample-expected.json >/dev/null 2>&1; then
+  echo "tampered-input replay case unexpectedly passed" >&2
+  exit 1
+fi
 echo '{"status":"pass","note":"replay positive and negative cases ok"}'
+
+echo "== frontend API contract check =="
+if command -v node >/dev/null 2>&1; then
+  node scripts/check-api-contract.mjs >/dev/null
+  echo '{"status":"pass","note":"API validators satisfy sample contract"}'
+else
+  echo "node not installed; skipped API contract check" >&2
+fi
 
 echo "== frontend model tests =="
 if command -v node >/dev/null 2>&1; then
-  node --test frontend/tests/heat.test.mjs frontend/tests/escalation.test.mjs frontend/tests/translation-status.test.mjs frontend/tests/heat-official-links.test.mjs
+  node --test frontend/tests/*.test.mjs >/dev/null
+  echo '{"status":"pass","note":"frontend model tests ok"}'
 else
   echo "node not installed; skipped frontend model tests" >&2
 fi

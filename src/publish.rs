@@ -220,13 +220,29 @@ pub fn apply_proposed_changes(
     Ok(updated)
 }
 
+/// Canonical record lines: compact JSON with sorted object keys, matching
+/// scripts/snapshot.py's canonical_bytes (the single snapshot format contract).
 fn records_payload(records: &[RecallRecord]) -> Result<Vec<u8>, String> {
     let mut payload = Vec::new();
     for record in records {
-        payload.extend(serde_json::to_vec(record).map_err(|error| error.to_string())?);
+        let value = serde_json::to_value(record).map_err(|error| error.to_string())?;
+        payload.extend(serde_json::to_vec(&value).map_err(|error| error.to_string())?);
         payload.push(b'\n');
     }
     Ok(payload)
+}
+
+fn aggregate_manifest_status(source_statuses: &[&str]) -> &'static str {
+    if source_statuses.is_empty() {
+        return "error";
+    }
+    if source_statuses.iter().all(|status| *status == "ok") {
+        "ok"
+    } else if source_statuses.iter().all(|status| *status == "failed") {
+        "error"
+    } else {
+        "partial"
+    }
 }
 
 fn records_for_publication(
@@ -339,13 +355,20 @@ pub fn build_publication(
         }));
     }
 
+    let journal_path = data_root.join("audit_journal.jsonl");
+    let journal_head = if journal_path.exists() {
+        let entries = crate::journal::read_verified_entries(&journal_path)?;
+        entries.last().map(|entry| entry.entry_hash.clone())
+    } else {
+        None
+    };
     let compact_now = now_iso.replace(':', "").replace('-', "");
-    let manifest_body = json!({
+    let mut manifest_body = json!({
         "parent_manifest_id": parent_manifest_id,
         "created_at": now_iso,
         "schema_version": "1.0.0",
         "application_version": "0.1.0",
-        "status": "ok",
+        "status": aggregate_manifest_status(&["ok"]),
         "activated_at": now_iso,
         "activated_by": reviewer,
         "sources": source_results,
@@ -364,6 +387,11 @@ pub fn build_publication(
         },
         "active": true,
     });
+    if let Some(head) = journal_head {
+        if let Some(object) = manifest_body.as_object_mut() {
+            object.insert("audit_journal_head".to_string(), Value::String(head));
+        }
+    }
     let manifest_digest = &crate::audit::hash_json(&manifest_body)?[..8];
     let manifest_id = format!("manifest-{}-{}", compact_now, manifest_digest);
     let mut manifest = manifest_body
@@ -589,5 +617,21 @@ mod tests {
             .exists());
         assert_eq!(format_utc_iso(1_796_608_800), "2026-12-07T02:00:00Z");
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn canonical_records_payload_sorts_keys_and_manifest_status_aggregates() {
+        let record = record();
+        let payload = records_payload(&[record.clone()]).expect("payload");
+        let line = String::from_utf8(payload).expect("utf8");
+        let value: serde_json::Value = serde_json::from_str(line.trim()).expect("json");
+        assert_eq!(line.trim(), serde_json::to_string(&value).unwrap());
+        assert!(line.starts_with("{\"agency\":"));
+        assert_eq!(aggregate_manifest_status(&["ok", "ok"]), "ok");
+        assert_eq!(aggregate_manifest_status(&["ok", "failed"]), "partial");
+        assert_eq!(aggregate_manifest_status(&["failed"]), "error");
+        assert_eq!(aggregate_manifest_status(&["retained_stale"]), "partial");
+        assert_eq!(aggregate_manifest_status(&["failed", "failed"]), "error");
+        assert_eq!(aggregate_manifest_status(&[]), "error");
     }
 }

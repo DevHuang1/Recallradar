@@ -51,15 +51,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the server binary for matcher replay
+        run: cargo build --locked
       - name: Run the public benchmark entry point
         run: |
           python -m pip install --disable-pip-version-check jsonschema
           ./benchmarks/run.sh
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      - name: Heat, escalation, and translation model tests
-        run: node --test frontend/tests/heat.test.mjs frontend/tests/escalation.test.mjs frontend/tests/translation-status.test.mjs frontend/tests/heat-official-links.test.mjs
+      - name: Frontend model and contract tests
+        run: node --test frontend/tests/*.test.mjs
       - name: Mobile source-health presentation tests
         run: node --test mobile/tests/source-health.test.mjs
 

@@ -1,0 +1,9 @@
+{
+  "event_id": "evt_replay_fixture_1",
+  "input": {
+    "product_name": "Unrelated Product 9000",
+    "registration_no": "NOPE-000000",
+    "batch_no": "ZZ9999",
+    "lang": "en"
+  }
+}

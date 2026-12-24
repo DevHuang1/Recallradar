@@ -153,7 +153,7 @@ pub fn build_source_health(
     now_unix: u64,
     demo: bool,
 ) -> Vec<SourceHealth> {
-    let records = registry.all();
+    let records = registry.records();
     let configured = source_registry
         .get("sources")
         .and_then(Value::as_array)

@@ -17,7 +17,8 @@
     "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sourceResult"}},
     "files": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/fileEntry"}},
     "validation": {"$ref": "#/$defs/validation"},
-    "active": {"type": "boolean"}
+    "active": {"type": "boolean"},
+    "audit_journal_head": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
   },
   "$defs": {
     "sourceResult": {

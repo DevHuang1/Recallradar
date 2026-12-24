@@ -12,8 +12,8 @@
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   background: rgba(243, 245, 240, 0.86);
-  -webkit-backdrop-filter: saturate(180%) blur(18px);
-  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  backdrop-filter: saturate(180%) blur(12px);
   border-bottom: 1px solid var(--line);
 }
 
@@ -84,8 +84,8 @@
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
   background: rgba(255, 255, 255, 0.9);
-  -webkit-backdrop-filter: saturate(180%) blur(18px);
-  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  backdrop-filter: saturate(180%) blur(12px);
   border-top: 1px solid var(--line);
 }
 
@@ -1480,3 +1480,15 @@ html.large-text .quality-gate__list { font-size: var(--text-md); }
   margin-top: var(--space-3, 12px);
 }
 .tour-root--instant .tour-ring { transition: none; }
+
+
+/* Cheap solid chrome for reduced transparency or low-end GPUs. */
+@media (prefers-reduced-transparency: reduce) {
+  .app-header,
+  .app-nav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .app-header { background: #f3f5f0; }
+  .app-nav { background: #ffffff; }
+}

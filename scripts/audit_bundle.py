@@ -69,6 +69,7 @@ def export_bundle(args: argparse.Namespace) -> int:
         rel = entry["path"]
         add(root / "data" / rel, f"data/{rel}", True)
     add(root / "data" / "audit_events.jsonl", "data/audit_events.jsonl")
+    add(root / "data" / "audit_journal.jsonl", "data/audit_journal.jsonl")
     add(root / "data" / "regulator_signoffs.json", "data/regulator_signoffs.json")
     add(root / "data" / "correction_proposals.json", "data/correction_proposals.json")
     add(root / "data" / "passports.json", "data/passports.json")
@@ -175,6 +176,39 @@ def export_bundle(args: argparse.Namespace) -> int:
     return 0
 
 
+
+
+GENESIS_HASH = "0" * 64
+
+
+def verify_journal(path: Path) -> list[str]:
+    errors: list[str] = []
+    previous = GENESIS_HASH
+    for index, line in enumerate(path.read_text(encoding="utf-8").splitlines()):
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError as error:
+            errors.append(f"audit journal line {index + 1} is not JSON: {error}")
+            continue
+        body = {
+            "seq": entry.get("seq"),
+            "entry_id": entry.get("entry_id"),
+            "prev_hash": entry.get("prev_hash"),
+            "kind": entry.get("kind"),
+            "phase": entry.get("phase"),
+            "tx_id": entry.get("tx_id"),
+            "payload": entry.get("payload", {}),
+            "created_at_unix": entry.get("created_at_unix"),
+        }
+        canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        expected = hashlib.sha256(canonical).hexdigest()
+        if entry.get("seq") != index + 1 or entry.get("prev_hash") != previous or entry.get("entry_hash") != expected:
+            errors.append(f"audit journal chain broken at entry {index + 1}")
+        previous = expected
+    return errors
+
 def verify_bundle(args: argparse.Namespace) -> int:
     bundle = Path(args.bundle).resolve()
     errors: list[str] = []
@@ -216,6 +250,9 @@ def verify_bundle(args: argparse.Namespace) -> int:
                 errors.append(f"manifest file missing: {entry['path']}")
             elif sha256(path) != entry.get("sha256"):
                 errors.append(f"manifest hash mismatch: {entry['path']}")
+    journal_path = bundle / "data" / "audit_journal.jsonl"
+    if journal_path.exists():
+        errors.extend(verify_journal(journal_path))
     result = {"ok": not errors, "manifest_id": info.get("manifest_id"), "errors": errors}
     print(json.dumps(result, indent=2))
     return 0 if not errors else 1

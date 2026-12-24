@@ -9,8 +9,19 @@ use sha2::{Digest, Sha256};
 use crate::models::RecallRecord;
 
 #[derive(Debug, Clone)]
+struct SearchEntry {
+    agency_lower: String,
+    category_lower: String,
+    hay: String,
+    hay_alnum: String,
+    hay_tokens: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
 pub struct RecallRegistry {
     records: Vec<RecallRecord>,
+    search: Vec<SearchEntry>,
+    agencies: Vec<String>,
     source_path: PathBuf,
     last_synced_unix: u64,
     manifest_id: Option<String>,
@@ -45,8 +56,13 @@ fn safe_relative_path(value: &str) -> Result<PathBuf, String> {
 /// Verify every file referenced by an active manifest before trusting it.
 /// A manifest proves which bytes were active; it does not prove the upstream
 /// source is truthful, so this check is deliberately limited to hash and row
-/// count integrity.
-fn verify_manifest_files(data_root: &Path, manifest: &Value) -> Result<(), String> {
+/// count integrity. Record-file bytes are returned so the caller parses them
+/// from the same read used for verification (no second disk read).
+fn verify_manifest_files(
+    data_root: &Path,
+    manifest: &Value,
+    record_paths: &[PathBuf],
+) -> Result<Vec<Vec<u8>>, String> {
     let files = manifest
         .get("files")
         .and_then(Value::as_array)
@@ -55,6 +71,7 @@ fn verify_manifest_files(data_root: &Path, manifest: &Value) -> Result<(), Strin
         return Err("Active manifest contains an empty files array".to_string());
     }
 
+    let mut record_bytes: Vec<Option<Vec<u8>>> = (0..record_paths.len()).map(|_| None).collect();
     for entry in files {
         let relative = entry
             .get("path")
@@ -95,8 +112,14 @@ fn verify_manifest_files(data_root: &Path, manifest: &Value) -> Result<(), Strin
                 }
             }
         }
+        if let Some(index) = record_paths.iter().position(|candidate| candidate == &path) {
+            record_bytes[index] = Some(bytes);
+        }
     }
-    Ok(())
+    Ok(record_bytes
+        .into_iter()
+        .map(|entry| entry.unwrap_or_default())
+        .collect())
 }
 
 const SEARCH_CATEGORY_ALIASES: &[(&str, &[&str])] = &[
@@ -198,33 +221,78 @@ fn query_category(query: &str) -> Option<&'static str> {
         .map(|(category, _)| *category)
 }
 
-fn category_matches(record_category: &str, canonical: &str) -> bool {
-    let record_category = record_category.trim().to_lowercase();
+struct QueryMatcher {
+    raw_lower: String,
+    category: Option<&'static str>,
+    query_alnum: String,
+    query_non_ascii: bool,
+    tokens: Vec<String>,
+}
+
+impl QueryMatcher {
+    fn new(query: &str) -> Self {
+        let raw_lower = query.trim().to_lowercase();
+        let category = if raw_lower.is_empty() {
+            None
+        } else {
+            query_category(&raw_lower)
+        };
+        let query_alnum = search_alnum(&raw_lower);
+        let query_non_ascii = !raw_lower.is_ascii();
+        let tokens = search_tokens(&raw_lower);
+        Self {
+            raw_lower,
+            category,
+            query_alnum,
+            query_non_ascii,
+            tokens,
+        }
+    }
+
+    fn matches(&self, entry: &SearchEntry) -> bool {
+        if self.raw_lower.is_empty() {
+            return true;
+        }
+        if let Some(category) = self.category {
+            if category_matches_lower(&entry.category_lower, category) {
+                return true;
+            }
+        }
+        if self.query_alnum.chars().count() >= 6 && entry.hay_alnum.contains(&self.query_alnum) {
+            return true;
+        }
+        if self.tokens.is_empty() {
+            return false;
+        }
+        if self.query_non_ascii && entry.hay.contains(&self.raw_lower) {
+            return true;
+        }
+        self.tokens.iter().all(|token| {
+            if !token.is_ascii() {
+                return entry.hay.contains(token.as_str());
+            }
+            entry.hay_tokens.iter().any(|candidate| {
+                candidate == token
+                    || (token.chars().count() >= 3 && candidate.starts_with(token.as_str()))
+            })
+        })
+    }
+}
+
+fn category_matches_lower(record_category: &str, canonical: &str) -> bool {
     match canonical {
-        "Medicine" => matches!(record_category.as_str(), "medicine" | "drugs" | "drug"),
-        "Food" => matches!(record_category.as_str(), "food" | "foods"),
-        "Cosmetic" => matches!(
-            record_category.as_str(),
-            "cosmetic" | "cosmetics" | "kosmetik"
-        ),
+        "Medicine" => matches!(record_category, "medicine" | "drugs" | "drug"),
+        "Food" => matches!(record_category, "food" | "foods"),
+        "Cosmetic" => matches!(record_category, "cosmetic" | "cosmetics" | "kosmetik"),
         "Medical Devices" => matches!(
-            record_category.as_str(),
+            record_category,
             "medical device" | "medical devices" | "devices" | "device"
         ),
         other => record_category == other.to_lowercase(),
     }
 }
 
-fn record_matches_query(record: &RecallRecord, query: &str) -> bool {
-    let query = query.trim().to_lowercase();
-    if query.is_empty() {
-        return true;
-    }
-    if let Some(category) = query_category(&query) {
-        if category_matches(&record.category, category) {
-            return true;
-        }
-    }
+fn build_search_entry(record: &RecallRecord) -> SearchEntry {
     let hay = format!(
         "{} {} {} {} {} {} {}",
         record.product_name,
@@ -237,27 +305,14 @@ fn record_matches_query(record: &RecallRecord, query: &str) -> bool {
     )
     .to_lowercase();
     let hay_alnum = search_alnum(&hay);
-    let query_alnum = search_alnum(&query);
-    if query_alnum.chars().count() >= 6 && hay_alnum.contains(&query_alnum) {
-        return true;
-    }
-    let tokens = search_tokens(&query);
-    if tokens.is_empty() {
-        return false;
-    }
-    if !query.is_ascii() && hay.contains(&query) {
-        return true;
-    }
     let hay_tokens = search_tokens(&hay);
-    tokens.iter().all(|token| {
-        if !token.is_ascii() {
-            return hay.contains(token.as_str());
-        }
-        hay_tokens.iter().any(|candidate| {
-            candidate == token
-                || (token.chars().count() >= 3 && candidate.starts_with(token.as_str()))
-        })
-    })
+    SearchEntry {
+        agency_lower: record.agency.to_lowercase(),
+        category_lower: record.category.trim().to_lowercase(),
+        hay,
+        hay_alnum,
+        hay_tokens,
+    }
 }
 
 impl RecallRegistry {
@@ -289,7 +344,6 @@ impl RecallRegistry {
                 .and_then(|value| value.as_str())
                 .unwrap_or("unknown")
                 .to_string();
-            verify_manifest_files(data_root, &manifest)?;
             let manifest_sources = manifest
                 .get("sources")
                 .and_then(Value::as_array)
@@ -334,8 +388,11 @@ impl RecallRegistry {
             if record_paths.is_empty() {
                 return Err("Active manifest contains no records file".to_string());
             }
-            return Self::load_records_from_paths(
-                &record_paths,
+            let verified_records = verify_manifest_files(data_root, &manifest, &record_paths)?;
+            let loaded: Vec<(PathBuf, Vec<u8>)> =
+                record_paths.into_iter().zip(verified_records).collect();
+            return Self::load_records_from_bytes(
+                loaded,
                 delisted_ids,
                 Some(manifest_id),
                 &status,
@@ -368,11 +425,37 @@ impl RecallRegistry {
         manifest_status: &str,
         manifest_sources: Vec<Value>,
     ) -> Result<Self, String> {
+        let mut loaded = Vec::with_capacity(paths.len());
+        for path in paths {
+            let bytes = fs::read(path)
+                .map_err(|e| format!("Failed to read registry at {:?}: {}", path, e))?;
+            loaded.push((path.clone(), bytes));
+        }
+        Self::load_records_from_bytes(
+            loaded,
+            delisted_ids,
+            manifest_id,
+            manifest_status,
+            manifest_sources,
+        )
+    }
+
+    fn load_records_from_bytes(
+        loaded: Vec<(PathBuf, Vec<u8>)>,
+        delisted_ids: &[String],
+        manifest_id: Option<String>,
+        manifest_status: &str,
+        manifest_sources: Vec<Value>,
+    ) -> Result<Self, String> {
         let mut records: Vec<RecallRecord> = Vec::new();
         let mut seen = HashSet::new();
         let mut last_synced_unix = 0;
-        for path in paths {
-            let raw = fs::read_to_string(path)
+        let mut first_path: Option<PathBuf> = None;
+        for (path, bytes) in loaded {
+            if first_path.is_none() {
+                first_path = Some(path.clone());
+            }
+            let raw = String::from_utf8(bytes)
                 .map_err(|e| format!("Failed to read registry at {:?}: {}", path, e))?;
             let parsed: Vec<RecallRecord> =
                 if path.extension().and_then(|ext| ext.to_str()) == Some("jsonl") {
@@ -387,7 +470,7 @@ impl RecallRegistry {
                     serde_json::from_str(&raw)
                         .map_err(|e| format!("Failed to parse recall registry JSON: {}", e))?
                 };
-            let synced = fs::metadata(path)
+            let synced = fs::metadata(&path)
                 .ok()
                 .and_then(|meta| meta.modified().ok())
                 .and_then(|modified| modified.duration_since(UNIX_EPOCH).ok())
@@ -409,12 +492,24 @@ impl RecallRegistry {
         // such placeholders as if they were real recalled products.
         records.retain(|record| !is_placeholder_product_name(&record.product_name));
         records.retain(|record| !delisted_ids.iter().any(|id| id == &record.id));
-        let source_path = paths
-            .first()
-            .cloned()
-            .unwrap_or_else(|| PathBuf::from("active_manifest.json"));
+        if manifest_id.is_some() {
+            if let Some(record) = records.iter().find(|record| record.provenance.is_none()) {
+                return Err(format!(
+                    "Active manifest record {} is missing provenance; rebuild the snapshot",
+                    record.id
+                ));
+            }
+        }
+        let search: Vec<SearchEntry> = records.iter().map(build_search_entry).collect();
+        let mut agencies: Vec<String> =
+            records.iter().map(|record| record.agency.clone()).collect();
+        agencies.sort();
+        agencies.dedup();
+        let source_path = first_path.unwrap_or_else(|| PathBuf::from("active_manifest.json"));
         Ok(Self {
             records,
+            search,
+            agencies,
             source_path,
             last_synced_unix,
             manifest_id,
@@ -446,18 +541,41 @@ impl RecallRegistry {
     }
 
     pub fn agencies(&self) -> Vec<String> {
-        let mut agencies: Vec<String> = self
-            .records
-            .iter()
-            .map(|record| record.agency.clone())
-            .collect();
-        agencies.sort();
-        agencies.dedup();
-        agencies
+        self.agencies.clone()
+    }
+
+    pub fn records(&self) -> &[RecallRecord] {
+        &self.records
     }
 
     pub fn all(&self) -> Vec<RecallRecord> {
         self.records.clone()
+    }
+
+    fn matches_filters(
+        &self,
+        index: usize,
+        agency_q: Option<&str>,
+        category_q: Option<&str>,
+        matcher: Option<&QueryMatcher>,
+    ) -> bool {
+        let entry = &self.search[index];
+        if let Some(a) = agency_q {
+            if !entry.agency_lower.contains(a) {
+                return false;
+            }
+        }
+        if let Some(c) = category_q {
+            if entry.category_lower != *c {
+                return false;
+            }
+        }
+        if let Some(matcher) = matcher {
+            if !matcher.matches(entry) {
+                return false;
+            }
+        }
+        true
     }
 
     pub fn filter(
@@ -472,31 +590,64 @@ impl RecallRegistry {
         let category_q = category
             .map(|s| s.trim().to_lowercase())
             .filter(|s| !s.is_empty());
-        let text_q = query
-            .map(|s| s.trim().to_lowercase())
-            .filter(|s| !s.is_empty());
+        let matcher = query
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .map(QueryMatcher::new);
         self.records
             .iter()
-            .filter(|rec| {
-                if let Some(ref a) = agency_q {
-                    if !rec.agency.to_lowercase().contains(a) {
-                        return false;
-                    }
-                }
-                if let Some(ref c) = category_q {
-                    if rec.category.to_lowercase() != *c {
-                        return false;
-                    }
-                }
-                if let Some(ref q) = text_q {
-                    if !record_matches_query(rec, q) {
-                        return false;
-                    }
-                }
-                true
+            .enumerate()
+            .filter(|(index, _)| {
+                self.matches_filters(
+                    *index,
+                    agency_q.as_deref(),
+                    category_q.as_deref(),
+                    matcher.as_ref(),
+                )
             })
-            .cloned()
+            .map(|(_, record)| record.clone())
             .collect()
+    }
+
+    /// Filter and paginate without cloning records outside the requested page.
+    pub fn filter_page(
+        &self,
+        agency: Option<&str>,
+        category: Option<&str>,
+        query: Option<&str>,
+        offset: usize,
+        limit: usize,
+    ) -> Vec<RecallRecord> {
+        let agency_q = agency
+            .map(|s| s.trim().to_lowercase())
+            .filter(|s| !s.is_empty());
+        let category_q = category
+            .map(|s| s.trim().to_lowercase())
+            .filter(|s| !s.is_empty());
+        let matcher = query
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .map(QueryMatcher::new);
+        let mut matched = 0usize;
+        let mut page = Vec::with_capacity(limit.min(200));
+        for (index, record) in self.records.iter().enumerate() {
+            if !self.matches_filters(
+                index,
+                agency_q.as_deref(),
+                category_q.as_deref(),
+                matcher.as_ref(),
+            ) {
+                continue;
+            }
+            if matched >= offset && page.len() < limit {
+                page.push(record.clone());
+                if page.len() == limit {
+                    break;
+                }
+            }
+            matched += 1;
+        }
+        page
     }
 }
 
@@ -584,7 +735,17 @@ mod tests {
             "recall_date": "2026-12-01",
             "official_source_url": "https://example.gov.my/notice",
             "plain_language_summary": {"en":"Test summary","my":"","ms":"","th":"","fil":""},
-            "reporting_steps": ["Stop using the product."]
+            "reporting_steps": ["Stop using the product."],
+            "provenance": {
+                "source_id": "malaysia_npra",
+                "snapshot_id": "snap-test",
+                "record_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "source_published_at": "2026-12-01T00:00:00Z",
+                "retrieved_at": "2026-12-07T02:00:00Z",
+                "parser_version": "malaysia-npra@1.0.0",
+                "normalization_version": "recall-schema@1.0.0",
+                "raw_retained": false
+            }
         })
     }
 

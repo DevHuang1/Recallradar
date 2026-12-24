@@ -7,13 +7,17 @@ previous interface is reused; the only carried asset is the logo.
 
 | Path | Role |
 |---|---|
-| `recall.html` + `js/app.js` | **App shell** — Scan (camera-first), Community, Profile. Tabs route by hash; scans save on-device. First run asks for privacy choices before any count is shared. |
+| `recall.html` + `js/app.js` (ES module) | **App shell** — Scan (camera-first), Community, Profile. Tabs route by hash; scans save on-device. First run asks for privacy choices before any count is shared. |
 | `css/app.css` | Shell layout (mobile tab bar / desktop rail), viewfinder, result and profile styles. |
 | `css/tokens.css` | The single source of truth: type scale, 4px space scale, radius roles, green ramp, semantic colours, motion, layout. |
 | `css/base.css` | Reset, typography defaults, focus, reduced motion. |
 | `css/components.css` | Buttons, fields, search, chips, verdict seal, lists, tabs/rail, sheet, feedback, page sketches, scroll motion. All interactive states defined. |
 | `js/motion.js` | Scroll motion: `[data-parallax]` drifts sketches, `[data-reveal]` enters/leaves cards. Skipped under reduced motion. |
 | `js/i18n.js` + `js/i18n-{ms,th,zh,fil}.js` | Language loader: English is the source-string fallback; the active locale dictionary loads on demand (`RRi18n.register`) and re-applies on arrival. Locale files are runtime-cached by the SW, not precached. |
+| `js/app-storage.mjs` | Frozen `localStorage` keys and shapes shared by the shell and lazy modules. Tested in `tests/app-modules.test.mjs`. |
+| `js/app-prefs.mjs` | Pure preference defaults, validation/normalization, load/save and category-label helpers. |
+| `js/app-format.mjs` | Pure `fmt()` template helper and freshness age/tier helpers (`fresh`/`aging`/`stale`/`demo`). |
+| `js/app-api.mjs` | `fetchWithTimeout` and runtime response validators for `/api/meta`, `/api/match`, `/api/passports`; `scripts/check-api-contract.mjs` checks the samples in `benchmarks/run.sh`. |
 | `suggest-model.mjs` | Pure adaptive-suggestion model imported on demand: recency-weighted For You ranking, typo-tolerant search suggestions, verdict-aware assistant prompt selection. Tested in `tests/suggest-model.test.mjs`. |
 | `js/tour.js` | First-visit spotlight tour for the secondary pages (`about`, `sources`, `passport`): per-page steps, Skip/Next, auto-advance on the highlighted control, Escape to close, remembered per page. The main `recall.html` tour lives in `app.js` and starts only after the privacy sheet closes. |
 | `js/app-{community,assistant,warning,demo}.js` | Lazy feature modules split out of `app.js`, loaded on first use (Community tab, assistant/warning buttons, demo profile) via `ensureModule()`; shared state/helpers pass through `window.RRappCtx`, exports register on `window.RRappModules`. |
@@ -38,6 +42,16 @@ previous interface is reused; the only carried asset is the logo.
   Shadows belong to sheets and popovers only.
 - All interactive elements define rest, hover, active, focus-visible,
   disabled. Reduced motion is honoured globally.
+
+## Offline tiers
+
+The service worker precaches only the boot shell and four pure app modules;
+lazy modules, locale dictionaries and secondary pages cache on demand.
+`/api/meta`, `/api/recalls` and `/api/community/trending` are network-first,
+while `/api/match` and `/api/passports` are online-only (a failed offline match
+is retried once on the `online` event). See
+[../docs/OFFLINE_TIERS.md](../docs/OFFLINE_TIERS.md) for the matrix and the
+stale-manifest badge behaviour.
 
 ## Data + privacy
 

@@ -5,19 +5,27 @@
   document.documentElement.classList.add("motion-on");
 
   /* Parallax: [data-parallax="0.18"] drifts against the scroll. */
-  const layers = [...document.querySelectorAll("[data-parallax]")];
+  const layers = [...document.querySelectorAll("[data-parallax]")].map((el) => ({
+    el,
+    speed: Number.parseFloat(el.dataset.parallax) || 0.15,
+  }));
   let ticking = false;
 
   const paint = () => {
     ticking = false;
     const vh = window.innerHeight;
+    const moves = [];
+    // Read every rect first, then write styles in one pass (no interleaved
+    // layout reads and writes).
     for (const layer of layers) {
-      const rect = layer.getBoundingClientRect();
+      const rect = layer.el.getBoundingClientRect();
       if (rect.bottom < -240 || rect.top > vh + 240) continue;
-      const speed = Number.parseFloat(layer.dataset.parallax) || 0.15;
       const center = rect.top + rect.height / 2 - vh / 2;
-      const shift = Math.max(-140, Math.min(140, -center * speed));
-      layer.style.setProperty("--parallax-y", `${shift.toFixed(1)}px`);
+      const shift = Math.max(-140, Math.min(140, -center * layer.speed));
+      moves.push([layer.el, shift]);
+    }
+    for (const [el, shift] of moves) {
+      el.style.setProperty("--parallax-y", `${shift.toFixed(1)}px`);
     }
   };
 
