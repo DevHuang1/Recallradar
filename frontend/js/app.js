@@ -2991,6 +2991,9 @@ import {
         fail("speech_error");
       };
       try {
+        if (index === 0) {
+          try { synth.resume(); } catch {}
+        }
         synth.speak(utterance);
       } catch {
         fail("speech_error");

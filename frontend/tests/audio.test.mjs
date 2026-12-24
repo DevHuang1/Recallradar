@@ -37,6 +37,10 @@ test("read-aloud primes voices, chunks long text, and cancels conditionally", ()
   assert.match(app, /async function ensureVoices\(\)/);
   assert.match(app, /const chunks = chunkSpeech\(spoken\);/);
   assert.match(app, /synth\.speaking \|\| synth\.pending \|\| synth\.paused/);
+  assert.match(app, /synth\.resume\(\)/);
+  const about = readFileSync(new URL("../js/about-page.js", import.meta.url), "utf8");
+  assert.match(about, /voiceschanged", rememberVoices/);
+  assert.match(about, /listen\.failed/);
   assert.match(app, /let speechStartTimer = null;/);
   assert.match(app, /function stopListening\(\)/);
   assert.match(app, /recognition\.onend = finish;/);

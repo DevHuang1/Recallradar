@@ -42,14 +42,17 @@
     } else {
       const synth = window.speechSynthesis;
       let pageSpeechToken = 0;
+      let idleLabel = listenBtn.textContent.trim();
       const currentVoices = () => {
         try { return synth.getVoices?.() || []; } catch { return []; }
       };
       // Warm the voice list early: mobile engines often return [] at first
-      // and only populate after voiceschanged.
+      // and only populate after voiceschanged. Cache passively from boot so
+      // a later tap can speak synchronously (iOS drops async-delayed speech).
+      const rememberVoices = () => currentVoices();
       currentVoices();
-      const primeVoices = () => currentVoices();
-      document.addEventListener("pointerdown", primeVoices, { once: true });
+      try { synth.addEventListener?.("voiceschanged", rememberVoices); } catch {}
+      document.addEventListener("pointerdown", rememberVoices, { once: true });
       const waitForVoices = async () => {
         let voices = currentVoices();
         if (voices.length) return voices;
@@ -102,32 +105,67 @@
         if (current) chunks.push(current);
         return chunks;
       };
-      listenBtn.addEventListener("click", async () => {
-        if (synth.speaking || synth.paused || synth.pending) {
-          pageSpeechToken += 1;
-          try { synth.cancel(); } catch {}
-          return;
-        }
-        const main = document.querySelector("main.doc");
-        const text = String((main || document.body).innerText || "").replace(/\s+/g, " ").trim();
-        if (!text) return;
-        const token = ++pageSpeechToken;
-        const voices = await waitForVoices();
-        if (token !== pageSpeechToken) return;
-        const tag = prefs.lang === "ms" ? "ms-MY" : prefs.lang === "zh" ? "zh-CN" : prefs.lang === "fil" ? "fil-PH" : "en-SG";
+      const pageT = (key, fallback) => window.RRi18n?.t(key, fallback) ?? fallback;
+      const restoreButton = (label = idleLabel) => { listenBtn.textContent = label; };
+      const speakChunks = (chunks, tag, token, voices) => {
         const voice = pickVoice(voices);
-        const chunks = chunkText(text);
+        const fail = () => {
+          if (token !== pageSpeechToken) return;
+          pageSpeechToken += 1;
+          if (synth.speaking || synth.paused || synth.pending) {
+            try { synth.cancel(); } catch {}
+          }
+          restoreButton(pageT("listen.failed", "Could not read this aloud. Try again."));
+          setTimeout(() => restoreButton(), 3000);
+        };
         const speakNext = (index) => {
-          if (token !== pageSpeechToken || index >= chunks.length) return;
+          if (token !== pageSpeechToken) return;
+          if (index >= chunks.length) { restoreButton(); return; }
           const utterance = new SpeechSynthesisUtterance(chunks[index]);
           utterance.lang = tag;
           utterance.rate = prefs.speechRate === "slow" ? 0.8 : 1;
           if (voice) utterance.voice = voice;
+          utterance.onstart = () => {
+            if (token === pageSpeechToken && index === 0) restoreButton(pageT("listen.stop", "Stop"));
+          };
           utterance.onend = () => speakNext(index + 1);
-          utterance.onerror = () => {};
-          try { synth.speak(utterance); } catch {}
+          utterance.onerror = (event) => {
+            if (event?.error === "interrupted" || event?.error === "canceled") return;
+            fail();
+          };
+          try {
+            // iOS Safari often starts paused; resume() before speak() is the
+            // standard workaround and is harmless elsewhere.
+            try { synth.resume(); } catch {}
+            synth.speak(utterance);
+          } catch { fail(); }
         };
         speakNext(0);
+      };
+      listenBtn.addEventListener("click", () => {
+        if (synth.speaking || synth.paused || synth.pending) {
+          pageSpeechToken += 1;
+          try { synth.cancel(); } catch {}
+          restoreButton();
+          return;
+        }
+        idleLabel = listenBtn.textContent.trim();
+        const main = document.querySelector("main.doc");
+        const text = String((main || document.body).innerText || "").replace(/\s+/g, " ").trim();
+        if (!text) return;
+        const token = ++pageSpeechToken;
+        const tag = prefs.lang === "ms" ? "ms-MY" : prefs.lang === "zh" ? "zh-CN" : prefs.lang === "fil" ? "fil-PH" : "en-SG";
+        const chunks = chunkText(text);
+        const cached = currentVoices();
+        if (cached.length) {
+          // Speak synchronously inside the tap when voices are ready; some
+          // mobile engines drop speech started after an async delay.
+          speakChunks(chunks, tag, token, cached);
+        } else {
+          waitForVoices().then((voices) => {
+            if (token === pageSpeechToken) speakChunks(chunks, tag, token, voices);
+          });
+        }
       });
     }
   }
