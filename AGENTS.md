@@ -10,9 +10,11 @@ A public-good civic suite for ASEAN, submitted to the **UNDP & Tencent Youth
 AI4SDGs Impact Challenge** (deadline 31 Dec 2026). Three active deployables, one
 repo:
 
-- `frontend/` — zero-build static PWA served by the Rust server. Three citizen
-  apps (RecallRadar, Heat & haze, Food prices & floods) plus Source Health,
-  Evidence Passport and the ops console.
+- `frontend/` — zero-build static PWA served by the Rust server. Ships the
+  clean-room RecallRadar UI (Scan, Community, Profile) plus About, Source
+  Health and Evidence Passport. The earlier Heat & haze, Food prices & floods,
+  Impact and ops console pages were archived and are not served; their backend
+  endpoints remain.
 - `src/` — Rust + Axum JSON API, static host, A2UI v0.8 server, deterministic
   matching, passports, corrections, bots.
 - `scrapers/` + `scripts/` — Python ingestion, immutable snapshots, manifests,
@@ -48,7 +50,7 @@ snapshot, a parser version and a manifest hash — and must still work offline.
 7. Never invent a recall, hazard, dosage or health instruction. Restate what a
    regulator published, with its URL.
 8. All external URLs go through `safeExternalUrl()`. All interpolated HTML goes
-   through `escapeHtml()`. `a2ui.js` must never use `innerHTML`.
+   through `escapeHtml()`; never inject untrusted HTML with `innerHTML`.
 9. Do not add third-party analytics, trackers or CDNs. The privacy claim is
    load-bearing.
 
@@ -76,9 +78,9 @@ snapshot, a parser version and a manifest hash — and must still work offline.
 
 ```bash
 cp .env.example .env      # optional: GROQ_API_KEY enables OCR, chat, summaries
-cargo test --locked       # 24 Rust tests, no network or keys
+cargo test --locked       # 91 Rust tests, no network or keys
 cargo run                 # http://localhost:8080
-                          # ops console: /admin.html (ADMIN_TOKEN, dev default)
+                          # admin API: /api/admin/* with X-Admin-Token (no web ops console)
 ```
 
 Python tooling (CI uses 3.12; `benchmarks/run.sh` prefers `.venv/bin/python`):
@@ -86,7 +88,7 @@ Python tooling (CI uses 3.12; `benchmarks/run.sh` prefers `.venv/bin/python`):
 ```bash
 python3 -m venv .venv && .venv/bin/pip install jsonschema
 ./benchmarks/run.sh                       # offline contract + snapshot + replay gate
-node --test frontend/tests/heat.test.mjs  # heat/haze model
+node --test frontend/tests/*.test.mjs     # pure frontend models + i18n
 ```
 
 ## 4. Repo map
@@ -101,10 +103,13 @@ node --test frontend/tests/heat.test.mjs  # heat/haze model
 | `src/passport.rs` | manifest-bound Evidence Passport, deterministic codes |
 | `src/corrections.rs`, `src/publish.rs` | proposal policy; new snapshot + manifest |
 | `src/sources.rs`, `src/bots.rs` | source-health classification; LINE/Viber |
-| `frontend/app.js` | citizen app (large, single file — see gaps) |
-| `frontend/heat/`, `frontend/monitor/` | standalone calculators/monitors |
-| `frontend/sw.js` | offline shell, `CACHE_NAME`, `CORE_ASSETS` |
-| `frontend/admin.*` | ops console, `x-admin-token`, network-only |
+| `frontend/js/app.js` | RecallRadar app shell (large, single file — see gaps) |
+| `frontend/js/app-*.js` | lazy modules: community, assistant, warning, demo |
+| `frontend/js/i18n*.js` | locale dictionaries (`en` source, `ms`, `zh`, `fil`; `th` dormant) |
+| `frontend/sources/`, `frontend/passport.html`, `frontend/about.html` | Source health, Evidence Passport, About |
+| `frontend/heat/heat-model.mjs`, `frontend/*.mjs` | pure logic modules kept for tests/benchmarks |
+| `frontend/sw.js` | offline shell, `CACHE`, `ASSETS` |
+| `src/main.rs` `/api/admin/*` | admin API, `X-Admin-Token`, network-only (no UI console shipped) |
 | `scrapers/` | per-agency fetch/parse, `sync_status.json` |
 | `scripts/snapshot.py` | build/verify immutable snapshots and manifests |
 | `scripts/audit_bundle.py`, `scripts/replay.py` | offline export and replay |
@@ -121,9 +126,9 @@ node --test frontend/tests/heat.test.mjs  # heat/haze model
 | `schemas/**`, `benchmarks/**`, fixtures | `./benchmarks/run.sh` |
 | snapshot / publish / passport flow | `python3 scripts/snapshot.py build … --activate` then `verify`, plus `scripts/test_audit_bundle_flow.py` (needs `cargo build` first) |
 | `scrapers/**` | `.venv/bin/python -m unittest discover -s scrapers -p "test_*.py"` and `python3 scrapers/sync_recalls.py --dry-run --verbose` |
-| `frontend/**/*.js` (citizen flows) | no automated coverage for `app.js`: run the server and smoke-test `/`, `/recall.html`, `/heat/`, `/monitor/`, `/sources`, `/p/:code` |
-| `frontend/heat/*`, `frontend/escalation*`, `frontend/translation-status.mjs` | `node --test frontend/tests/heat.test.mjs frontend/tests/escalation.test.mjs frontend/tests/translation-status.test.mjs frontend/tests/heat-official-links.test.mjs` |
-| `frontend/sw.js` or shell assets | bump `CACHE_NAME` monotonically, update `CORE_ASSETS`, hard-reload test |
+| `frontend/**/*.js` (citizen flows) | no automated coverage for `app.js`: run the server and smoke-test `/`, `/recall.html`, `/sources`, `/about.html`, `/p/:code` |
+| `frontend/**/*.mjs`, `frontend/tests/**` | `node --test frontend/tests/*.test.mjs` |
+| `frontend/sw.js` or shell assets | bump `CACHE` monotonically, update `ASSETS`, hard-reload test |
 | `frontend/*.html` | check metadata, relative links, and a mobile-width render |
 | `docs/**`, `README.md` | relative links only; no absolute local paths |
 
@@ -138,9 +143,8 @@ CI runs four jobs: `rust`, `contracts-and-benchmarks`, `offline-demo`,
 - **Python** — stdlib first; `jsonschema` is only needed by
   `benchmarks/validate.py`. argparse CLIs exit non-zero on failure. Write
   canonical JSON with sorted keys — snapshot IDs depend on byte-exact output.
-- **Frontend** — `frontend/README.md` is the file-by-file contract. The
-  zero-build target design is `docs/designs/frontend-modernization.md`; prefer
-  canonical asset URLs and `CACHE_NAME` bumps over `?v=` drift.
+- **Frontend** — `frontend/README.md` is the file-by-file contract for the
+  clean-room build; prefer canonical asset URLs and `CACHE` bumps over `?v=` drift.
 - **Data** — `schemas/` are contracts. Schema, fixtures, validator and docs move
   together.
 - **Docs** — `docs/ARCHITECTURE.md` explains boundaries. Keep the README endpoint
@@ -157,9 +161,10 @@ CI runs four jobs: `rust`, `contracts-and-benchmarks`, `offline-demo`,
   no new runtime dependencies; defer non-critical work.
 - **Accessible by default.** Large text, dark mode, screen readers, focus
   management, no colour-only signals.
-- **English, Malay and Mandarin interface, English fallback.** `ms` and `zh`
-  are the active web UI dictionaries (`th` stays in code, dormant). Record
-  summaries may carry Burmese and Thai. Never ship a missing key without a fallback.
+- **English, Malay, Mandarin and Tagalog interface, English fallback.** `en` is
+  the source dictionary; `ms`, `zh` and `fil` are active (`th` stays in code,
+  dormant). Record summaries may carry Burmese and Thai. Never ship a missing
+  key without a fallback.
 - **Plain language.** Short sentences, no jargon, no hedging that hides a hazard.
 - **Shareable.** Any page a user forwards should stand alone and preview
   correctly — the forward is the distribution channel.
@@ -167,15 +172,18 @@ CI runs four jobs: `rust`, `contracts-and-benchmarks`, `offline-demo`,
 ## 8. Known gaps (Dec 2026)
 
 - Mobile apps (iPhone, Android, iOS) are out of scope for now; `mobile/` is an inactive prototype.
-- `frontend/app.js` is a single ~95 KB file with no automated coverage.
-- `?v=` cache-busting strings drift between `recall.html` and `sw.js`.
-- `frontend/heat/` is plain-language English; translation review is pending.
+- `frontend/js/app.js` is a single ~144 KB file with no automated coverage.
+- Field piloting is deferred; no field results are claimed.
+- Legacy Heat & haze, Food prices & floods, Impact and ops console pages are
+  archived (local only) and not served; only RecallRadar ships in `frontend/`.
+- Recall source snapshots are retained-snapshot mode for some agencies while
+  live scraping is disabled by source policy; freshness status reflects age.
 
 ## 9. Where to read more
 
 - `docs/ARCHITECTURE.md` — containers, boundaries, request flow.
 - `docs/CORRECTIONS.md`, `docs/REPLAY.md` — correction and replay scope.
 - `docs/sources/SOURCE_REGISTRY_AND_SNAPSHOTS_SPEC.md` — provenance spec.
-- `frontend/README.md`, `frontend/monitor/README.md` — frontend contracts.
+- `frontend/README.md` — clean-room frontend contract.
 - `submission/README.md` — reviewer walkthrough and evidence.
 - `DEPLOY.md` — shared VPS, Docker, reverse proxy.

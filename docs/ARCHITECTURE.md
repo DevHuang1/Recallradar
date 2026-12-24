@@ -1,7 +1,7 @@
 # System Architecture — ASEAN Public Tools
 
 **Status:** Working architecture with implemented manifest verification, provenance scaffolding, Evidence Passport, source-health API, append-only audit events, regulator sign-offs, and offline recorded-decision replay.
-**Scope:** RecallRadar, Heat & haze, Food prices & floods, the shared A2UI server, and the provenance layer they rely on.
+**Scope:** the shipped RecallRadar web PWA, shared A2UI/assistant server, backend market-query and admin APIs, and the provenance layer they rely on. The earlier Heat & haze, Food prices & floods, Impact and ops console web pages were archived with the clean-room frontend rebuild and are not served; pure logic modules retained for tests live under `frontend/heat/` and `frontend/*.mjs`.
 
 ## 1. What the system must do
 
@@ -29,16 +29,16 @@ Regulators and statistical agencies are upstream **sources**, not runtime depend
 
 | Container | Responsibility | Current implementation |
 |---|---|---|
-| Web PWA | Citizen flows, offline cabinet, evidence drawer | `frontend/` (vanilla JS, service worker) |
-| Heat & haze guide | Offline heat-index/PM2.5 screening and profile action cards | `frontend/heat/` |
-| Escalation tracker | Local-only next-action state machine and on-device history | `frontend/escalation-model.mjs`, `frontend/escalation.js` |
+| Web PWA | RecallRadar flows: Scan, Community, Profile, About, Source health, Evidence Passport | `frontend/` clean-room vanilla JS + `sw.js` |
+| Heat & haze logic | Pure heat-index/PM2.5 model retained for tests/benchmarks; no shipped page | `frontend/heat/heat-model.mjs` |
+| Escalation logic | Pure local next-action state model retained for tests; not wired into the current UI | `frontend/escalation-model.mjs` |
 | API server | Matching, price queries, A2UI chat, claims, admin | Rust + Axum (`src/`) |
 | Source adapters | Fetch, parse and normalize agency data | Python (`scrapers/`) |
 | Snapshot builder | Immutable snapshots, manifests, activation | Python (`scripts/snapshot.py`) |
 | Audit bundle | Offline export, cabinet metadata, and hash verification | Python (`scripts/audit_bundle.py`) |
 | Replay CLI | Recorded-decision verification from a bundle | Python (`scripts/replay.py`) |
 | Benchmark harness | Contract and metric verification, offline | Python (`benchmarks/`) |
-| Ops console | Record review, delist, sync status, sign-offs, citizen reports | `frontend/admin.html` |
+| Admin API | Record review, delist, sync status, sign-offs, citizen reports, moderation | `src/main.rs` `/api/admin/*` with `X-Admin-Token` (no web console page shipped) |
 | Source health | Public observatory generated from registry, manifest, sync status | `GET /api/sources`, `frontend/sources/` |
 | Evidence Passport | Immutable, manifest-bound public proof of one answer | `POST /api/passports`, `/p/:code` |
 | Correction workflow | Versioned regulator proposals; approved proposals can publish a new immutable snapshot and manifest | `src/corrections.rs`, `src/publish.rs`, `docs/CORRECTIONS.md` |
@@ -175,10 +175,8 @@ detected
   -> resolved
 ```
 
-The tracker records on-device history and never sends the checklist to an agency. Sharing a family
-warning, opening triage, or submitting a record report advances the state where applicable. The
-policy is pure and tested in `frontend/escalation-model.mjs`; storage lives in
-`frontend/escalation.js`.
+The policy is pure and tested in `frontend/escalation-model.mjs`; it is retained
+as a model module and is not currently wired into the shipped RecallRadar UI.
 
 ## 7. Request flow — price and flood question
 
@@ -288,7 +286,7 @@ Docker container: recallradar-asean (Rust binary)
 9. Sign-off JSON and the audit JSONL are separate files. If the audit append fails after the sign-off file is saved, the request returns an error but a sign-off record may already exist without its audit event. A single transaction log or database would close this gap.
 10. Runtime paths (`data/`, `sources/`, `frontend/`) are resolved relative to the process working directory. Run the binary from the repository root or the container `WORKDIR` (`/app`).
 11. The snapshot builder currently emits `status: "ok"` manifests; multi-source partial/failed source aggregation and retained-stale status are not yet implemented.
-12. The Heat & haze module is plain-language English; translation review for `fil`, `my`, `ms`, and `th` is deferred for now. It is a screening guide, not a national AQI/PSI or official warning.
+12. The legacy Heat & haze UI is archived; only its pure model remains in `frontend/heat/heat-model.mjs` for tests/benchmarks. It was a screening guide, never a national AQI/PSI or official warning.
 
 ## 14. Integration roadmap
 
@@ -305,4 +303,4 @@ Docker container: recallradar-asean (Rust binary)
 - `docs/pilot/PARTNER_KIT.md` and `RESULTS_TEMPLATE.md` — consent script, task cards, denominators, failure cases.
 - `docs/model-cards/` — OCR, text extraction, market planner, and explanation boundaries.
 - `docs/data-cards/` — recall sources, PriceCatcher/ADINet, and World Bank RTFP coverage and limitations.
-- `frontend/heat/README.md` — heat-index/PM2.5 method, sources, and non-claims.
+- `frontend/README.md` — clean-room frontend file contract, privacy and demo profile.

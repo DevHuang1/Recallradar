@@ -1,14 +1,54 @@
 # ASEAN public tools
 
-The web entry point opens **RecallRadar** directly (`GET /` redirects to `/recall.html`) for product checks. **Heat & haze** (`/heat/`, offline heat-index/PM2.5 screening and profile-aware action cards) and **Food prices & floods** (`/monitor/`, two documented October 2025 events, four markets in Kedah and 239 observed prices, plus the Myanmar panel for a 24-month snapshot of modeled monthly estimates) remain in the codebase and reachable by direct URL, but are dormant: they are no longer linked from the main views. The remaining five country entries link to World Bank price estimates. Malaysia has the first matched event comparison.
+**RecallRadar** is a low-bandwidth, zero-login web PWA for checking products
+against official recall notices from **Malaysia NPRA**, **Philippines FDA** and
+**Singapore HSA**. It uses optional AI only for label-field extraction,
+forwarded-claim parsing and plain-language helper answers; matching against the
+official registry is deterministic and every answer can show its source,
+snapshot and manifest.
 
-In the Rust web app, **Ask AI** maps a market question to a supported event, staple, market pair and metric. The chart and answer use the same recorded observations. Configure the server-side `GROQ_API_KEY` for the live AI demo. Offline users can operate the filters directly.
+The shipped frontend (`frontend/`) is the clean-room RecallRadar UI: **Scan**,
+**Community** and **Profile**, plus the About, Source health and Evidence
+Passport pages. The earlier Heat & haze, Food prices & floods, Impact and ops
+console pages were archived when the frontend was rebuilt and are **not served**
+(`/heat/`, `/monitor/`, `/impact.html`, `/admin.html` return 404). The backend
+still exposes the market-query and `/api/admin/*` endpoints; only the RecallRadar
+web UI is part of the current deployment.
 
-For the reviewer walkthrough and evidence, see [the submission brief](submission/README.md). An offline-friendly [Impact, evidence & safeguards page](frontend/impact.html) makes the theory of change, evidence limits, responsible-AI controls, pilot metrics, and scale pathway visible. For a shared server, use [the VPS deployment guide](DEPLOY.md).
+Built for the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (deadline
+31 December 2026). For the reviewer walkthrough and evidence, see
+[the submission brief](submission/README.md). For a shared server, use
+[the VPS deployment guide](DEPLOY.md).
 
-### Auditability layer
+## Quickstart — Rust backend + web PWA
 
-Official records now resolve through a reviewed source registry and immutable snapshots, so every answer can name its source, parser version and manifest. The Rust server verifies every file hash in `data/live/active_manifest.json` before using it; a missing or tampered snapshot refuses to load instead of silently serving stale bytes.
+```bash
+cp .env.example .env      # optional: GROQ_API_KEY enables OCR, chat, summaries
+cargo test --locked       # 91 Rust tests, no network or keys
+cargo run                 # http://localhost:8080
+```
+
+`DATA_MODE=demo` (the default) serves the six seeded records in
+`data/asean_recalls.json` with no network or keys. A verified active manifest
+(`data/live/active_manifest.json`) takes precedence over both demo and live
+loose files.
+
+### Tests and gates
+
+```bash
+cargo test --locked
+./benchmarks/run.sh
+node --test frontend/tests/*.test.mjs
+python3 -m unittest discover -s scrapers -p "test_*.py"
+```
+
+## Auditability layer
+
+Official records resolve through a reviewed source registry and immutable
+snapshots, so every answer can name its source, parser version and manifest.
+The Rust server verifies every file hash in `data/live/active_manifest.json`
+before using it; a missing or tampered snapshot refuses to load instead of
+silently serving stale bytes.
 
 ```bash
 # Build an immutable snapshot and activate it
@@ -26,108 +66,104 @@ python3 scripts/replay.py \
   --bundle fixtures/replay/bundle \
   --input fixtures/replay/sample-label.json \
   --expected fixtures/replay/sample-expected.json
-
-# Run the public benchmark suite (no network, no keys)
-./benchmarks/run.sh
 ```
-
-The builder maps each recall record to its reviewed source by country code, so a mixed demo file produces a multi-source manifest with per-record provenance rather than stamping every row as one agency.
-
-Regulator correction proposals are versioned and audit-logged. An **approved** proposal can be published with `POST /api/admin/corrections/:id/publish` after an explicit official-source confirmation. Publication creates a new immutable snapshot and manifest with parent lineage, keeps the previous snapshot and passports replayable, and reloads the active registry. It never overwrites the old record in place. Agency and country changes are rejected at publication because they require a new source adapter and snapshot.
 
 - Registry: [`sources/registry.json`](sources/registry.json)
 - Contracts: [`schemas/`](schemas)
 - Implementation spec: [`docs/sources/SOURCE_REGISTRY_AND_SNAPSHOTS_SPEC.md`](docs/sources/SOURCE_REGISTRY_AND_SNAPSHOTS_SPEC.md)
 - System architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - CI gate: [`.github/workflows/auditability.yml`](.github/workflows/auditability.yml)
-- Public source health: `/sources` (`GET /api/sources`)
+- Source health: `/sources` (`GET /api/sources`)
 - Evidence Passport: `/p/:code` (`POST /api/passports`, `GET /api/passports/:code`)
 - Offline cabinet: `python3 scripts/audit_bundle.py export --root . --out /tmp/asean-bundle`, then `sh /tmp/asean-bundle/verify.sh`
 - Correction workflow scope: [`docs/CORRECTIONS.md`](docs/CORRECTIONS.md)
 - Replay scope: [`docs/REPLAY.md`](docs/REPLAY.md)
 - Evidence index: [`docs/EVIDENCE_INDEX.md`](docs/EVIDENCE_INDEX.md)
-- Pilot protocol: [`docs/pilot/PROTOCOL.md`](docs/pilot/PROTOCOL.md)
+- Pilot protocol (deferred): [`docs/pilot/PROTOCOL.md`](docs/pilot/PROTOCOL.md)
 - Model and data cards: [`docs/model-cards/`](docs/model-cards/), [`docs/data-cards/`](docs/data-cards/)
 - Provider-path evaluation: [`docs/evidence/provider-evaluation-2026-12-08.md`](docs/evidence/provider-evaluation-2026-12-08.md)
 
-### Heat & haze
+Regulator correction proposals are versioned and audit-logged. An **approved**
+proposal can be published with `POST /api/admin/corrections/:id/publish` after
+an explicit official-source confirmation. Publication creates a new immutable
+snapshot and manifest with parent lineage, keeps the previous snapshot and
+passports replayable, and reloads the active registry. It never overwrites the
+old record in place. Agency and country changes are rejected at publication
+because they require a new source adapter and snapshot.
 
-`/heat/` is an offline screening tool for heat stress and fine-particle pollution. It estimates heat index from temperature and humidity, screens PM2.5 against WHO 24-hour guideline bands, and generates profile-aware action cards for general adults, children, older adults, pregnant people, and outdoor workers.
+## RecallRadar features (current UI)
 
-- It does **not** forecast weather, read a live AQI/PSI, diagnose illness, or replace official warnings.
-- National agencies may use different thresholds; the page links to ASMC, WHO, METMalaysia, and Malaysia DOE.
-- Translation review for the module is pending; the current screen is plain-language English.
-- Pure calculations live in `frontend/heat/heat-model.mjs` and are tested with:
+- **Camera-first scan**: on-device photo quality gate before OCR, extracted
+  fields shown for review, manual entry fallback, deterministic match with
+  matched-field evidence and confidence.
+- **Forwarded-message / screenshot checker**: classifies a pasted or uploaded
+  warning as matching, partial, unverified or not a recall claim, with a
+  ready-to-forward correction.
+- **Community**: consented anonymous scan and alert counters, trending products
+  and suspected-counterfeit flags with vote counts and official-list status.
+- **On-device history and alerts**: saved scans, alert shares, chat memory and
+  privacy choices stay in `localStorage`; clear-all removes them. No accounts,
+  no device ID and no server-side user profile.
+- **Languages**: English, Malay, Mandarin and Tagalog dictionaries with English
+  fallback; `th` remains dormant in code. Recall summaries carry translation
+  provenance labels.
+- **Evidence Passport and Source health** pages show provenance, sync state and
+  coverage limitations.
+- **Demo profile**: Settings → Demo profile loads real official records with
+  sample local state; it only writes `localStorage` and does not post counts.
 
-```bash
-node --test frontend/tests/heat.test.mjs
-```
+Optional AI (`GROQ_API_KEY`) proposes label fields or routes a chat question.
+Without a key the deterministic form, router and offline cache still work.
+`src/groq.rs` may propose fields; `src/matcher.rs` and `src/registry.rs` decide.
 
-### Myanmar price snapshot
+## Data freshness and readiness
 
-`frontend/monitor/myanmar.json` is a compact 24-month snapshot (301 markets in the source, 205 with estimates, six staples) generated from the World Bank Microdata Library's open `MMR_2021_RTFP_v02_M` release. Rebuild it with:
+- `DATA_MODE=demo` (default) falls back to `data/asean_recalls.json` when no
+  active manifest exists. In either mode, a valid
+  `data/live/active_manifest.json` takes precedence and its snapshot is
+  hash-verified before use. A malformed or tampered active manifest stops
+  startup instead of silently falling back.
+- `GET /api/meta` returns the active record count, manifest ID/status, source
+  label, agencies and manifest-aware per-agency coverage (record count, status,
+  last sync time, source URL, errors).
+- `GET /api/sources` returns the detailed source-health view with freshness
+  age, SLA, snapshot, parser version, errors and limitations.
+- `GET /api/readiness` is a deployment preflight signal. In live mode it passes
+  when a verified active manifest **or** `data/live_recalls.json` is loaded with
+  records, a usable `ADMIN_TOKEN` is set, and either the scraper
+  `data/sync_status.json` is healthy or no sync file exists and a verified
+  manifest supplies the source state. A present-but-unhealthy sync file still
+  blocks with HTTP 503. Demo mode returns `bounded_demo` with HTTP 200.
+- Sources marked `enabled: false` for live scraping still report their retained
+  manifest snapshot (records, retrieval time, freshness status) instead of
+  `not_configured`; policy notes appear as the source limitation, not as an
+  ingestion error.
+- `GET /api/recalls` is paginated: default limit 50, maximum 200, with optional
+  `offset`, `agency`, `category` and `q` filters.
+- Delists live in `data/admin_state.json`; passports in `data/passports.json`;
+  citizen reports in `data/record_reports.json`; reloads and delists leave
+  registry files intact.
+- Citizen reports and community flags validate against the active in-memory
+  registry, so they work in manifest-only deployments.
 
-```bash
-python3 scripts/build_myanmar_snapshot.py
-```
+## Installable offline PWA
 
-The script downloads the latest open bulk file, or accepts `--csv` for a local extract. Metadata and DDI documentation are in `data/myanmar/`. These are modeled monthly estimates, not observed retail quotes.
+`frontend/sw.js` precaches the app shell and caches `/api/meta` and
+`/api/recalls` network-first, with a cached shell fallback for offline
+navigation. Local icons live in `frontend/icons/` and are referenced by
+`frontend/manifest.json` (192, 512, maskable, Apple touch, favicon).
+`/api/admin/*` is always network-only and is never written to the cache. Bump
+`CACHE` in `frontend/sw.js` when shell assets or locale dictionaries change.
 
-### RecallRadar
+## Live data ingestion
 
-Lightweight, memory-safe **Rust** backend + minimalist, all-ages **Web PWA** (`frontend/`), powered by a shared **[A2UI v0.8](https://github.com/google/A2UI/blob/main/specification/v0_8/docs/a2ui_protocol.md)** declarative server.
-
-Built for the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (Deadline: December 31, 2026).
-
-**Scope note:** iPhone, Android and iOS apps are out of scope for now. `mobile/` is retained as an inactive Expo prototype and is not part of the current submission or roadmap.
-
-## Citizen-First Features (Built for Real ASEAN Needs)
-
-1. **Cross-Border Migrant Mode**: Scan a label and check Malaysia NPRA, Philippines FDA, and Singapore HSA at once — with an English, Malay and Mandarin web interface, voice input and read-aloud, and recall summaries that fall back to English when a reviewed translation is unavailable.
-2. **1-Tap "Warn My Family" Card**: Generates a verified, rumor-proof alert (product, batch, hazard, official FDA link) ready to share straight to Viber, WhatsApp, Messenger, or Line.
-3. **"Already Used It?" 2-Tap Guided A2UI Triage**: Interactive A2UI decision flow (`triage_used` vs. `triage_unused`) giving hazard-specific health steps (e.g., steroid tapering warnings for undeclared Dexamethasone, infant Cronobacter red flags) or safe disposal & FDA reporting steps.
-4. **Offline-First "Home Cabinet" Watchlist**: Caches the official recall list locally (`sw.js` + `localStorage`) with zero login so families can re-check household items in low-signal areas.
-5. **Voice-In + Visual-Card A2UI**: Zero-typing category buttons and browser voice input (`SpeechRecognition`) plus `A+` larger-text and `Light / Dark` toggles for elderly and low-literacy users.
-6. **Grounded Ask Helper Chat**: Free-form questions get plain-language answers from `GROQ_MODEL`, but only with the synced official recall list as context. The deterministic router handles product checks, triage, and category menus, so the app still works with no API key.
-7. **Laptop-Ready Layout**: The PWA uses a responsive wide dashboard on laptops/tablets while keeping the one-thumb, phone-first layout on small screens.
-8. **Forwarded-Message / Screenshot Checker**: Paste a Viber or WhatsApp warning, or upload a screenshot. The claim is checked against the loaded registry and classified as matching, partial, unverified, or not a recall claim — with a ready-to-forward correction.
-9. **Watchlist Alert Inbox**: Saved Cabinet items can be checked manually or automatically every 10 minutes while the app is open and online. New matches are saved locally and may trigger browser notifications when permission is granted.
-10. **Match Explainability + OCR Review**: Results show the exact registration, name, and batch fields used for the match, with confidence percentages. Users can edit fields and re-check a label in seconds.
-11. **Household Profiles + Voice-First Reading**: Choose a general, child, pregnancy, or older-adult profile for extra triage guidance. Auto-read, adjustable speech speed, and hold-to-talk make the app usable for low-literacy and elderly users.
-12. **Ops Console + Bot Adapters**: `/admin.html` reviews records, delists entries, reloads the registry, inspects per-agency sync status, and triages citizen reports about record quality. Optional LINE and Viber webhooks expose checks and family warnings inside messaging apps.
-13. **Privacy-Preserving Impact Dashboard**: Local counts of checks, recalls caught, family warnings, checked messages, alerts, and offline checks — nothing leaves the device.
-14. **Source Coverage View**: Shows the record count, sync state, last successful update, available source link, and reported errors for each supported agency.
-15. **Record Issue Reports**: People can flag a broken source, mismatch, or missing detail from recall results. Reports are stored on the server for review and do not ask for contact or health information.
-16. **Heat & Haze Screening**: The `/heat/` module estimates heat index, screens PM2.5 against WHO guideline bands, and generates action cards for children, older adults, pregnant people, and outdoor workers without sending location or health data.
-17. **Local Escalation Tracker**: For a matched recall, a small on-device state machine records `detected → acknowledged → action started → family notified/report submitted → resolved`, with history and no agency submission.
-18. **Translation Provenance**: Recall summaries carry optional per-language metadata (`official`, `human_reviewed`, `machine_translated`, `fallback`, `not_available`) and the UI labels unreviewed or missing translations instead of presenting them as official.
-
-## Quickstart — Rust backend + Web PWA
-
-```bash
-cp .env.example .env
-# Optional: add GROQ_API_KEY in .env for live photo OCR, grounded helper chat, and plain-language summaries
-cargo test
-cargo run
-```
-
-Open `http://localhost:8080` in your browser.
-
-### Data freshness
-- `DATA_MODE=demo` (default) falls back to `data/asean_recalls.json` when no active manifest exists. `DATA_MODE=live` falls back to `data/live_recalls.json`. In either mode, a valid `data/live/active_manifest.json` takes precedence and its referenced snapshot is hash-verified before use. A malformed or tampered active manifest stops startup instead of silently falling back.
-- `DATA_SOURCE_LABEL` controls the trust label.
-- `GET /api/meta` returns the active record count, manifest ID/status, registry file update time, source label, agencies, and per-agency coverage metadata. Per-agency successful update times and errors are read from `data/sync_status.json` when supplied.
-- `GET /api/sources` returns the public source-health view generated from the source registry, active manifest, and sync status.
-- Delists are stored in `data/admin_state.json`. Reloads and delists leave the registry files intact.
-- Evidence passports are stored in `data/passports.json`; they contain hashes and matched record evidence, not raw label images or user details.
-- Automatic Cabinet checks require `DATA_MODE=live` and at least one agency marked `ok` in `data/sync_status.json`. They run only while the web page is open and online. Browser notifications are optional. This prototype does not run background checks when closed.
-- Citizen reports are stored in `data/record_reports.json` (ignored by git) and reviewed in the ops console. Reports validate against the active in-memory registry, so they work in manifest-only deployments.
-
-### Installable offline PWA
-`frontend/sw.js` precaches the app shell and the `/api/recalls` + `/api/meta` snapshots, with a cached shell fallback for offline navigation. Local icons live in `frontend/icons/` and are referenced by `frontend/manifest.json` (192, 512, maskable, Apple touch, favicon). `/api/admin/*` is always network-only and is never written to the cache.
-
-### Live data ingestion
-The scraper pipeline fetches Malaysia NPRA, Philippines FDA, and Singapore HSA notices into `data/live_recalls.json` and records coverage in `data/sync_status.json`. A failed source retains its last imported records. Each importer covers the notices available from its configured pages or feed, so use the Sources view to inspect coverage.
+The scraper pipeline fetches Malaysia NPRA, Philippines FDA and Singapore HSA
+notices into `data/live_recalls.json` and records coverage in
+`data/sync_status.json`. A failed source retains its last imported records.
+Some recall sources are intentionally retained-snapshot only (`enabled: false`
+in `sources/registry.json`) while live HTML scraping is disabled by source
+policy; refresh those from permitted official APIs or offline imports and
+rebuild the snapshot.
 
 ```bash
 # Safe preview: fetch and parse without writing anything
@@ -141,35 +177,32 @@ python3 scrapers/sync_recalls.py
 python3 -m unittest discover -s scrapers -p "test_*.py"
 ```
 
-See [`scrapers/README.md`](scrapers/README.md) for the per-source behavior, `--only`, `--dry-run`, and the sync-status contract.
+See [`scrapers/README.md`](scrapers/README.md) for per-source behavior,
+`--only`, `--dry-run` and the sync-status contract. For offline refreshes, use
+`scripts/import_ph_workbook.py`, `scripts/import_my_sg_recalls.py` and
+`scripts/import_ph_device_advisories.py`, then build and verify a new immutable
+snapshot with `scripts/snapshot.py`.
 
-For an offline refresh of the Philippines FDA back-catalog from the official workbook (no government-site scraping; unmatched workbook rows are skipped), use `scripts/import_ph_workbook.py`, then build and verify a new immutable snapshot with `scripts/snapshot.py build` and `verify`. For Malaysia/Singapore expansion, `scripts/import_my_sg_recalls.py` consumes non-government archive/gateway copies (web.archive.org for NPRA's recall table and Pipeworx for HSA recalls) while preserving official agency notice links; unmatched or general safety summaries are skipped. Keep registered-product lists from Malaysia/Singapore out of recall records because registration is not a recall warning.
+## Admin API
 
-After an import succeeds, set `DATA_MODE=live` and `DATA_SOURCE_LABEL=Official recall sources` in `.env` and start the Rust server. After subsequent imports, use the ops console to reload the active registry.
+There is no shipped web ops console. Admin actions use `/api/admin/*` with the
+`X-Admin-Token` header matching `ADMIN_TOKEN` (never use `dev-admin` in live
+mode). Start the server (`cargo run` or the production container) and call:
 
-### Ops console
-Open `http://localhost:8080/admin.html` and enter `ADMIN_TOKEN` (default: `dev-admin`).
+- `GET /api/admin/state` — records, delist state, reports, sign-offs, sync view.
+- `POST /api/admin/records/:id/delist` and `/approve` — hide/restore a record.
+- `POST /api/admin/reload` — reload the active registry without restarting.
+- `POST /api/admin/records/:id/signoff` — record a regulator sign-off.
+- `POST /api/admin/records/:id/corrections`, `GET /api/admin/corrections`,
+  `POST /api/admin/corrections/:id/resolve` and `/publish` — correction flow.
+- `POST /api/admin/reports/:id/status` — update a citizen report's status.
+- `GET /api/admin/community-flags` and
+  `POST /api/admin/community-flags/:id/status` — moderate community flags.
 
-- Review all records and official source URLs.
-- Delist a record from matching, then approve it again later.
-- Reload the active demo or live registry without restarting the server.
-- Inspect scraper status by adding `data/sync_status.json`, for example:
-  ```json
-  {
-    "status": "ok",
-    "last_run_unix": 1795440000,
-    "errors": [],
-    "sources": {
-      "Malaysia NPRA": { "status": "ok", "last_success_unix": 1795440000, "source_url": "https://agency.example/alerts", "errors": [] },
-      "Philippines FDA": { "status": "ok", "last_success_unix": 1795440000, "source_url": "https://agency.example/alerts", "errors": [] },
-      "Singapore HSA": { "status": "ok", "last_success_unix": 1795440000, "source_url": "https://agency.example/alerts", "errors": [] }
-    }
-  }
-  ```
-  Replace example URLs with the agencies' real source pages. Missing per-agency entries show as **not configured**. `DATA_MODE=demo` always labels each source as demo, even if a sync file exists.
+## LINE / Viber bots (optional)
 
-### LINE / Viber bots (optional)
-Set the credentials from `.env.example`, expose the server over HTTPS, and register:
+Set the credentials from `.env.example`, expose the server over HTTPS, and
+register:
 
 - LINE webhook: `https://your-host/api/bots/line`
 - Viber webhook: `https://your-host/api/bots/viber`
@@ -182,48 +215,41 @@ curl -X POST http://localhost:8080/api/bots/preview \
   -d '{"text":"GlowPure Whitening Night Cream"}'
 ```
 
-The bots return official recall matches, possible-match warnings, grounded answers to questions, and the public app link.
+The bots return official recall matches, possible-match warnings, grounded
+answers to questions and the public app link.
 
-### Useful API endpoints
+## Useful API endpoints
+
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/meta` | Data freshness and record count |
 | `GET /healthz` | Liveness probe for load balancers |
 | `GET /api/health` | Service and registry status |
-| `GET /api/readiness` | Deployment preflight checks |
-| `POST /api/match` | Deterministic product match |
-| `POST /api/scan-json` | Label OCR + match |
-| `POST /api/a2ui/chat` | A2UI helper chat (profile-aware) |
-| `POST /api/verify-claim` | Forwarded-message / screenshot verification |
-| `POST /api/record-reports` | Submit a citizen report about a recall record |
-| `POST /api/community/scan` | Record an anonymous, consented scan count for a product and country |
-| `POST /api/community/alert` | Record an anonymous, consented alert-share count |
-| `GET /api/community/trending` | Anonymous trends by country/category; `sort=alerts` ranks most-shared alerts |
-| `GET /api/community-flags` | List community counterfeit flags with vote counts and official-list status (unverified signals) |
-| `POST /api/community-flags` | Share a suspected-counterfeit scan (product name/registration/batch + reason) |
-| `POST /api/community-flags/:id/votes` | Vote counterfeit / saw the same / looks genuine on a community flag |
-| `GET /api/admin/community-flags` | Ops list of community flags including hidden ones (token required) |
-| `POST /api/admin/community-flags/:id/status` | Mark a community flag active/reviewed/hidden (token required) |
-| `POST /api/passports` | Create a manifest-bound Evidence Passport |
-| `GET /api/passports/:code` | Retrieve a stored Evidence Passport |
-| `GET /p/:code` | Public read-only Evidence Passport page |
+| `GET /api/readiness` | Deployment preflight checks (manifest- or sync-aware) |
+| `GET /api/meta` | Data freshness, manifest state and coverage |
 | `GET /api/sources` | Public source-health observatory data |
 | `GET /sources` | Public source-health page |
-| `GET /api/admin/state` | Ops records and sync status (token required) |
-| `POST /api/admin/records/:id/signoff` | Record a regulator sign-off (token required) |
-| `POST /api/admin/records/:id/corrections` | Propose a regulator correction (token required) |
-| `GET /api/admin/corrections` | List correction proposals (token required) |
-| `POST /api/admin/corrections/:id/resolve` | Resolve a correction proposal (token required) |
-| `POST /api/admin/corrections/:id/publish` | Publish an approved correction as a new immutable snapshot (token required) |
-| `GET /api/records/:id/history` | Public minimal correction history for a record |
-| `POST /api/admin/reports/:id/status` | Update a report's review status (token required) |
-| `POST /api/bots/preview` | Local bot reply preview |
+| `GET /api/recalls` | Paginated records (`limit` default 50, max 200; `offset`, `agency`, `category`, `q`) |
+| `POST /api/match` | Deterministic product match |
+| `POST /api/parse-text` | Parse pasted label text into proposed fields |
+| `POST /api/scan`, `/api/scan-json`, `/api/label-fields` | Image OCR proposal and field extraction |
+| `POST /api/explain` | Plain-language explanation |
+| `POST /api/verify-claim` | Forwarded-message / screenshot verification |
+| `POST /api/a2ui/chat`, `/api/assistant` | Grounded helper chat |
+| `POST /api/monitor/query` | Market question over recorded price snapshots |
+| `POST /api/record-reports`, `/api/outcome-reports` | Submit citizen record / outcome reports |
+| `POST /api/community/scan`, `/api/community/alert` | Consented anonymous counters |
+| `GET /api/community/trending` | Anonymous trends by country/category |
+| `GET /api/community-flags`, `POST /api/community-flags` | Community counterfeit flags |
+| `POST /api/community-flags/:id/votes` | Vote on a community flag |
+| `POST /api/passports`, `GET /api/passports/:code`, `GET /p/:code` | Evidence Passport create/read/page |
+| `GET /api/records/:id/history` | Public minimal correction history |
+| `POST /api/bots/preview`, `/api/bots/line`, `/api/bots/viber`, `GET /api/bots/health` | Bot adapters |
 
 ## Deploy to a VPS (production)
 
-The production setup targets a shared VPS (e.g. z.com) where an existing
-reverse proxy already owns ports 80/443. The app runs in Docker on
-`127.0.0.1:8080`; the host proxy terminates TLS for the subdomain.
+The production setup targets a shared VPS where an existing reverse proxy
+already owns ports 80/443. The app runs in Docker on `127.0.0.1:8080`; the host
+proxy terminates TLS for <https://ai4sdg.huangbuilds.tech>.
 
 - Guide: [`DEPLOY.md`](DEPLOY.md)
 - Compose file: `docker-compose.prod.yml` (do **not** use `docker-compose.yml`
@@ -232,8 +258,13 @@ reverse proxy already owns ports 80/443. The app runs in Docker on
 - Preflight helper: `bash scripts/vps-preflight.sh` (run on the VPS)
 - Proxy snippets: `deploy/` (Caddy, nginx, Apache, Traefik)
 
-Production URL: pending final deployment.
+The container activates the bundled snapshot in `deploy/bundled-snapshot/` when
+it is newer than the server's active manifest, so a `git pull --ff-only` plus
+`docker compose -f docker-compose.prod.yml up -d --build` updates code and
+recall data together.
 
 ## Mobile apps (out of scope for now)
 
-iPhone, Android and iOS apps are not being worked on for now. `mobile/` is retained as an inactive Expo prototype and is not part of the current submission or roadmap.
+iPhone, Android and iOS apps are not being worked on for now. `mobile/` is
+retained as an inactive Expo prototype and is not part of the current
+submission or roadmap.

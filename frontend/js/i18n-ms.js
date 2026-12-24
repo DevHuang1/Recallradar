@@ -500,6 +500,8 @@
     "meta.status.stale": "lapuk",
     "meta.status.unknown": "tidak diketahui",
     "sources.status.ok": "ok",
+    "sources.status.healthy": "sihat",
+    "sources.status.degraded": "terjejas",
     "sources.status.partial": "separa",
     "sources.status.error": "ralat",
     "sources.status.failed": "gagal",

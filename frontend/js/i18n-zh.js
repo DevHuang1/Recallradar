@@ -500,6 +500,8 @@
     "meta.status.stale": "已过期",
     "meta.status.unknown": "未知",
     "sources.status.ok": "正常",
+    "sources.status.healthy": "健康",
+    "sources.status.degraded": "降级",
     "sources.status.partial": "部分",
     "sources.status.error": "错误",
     "sources.status.failed": "失败",

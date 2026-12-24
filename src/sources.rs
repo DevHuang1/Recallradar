@@ -238,7 +238,11 @@ pub fn build_source_health(
                 .and_then(Value::as_bool)
                 .unwrap_or(true);
             let mut errors = error_list(sync_source.and_then(|value| value.get("errors")));
-            if !enabled {
+            // A source can be disabled for live scraping while still serving a
+            // reviewed, manifest-backed retained snapshot. Only a disabled
+            // source with no retained records is genuinely unconfigured.
+            let retained_snapshot = !enabled && manifest.is_some() && record_count > 0;
+            if !enabled && !retained_snapshot {
                 errors.push(
                     source
                         .get("notes")
@@ -247,7 +251,7 @@ pub fn build_source_health(
                         .to_string(),
                 );
             }
-            let status = if !enabled {
+            let status = if demo || (!enabled && !retained_snapshot) {
                 "not_configured".to_string()
             } else {
                 classify_health(
@@ -257,11 +261,25 @@ pub fn build_source_health(
                     now_unix,
                     record_count,
                     &errors,
-                    demo,
+                    false,
                 )
                 .to_string()
             };
-            let limitation = if !enabled {
+            let limitation = if !enabled && retained_snapshot {
+                let policy_note = source
+                    .get("notes")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|note| !note.is_empty());
+                match policy_note {
+                    Some(note) => format!(
+                        "Retained snapshot only; live scraping is disabled by source policy. {}",
+                        note
+                    ),
+                    None => "Retained snapshot only; live scraping is disabled by source policy."
+                        .to_string(),
+                }
+            } else if !enabled {
                 "Source is disabled and quarantined; no records are ingested from it.".to_string()
             } else if demo {
                 "Demo seed data only. This is not a live source-health claim.".to_string()

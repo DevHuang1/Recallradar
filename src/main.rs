@@ -754,6 +754,9 @@ const COVERED_AGENCIES: [(&str, &str); 3] = [
 fn source_coverage_json(registry: &RecallRegistry) -> Value {
     let sync = sync_status_json();
     let demo_data = data_mode() == "demo";
+    let source_registry = load_source_registry().unwrap_or_else(|_| json!({ "sources": [] }));
+    let health =
+        sources::build_source_health(registry, &source_registry, &sync, now_unix(), demo_data);
     let source_states = sync
         .get("sources")
         .or_else(|| sync.get("agencies"))
@@ -769,6 +772,28 @@ fn source_coverage_json(registry: &RecallRegistry) -> Value {
         COVERED_AGENCIES
             .iter()
             .map(|(agency, country_code)| {
+                // Prefer the manifest-aware source health view so a verified
+                // snapshot reports its real counts, timestamp and freshness
+                // even when no scraper sync_status.json was written.
+                if let Some(item) = health
+                    .iter()
+                    .find(|item| item.country_code == *country_code && item.dataset_kind == "recall")
+                {
+                    let status = if demo_data {
+                        "demo".to_string()
+                    } else {
+                        item.status.clone()
+                    };
+                    return json!({
+                        "agency": agency,
+                        "country_code": country_code,
+                        "record_count": item.record_count,
+                        "status": status,
+                        "last_success_unix": if demo_data { None } else { item.last_success_unix },
+                        "source_url": if item.source_url.is_empty() { None } else { Some(item.source_url.clone()) },
+                        "errors": if demo_data { json!([]) } else { json!(item.errors) },
+                    });
+                }
                 let source = source_states.and_then(|sources| {
                     sources
                         .get(*agency)
@@ -1596,41 +1621,87 @@ async fn health(State(state): State<AppState>) -> Json<Value> {
     }))
 }
 
-async fn readiness(State(state): State<AppState>) -> impl IntoResponse {
-    maybe_reload_registry(&state).await;
-    let mode = data_mode();
-    let registry = state.registry.read().await;
-    let snapshot_present = Path::new(registry_path()).is_file();
-    let sync_status_present = Path::new(SYNC_STATUS_FILE).is_file();
-    let sync_status_healthy = sync_status_is_healthy(&sync_status_json());
-    let admin_token_configured =
-        admin_token_is_usable(&std::env::var("ADMIN_TOKEN").unwrap_or_default(), &mode);
-    let live_checks_pass = mode == "live"
+struct ReadinessFacts<'a> {
+    mode: &'a str,
+    registry_file_present: bool,
+    manifest_id: Option<&'a str>,
+    manifest_status: &'a str,
+    record_count: usize,
+    sync_status_present: bool,
+    sync_status_healthy: bool,
+    admin_token_configured: bool,
+}
+
+fn evaluate_readiness(facts: ReadinessFacts<'_>) -> (StatusCode, Json<Value>) {
+    let live_mode = facts.mode == "live";
+    let manifest_verified = facts.manifest_id.is_some() && facts.manifest_status == "ok";
+    let snapshot_present = facts.registry_file_present || manifest_verified;
+    // A verified active manifest is itself a reviewed source snapshot. When no
+    // scraper sync_status.json exists (manifest-only deployments), it satisfies
+    // the source-state preflight. A present-but-unhealthy sync file still blocks.
+    let source_state_ok =
+        facts.sync_status_healthy || (!facts.sync_status_present && manifest_verified);
+    let registry_non_empty = facts.record_count > 0;
+    let live_checks_pass = live_mode
         && snapshot_present
-        && sync_status_present
-        && sync_status_healthy
-        && registry.len() > 0
-        && admin_token_configured;
-    let payload = json!({
-        "status": if mode == "demo" { "bounded_demo" } else if live_checks_pass { "ready_for_preflight" } else { "blocked" },
-        "scope": "deployment_preflight_only",
-        "preflight_checks_pass": live_checks_pass,
-        "checks": {
-            "live_mode": mode == "live",
-            "registry_snapshot_present": snapshot_present,
-            "registry_non_empty": registry.len() > 0,
-            "sync_status_present": sync_status_present,
-            "sync_status_healthy": sync_status_healthy,
-            "admin_token_configured": admin_token_configured,
-        },
-        "note": "Passing these checks does not establish source completeness, safety, clinical efficacy, emergency response capability, or national/global readiness."
-    });
-    let http_status = if mode == "live" && !live_checks_pass {
+        && source_state_ok
+        && registry_non_empty
+        && facts.admin_token_configured;
+    let status = if !live_mode {
+        "bounded_demo"
+    } else if live_checks_pass {
+        "ready_for_preflight"
+    } else {
+        "blocked"
+    };
+    let http_status = if live_mode && !live_checks_pass {
         StatusCode::SERVICE_UNAVAILABLE
     } else {
         StatusCode::OK
     };
+    let payload = json!({
+        "status": status,
+        "scope": "deployment_preflight_only",
+        "preflight_checks_pass": live_checks_pass,
+        "manifest_id": facts.manifest_id,
+        "manifest_status": facts.manifest_status,
+        "checks": {
+            "live_mode": live_mode,
+            "registry_snapshot_present": snapshot_present,
+            "snapshot_file_present": facts.registry_file_present,
+            "verified_manifest": manifest_verified,
+            "registry_non_empty": registry_non_empty,
+            "sync_status_present": facts.sync_status_present,
+            "sync_status_healthy": facts.sync_status_healthy,
+            "source_state_ok": source_state_ok,
+            "admin_token_configured": facts.admin_token_configured,
+        },
+        "note": "Passing these checks does not establish source completeness, safety, clinical efficacy, emergency response capability, or national/global readiness."
+    });
     (http_status, Json(payload))
+}
+
+async fn readiness(State(state): State<AppState>) -> impl IntoResponse {
+    maybe_reload_registry(&state).await;
+    let mode = data_mode();
+    let registry = state.registry.read().await;
+    let registry_file_present = Path::new(registry_path()).is_file();
+    let sync_status_present = Path::new(SYNC_STATUS_FILE).is_file();
+    let sync_status_healthy = sync_status_is_healthy(&sync_status_json());
+    let admin_token_configured =
+        admin_token_is_usable(&std::env::var("ADMIN_TOKEN").unwrap_or_default(), &mode);
+    let manifest_id = registry.manifest_id();
+    let manifest_status = registry.manifest_status().to_string();
+    evaluate_readiness(ReadinessFacts {
+        mode: &mode,
+        registry_file_present,
+        manifest_id: manifest_id.as_deref(),
+        manifest_status: &manifest_status,
+        record_count: registry.len(),
+        sync_status_present,
+        sync_status_healthy,
+        admin_token_configured,
+    })
 }
 
 async fn meta(State(state): State<AppState>) -> Json<Value> {
@@ -1648,9 +1719,8 @@ fn paginate_records(
     limit: Option<usize>,
     offset: Option<usize>,
 ) -> Vec<RecallRecord> {
-    if limit.is_none() && offset.is_none() {
-        return records;
-    }
+    // Always bound the response; an unfiltered /api/recalls must not stream a
+    // 20k+ record registry to a browser or script by default.
     let limit = limit.unwrap_or(50).clamp(1, 200);
     let offset = offset.unwrap_or(0);
     records.into_iter().skip(offset).take(limit).collect()
@@ -5391,23 +5461,101 @@ mod tests {
     #[test]
     fn paginate_records_defaults_clamps_and_slices() {
         let records = seed_records();
-        let total = records.len();
-        assert!(total >= 3);
-        // No params: back-compatible full list.
-        assert_eq!(paginate_records(records.clone(), None, None).len(), total);
+        assert!(records.len() >= 3);
+        let mut many = Vec::new();
+        for _ in 0..60 {
+            many.extend(records.clone());
+        }
+        assert!(many.len() >= 300);
+        // No params: bounded default page size, never the full registry.
+        assert_eq!(paginate_records(many.clone(), None, None).len(), 50);
         // Explicit limit slices from the start.
-        assert_eq!(paginate_records(records.clone(), Some(2), None).len(), 2);
+        assert_eq!(paginate_records(many.clone(), Some(2), None).len(), 2);
         // Offset without limit uses the default page size.
-        assert_eq!(
-            paginate_records(records.clone(), None, Some(1)).len(),
-            total - 1
-        );
+        assert_eq!(paginate_records(many.clone(), None, Some(1)).len(), 50);
         // Limit is clamped to 200 and offset past the end is empty.
         assert_eq!(
-            paginate_records(records.clone(), Some(10_000), None).len(),
-            total
+            paginate_records(many.clone(), Some(10_000), None).len(),
+            200
         );
-        assert!(paginate_records(records, Some(50), Some(10_000)).is_empty());
+        assert!(paginate_records(many, Some(50), Some(10_000)).is_empty());
+    }
+
+    #[test]
+    fn readiness_accepts_verified_manifest_without_sync_file() {
+        let (status, payload) = evaluate_readiness(ReadinessFacts {
+            mode: "live",
+            registry_file_present: false,
+            manifest_id: Some("manifest-20261219T125125Z-fc9ab6e3"),
+            manifest_status: "ok",
+            record_count: 23_696,
+            sync_status_present: false,
+            sync_status_healthy: false,
+            admin_token_configured: true,
+        });
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(payload.0["status"], "ready_for_preflight");
+        assert_eq!(payload.0["preflight_checks_pass"], true);
+        assert_eq!(payload.0["checks"]["verified_manifest"], true);
+        assert_eq!(payload.0["checks"]["source_state_ok"], true);
+    }
+
+    #[test]
+    fn readiness_blocks_unhealthy_sync_or_unverified_manifest() {
+        let (status, payload) = evaluate_readiness(ReadinessFacts {
+            mode: "live",
+            registry_file_present: false,
+            manifest_id: Some("manifest-1"),
+            manifest_status: "ok",
+            record_count: 10,
+            sync_status_present: true,
+            sync_status_healthy: false,
+            admin_token_configured: true,
+        });
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(payload.0["status"], "blocked");
+
+        let (status, _) = evaluate_readiness(ReadinessFacts {
+            mode: "live",
+            registry_file_present: false,
+            manifest_id: Some("manifest-1"),
+            manifest_status: "failed",
+            record_count: 10,
+            sync_status_present: false,
+            sync_status_healthy: false,
+            admin_token_configured: true,
+        });
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    }
+
+    #[test]
+    fn readiness_accepts_live_snapshot_with_healthy_sync_and_demo_stays_bounded() {
+        let (status, payload) = evaluate_readiness(ReadinessFacts {
+            mode: "live",
+            registry_file_present: true,
+            manifest_id: None,
+            manifest_status: "none",
+            record_count: 5,
+            sync_status_present: true,
+            sync_status_healthy: true,
+            admin_token_configured: true,
+        });
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(payload.0["status"], "ready_for_preflight");
+
+        let (status, payload) = evaluate_readiness(ReadinessFacts {
+            mode: "demo",
+            registry_file_present: true,
+            manifest_id: None,
+            manifest_status: "none",
+            record_count: 6,
+            sync_status_present: false,
+            sync_status_healthy: false,
+            admin_token_configured: true,
+        });
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(payload.0["status"], "bounded_demo");
+        assert_eq!(payload.0["preflight_checks_pass"], false);
     }
 
     #[test]

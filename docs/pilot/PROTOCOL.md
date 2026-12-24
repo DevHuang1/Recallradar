@@ -3,6 +3,7 @@
 - **Protocol version:** 1.0.0
 - **Date:** 2026-12-08
 - **Status:** Pre-registered template; field sessions deferred by project decision on 2026-12-08. No field results have been collected.
+- **UI note:** the current clean-room `frontend/` ships RecallRadar only. The planner (Food prices & floods) and Heat & haze pages referenced below are archived and not served; restore those pages before running those test arms.
 - **Source commit:** `<fill after freezing the pilot build>`
 - **Protocol owner:** `<applicant name>`
 - **Partner(s):** `<named partner(s), if confirmed>`

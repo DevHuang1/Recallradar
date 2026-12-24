@@ -88,6 +88,8 @@ test("every frontend t() key exists in every active locale", () => {
     "sources.status.error",
     "sources.status.not_configured",
     "sources.status.stale",
+    "sources.status.healthy",
+    "sources.status.degraded",
   ]) keys.add(key);
   for (const lang of ["ms", "zh", "fil"]) {
     const missing = [...keys].filter((key) => !(DYNAMIC[lang]?.[key] || STATIC[lang]?.[key]));

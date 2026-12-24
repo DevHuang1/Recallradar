@@ -361,7 +361,7 @@ z.com control panel has its own firewall, allow 80/443 there too.
 
 ## 8. Verify the deployment
 
-Open the host root and follow both app choices. In the monitor select 23 October, imported onions, Pasar Besar Alor Star and Pasar Awam Jitra. The means should be 4.50 and 4.29 for Alor Star and 4.50 in both periods for Jitra. Set GROQ_API_KEY in the server environment and press Ask AI with the example question to verify the live planner workflow. The numerical calculations and manual filters use bundled observations. Confirm the RecallRadar Sources screen shows the intended registry mode. Set a strong `ADMIN_TOKEN`; the default `dev-admin` is for local development only.
+Open the host root and verify RecallRadar: scan or type a seeded product name (for example *GlowPure Whitening Night Cream*), confirm the result shows evidence and source links, and open `/sources` to confirm the intended manifest and source status. Set a strong `ADMIN_TOKEN`; the default `dev-admin` is for local development only. In live mode `/api/readiness` passes when a verified active manifest (or `data/live_recalls.json`) is loaded, a usable `ADMIN_TOKEN` is set, and either `data/sync_status.json` is healthy or absent with a verified manifest; a present-but-unhealthy sync file returns HTTP 503. There is no shipped web ops console; use `/api/admin/*` with the `X-Admin-Token` header.
 
 
 
@@ -371,13 +371,16 @@ From your Mac:
 curl -I https://ai4sdg.huangbuilds.tech
 curl -fsS https://ai4sdg.huangbuilds.tech/api/health | python3 -m json.tool
 curl -fsS https://ai4sdg.huangbuilds.tech/api/meta | python3 -m json.tool
+curl -fsS https://ai4sdg.huangbuilds.tech/api/readiness | python3 -m json.tool
 ```
 
-Expected: HTTP 200, `"status": "ok"`, and the record count in `meta`.
+Expected: HTTP 200, `"status": "ok"` on `/api/health`, the record count in
+`meta`, and `"status": "ready_for_preflight"` on `/api/readiness` in live mode.
 Then open:
 
 - App: <https://ai4sdg.huangbuilds.tech>
-- Ops console: <https://ai4sdg.huangbuilds.tech/admin.html> (use `ADMIN_TOKEN`)
+- Source health: <https://ai4sdg.huangbuilds.tech/sources>
+- Admin API: `/api/admin/*` on the host with `X-Admin-Token: $ADMIN_TOKEN` (no web console page)
 - LINE webhook: `https://ai4sdg.huangbuilds.tech/api/bots/line`
 - Viber webhook: `https://ai4sdg.huangbuilds.tech/api/bots/viber`
 

@@ -2,11 +2,13 @@
 
 ## Application summary
 
-Households need to identify official product warnings and act on heat and haze risks, while local planners need to see how staple prices move around a flood or regional shock. A single low-bandwidth, offline-first web entry point offers three tools aligned with the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (*Digital Public Services*, *Climate Adaptation*, *Disaster Risk Reduction*, and *Accessibility & Inclusion*):
+Households need to identify official product warnings, while local planners need to understand how staple prices move around a flood or regional shock. The project covers three data/evidence modules aligned with the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (*Digital Public Services*, *Climate Adaptation*, *Disaster Risk Reduction*, and *Accessibility & Inclusion*):
 
-1. **RecallRadar** uses optional AI to extract label fields or check forwarded Viber/WhatsApp/LINE messages for a person to verify before matching them deterministically against three ASEAN regulators (Malaysia NPRA, Philippines FDA, Singapore HSA).
-2. **Food prices & floods** pairs dated ADINet disaster reports with observed PriceCatcher retail prices in Malaysia, and pairs a 24-month World Bank RTFP snapshot across 205 Myanmar markets with data-coverage and confidence indicators. A planner can ask a natural-language question; a language model selects a supported flood, staple, pair of markets and calculation, and the app validates that selection before computing the answer from recorded observations.
-3. **Heat & haze** estimates heat index, screens PM2.5 against WHO guideline bands, and generates profile-aware action cards for children, older adults, pregnant people, and outdoor workers. It runs offline and does not send location or health data.
+1. **RecallRadar (shipped web PWA)** uses optional AI to extract label fields or check forwarded Viber/WhatsApp/LINE messages for a person to verify before matching them deterministically against three ASEAN regulators (Malaysia NPRA, Philippines FDA, Singapore HSA).
+2. **Food prices & floods (backend/evidence; legacy UI archived)** pairs dated ADINet disaster reports with observed PriceCatcher retail prices in Malaysia, and pairs a 24-month World Bank RTFP snapshot across 205 Myanmar markets with data-coverage and confidence indicators. The Rust backend retains `POST /api/monitor/query`; the earlier `/monitor/` page is not served after the clean-room frontend rebuild.
+3. **Heat & haze (model/tests; legacy UI archived)** estimates heat index, screens PM2.5 against WHO guideline bands, and generates profile-aware action cards. Its pure model remains in `frontend/heat/heat-model.mjs`; the earlier page is not served.
+
+> **Current UI scope:** the clean-room `frontend/` ships RecallRadar (Scan, Community, Profile) plus About, Source health and Evidence Passport. The `/heat/`, `/monitor/`, `/impact.html` and `/admin.html` pages referenced in older drafts are archived and return 404.
 
 Malaysia is the primary worked flood-price example (directly matching the challenge's focus on Indonesia, Malaysia, the Philippines, Singapore and Thailand). Myanmar loads a compact 24-month snapshot of World Bank modeled estimates for 205 markets and six staples; Cambodia, Indonesia, Lao PDR, the Philippines and Timor-Leste link to monthly World Bank estimates. Those modeled estimates have a different cadence from Malaysia’s daily observed prices.
 
@@ -26,7 +28,7 @@ Reviewers can select **Try a seeded demo** to run the existing official *GlowPur
 
 ## Pilot runbook (deferred)
 
-Field sessions are deferred by project decision on 2026-12-08. No pilot results or field-impact claims are made. If the pilot is resumed, use this protocol:
+Field sessions are deferred by project decision on 2026-12-08. No pilot results or field-impact claims are made. The planner and Heat & haze arms require restoring the archived `/monitor/` and `/heat/` pages; the shipped clean-room frontend serves RecallRadar only. If the pilot is resumed, use this protocol:
 
 1. **Household test (5–15 participants):** Have users scan or enter 2 products (including a seeded recall like *GlowPure Whitening Night Cream*), check 1 forwarded message, and generate a 1-tap family warning card. Record: % who correctly identify a recalled product, time-to-verify, official-source recognition, next-action selection, and any false-confidence finding.
 2. **Planner test (3–5 NGO/local planners):** Have planners run the *Food prices & floods* example, inspect missing-quote gaps, and compare one Myanmar market against the national median. Record: % who can identify a missing observation, explain the 3-day baseline, and flag a market for follow-up.
@@ -49,11 +51,11 @@ Field sessions are deferred by project decision on 2026-12-08. No pilot results 
 
 ## Two-minute product walkthrough
 
-- **0:00–0:20** Open RecallRadar. Explain the household decision it supports. Then open Food prices & floods directly (`/monitor/`) for the planner decision.
-- **0:20–0:55** Press **Ask AI** with the example onion question. Show how the model selects the 23 October 2025 report, imported onions, Pasar Besar Alor Star and Pasar Awam Jitra. Point to the three-day baseline and the seven-day follow-up. Alor Star falls from RM4.50 to RM4.29/kg. Jitra stays at RM4.50/kg.
-- **0:55–1:15** Expand the daily table. Follow the ADINet report and PriceCatcher source links. These are prices observed around a regional flood. Establishing the cause or measuring affordability would require additional evidence.
-- **1:15–1:40** Return to RecallRadar (`/`). Type a product name. Show the matched fields and registry mode. In a demo deployment use the seeded GlowPure Whitening Night Cream example.
-- **1:40–2:00** Explain that field piloting is deferred and describe the next step: matching events and market records in another country. Add the applicant’s own motivation and team experience for the video essay.
+- **0:00–0:20** Open RecallRadar (`/`, which redirects to `/recall.html`). Explain the household decision it supports and the privacy choices shown on first run.
+- **0:20–0:50** Type or scan a product. In a demo deployment use the seeded GlowPure Whitening Night Cream example. Show the reviewable extracted fields and the deterministic match evidence (matched fields, confidence, verdict and next action).
+- **0:50–1:20** Open the official notice link and the Evidence Passport link. Show the Source health page (`/sources`) with the manifest, record counts and any freshness limitations.
+- **1:20–1:40** Show the family-warning share text and the Community tab (consented anonymous counters and trending products).
+- **1:40–2:00** Explain that field piloting is deferred and that AI is limited to label reading and question routing. Add the applicant's motivation and team experience for the video essay.
 
 ## Validate the Malaysian extract
 
@@ -74,7 +76,7 @@ Use the accompanying pitch PDF as the technical project deck. The applicant supp
 
 ## Application improvements from the AI4SDG landscape review
 
-The application should present ASEAN Public Tools as a **cross-cutting public-value and responsible-AI project**, not as two unrelated demos. The new in-app [Impact, evidence & safeguards page](../frontend/impact.html) makes this framing visible to reviewers and users.
+The application should present ASEAN Public Tools as a **cross-cutting public-value and responsible-AI project**, not as two unrelated demos. The evidence framing lives in this brief, the project [README](../README.md) and `docs/`; the earlier in-app impact page is archived and not served.
 
 Use the following claims and evidence discipline in the form and pitch:
 

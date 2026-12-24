@@ -500,6 +500,8 @@
     "meta.status.stale": "luma",
     "meta.status.unknown": "hindi alam",
     "sources.status.ok": "ok",
+    "sources.status.healthy": "maayos",
+    "sources.status.degraded": "may depekto",
     "sources.status.partial": "bahagyang",
     "sources.status.error": "error",
     "sources.status.failed": "nabigo",
