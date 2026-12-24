@@ -44,6 +44,20 @@ previous interface is reused; the only carried asset is the logo.
 - All interactive elements define rest, hover, active, focus-visible,
   disabled. Reduced motion is honoured globally.
 
+## Ease of use
+
+- Header **Help** button opens large actions: photo, type name, sample, replay
+  3-step guide/tour, language, bigger text, listen to steps, all settings.
+- **Text size** (`normal`/`large`/`xlarge`) and **High contrast** settings work
+  alongside the existing **Easy read** toggle; all are persisted in
+  `recallradar_app_v1`.
+- **Easy read** adds a plain-language verdict/action panel with big Official
+  notice, Alert my family and Check another buttons.
+- Microphone buttons on Product name, Registration and Batch fields fill them
+  live while speaking; read-aloud speed Slow/Normal and auto-read for RED/AMBER
+  results are in Settings. About, Source health, guide card and share sheets
+  can also be read aloud.
+
 ## Offline tiers
 
 The service worker precaches only the boot shell and five pure app modules;

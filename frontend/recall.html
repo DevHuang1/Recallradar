@@ -22,6 +22,9 @@
         <span class="fresh" data-meta-freshness>Official data</span>
       </div>
       <div class="app-header__actions">
+        <button class="icon-btn" id="help-btn" type="button" aria-label="Help" title="Help">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-info"></use></svg>
+        </button>
         <button class="icon-btn" id="assistant-btn" type="button" aria-label="Ask RecallRadar" title="Ask RecallRadar">
           <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-sparkle"></use></svg>
         </button>
@@ -181,17 +184,26 @@
 
           <form class="check-form" id="check-form" hidden>
             <p class="field__error" id="form-error" role="alert" hidden></p>
-            <div class="field">
+            <div class="field field--with-mic">
               <label class="field__label" for="input-name">Product name</label>
               <input class="input" id="input-name" type="text" placeholder="Name on the package" autocomplete="off">
+              <button class="icon-btn field__mic" id="mic-name" type="button" aria-label="Speak product name" title="Speak product name" hidden>
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-mic"></use></svg>
+              </button>
             </div>
-            <div class="field">
+            <div class="field field--with-mic">
               <label class="field__label" for="input-reg">Registration number</label>
               <input class="input" id="input-reg" type="text" placeholder="Product registration number" autocomplete="off">
+              <button class="icon-btn field__mic" id="mic-reg" type="button" aria-label="Speak registration number" title="Speak registration number" hidden>
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-mic"></use></svg>
+              </button>
             </div>
-            <div class="field">
+            <div class="field field--with-mic">
               <label class="field__label" for="input-batch">Batch number</label>
               <input class="input" id="input-batch" type="text" placeholder="Batch or lot code" autocomplete="off">
+              <button class="icon-btn field__mic" id="mic-batch" type="button" aria-label="Speak batch number" title="Speak batch number" hidden>
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-mic"></use></svg>
+              </button>
             </div>
             <button class="btn btn--primary btn--block" id="check-btn" type="submit" style="margin-top:var(--space-3)">Check</button>
           </form>
@@ -199,6 +211,7 @@
 
           <section class="result" id="result" role="region" aria-labelledby="v-title" tabindex="-1" hidden>
             <p class="visually-hidden" id="result-announce" role="status" aria-live="polite"></p>
+            <div class="result__easy" id="v-easy" hidden></div>
             <div class="verdict" id="verdict-card">
               <div class="verdict__seal" id="v-seal" aria-hidden="true"></div>
               <div class="verdict__body">

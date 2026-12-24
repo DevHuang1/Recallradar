@@ -113,9 +113,18 @@ import {
 
   const PREFS_KEY = STORAGE_KEYS.prefs;
   let prefs = loadPrefs(localStorage);
-  document.documentElement.classList.toggle("large-text", Boolean(prefs.easyRead));
   const categoryLabel = (code) => categoryLabelFor(prefs.lang, code);
   const savePrefs = () => persistPrefs(localStorage, prefs);
+
+  function applyDisplayPrefs() {
+    const root = document.documentElement;
+    root.classList.toggle("large-text", Boolean(prefs.easyRead));
+    root.classList.toggle("text-size-large", prefs.textSize === "large");
+    root.classList.toggle("text-size-xlarge", prefs.textSize === "xlarge");
+    root.classList.toggle("high-contrast", Boolean(prefs.highContrast));
+  }
+
+  applyDisplayPrefs();
 
   /* ---------- Consent + local memory ---------- */
 
@@ -1043,6 +1052,90 @@ import {
     }, 900);
   }
 
+  function buildHelp(body) {
+    const intro = document.createElement("p");
+    intro.className = "settings-note";
+    intro.textContent = t("help.intro", "Choose what you need. These large buttons work at any age.");
+    body.appendChild(intro);
+    const steps = [];
+    const addAction = (label, action) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn btn--secondary btn--block";
+      button.textContent = label;
+      button.addEventListener("click", action);
+      body.appendChild(button);
+      steps.push(label);
+    };
+    const goScan = () => {
+      if (location.hash !== "#scan") location.hash = "scan";
+    };
+    addAction(t("help.photo", "Take or choose a photo"), () => {
+      goScan();
+      closeSheet({ restoreFocus: false });
+      openPhotoPicker();
+    });
+    addAction(t("help.type", "Type the product name"), () => {
+      goScan();
+      showForm(true);
+      closeSheet({ restoreFocus: false });
+      setTimeout(() => {
+        scrollToBelowHeader(form);
+        $("input-name")?.focus({ preventScroll: true });
+      }, 120);
+    });
+    addAction(t("help.sample", "Try a sample check"), () => {
+      goScan();
+      closeSheet({ restoreFocus: false });
+      setTimeout(() => runSampleCheck(), 80);
+    });
+    addAction(t("help.guide", "Show the 3-step guide"), () => {
+      goScan();
+      closeSheet({ restoreFocus: false });
+      setTimeout(() => {
+        setGuide(true, false);
+        scrollToBelowHeader(guideCard);
+      }, 120);
+    });
+    addAction(t("help.tour", "Replay the tour"), () => {
+      goScan();
+      closeSheet({ restoreFocus: false });
+      setTimeout(() => startTour(true), 120);
+    });
+    addAction(t("help.language", "Choose language"), () => {
+      closeSheet({ restoreFocus: false });
+      openSheet(t("sheet.settings", "Settings"), buildSettings, $("help-btn"), "settings");
+    });
+    addAction(t("help.textSize", "Make text bigger"), () => {
+      const order = ["normal", "large", "xlarge"];
+      const next = order[(order.indexOf(prefs.textSize) + 1) % order.length];
+      prefs.textSize = next;
+      savePrefs();
+      applyDisplayPrefs();
+      const labels = {
+        normal: t("settings.textSizeNormal", "Normal"),
+        large: t("settings.textSizeLarge", "Large"),
+        xlarge: t("settings.textSizeXLarge", "Extra large"),
+      };
+      showToast(fmt(t("help.textSizeNow", "Text size: {size}"), { size: labels[next] }));
+    });
+    addAction(t("help.listen", "Listen to the steps"), () => {
+      closeSheet({ restoreFocus: false });
+      const text = [
+        t("help.intro", "Choose what you need. These large buttons work at any age."),
+        ...steps.filter((label) => label !== t("help.listen", "Listen to the steps")),
+      ].join(". ");
+      speakText(text, {
+        onStart: () => showToast(t("guide.speaking", "Reading the steps aloud.")),
+        onError: () => showToast(t("listen.unavailable", "Read aloud is not available on this device.")),
+      });
+    });
+    addAction(t("settings.openAll", "Open all settings"), () => {
+      closeSheet({ restoreFocus: false });
+      openSheet(t("sheet.settings", "Settings"), buildSettings, $("help-btn"), "settings");
+    });
+  }
+
   function buildSettings(body) {
     const field = document.createElement("div");
     field.className = "field";
@@ -1130,6 +1223,125 @@ import {
     easySwitch.addEventListener("click", () => setEasyRead(!prefs.easyRead));
     easyRow.append(easyLeft, easySwitch);
     body.appendChild(easyRow);
+
+    const addChoiceRow = (id, titleText, noteText, options, current, onPick) => {
+      const row = document.createElement("div");
+      row.className = "settings-row settings-row--language";
+      const left = document.createElement("div");
+      const label = document.createElement("div");
+      label.className = "settings-row__label";
+      label.id = `${id}-label`;
+      label.textContent = titleText;
+      const note = document.createElement("div");
+      note.className = "settings-note";
+      note.id = `${id}-note`;
+      note.textContent = noteText;
+      left.append(label, note);
+      const group = document.createElement("div");
+      group.className = "segmented";
+      group.id = id;
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-labelledby", label.id);
+      for (const [value, optionLabel] of options) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = optionLabel;
+        button.dataset.value = value;
+        button.setAttribute("aria-pressed", String(current === value));
+        button.addEventListener("click", () => {
+          onPick(value);
+          for (const sibling of group.children) sibling.setAttribute("aria-pressed", String(sibling.dataset.value === value));
+        });
+        group.appendChild(button);
+      }
+      row.append(left, group);
+      body.appendChild(row);
+    };
+
+    addChoiceRow(
+      "set-text-size",
+      t("settings.textSize", "Text size"),
+      t("settings.textSizeNote", "Make words easier to read."),
+      [
+        ["normal", t("settings.textSizeNormal", "Normal")],
+        ["large", t("settings.textSizeLarge", "Large")],
+        ["xlarge", t("settings.textSizeXLarge", "Extra large")],
+      ],
+      prefs.textSize,
+      (value) => {
+        prefs.textSize = value;
+        savePrefs();
+        applyDisplayPrefs();
+      }
+    );
+
+    const addToggleRow = (id, titleText, noteText, checked, onToggle) => {
+      const row = document.createElement("div");
+      row.className = "settings-row";
+      const left = document.createElement("div");
+      const label = document.createElement("div");
+      label.className = "settings-row__label";
+      label.id = `${id}-label`;
+      label.textContent = titleText;
+      const note = document.createElement("div");
+      note.className = "settings-note";
+      note.id = `${id}-note`;
+      note.textContent = noteText;
+      left.append(label, note);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "switch";
+      button.setAttribute("role", "switch");
+      button.setAttribute("aria-labelledby", label.id);
+      button.setAttribute("aria-describedby", note.id);
+      button.setAttribute("aria-checked", String(Boolean(checked)));
+      button.addEventListener("click", () => {
+        const next = onToggle();
+        button.setAttribute("aria-checked", String(Boolean(next)));
+      });
+      row.append(left, button);
+      body.appendChild(row);
+    };
+
+    addToggleRow(
+      "set-high-contrast",
+      t("settings.highContrast", "High contrast"),
+      t("settings.highContrastNote", "Stronger colours and borders."),
+      prefs.highContrast,
+      () => {
+        prefs.highContrast = !prefs.highContrast;
+        savePrefs();
+        applyDisplayPrefs();
+        return prefs.highContrast;
+      }
+    );
+
+    addToggleRow(
+      "set-auto-read",
+      t("settings.autoRead", "Read answers aloud automatically"),
+      t("settings.autoReadNote", "Reads RED and AMBER results when they appear."),
+      prefs.autoRead,
+      () => {
+        prefs.autoRead = !prefs.autoRead;
+        savePrefs();
+        return prefs.autoRead;
+      }
+    );
+
+    addChoiceRow(
+      "set-speech-rate",
+      t("settings.speechRate", "Reading speed"),
+      t("settings.speechRateNote", "Slow reads more clearly for some listeners."),
+      [
+        ["normal", t("settings.speedNormal", "Normal")],
+        ["slow", t("settings.speedSlow", "Slow")],
+      ],
+      prefs.speechRate,
+      (value) => {
+        prefs.speechRate = value;
+        savePrefs();
+      }
+    );
 
     const notifyRow = document.createElement("div");
     notifyRow.className = "settings-row";
@@ -1383,6 +1595,29 @@ import {
     return link;
   }
 
+  function addShareReadButton(body, message) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn--secondary btn--block";
+    button.textContent = t("share.readAloud", "Read message aloud");
+    button.addEventListener("click", () => {
+      if (speechActive) {
+        stopSpeaking();
+        return;
+      }
+      speakText(message, {
+        onError: (reason) => {
+          showToast(
+            reason === "no_voices" || reason === "unsupported" || reason === "empty"
+              ? t("listen.unavailable", "Read aloud is not available on this device.")
+              : t("share.readFailed", "Could not read the message aloud.")
+          );
+        },
+      });
+    });
+    body.appendChild(button);
+  }
+
   function buildShare(body) {
     const message = shareMessage();
     const url = lastResult?.url || `${location.origin}/recall.html`;
@@ -1427,6 +1662,7 @@ import {
       if (!ok) area.focus();
     });
     body.appendChild(copy);
+    addShareReadButton(body, message);
   }
 
   async function shareResult() {
@@ -1540,6 +1776,7 @@ import {
     copy.className = "btn btn--primary btn--block";
     copy.textContent = t("share.copy", "Copy message");
     body.appendChild(copy);
+    addShareReadButton(body, message);
 
     const manual = document.createElement("p");
     manual.className = "settings-note";
@@ -2253,6 +2490,9 @@ import {
     }
   });
   attachVoice($("app-search-mic"), appSearch, (text) => openSearch(text));
+  attachVoice($("mic-name"), $("input-name"), () => syncFieldAria());
+  attachVoice($("mic-reg"), $("input-reg"), () => syncFieldAria());
+  attachVoice($("mic-batch"), $("input-batch"), () => syncFieldAria());
   $("filter-btn")?.addEventListener("click", () => openSearch(""));
   $("see-all")?.addEventListener("click", () => openSearch(""));
   $("recalls-see-all")?.addEventListener("click", () => openSearch(""));
@@ -2545,6 +2785,7 @@ import {
     const utterance = new SpeechSynthesisUtterance(spoken);
     activeUtterance = utterance;
     utterance.lang = speechLocale(prefs.lang);
+    utterance.rate = prefs.speechRate === "slow" ? 0.8 : 1;
     // Voice lists load asynchronously in Chrome/Safari, so an empty initial
     // getVoices() must not fail the request. Pick a matching voice when one is
     // already known; otherwise let the engine use the utterance language.
@@ -2620,15 +2861,17 @@ import {
   });
 
   function syncEasyRead() {
-    const on = Boolean(prefs.easyRead);
-    document.documentElement.classList.toggle("large-text", on);
-    document.querySelectorAll("[data-easy-switch]").forEach((el) => el.setAttribute("aria-checked", String(on)));
+    applyDisplayPrefs();
+    document.querySelectorAll("[data-easy-switch]").forEach((el) => el.setAttribute("aria-checked", String(Boolean(prefs.easyRead))));
   }
 
   function setEasyRead(on) {
     prefs.easyRead = Boolean(on);
     savePrefs();
     syncEasyRead();
+    if (lastResultData && lastResultPayload && !$("result")?.hidden) {
+      renderResult(lastResultData, lastResultPayload, { rerender: true });
+    }
     showToast(prefs.easyRead ? t("guide.easyOn", "Easy read on") : t("guide.easyOff", "Easy read off"));
   }
 
@@ -2788,13 +3031,13 @@ import {
     showTourStep(nextIndex);
   }
 
-  function startTour() {
-    if (tourState || prefs.tourSeen || prefs.demo) return;
+  function startTour(force = false) {
+    if (tourState || (!force && (prefs.tourSeen || prefs.demo))) return;
     const scanView = $("view-scan");
     if (!scanView || scanView.hidden) {
       if (location.hash && location.hash !== "#scan") location.hash = "scan";
       setTimeout(() => {
-        if (!tourState && !prefs.tourSeen && scanView && !scanView.hidden) startTour();
+        if (!tourState && (force || !prefs.tourSeen) && scanView && !scanView.hidden) startTour(force);
       }, 160);
       return;
     }
@@ -3430,6 +3673,61 @@ import {
     if (listenBtn) listenBtn.hidden = !("speechSynthesis" in window);
     syncListenButton();
 
+    const easyPanel = $("v-easy");
+    if (easyPanel) {
+      easyPanel.replaceChildren();
+      easyPanel.hidden = !prefs.easyRead;
+      if (prefs.easyRead) {
+        const easyCopy =
+          {
+            RED: {
+              verdict: t("easy.verdict.red", "Do not use this product"),
+              action: t("easy.action.red", "Stop using it and follow the official notice."),
+            },
+            AMBER: {
+              verdict: t("easy.verdict.amber", "Check the batch number"),
+              action: t("easy.action.amber", "It may match a recalled product. Check the pack and open the official notice."),
+            },
+            SLATE_GRAY: {
+              verdict: t("easy.verdict.none", "Not found on our lists"),
+              action: t("easy.action.none", "This does not prove it is safe. Open the official source if unsure."),
+            },
+          }[verdict] || {
+            verdict: t("easy.verdict.none", "Not found on our lists"),
+            action: t("easy.action.none", "This does not prove it is safe. Open the official source if unsure."),
+          };
+        const verdictEl = document.createElement("p");
+        verdictEl.className = "result__easy-verdict";
+        verdictEl.textContent = easyCopy.verdict;
+        const actionEl = document.createElement("p");
+        actionEl.className = "result__easy-action";
+        actionEl.textContent = easyCopy.action;
+        const actions = document.createElement("div");
+        actions.className = "result__easy-actions";
+        if (url) {
+          const noticeBtn = document.createElement("a");
+          noticeBtn.className = "btn btn--primary btn--block";
+          noticeBtn.href = url;
+          noticeBtn.target = "_blank";
+          noticeBtn.rel = "noopener noreferrer";
+          noticeBtn.textContent = t("result.official", "Official notice");
+          actions.appendChild(noticeBtn);
+        }
+        const shareBtn = document.createElement("button");
+        shareBtn.type = "button";
+        shareBtn.className = "btn btn--secondary btn--block";
+        shareBtn.textContent = t("easy.share", "Alert my family");
+        shareBtn.addEventListener("click", () => shareResult());
+        const againBtn = document.createElement("button");
+        againBtn.type = "button";
+        againBtn.className = "btn btn--secondary btn--block";
+        againBtn.textContent = t("easy.again", "Check another");
+        againBtn.addEventListener("click", () => resetScanView({ focus: true }));
+        actions.append(shareBtn, againBtn);
+        easyPanel.append(verdictEl, actionEl, actions);
+      }
+    }
+
     const shownCategory = matched?.category || prefs.category;
     const metaEl = $("v-meta");
     if (metaEl) {
@@ -3594,6 +3892,12 @@ import {
         })
         .catch(() => null);
     }
+
+    if (!rerender && prefs.autoRead && (verdict === "RED" || verdict === "AMBER")) {
+      setTimeout(() => {
+        if (resultSeq === seq && lastResult && !$("result")?.hidden) readResultAloud();
+      }, 350);
+    }
   }
 
   let pendingOfflineMatch = null;
@@ -3645,7 +3949,7 @@ import {
         error?.code === "timeout"
           ? t("status.checkTimeout", "Checking took too long. Check your connection and try again.")
           : navigator.onLine === false
-            ? t("offline.check", "You're offline. Reconnect to check the official lists.")
+            ? t("offline.checkQueued", "You're offline. We'll check automatically when you're back online.")
             : t("status.unavailable", "The recall list is unavailable right now. Try again when connected.");
       setStatus(message, true);
       scrollToBelowHeader(statusEl);
@@ -3708,16 +4012,12 @@ import {
   $("v-share")?.addEventListener("click", shareResult);
   $("v-bundle")?.addEventListener("click", shareBundle);
 
-  $("v-listen")?.addEventListener("click", () => {
-    if (!lastResult) return;
-    if (speechActive) {
-      stopSpeaking();
-      return;
-    }
+  function readResultAloud() {
+    if (!lastResult) return false;
     const pieces = [lastResult.title, lastResult.text, ...(lastResult.explanation || []), lastResult.record]
       .map((part) => String(part || "").trim())
       .filter(Boolean);
-    speakText(pieces.join(". "), {
+    return speakText(pieces.join(". "), {
       onError: (reason) => {
         showToast(
           reason === "no_voices" || reason === "unsupported" || reason === "empty"
@@ -3726,6 +4026,15 @@ import {
         );
       },
     });
+  }
+
+  $("v-listen")?.addEventListener("click", () => {
+    if (!lastResult) return;
+    if (speechActive) {
+      stopSpeaking();
+      return;
+    }
+    readResultAloud();
   });
 
   /* ---------- Category chips ---------- */
@@ -3796,6 +4105,9 @@ import {
   $("settings-btn")?.addEventListener("click", () => {
     openSheet(t("sheet.settings", "Settings"), buildSettings, $("settings-btn"), "settings");
   });
+  $("help-btn")?.addEventListener("click", () => {
+    openSheet(t("help.title", "Need help?"), buildHelp, $("help-btn"), "help");
+  });
   $("notif-btn")?.addEventListener("click", () => {
     openSheet(t("sheet.notifications", "Notifications"), buildNotifications, $("notif-btn"), "notifications");
   });
@@ -3826,6 +4138,10 @@ import {
     };
     setLabel("assistant-btn", "nav.assistant", "Ask RecallRadar");
     setLabel("settings-btn", "nav.settings", "Settings");
+    setLabel("help-btn", "nav.help", "Help");
+    setLabel("mic-name", "mic.speakName", "Speak product name");
+    setLabel("mic-reg", "mic.speakReg", "Speak registration number");
+    setLabel("mic-batch", "mic.speakBatch", "Speak batch number");
     renderBell();
     setLabel("app-search-mic", "voice.search", "Search by voice");
     setLabel("filter-btn", "nav.filter", "Filter recalls");

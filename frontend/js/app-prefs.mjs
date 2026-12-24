@@ -15,9 +15,16 @@ export const PREFS_DEFAULTS = Object.freeze({
   notify: false,
   consent: null,
   easyRead: false,
+  textSize: "normal",
+  highContrast: false,
+  autoRead: false,
+  speechRate: "normal",
   guideSeen: false,
   tourSeen: false,
 });
+
+const TEXT_SIZES = ["normal", "large", "xlarge"];
+const SPEECH_RATES = ["normal", "slow"];
 
 export const CATEGORY_LABELS = Object.freeze({
   Medicine: "Medicine",
@@ -52,6 +59,10 @@ export function normalizePrefs(saved) {
   if (prefs.category === "Cosmetics") prefs.category = "Cosmetic";
   if (!COUNTRIES.some(([code]) => code === prefs.country)) prefs.country = PREFS_DEFAULTS.country;
   if (!SUPPORTED_LANGS.includes(prefs.lang)) prefs.lang = PREFS_DEFAULTS.lang;
+  if (!TEXT_SIZES.includes(prefs.textSize)) prefs.textSize = PREFS_DEFAULTS.textSize;
+  if (!SPEECH_RATES.includes(prefs.speechRate)) prefs.speechRate = PREFS_DEFAULTS.speechRate;
+  prefs.highContrast = Boolean(prefs.highContrast);
+  prefs.autoRead = Boolean(prefs.autoRead);
   return prefs;
 }
 

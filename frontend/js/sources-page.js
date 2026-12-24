@@ -3,7 +3,7 @@
   const KEY = "recallradar_app_v1";
   let prefs = {};
   try { prefs = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
-  const supported = ["ms", "zh", "th", "fil"];
+  const supported = ["ms", "zh", "fil"];
   const lang = supported.includes(prefs.lang) ? prefs.lang : "en-SG";
   const select = document.getElementById("page-lang");
   if (select) {
@@ -34,6 +34,38 @@
         window.RRi18n.setLang("en-SG");
       }
     });
+  }
+  const listenBtn = document.getElementById("sources-listen");
+  if (listenBtn) {
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      listenBtn.hidden = true;
+    } else {
+      listenBtn.addEventListener("click", () => {
+        const synth = window.speechSynthesis;
+        if (synth.speaking) {
+          synth.cancel();
+          return;
+        }
+        const main = document.querySelector("main.doc");
+        const text = String((main || document.body).innerText || "").replace(/\s+/g, " ").trim();
+        if (!text) return;
+        const utterance = new SpeechSynthesisUtterance(text);
+        const tag = prefs.lang === "ms" ? "ms-MY" : prefs.lang === "zh" ? "zh-CN" : prefs.lang === "fil" ? "fil-PH" : "en-SG";
+        utterance.lang = tag;
+        utterance.rate = prefs.speechRate === "slow" ? 0.8 : 1;
+        const voices = synth.getVoices?.() || [];
+        if (voices.length) {
+          const wanted = tag.toLowerCase();
+          const prefix = wanted.slice(0, 2);
+          const match =
+            voices.find((voice) => String(voice.lang || "").replace("_", "-").toLowerCase() === wanted) ||
+            voices.find((voice) => String(voice.lang || "").toLowerCase().startsWith(prefix));
+          if (match) utterance.voice = match;
+        }
+        synth.cancel();
+        synth.speak(utterance);
+      });
+    }
   }
 })();
 

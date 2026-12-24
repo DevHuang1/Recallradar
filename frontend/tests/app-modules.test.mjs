@@ -60,6 +60,12 @@ test("prefs load, normalize legacy values, and round-trip", () => {
   assert.equal(loaded.country, "MY");
   assert.equal(loaded.lang, "ms");
   assert.equal(loaded.notify, true);
+  assert.equal(loaded.textSize, "normal");
+  assert.equal(loaded.highContrast, false);
+  assert.equal(loaded.autoRead, false);
+  assert.equal(loaded.speechRate, "normal");
+  assert.equal(normalizePrefs({ textSize: "huge", speechRate: "fast" }).textSize, "normal");
+  assert.equal(normalizePrefs({ textSize: "huge", speechRate: "fast" }).speechRate, "normal");
   assert.equal(savePrefs(storage, loaded), true);
   assert.equal(categoryLabel("ms", "Medicine"), "Ubat");
   assert.equal(categoryLabel("fil", "Medical Devices"), "Mga medikal na device");
