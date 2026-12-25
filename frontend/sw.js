@@ -1,4 +1,4 @@
-const CACHE = "recallradar-v62";
+const CACHE = "recallradar-v63";
 // Precache only the boot shell. Lazy modules, locale dictionaries, secondary
 // pages and large icons are cached on demand by cacheFirst() below.
 const ASSETS = [
@@ -40,6 +40,24 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// A synthetic 503 keeps respondWith() valid when both the network and the cache
+// miss, so the page handles it like any unavailable API instead of throwing a
+// ServiceWorker error in the console.
+const unavailable = (request) => {
+  if (request.mode === "navigate") {
+    return new Response("You are offline. Reconnect to the internet and try again.", {
+      status: 503,
+      statusText: "Service Unavailable",
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
+  return new Response(JSON.stringify({ error: "The service is unavailable right now.", code: "unavailable" }), {
+    status: 503,
+    statusText: "Service Unavailable",
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+  });
+};
+
 const networkFirst = async (request, fallback) => {
   try {
     const res = await fetch(request);
@@ -57,7 +75,7 @@ const networkFirst = async (request, fallback) => {
         (await caches.match(fallback)) || (await caches.match(fallback, { ignoreVary: true }));
       if (fallbackResponse) return fallbackResponse;
     }
-    return Response.error();
+    return unavailable(request);
   }
 };
 
@@ -75,12 +93,16 @@ const cacheFirst = async (request) => {
   const cached =
     (await caches.match(request)) || (await caches.match(request, { ignoreVary: true }));
   if (cached) return cached;
-  const res = await fetch(request);
-  if (res.ok) {
-    const copy = res.clone();
-    caches.open(CACHE).then((cache) => cache.put(request, copy));
+  try {
+    const res = await fetch(request);
+    if (res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE).then((cache) => cache.put(request, copy));
+    }
+    return res;
+  } catch {
+    return unavailable(request);
   }
-  return res;
 };
 
 self.addEventListener("notificationclick", (event) => {

@@ -46,6 +46,17 @@ test("service worker precaches only the boot shell", () => {
   }
 });
 
+test("service worker degrades gracefully when network and cache both miss", () => {
+  assert.doesNotMatch(sw, /Response\.error\(\)/);
+  assert.match(sw, /const unavailable = \(request\) => \{/);
+  assert.match(sw, /status:\s*503/);
+  assert.match(sw, /"Content-Type":\s*"application\/json; charset=utf-8"/);
+  const networkFirst = sw.slice(sw.indexOf("const networkFirst"), sw.indexOf("const navigationFallback"));
+  assert.match(networkFirst, /return unavailable\(request\);/);
+  const cacheFirst = sw.slice(sw.indexOf("const cacheFirst"), sw.indexOf('self.addEventListener("notificationclick"'));
+  assert.match(cacheFirst, /try \{[\s\S]*const res = await fetch\(request\);[\s\S]*\} catch \{\s*return unavailable\(request\);/);
+});
+
 test("offline tiers: cacheable reads vs online-only mutations", () => {
   for (const cached of ["/api/meta", "/api/recalls", "/api/community/trending"]) {
     assert.ok(sw.includes(cached), `network-first cached read: ${cached}`);
