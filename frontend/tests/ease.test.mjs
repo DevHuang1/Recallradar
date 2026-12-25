@@ -27,8 +27,20 @@ test("per-area tutorials are wired for community, profile, settings, and assista
   assert.match(app, /tour\.profile1/);
   assert.match(app, /startTour\(true, area, trigger\)/);
   assert.match(app, /document\.addEventListener\("click", onTargetClick, true\)/);
-  assert.match(app, /activeSheetKind === "settings" && layer && !layer\.hidden && document\.body\.classList\.contains\("sheet-open"\)/);
-  assert.match(app, /activeSheetKind\.endsWith\("-help"\) && layer && !layer\.hidden && document\.body\.classList\.contains\("sheet-open"\)/);
+  const refreshSlice = app.slice(app.indexOf("function refreshLocalizedUI"), app.indexOf("let appBooted"));
+  assert.doesNotMatch(refreshSlice, /classList\.contains\("is-open"\)/);
+  assert.match(refreshSlice, /activeSheetKind === "settings"[\s\S]*?document\.body\.classList\.contains\("sheet-open"\)/);
+  assert.match(refreshSlice, /activeSheetKind\.endsWith\("-help"\)[\s\S]*?document\.body\.classList\.contains\("sheet-open"\)/);
+  const openSlice = app.slice(app.indexOf("function openSheet"), app.indexOf("function closeSheet"));
+  const syncAdd = openSlice.indexOf('classList.add("sheet-open")');
+  const rafAdd = openSlice.indexOf('classList.add("is-open")');
+  assert.ok(syncAdd >= 0 && rafAdd > syncAdd, "sheet-open is added synchronously before the rAF is-open");
+  assert.match(openSlice, /if \(!document\.body\.classList\.contains\("sheet-open"\)\) return;/);
+  const closeSlice = app.slice(app.indexOf("function closeSheet"), app.indexOf("function consentSummary"));
+  const syncRemove = closeSlice.indexOf('classList.remove("sheet-open")');
+  const closeTimerAt = closeSlice.indexOf("setTimeout(");
+  assert.ok(syncRemove >= 0 && closeTimerAt > syncRemove, "sheet-open is removed synchronously before the close timer");
+  assert.match(app, /appBooted = true;\s*refreshLocalizedUI\(\);/);
   assert.match(app, /sheetHelpBtn\.hidden = true/);
   const profileSteps = app.match(/profile: \[([\s\S]*?)\n    \],/)?.[1] || "";
   assert.ok(

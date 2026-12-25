@@ -924,6 +924,7 @@ import {
     document.body.classList.add("sheet-open");
     document.body.style.overflow = "hidden";
     requestAnimationFrame(() => {
+      if (!document.body.classList.contains("sheet-open")) return;
       layer.classList.add("is-open");
       updateSheetShort();
     });
@@ -4656,6 +4657,7 @@ import {
     route();
     loadMeta();
     appBooted = true;
+    refreshLocalizedUI();
 
     const lastAlertCheck = Number(localStorage.getItem(ALERT_CHECK_KEY) || 0);
     if (prefs.notify && Date.now() - lastAlertCheck > 6 * 60 * 60 * 1000) scheduleAlertCheck();
