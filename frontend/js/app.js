@@ -4571,7 +4571,7 @@ import {
     renderChips();
     renderCatTiles();
     if (lastQualityIssues.length && $("quality-gate") && !$("quality-gate").hidden) renderQualityGate();
-    if (activeSheetKind === "settings" && layer && !layer.hidden) {
+    if (activeSheetKind === "settings" && layer && !layer.hidden && layer.classList.contains("is-open")) {
       sheetTitle.textContent = t("sheet.settings", "Settings");
       sheetBody.replaceChildren();
       buildSettings(sheetBody);
