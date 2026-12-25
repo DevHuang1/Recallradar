@@ -20,7 +20,7 @@ services:
       - proxy
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.ai4sdg.rule=Host(`ai4sdg.huangbuilds.tech`)"
+      - "traefik.http.routers.ai4sdg.rule=Host(`ai4sdg.huangbuilds.tech`) || Host(`recallradar.site`)"
       - "traefik.http.routers.ai4sdg.entrypoints=websecure"
       - "traefik.http.routers.ai4sdg.tls=true"
       - "traefik.http.routers.ai4sdg.tls.certresolver=letsencrypt"

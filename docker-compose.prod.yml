@@ -2,7 +2,8 @@
 # already owns ports 80/443 and serves the other apps.
 #
 # The app is published ONLY on the loopback interface. The host's Caddy, nginx,
-# Apache or a Dockerized proxy terminates TLS for ai4sdg.huangbuilds.tech and
+# Apache or a Dockerized proxy terminates TLS for ai4sdg.huangbuilds.tech (canonical)
+# and the preview hostname recallradar.site, and
 # forwards to http://127.0.0.1:8080 (or http://ai4sdg-app:8080 inside Docker).
 #
 # Start:  docker compose -f docker-compose.prod.yml up -d --build

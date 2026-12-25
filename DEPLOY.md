@@ -1,6 +1,7 @@
 # Deploy ASEAN public tools to the shared VPS
 
-**Target:** <https://ai4sdg.huangbuilds.tech>  
+**Target:** <https://ai4sdg.huangbuilds.tech> (canonical)  
+**Preview hostname:** <https://recallradar.site> (same app, same data; added alongside the canonical host)  
 **Server directory:** `/opt/ai4sdg`  
 **Container:** `ai4sdg-app` on `127.0.0.1:8080`  
 **TLS / ports 80 + 443:** handled by the reverse proxy that is already on the VPS.
@@ -26,17 +27,25 @@ At the DNS provider for `huangbuilds.tech`, add:
 | A    | `ai4sdg`| `YOUR_VPS_IPV4`  | Auto |
 | AAAA | `ai4sdg`| `YOUR_VPS_IPV6`  | Auto (optional) |
 
+For the `recallradar.site` preview, add an `A` record for `@` (and optional
+`AAAA`) at its registrar pointing to the same VPS IP. If that domain is on
+Cloudflare, keep its record **DNS only** while the certificate is issued.
+
 Verify from your Mac:
 
 ```bash
 dig +short ai4sdg.huangbuilds.tech
+dig +short recallradar.site
 ```
 
-It must print the VPS IP before you request a certificate.
+Both must print the VPS IP before you request a certificate.
 
-**Cloudflare users:** start with the record **DNS only** (grey cloud). Once the
-origin certificate is issued, you can turn the orange cloud back on and set
-SSL/TLS to **Full (strict)**. Do not use "Flexible" — it causes redirect loops.
+**Cloudflare users** (for either domain): start with the record **DNS only**
+(grey cloud). Once the origin certificate is issued, you can turn the orange
+cloud back on and set SSL/TLS to **Full (strict)**, but verify ACME renewal
+still works — Cloudflare's edge can intercept Caddy's TLS-ALPN-01 challenge,
+and "Always Use HTTPS" can break HTTP-01 fallback. Do not use "Flexible" — it
+causes redirect loops.
 
 ---
 
@@ -226,7 +235,22 @@ sudo cp deploy/Caddyfile.ai4sdg /etc/caddy/conf.d/ai4sdg.caddy
 sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```
 
-Caddy obtains and renews the Let's Encrypt certificate automatically.
+Caddy obtains and renews the Let's Encrypt certificate automatically. The
+`deploy/Caddyfile.ai4sdg` snippet serves both `ai4sdg.huangbuilds.tech` and
+`recallradar.site` from one site block, so a single SAN certificate covers
+both names. To add the preview name to an already-live host, update that one
+site address line to `ai4sdg.huangbuilds.tech, recallradar.site {`, run
+`sudo caddy validate --config /etc/caddy/Caddyfile` and
+`sudo systemctl reload caddy`, then check `sudo journalctl -u caddy -n 40`
+for certificate issuance. `caddy validate` checks syntax only, not ACME.
+
+Keep `PUBLIC_BASE_URL` at `https://ai4sdg.huangbuilds.tech` and leave
+`CORS_ORIGIN` empty while both names are live: the frontend calls its own
+origin, `localStorage` is origin-scoped (a visitor on `recallradar.site`
+starts with a fresh cabinet), shares and Evidence Passport links created on
+`recallradar.site` use that preview origin, and bot reply links stay on the
+canonical host. `CORS_ORIGIN` only takes effect in `live` mode — in `demo`
+mode `src/http.rs` installs a permissive CORS layer regardless.
 
 ### 6B. nginx running on the host
 
@@ -237,7 +261,7 @@ sudo ln -sfn /etc/nginx/sites-available/ai4sdg.huangbuilds.tech \
   /etc/nginx/sites-enabled/ai4sdg.huangbuilds.tech
 sudo nginx -t
 sudo systemctl reload nginx
-sudo certbot --nginx -d ai4sdg.huangbuilds.tech
+sudo certbot --nginx -d ai4sdg.huangbuilds.tech -d recallradar.site
 ```
 
 On RHEL/AlmaLinux, copy to `/etc/nginx/conf.d/ai4sdg.conf` instead of using
@@ -283,13 +307,15 @@ docker inspect <caddy-container> \
 Add this block to the host file that is mounted as its Caddyfile:
 
 ```caddyfile
-ai4sdg.huangbuilds.tech {
+ai4sdg.huangbuilds.tech, recallradar.site {
 	encode zstd gzip
 	reverse_proxy ai4sdg-app:8080
 }
 ```
 
-**nginx container:** add this `location /` to its server block:
+**nginx container:** set `server_name ai4sdg.huangbuilds.tech recallradar.site;`
+on its server block and issue a certificate covering both names with the
+proxy's ACME tooling, then add this `location /`:
 
 ```nginx
 client_max_body_size 16m;
@@ -333,14 +359,15 @@ sudo cp deploy/apache-ai4sdg.conf /etc/apache2/sites-available/ai4sdg.huangbuild
 sudo a2ensite ai4sdg.huangbuilds.tech
 sudo apachectl configtest
 sudo systemctl reload apache2
-sudo certbot --apache -d ai4sdg.huangbuilds.tech
+sudo certbot --apache -d ai4sdg.huangbuilds.tech -d recallradar.site
 ```
 
 ### 6E. Control panel (CloudPanel, aaPanel, CyberPanel, Plesk)
 
-Add a site for `ai4sdg.huangbuilds.tech`, create a reverse proxy to
-`http://127.0.0.1:8080`, raise the upload limit to 16 MB, and issue a
-Let's Encrypt certificate from the panel.
+Add a site for `ai4sdg.huangbuilds.tech` (and a second domain entry or alias
+for `recallradar.site`), create a reverse proxy to `http://127.0.0.1:8080`,
+raise the upload limit to 16 MB, and issue a Let's Encrypt certificate from
+the panel covering **both** hostnames.
 
 ---
 
@@ -368,18 +395,27 @@ Open the host root and verify RecallRadar: scan or type a seeded product name (f
 From your Mac:
 
 ```bash
-curl -I https://ai4sdg.huangbuilds.tech
-curl -fsS https://ai4sdg.huangbuilds.tech/api/health | python3 -m json.tool
-curl -fsS https://ai4sdg.huangbuilds.tech/api/meta | python3 -m json.tool
-curl -fsS https://ai4sdg.huangbuilds.tech/api/readiness | python3 -m json.tool
+for host in ai4sdg.huangbuilds.tech recallradar.site; do
+  echo "== $host =="
+  curl -I "https://$host"
+  curl -fsS "https://$host/api/health" | python3 -m json.tool
+  curl -fsS "https://$host/api/meta" | python3 -m json.tool
+  curl -fsS "https://$host/api/readiness" | python3 -m json.tool
+done
 ```
 
-Expected: HTTP 200, `"status": "ok"` on `/api/health`, the record count in
-`meta`, and `"status": "ready_for_preflight"` on `/api/readiness` in live mode.
+Expected on **both** hosts: HTTP 200, `"status": "ok"` on `/api/health`, the
+same record count and manifest id in `meta` (one shared `data/` volume), and
+`"status": "ready_for_preflight"` on `/api/readiness` in live mode. Also confirm
+the certificate SAN contains both names with
+`openssl s_client -connect recallradar.site:443 -servername recallradar.site </dev/null 2>/dev/null | openssl x509 -noout -ext subjectAltName`
+and that all 23 root-relative
+paths in `frontend/sw.js` `ASSETS` return 200 on `recallradar.site` (the
+service worker installs atomically and registration errors are silent).
 Then open:
 
-- App: <https://ai4sdg.huangbuilds.tech>
-- Source health: <https://ai4sdg.huangbuilds.tech/sources>
+- App: <https://ai4sdg.huangbuilds.tech> (canonical) and <https://recallradar.site> (preview)
+- Source health: <https://ai4sdg.huangbuilds.tech/sources> and <https://recallradar.site/sources>
 - Admin API: `/api/admin/*` on the host with `X-Admin-Token: $ADMIN_TOKEN` (no web console page)
 - LINE webhook: `https://ai4sdg.huangbuilds.tech/api/bots/line`
 - Viber webhook: `https://ai4sdg.huangbuilds.tech/api/bots/viber`

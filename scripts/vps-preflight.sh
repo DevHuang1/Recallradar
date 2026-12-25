@@ -5,7 +5,9 @@
 # right reverse-proxy section in DEPLOY.md.
 set -u
 
+# Canonical host; the preview host shares the same app and proxy.
 APP_HOST="${APP_HOST:-ai4sdg.huangbuilds.tech}"
+PREVIEW_HOST="${PREVIEW_HOST:-recallradar.site}"
 APP_PORT="${APP_PORT:-8080}"
 
 if [ -t 1 ]; then BOLD=$'\033[1m'; RESET=$'\033[0m'; else BOLD=''; RESET=''; fi
@@ -148,6 +150,19 @@ if [ -n "$DNS_IPS" ]; then
 else
   echo "  $APP_HOST has no A record yet (or dig/getent unavailable)"
 fi
+PREVIEW_IPS=""
+if [ -n "$PREVIEW_HOST" ]; then
+  if have dig; then
+    PREVIEW_IPS=$(dig +short A "$PREVIEW_HOST" @1.1.1.1 2>/dev/null | grep -E '^[0-9.]+$' || true)
+  elif have getent; then
+    PREVIEW_IPS=$(getent ahostsv4 "$PREVIEW_HOST" 2>/dev/null | awk '{print $1}' | sort -u || true)
+  fi
+  if [ -n "$PREVIEW_IPS" ]; then
+    echo "  $PREVIEW_HOST A -> $(printf '%s' "$PREVIEW_IPS" | tr '\n' ' ')"
+  else
+    echo "  $PREVIEW_HOST has no A record yet (or dig/getent unavailable)"
+  fi
+fi
 if have curl; then
   PUBLIC_IP=$(curl -4 -fsS --max-time 6 https://api.ipify.org 2>/dev/null || true)
 fi
@@ -190,5 +205,14 @@ fi
 if [ -n "$PUBLIC_IP" ] && [ -n "$DNS_IPS" ] && ! printf '%s\n' "$DNS_IPS" | grep -qx "$PUBLIC_IP"; then
   echo
   echo "  NOTE: DNS for $APP_HOST does not point at this VPS yet."
+  echo "  Add/update the A record, then wait for propagation."
+fi
+if [ -n "$PUBLIC_IP" ] && [ -n "$PREVIEW_HOST" ] && [ -z "$PREVIEW_IPS" ]; then
+  echo
+  echo "  NOTE: $PREVIEW_HOST has no A record yet."
+  echo "  Add it before requesting a certificate for the preview hostname."
+elif [ -n "$PUBLIC_IP" ] && [ -n "$PREVIEW_IPS" ] && ! printf '%s\n' "$PREVIEW_IPS" | grep -qx "$PUBLIC_IP"; then
+  echo
+  echo "  NOTE: DNS for $PREVIEW_HOST does not point at this VPS yet."
   echo "  Add/update the A record, then wait for propagation."
 fi
