@@ -69,10 +69,14 @@
     if (!state) return;
     const current = state;
     state = null;
-    if (current.target && current.onTargetClick) {
-      current.target.removeEventListener("click", current.onTargetClick, true);
+    if (current.onTargetClick) {
+      document.removeEventListener("click", current.onTargetClick, true);
     }
-    window.removeEventListener("resize", current.reposition);
+    if (positionFrame) cancelAnimationFrame(positionFrame);
+    positionFrame = 0;
+    positionQueued = false;
+    document.removeEventListener("visibilitychange", current.onVisibility);
+    window.removeEventListener("resize", current.onResize);
     window.removeEventListener("scroll", current.reposition, true);
     document.removeEventListener("keydown", current.onKeydown, true);
     document.removeEventListener("rri18n:change", current.onI18n);
@@ -93,6 +97,18 @@
     if (target && target.matches?.(selector)) list.push(target);
     list.push(state.skip, state.next);
     return list;
+  }
+
+  let positionQueued = false;
+  let positionFrame = 0;
+  function queueTourPosition() {
+    if (positionQueued) return;
+    positionQueued = true;
+    positionFrame = requestAnimationFrame(() => {
+      positionQueued = false;
+      positionFrame = 0;
+      positionTour();
+    });
   }
 
   function positionTour() {
@@ -122,8 +138,13 @@
     ring.style.height = `${Math.max(0, bottom - top)}px`;
     const margin = 12;
     const tipW = Math.min(340, vw - margin * 2);
+    if (state.tipWidth !== tipW) {
+      state.tipWidth = tipW;
+      state.tipHeight = 0;
+    }
     tip.style.width = `${tipW}px`;
-    const tipH = tip.offsetHeight || 140;
+    if (!state.tipHeight) state.tipHeight = tip.offsetHeight || 140;
+    const tipH = state.tipHeight;
     const tipLeft = Math.min(Math.max(margin, left + (right - left) / 2 - tipW / 2), vw - tipW - margin);
     let tipTop = bottom + 14;
     if (tipTop + tipH > vh - margin) tipTop = Math.max(margin, top - tipH - 14);
@@ -133,6 +154,7 @@
 
   function renderStepText(step) {
     if (!state) return;
+    state.tipHeight = 0;
     const count = config.steps.length;
     state.title.textContent = fmt(t("tour.stepOf", "Step {n} of {total}"), { n: state.index + 1, total: count });
     state.body.textContent = t(step.key, step.fallback);
@@ -143,8 +165,8 @@
 
   function showStep(index) {
     if (!state) return;
-    if (state.target && state.onTargetClick) {
-      state.target.removeEventListener("click", state.onTargetClick, true);
+    if (state.onTargetClick) {
+      document.removeEventListener("click", state.onTargetClick, true);
       state.target = null;
       state.onTargetClick = null;
     }
@@ -166,6 +188,7 @@
     state.target = target;
     const isLast = stepIndex + 1 >= config.steps.length;
     const onTargetClick = (event) => {
+      if (event.target !== target && !target.contains(event.target)) return;
       if (isLast) {
         // Let the last highlighted link/control do its real action after closing.
         endTour({ restoreFocus: false });
@@ -177,7 +200,7 @@
       showStep(state ? state.index + 1 : stepIndex + 1);
     };
     state.onTargetClick = onTargetClick;
-    target.addEventListener("click", onTargetClick, true);
+    document.addEventListener("click", onTargetClick, true);
     renderStepText(step);
     positionTour();
     requestAnimationFrame(() => {
@@ -277,16 +300,28 @@
       const step = config.steps[state.index];
       if (step) renderStepText(step);
       state.skip.textContent = t("tour.skip", "Skip");
+      queueTourPosition();
     };
     state = {
       root, blocks, ring, tip, title, body, hint, dots, skip, next,
       index: -1, target: null, onTargetClick: null,
       onWheel, onI18n,
-      reposition: () => positionTour(),
+      reposition: () => queueTourPosition(),
+      onResize: () => { state.tipHeight = 0; queueTourPosition(); },
+      onVisibility: () => {
+        if (document.hidden) {
+          if (positionFrame) cancelAnimationFrame(positionFrame);
+          positionFrame = 0;
+          positionQueued = false;
+        } else {
+          queueTourPosition();
+        }
+      },
       onKeydown,
     };
-    window.addEventListener("resize", state.reposition);
+    window.addEventListener("resize", state.onResize);
     window.addEventListener("scroll", state.reposition, true);
+    document.addEventListener("visibilitychange", state.onVisibility);
     document.addEventListener("keydown", onKeydown, true);
     document.addEventListener("rri18n:change", onI18n);
 

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { normalizePrefs } from "../js/app-prefs.mjs";
 
 const html = readFileSync(new URL("../recall.html", import.meta.url), "utf8");
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
@@ -12,6 +13,41 @@ test("help sheet and replayable guide/tour are wired", () => {
   assert.match(app, /startTour\(true\)/);
   assert.match(app, /help\.guide/);
   assert.match(app, /help\.listen/);
+});
+
+test("per-area tutorials are wired for community, profile, settings, and assistant", () => {
+  for (const id of ["community-help-btn", "profile-help-btn", "sheet-help-btn"]) {
+    assert.ok(html.includes(`id="${id}"`), `help button ${id}`);
+  }
+  assert.match(css, /\.area-head \{/);
+  assert.match(app, /function buildAreaHelp\(body, area\)/);
+  assert.match(app, /function openAreaHelp\(area, trigger\)/);
+  assert.match(app, /function maybeAutoAreaHelp\(area, trigger\)/);
+  assert.match(app, /tour\.community1/);
+  assert.match(app, /tour\.profile1/);
+  assert.match(app, /startTour\(true, area, trigger\)/);
+  assert.match(app, /document\.addEventListener\("click", onTargetClick, true\)/);
+  assert.match(app, /sheetHelpBtn\.hidden = true/);
+  const profileSteps = app.match(/profile: \[([\s\S]*?)\n    \],/)?.[1] || "";
+  assert.ok(
+    profileSteps.indexOf("#clear-data") >= 0
+      && profileSteps.indexOf("#clear-data") < profileSteps.indexOf("tour.profile3"),
+    "clear-data is not the last profile tour step"
+  );
+  const areaHelp = app.slice(app.indexOf("function buildAreaHelp"), app.indexOf("function buildSettings"));
+  assert.doesNotMatch(areaHelp, /innerHTML/);
+});
+
+test("areaHelpSeen prefs are sanitized from tampered storage", () => {
+  const cleaned = normalizePrefs({
+    areaHelpSeen: { community: true, profile: "yes", settings: 1, assistant: true, evil: true },
+  }).areaHelpSeen;
+  assert.deepEqual(cleaned, { community: true, assistant: true });
+  const polluted = JSON.parse('{"__proto__": {"polluted": true}, "community": true}');
+  assert.deepEqual(normalizePrefs({ areaHelpSeen: polluted }).areaHelpSeen, { community: true });
+  assert.equal({}.polluted, undefined);
+  assert.deepEqual(normalizePrefs({ areaHelpSeen: "nope" }).areaHelpSeen, {});
+  assert.deepEqual(normalizePrefs({}).areaHelpSeen, {});
 });
 
 test("easy read result panel has plain verdict and three actions", () => {

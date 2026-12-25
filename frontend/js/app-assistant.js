@@ -1,6 +1,6 @@
 (() => {
   const ctx = window.RRappCtx;
-  const { $, CATEGORY_LABELS, appendChat, attachVoice, categoryLabel, clearChat, closeSheet, consentChat, consentCounts, fmt, icon, noteMemory, openSheet, renderCatTiles, renderChips, savePrefs, showToast, t, topValue, views } = ctx;
+  const { $, CATEGORY_LABELS, appendChat, attachVoice, categoryLabel, clearChat, closeSheet, consentChat, consentCounts, fmt, icon, maybeAutoAreaHelp, noteMemory, openSheet, renderCatTiles, renderChips, savePrefs, showToast, t, topValue, views } = ctx;
 
 let suggestModel = null;
 import("/suggest-model.mjs").then((model) => { suggestModel = model; }).catch(() => {});
@@ -329,7 +329,9 @@ async function sendAssistant(text) {
 
   window.RRappModules = window.RRappModules || {};
   window.RRappModules.assistant = {
-    openAssistant: (returnEl) =>
-      openSheet(t("assistant.title", "Ask RecallRadar"), buildAssistant, returnEl, "assistant"),
+    openAssistant: (returnEl) => {
+      if (maybeAutoAreaHelp?.("assistant", returnEl)) return;
+      openSheet(t("assistant.title", "Ask RecallRadar"), buildAssistant, returnEl, "assistant");
+    },
   };
 })();

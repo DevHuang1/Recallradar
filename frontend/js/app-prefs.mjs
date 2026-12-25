@@ -21,6 +21,7 @@ export const PREFS_DEFAULTS = Object.freeze({
   speechRate: "normal",
   guideSeen: false,
   tourSeen: false,
+  areaHelpSeen: Object.freeze({}),
 });
 
 const TEXT_SIZES = ["normal", "large", "xlarge"];
@@ -61,6 +62,13 @@ export function normalizePrefs(saved) {
   if (!SUPPORTED_LANGS.includes(prefs.lang)) prefs.lang = PREFS_DEFAULTS.lang;
   if (!TEXT_SIZES.includes(prefs.textSize)) prefs.textSize = PREFS_DEFAULTS.textSize;
   if (!SPEECH_RATES.includes(prefs.speechRate)) prefs.speechRate = PREFS_DEFAULTS.speechRate;
+  const savedAreaHelp = saved && typeof saved === "object" ? saved.areaHelpSeen : null;
+  prefs.areaHelpSeen = {};
+  if (savedAreaHelp && typeof savedAreaHelp === "object" && !Array.isArray(savedAreaHelp)) {
+    for (const area of ["community", "profile", "settings", "assistant"]) {
+      if (savedAreaHelp[area] === true) prefs.areaHelpSeen[area] = true;
+    }
+  }
   prefs.highContrast = Boolean(prefs.highContrast);
   prefs.autoRead = Boolean(prefs.autoRead);
   return prefs;

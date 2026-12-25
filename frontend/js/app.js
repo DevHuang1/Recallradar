@@ -307,6 +307,13 @@ import {
           if ($("community-empty")) $("community-empty").hidden = true;
         });
     }
+    if (active === "community" || active === "profile") {
+      const area = active;
+      setTimeout(() => {
+        const view = views[area];
+        if (view && !view.hidden) maybeAutoAreaHelp(area, $(`#${area}-help-btn`));
+      }, 350);
+    }
   }
 
   addEventListener("hashchange", route);
@@ -710,6 +717,7 @@ import {
   const sheetEl = layer?.querySelector(".sheet");
   const sheetHead = layer?.querySelector(".sheet-head");
   const sheetHandle = $("sheet-handle");
+  const sheetHelpBtn = $("sheet-help-btn");
   let lastTrigger = null;
   let closeTimer = null;
   let sheetDrag = null;
@@ -749,6 +757,7 @@ import {
   }
 
   function trapSheetFocus(event) {
+    if (tourState) return;
     if (!layer || layer.hidden || !sheetEl) return;
     const list = sheetFocusable();
     if (!list.length) {
@@ -774,7 +783,7 @@ import {
 
   function restoreSheetFocus() {
     const fallback = $("cam-btn")?.offsetParent ? $("cam-btn") : $("settings-btn") || $("assistant-btn");
-    const target = lastTrigger && lastTrigger.isConnected ? lastTrigger : fallback;
+    const target = lastTrigger && lastTrigger.isConnected && !lastTrigger.hidden && lastTrigger.getClientRects().length > 0 ? lastTrigger : fallback;
     lastTrigger = null;
     if (target) target.focus({ preventScroll: true });
   }
@@ -904,6 +913,7 @@ import {
     clearTimeout(closeTimer);
     lastTrigger = trigger || null;
     activeSheetKind = kind;
+    if (sheetHelpBtn) sheetHelpBtn.hidden = !(kind === "settings" || kind === "assistant");
     sheetTitle.textContent = title;
     sheetBody.replaceChildren();
     build(sheetBody);
@@ -917,7 +927,7 @@ import {
       layer.classList.add("is-open");
       updateSheetShort();
     });
-    layer.querySelector(".sheet-head .icon-btn")?.focus();
+    layer.querySelector(".sheet-head button[data-close-sheet]")?.focus();
   }
 
   function closeSheet({ restoreFocus = true } = {}) {
@@ -930,6 +940,7 @@ import {
     }
     resetSheetSize();
     layer.classList.remove("is-open");
+    if (sheetHelpBtn) sheetHelpBtn.hidden = true;
     document.body.classList.remove("sheet-open");
     document.body.style.overflow = "";
     const reduce = prefersReducedMotion();
@@ -949,6 +960,11 @@ import {
   addEventListener("keydown", (event) => {
     if (event.key === "Escape" && layer && !layer.hidden) closeSheet();
     if (event.key === "Tab") trapSheetFocus(event);
+  });
+
+  sheetHelpBtn?.addEventListener("click", () => {
+    const area = activeSheetKind === "assistant" ? "assistant" : "settings";
+    openAreaHelp(area, sheetHelpBtn);
   });
 
   function consentSummary() {
@@ -1161,6 +1177,126 @@ import {
       closeSheet({ restoreFocus: false });
       openSheet(t("sheet.settings", "Settings"), buildSettings, $("help-btn"), "settings");
     });
+  }
+
+  const AREA_HELP_AREAS = ["community", "profile", "settings", "assistant"];
+  let areaHelpShownThisSession = false;
+
+  function markAreaHelpSeen(area) {
+    if (!AREA_HELP_AREAS.includes(area)) return;
+    if (!prefs.areaHelpSeen || typeof prefs.areaHelpSeen !== "object") prefs.areaHelpSeen = {};
+    if (!prefs.areaHelpSeen[area]) {
+      prefs.areaHelpSeen[area] = true;
+      savePrefs();
+    }
+  }
+
+  function buildAreaHelp(body, area) {
+    const content = {
+      community: {
+        intro: t("areaHelp.community.intro", "Community shows what people near you are checking. No account needed."),
+        steps: [
+          t("areaHelp.community.step1", "Sort the list: For you, everything, or most alerted first."),
+          t("areaHelp.community.step2", "Search by product name or agency."),
+          t("areaHelp.community.step3", "Filter by category, then tap a product for details."),
+        ],
+      },
+      profile: {
+        intro: t("areaHelp.profile.intro", "Profile is your private cabinet on this device."),
+        steps: [
+          t("areaHelp.profile.step1", "Every product you check is saved here."),
+          t("areaHelp.profile.step2", "Tap a saved product to see its result and evidence again."),
+          t("areaHelp.profile.step3", "Clear all my data removes scans and alerts from this device only."),
+        ],
+      },
+      settings: {
+        intro: t("areaHelp.settings.intro", "Settings change how the app looks, sounds, and speaks."),
+        steps: [
+          t("areaHelp.settings.step1", "Choose your country and language."),
+          t("areaHelp.settings.step2", "Make text bigger, or turn on easy read and high contrast."),
+          t("areaHelp.settings.step3", "Choose reading speed, or turn on automatic reading and browser alerts."),
+        ],
+      },
+      assistant: {
+        intro: t("areaHelp.assistant.intro", "Ask RecallRadar questions about your scans and results."),
+        steps: [
+          t("areaHelp.assistant.step1", "Type your question, or tap the microphone to speak."),
+          t("areaHelp.assistant.step2", "Tap a suggestion if you do not know what to ask."),
+          t("areaHelp.assistant.step3", "Answers use your checks and the official lists. Memory stays on this device unless you turn it off in Settings."),
+        ],
+      },
+    }[area];
+    if (!content) return;
+    const card = document.createElement("section");
+    card.className = "guide-card";
+    const head = document.createElement("div");
+    head.className = "guide-card__head";
+    const title = document.createElement("h3");
+    title.className = "guide-title";
+    title.textContent = t("help.title", "Need help?");
+    head.appendChild(title);
+    card.appendChild(head);
+    const intro = document.createElement("p");
+    intro.className = "settings-note";
+    intro.textContent = content.intro;
+    card.appendChild(intro);
+    const stepsList = document.createElement("ol");
+    stepsList.className = "guide-steps";
+    for (const step of content.steps) {
+      const item = document.createElement("li");
+      item.textContent = step;
+      stepsList.appendChild(item);
+    }
+    card.appendChild(stepsList);
+    const actions = document.createElement("div");
+    actions.className = "guide-card__actions";
+    const addBtn = (label, className, action) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = className;
+      button.textContent = label;
+      button.addEventListener("click", action);
+      actions.appendChild(button);
+    };
+    if (area === "community" || area === "profile") {
+      addBtn(t("areaHelp.tour", "Show step-by-step tour"), "btn btn--primary btn--block", () => {
+        const trigger = $(`#${area}-help-btn`);
+        closeSheet({ restoreFocus: false });
+        setTimeout(() => startTour(true, area, trigger), 120);
+      });
+    }
+    if (area === "settings") {
+      addBtn(t("areaHelp.backToSettings", "Back to Settings"), "btn btn--secondary btn--block", () => {
+        closeSheet({ restoreFocus: false });
+        openSheet(t("sheet.settings", "Settings"), buildSettings, $("settings-btn"), "settings");
+      });
+    }
+    if (area === "assistant") {
+      addBtn(t("areaHelp.backToAssistant", "Back to assistant"), "btn btn--secondary btn--block", () => {
+        closeSheet({ restoreFocus: false });
+        ensureModule("assistant").then((m) => m?.openAssistant($("assistant-btn"))).catch(() => {});
+      });
+    }
+    addBtn(t("areaHelp.gotIt", "Got it"), "btn btn--secondary btn--block", () => closeSheet());
+    card.appendChild(actions);
+    body.appendChild(card);
+  }
+
+  function openAreaHelp(area, trigger) {
+    if (!AREA_HELP_AREAS.includes(area)) return false;
+    markAreaHelpSeen(area);
+    openSheet(t("help.title", "Need help?"), (body) => buildAreaHelp(body, area), trigger || null, `${area}-help`);
+    return true;
+  }
+
+  function maybeAutoAreaHelp(area, trigger) {
+    if (!AREA_HELP_AREAS.includes(area)) return false;
+    if (prefs.demo || !consentDecided() || tourState || areaHelpShownThisSession) return false;
+    if (prefs.areaHelpSeen?.[area]) return false;
+    if (layer && !layer.hidden) return false;
+    areaHelpShownThisSession = true;
+    openAreaHelp(area, trigger);
+    return true;
   }
 
   function buildSettings(body) {
@@ -3052,12 +3188,24 @@ import {
 
   /* ---------- First-run guided tour ---------- */
 
-  const tourSteps = [
-    { selector: "#cam-btn", key: "tour.step1", fallback: "Tap the camera button to scan a product label." },
-    { selector: "#photo-btn", key: "tour.step2", fallback: "Or tap here to choose a photo from your device." },
-    { selector: "#type-toggle", key: "tour.step3", fallback: "No photo? Tap here to type the product name or registration number." },
-    { selector: "#sample-btn", key: "tour.step4", fallback: "Tap here to try a sample check and see a full result." },
-  ];
+  const TOUR_STEPS = {
+    scan: [
+      { selector: "#cam-btn", key: "tour.step1", fallback: "Tap the camera button to scan a product label." },
+      { selector: "#photo-btn", key: "tour.step2", fallback: "Or tap here to choose a photo from your device." },
+      { selector: "#type-toggle", key: "tour.step3", fallback: "No photo? Tap here to type the product name or registration number." },
+      { selector: "#sample-btn", key: "tour.step4", fallback: "Tap here to try a sample check and see a full result." },
+    ],
+    community: [
+      { selector: ".community-sort", key: "tour.community1", fallback: "Sort the list: For you, everything, or most alerted first." },
+      { selector: "#community-search", key: "tour.community2", fallback: "Search by product name or agency." },
+      { selector: "#community-categories", key: "tour.community3", fallback: "Filter by category, then tap a product for details." },
+    ],
+    profile: [
+      { selector: "#saved-list", key: "tour.profile1", fallback: "Products you check are saved here, on this device only." },
+      { selector: "#clear-data", key: "tour.profile2", fallback: "Clear all my data removes your scans and alerts from this device only." },
+      { selector: '#view-profile .link-list a[href="/about.html"]', key: "tour.profile3", fallback: "About, privacy and source health links live here." },
+    ],
+  };
   let tourPending = false;
   let tourState = null;
   const TOUR_FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -3066,24 +3214,48 @@ import {
     if (!tourState) return;
     const state = tourState;
     tourState = null;
-    if (state.target && state.onTargetClick) {
-      state.target.removeEventListener("click", state.onTargetClick, true);
+    if (state.onTargetClick) {
+      document.removeEventListener("click", state.onTargetClick, true);
     }
-    window.removeEventListener("resize", state.reposition);
+    if (tourPositionFrame) cancelAnimationFrame(tourPositionFrame);
+    tourPositionFrame = 0;
+    tourPositionQueued = false;
+    document.removeEventListener("visibilitychange", state.onVisibility);
+    window.removeEventListener("resize", state.onResize);
     window.removeEventListener("scroll", state.reposition, true);
     document.removeEventListener("keydown", state.onKeydown, true);
     if (state.onI18n) document.removeEventListener("rri18n:change", state.onI18n);
     if (state.root && state.onWheel) state.root.removeEventListener("wheel", state.onWheel);
     state.root?.remove();
     document.body.classList.remove("tour-active");
-    prefs.tourSeen = true;
-    prefs.guideSeen = true;
-    savePrefs();
+    if (state.area === "scan") {
+      prefs.tourSeen = true;
+      prefs.guideSeen = true;
+      savePrefs();
+    } else {
+      markAreaHelpSeen(state.area);
+    }
     if (restoreFocus) {
-      const landing = $("cam-btn")?.offsetParent ? $("cam-btn") : $("sample-btn");
+      const landing = state.trigger && document.contains(state.trigger)
+        ? state.trigger
+        : state.area === "scan"
+          ? ($("cam-btn")?.offsetParent ? $("cam-btn") : $("sample-btn"))
+          : $(`#${state.area}-help-btn`);
       landing?.focus({ preventScroll: true });
     }
     if (skipped) setStatus("");
+  }
+
+  let tourPositionQueued = false;
+  let tourPositionFrame = 0;
+  function queueTourPosition() {
+    if (tourPositionQueued) return;
+    tourPositionQueued = true;
+    tourPositionFrame = requestAnimationFrame(() => {
+      tourPositionQueued = false;
+      tourPositionFrame = 0;
+      positionTour();
+    });
   }
 
   function positionTour() {
@@ -3113,8 +3285,13 @@ import {
     ring.style.height = `${Math.max(0, bottom - top)}px`;
     const margin = 12;
     const tipW = Math.min(340, vw - margin * 2);
+    if (tourState.tipWidth !== tipW) {
+      tourState.tipWidth = tipW;
+      tourState.tipHeight = 0;
+    }
     tip.style.width = `${tipW}px`;
-    const tipH = tip.offsetHeight || 140;
+    if (!tourState.tipHeight) tourState.tipHeight = tip.offsetHeight || 140;
+    const tipH = tourState.tipHeight;
     const tipLeft = Math.min(Math.max(margin, left + (right - left) / 2 - tipW / 2), vw - tipW - margin);
     let tipTop = bottom + 14;
     if (tipTop + tipH > vh - margin) tipTop = Math.max(margin, top - tipH - 14);
@@ -3124,15 +3301,16 @@ import {
 
   function renderTourStepText() {
     if (!tourState) return;
-    const step = tourSteps[tourState.index];
+    tourState.tipHeight = 0;
+    const step = tourState.steps[tourState.index];
     if (!step) return;
-    const count = tourSteps.length;
+    const count = tourState.steps.length;
     tourState.title.textContent = fmt(t("tour.stepOf", "Step {n} of {total}"), { n: tourState.index + 1, total: count });
     tourState.body.textContent = t(step.key, step.fallback);
     tourState.hint.textContent = t("tour.hint", "Tap the highlighted button or press Next.");
     tourState.next.textContent = tourState.index + 1 >= count ? t("tour.done", "Done") : t("tour.next", "Next");
     tourState.skip.textContent = t("tour.skip", "Skip");
-    tourState.dots.textContent = tourSteps.map((_, i) => (i === tourState.index ? "●" : "○")).join(" ");
+    tourState.dots.textContent = tourState.steps.map((_, i) => (i === tourState.index ? "●" : "○")).join(" ");
   }
 
   function tourFocusableList() {
@@ -3146,12 +3324,12 @@ import {
 
   function showTourStep(index) {
     if (!tourState) return;
-    if (tourState.target && tourState.onTargetClick) {
-      tourState.target.removeEventListener("click", tourState.onTargetClick, true);
+    if (tourState.onTargetClick) {
+      document.removeEventListener("click", tourState.onTargetClick, true);
       tourState.target = null;
       tourState.onTargetClick = null;
     }
-    const step = tourSteps[index];
+    const step = tourState.steps[index];
     if (!step) {
       endTour();
       return;
@@ -3162,11 +3340,12 @@ import {
       return;
     }
     target.scrollIntoView({ block: "center", behavior: "auto" });
-    const count = tourSteps.length;
+    const count = tourState.steps.length;
     const isLast = index + 1 >= count;
     tourState.index = index;
     tourState.target = target;
     const onTargetClick = (event) => {
+      if (event.target !== target && !target.contains(event.target)) return;
       if (isLast) {
         // Let the final highlighted action run after the tour closes.
         endTour({ restoreFocus: false });
@@ -3178,7 +3357,7 @@ import {
       advanceTour(1);
     };
     tourState.onTargetClick = onTargetClick;
-    target.addEventListener("click", onTargetClick, true);
+    document.addEventListener("click", onTargetClick, true);
     renderTourStepText();
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     tourState.root.classList.toggle("tour-root--instant", reduce);
@@ -3192,20 +3371,35 @@ import {
   function advanceTour(direction = 1) {
     if (!tourState) return;
     const nextIndex = tourState.index + direction;
-    if (nextIndex >= tourSteps.length) {
+    if (nextIndex >= tourState.steps.length) {
       endTour();
       return;
     }
     showTourStep(nextIndex);
   }
 
-  function startTour(force = false) {
-    if (tourState || (!force && (prefs.tourSeen || prefs.demo))) return;
-    const scanView = $("view-scan");
-    if (!scanView || scanView.hidden) {
-      if (location.hash && location.hash !== "#scan") location.hash = "scan";
+  function startTour(force = false, area = "scan", trigger = null, retries = 0) {
+    const tourArea = TOUR_STEPS[area] ? area : "scan";
+    const steps = TOUR_STEPS[tourArea];
+    if (tourState) return;
+    if (!force) {
+      if (prefs.demo) return;
+      if (tourArea === "scan" ? prefs.tourSeen : prefs.areaHelpSeen?.[tourArea]) return;
+    }
+    if (layer && !layer.hidden) {
+      if (retries < 10) {
+        setTimeout(() => {
+          const retryView = $(`view-${tourArea}`);
+          if (!tourState && retryView && !retryView.hidden) startTour(force, tourArea, trigger, retries + 1);
+        }, 380);
+      }
+      return;
+    }
+    const view = $(`view-${tourArea}`);
+    if (!view || view.hidden) {
+      if (location.hash && location.hash !== `#${tourArea}`) location.hash = tourArea;
       setTimeout(() => {
-        if (!tourState && (force || !prefs.tourSeen) && scanView && !scanView.hidden) startTour(force);
+        if (!tourState && view && !view.hidden) startTour(force, tourArea, trigger);
       }, 160);
       return;
     }
@@ -3260,7 +3454,7 @@ import {
     next.className = "btn btn--primary";
     next.id = "tour-next";
     next.addEventListener("click", () => {
-      if (tourState && tourState.index + 1 >= tourSteps.length) endTour();
+      if (tourState && tourState.index + 1 >= tourState.steps.length) endTour();
       else advanceTour(1);
     });
     actions.append(skip, next);
@@ -3272,6 +3466,7 @@ import {
       if (!tourState) return;
       if (event.key === "Escape") {
         event.preventDefault();
+        event.stopPropagation();
         endTour({ skipped: true });
       } else if (event.key === "Tab") {
         const focusables = tourFocusableList();
@@ -3285,22 +3480,35 @@ import {
             ? 0
             : (current + 1) % focusables.length;
         event.preventDefault();
+        event.stopPropagation();
         focusables[nextIndex].focus();
       }
     };
     const onWheel = (event) => event.preventDefault();
     root.addEventListener("wheel", onWheel, { passive: false });
     document.body.classList.add("tour-active");
-    const onI18n = () => renderTourStepText();
+    const onI18n = () => { renderTourStepText(); queueTourPosition(); };
     tourState = {
       root, blocks, ring, tip, title, body, hint, dots, skip, next,
+      area: tourArea, steps, trigger,
       index: -1, target: null, onTargetClick: null,
       onWheel, onI18n,
-      reposition: () => positionTour(),
+      reposition: () => queueTourPosition(),
+      onResize: () => { tourState.tipHeight = 0; queueTourPosition(); },
+      onVisibility: () => {
+        if (document.hidden) {
+          if (tourPositionFrame) cancelAnimationFrame(tourPositionFrame);
+          tourPositionFrame = 0;
+          tourPositionQueued = false;
+        } else {
+          queueTourPosition();
+        }
+      },
       onKeydown,
     };
-    window.addEventListener("resize", tourState.reposition);
+    window.addEventListener("resize", tourState.onResize);
     window.addEventListener("scroll", tourState.reposition, true);
+    document.addEventListener("visibilitychange", tourState.onVisibility);
     document.addEventListener("keydown", onKeydown, true);
     document.addEventListener("rri18n:change", onI18n);
     showTourStep(0);
@@ -4271,10 +4479,17 @@ import {
     ensureModule("warning").then((m) => m?.openWarning($("warning-btn"))).catch(() => {});
   });
   $("settings-btn")?.addEventListener("click", () => {
+    if (maybeAutoAreaHelp("settings", $("settings-btn"))) return;
     openSheet(t("sheet.settings", "Settings"), buildSettings, $("settings-btn"), "settings");
   });
   $("help-btn")?.addEventListener("click", () => {
     openSheet(t("help.title", "Need help?"), buildHelp, $("help-btn"), "help");
+  });
+  $("community-help-btn")?.addEventListener("click", (event) => {
+    openAreaHelp("community", event.currentTarget);
+  });
+  $("profile-help-btn")?.addEventListener("click", (event) => {
+    openAreaHelp("profile", event.currentTarget);
   });
   $("notif-btn")?.addEventListener("click", () => {
     openSheet(t("sheet.notifications", "Notifications"), buildNotifications, $("notif-btn"), "notifications");
@@ -4307,6 +4522,9 @@ import {
     setLabel("assistant-btn", "nav.assistant", "Ask RecallRadar");
     setLabel("settings-btn", "nav.settings", "Settings");
     setLabel("help-btn", "nav.help", "Help");
+    setLabel("community-help-btn", "nav.help", "Help");
+    setLabel("profile-help-btn", "nav.help", "Help");
+    setLabel("sheet-help-btn", "nav.help", "Help");
     setLabel("mic-name", "mic.speakName", "Speak product name");
     setLabel("mic-reg", "mic.speakReg", "Speak registration number");
     setLabel("mic-batch", "mic.speakBatch", "Speak batch number");
@@ -4328,7 +4546,7 @@ import {
     if (catGroup) catGroup.setAttribute("aria-label", t("community.filterCategory", "Filter by category"));
     const heroGroup = document.querySelector(".hero-dots");
     if (heroGroup) heroGroup.setAttribute("aria-label", t("hero.choose", "Choose an instruction"));
-    const sheetClose = layer?.querySelector(".sheet-head .icon-btn");
+    const sheetClose = layer?.querySelector(".sheet-head button[data-close-sheet]");
     if (sheetClose) {
       sheetClose.setAttribute("aria-label", t("sheet.close", "Close"));
       sheetClose.setAttribute("title", t("sheet.close", "Close"));
@@ -4361,6 +4579,22 @@ import {
       const langButton = sheetBody.querySelector(`button[data-lang="${prefs.lang}"]`);
       (langButton || sheetBody.querySelector("button"))?.focus({ preventScroll: true });
     }
+    if (activeSheetKind.endsWith("-help") && layer && !layer.hidden && layer.classList.contains("is-open")) {
+      const area = activeSheetKind.slice(0, -"-help".length);
+      if (AREA_HELP_AREAS.includes(area)) {
+        const focusedIndex = [...sheetBody.querySelectorAll("button")].indexOf(document.activeElement);
+        sheetTitle.textContent = t("help.title", "Need help?");
+        sheetBody.replaceChildren();
+        buildAreaHelp(sheetBody, area);
+        window.RRi18n?.apply();
+        const rebuiltButtons = [...sheetBody.querySelectorAll("button")];
+        if (focusedIndex >= 0) {
+          (rebuiltButtons[focusedIndex] || rebuiltButtons[0])?.focus({ preventScroll: true });
+        } else {
+          layer.querySelector(".sheet-head button[data-close-sheet]")?.focus({ preventScroll: true });
+        }
+      }
+    }
     if (lastResultData && lastResultPayload && $("result") && !$("result").hidden) {
       renderResult(lastResultData, lastResultPayload, { rerender: true });
     }
@@ -4381,7 +4615,7 @@ import {
   window.RRappCtx = {
     $, t, fmt, icon, voiceLang, apiLang, categoryLabel, countryLabel, topValue,
     consentCounts, consentChat, appendChat, clearChat, noteMemory, attachVoice,
-    openSheet, closeSheet, safeHttps, showToast, copyText, prepareImage,
+    openSheet, closeSheet, maybeAutoAreaHelp, openAreaHelp, safeHttps, showToast, copyText, prepareImage,
     fetchWithTimeout, renderChips, renderCatTiles, savePrefs,
     CATEGORY_LABELS, CONSENT_VERSION, PREFS_KEY, SCANS_KEY, ALERTS_KEY, SHARES_KEY, CHAT_KEY, MEMORY_KEY, views,
     loadTrending,
