@@ -27,6 +27,8 @@ test("per-area tutorials are wired for community, profile, settings, and assista
   assert.match(app, /tour\.profile1/);
   assert.match(app, /startTour\(true, area, trigger\)/);
   assert.match(app, /document\.addEventListener\("click", onTargetClick, true\)/);
+  assert.match(app, /activeSheetKind === "settings" && layer && !layer\.hidden && document\.body\.classList\.contains\("sheet-open"\)/);
+  assert.match(app, /activeSheetKind\.endsWith\("-help"\) && layer && !layer\.hidden && document\.body\.classList\.contains\("sheet-open"\)/);
   assert.match(app, /sheetHelpBtn\.hidden = true/);
   const profileSteps = app.match(/profile: \[([\s\S]*?)\n    \],/)?.[1] || "";
   assert.ok(

@@ -4571,7 +4571,7 @@ import {
     renderChips();
     renderCatTiles();
     if (lastQualityIssues.length && $("quality-gate") && !$("quality-gate").hidden) renderQualityGate();
-    if (activeSheetKind === "settings" && layer && !layer.hidden && layer.classList.contains("is-open")) {
+    if (activeSheetKind === "settings" && layer && !layer.hidden && document.body.classList.contains("sheet-open")) {
       sheetTitle.textContent = t("sheet.settings", "Settings");
       sheetBody.replaceChildren();
       buildSettings(sheetBody);
@@ -4579,7 +4579,7 @@ import {
       const langButton = sheetBody.querySelector(`button[data-lang="${prefs.lang}"]`);
       (langButton || sheetBody.querySelector("button"))?.focus({ preventScroll: true });
     }
-    if (activeSheetKind.endsWith("-help") && layer && !layer.hidden && layer.classList.contains("is-open")) {
+    if (activeSheetKind.endsWith("-help") && layer && !layer.hidden && document.body.classList.contains("sheet-open")) {
       const area = activeSheetKind.slice(0, -"-help".length);
       if (AREA_HELP_AREAS.includes(area)) {
         const focusedIndex = [...sheetBody.querySelectorAll("button")].indexOf(document.activeElement);
