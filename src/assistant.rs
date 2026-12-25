@@ -13,8 +13,13 @@ const MAX_BLOCKS: usize = 5;
 const DEFAULT_PUBLIC_BASE_URL: &str = "https://recallradar.site";
 
 fn is_retired_origin(value: &str) -> bool {
-    let host = value.strip_prefix("https://").unwrap_or(value);
-    let host = host.split(['/', '?', '#', ':']).next().unwrap_or("");
+    let authority = value.strip_prefix("https://").unwrap_or(value);
+    let authority = authority.rsplit('@').next().unwrap_or("");
+    let host = authority
+        .trim_end_matches('.')
+        .split(['/', '?', '#', ':'])
+        .next()
+        .unwrap_or("");
     host.eq_ignore_ascii_case("ai4sdg.huangbuilds.tech")
 }
 
@@ -1241,6 +1246,10 @@ mod tests {
         assert_eq!(public_referer(Some("")), DEFAULT_PUBLIC_BASE_URL);
         assert_eq!(
             public_referer(Some("https://ai4sdg.huangbuilds.tech")),
+            DEFAULT_PUBLIC_BASE_URL
+        );
+        assert_eq!(
+            public_referer(Some("https://user@ai4sdg.huangbuilds.tech./x")),
             DEFAULT_PUBLIC_BASE_URL
         );
         assert_eq!(

@@ -24,7 +24,7 @@ fn public_link() -> String {
         .ok()
         .map(|url| url.trim().trim_end_matches('/').to_string())
         .filter(|url| !url.is_empty())
-        .unwrap_or_else(|| "http://localhost:8080".to_string())
+        .unwrap_or_else(|| "https://recallradar.site".to_string())
 }
 
 fn truncate(text: &str, limit: usize) -> String {

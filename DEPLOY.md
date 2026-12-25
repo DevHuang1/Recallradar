@@ -385,9 +385,18 @@ Only after `recallradar.site` is verified (section 8), repoint the LINE/Viber
 webhooks in their consoles to `https://recallradar.site/api/bots/line` and
 `/api/bots/viber`, confirm bot replies link to `recallradar.site`, then remove
 the old `ai4sdg` A/AAAA record at the `huangbuilds.tech` DNS provider and
-disable/delete its vhost and certificate (for example `sudo a2dissite
-ai4sdg.huangbuilds.tech`, `sudo rm /etc/nginx/sites-enabled/ai4sdg.huangbuilds.tech`,
-or remove its site block from Caddy and reload). Saved checks, prefs and
+disable/delete its vhost and certificate, then reload the proxy:
+
+- Caddy: remove `ai4sdg.huangbuilds.tech` from the site address line and
+  `sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy`.
+- nginx: `sudo rm /etc/nginx/sites-enabled/ai4sdg.huangbuilds.tech`,
+  `sudo nginx -t && sudo systemctl reload nginx`, and
+  `sudo certbot delete --cert-name ai4sdg.huangbuilds.tech` if a cert was issued.
+- Apache: `sudo a2dissite ai4sdg.huangbuilds.tech`,
+  `sudo systemctl reload apache2`, and
+  `sudo certbot delete --cert-name ai4sdg.huangbuilds.tech` if a cert was issued.
+
+Saved checks, prefs and
 consent are origin-scoped in `localStorage` and do **not** carry over; old
 shared passport links die with the old host (passport codes still resolve at
 `https://recallradar.site/p/:code`).
@@ -441,6 +450,8 @@ advertises the new origin (do not print other `.env` values):
 ```bash
 grep -n '^PUBLIC_BASE_URL=' /opt/ai4sdg/.env
 # Expect: PUBLIC_BASE_URL=https://recallradar.site
+# The app reads .env at startup, so recreate the container after editing it:
+cd /opt/ai4sdg && docker compose -f docker-compose.prod.yml up -d --force-recreate
 curl -fsS -X POST https://recallradar.site/api/bots/preview \
   -H 'Content-Type: application/json' -d '{"text":"hello"}' | grep -o 'https://recallradar.site'
 ```
