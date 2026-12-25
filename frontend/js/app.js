@@ -933,6 +933,7 @@ import {
 
   function closeSheet({ restoreFocus = true } = {}) {
     if (!layer || layer.hidden) return;
+    clearTimeout(closeTimer);
     if (consentPrompt) {
       consentPrompt = false;
       if (!consentDecided()) setConsent(false, false);
@@ -4646,14 +4647,7 @@ import {
       prefs.lang = "en-SG";
       if (window.RRi18n) await window.RRi18n.setLang("en-SG");
     }
-    syncEasyRead();
-    renderScans();
     syncAlerts();
-    renderDemoBanner();
-    renderChips();
-    renderCatTiles();
-    localizeChrome();
-    syncListenButton();
     route();
     loadMeta();
     appBooted = true;
