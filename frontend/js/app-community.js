@@ -1,13 +1,15 @@
 (() => {
   const ctx = window.RRappCtx;
-  const { $, apiLang, categoryLabel, consentCounts, countryLabel, fmt, showToast, t, topValue, voiceLang, attachVoice } = ctx;
+  const { $, apiLang, categoryLabel, consentCounts, countryLabel, fmt, renderListSkeleton, showToast, t, topValue, voiceLang, attachVoice } = ctx;
 
 let trendingSort = "scans";
+let trendingSeq = 0;
+let trendingLoading = false;
 let communitySort = "foryou";
 let suggestModel = null;
 import("/suggest-model.mjs").then((model) => {
   suggestModel = model;
-  if (communitySort === "foryou") {
+  if (communitySort === "foryou" && ctx.trendingLoaded) {
     try {
       renderTrending();
     } catch {}
@@ -88,6 +90,7 @@ async function openCommunityPassport(item, trigger) {
 function renderTrending() {
   const list = $("trending-list");
   if (!list) return;
+  if (trendingLoading) return;
   const query = ($("community-search")?.value || "").trim().toLowerCase();
   const rows = ctx.trending.filter((item) => {
     if (!query) return true;
@@ -210,7 +213,14 @@ async function loadTrending(force = false) {
     return;
   }
   const status = $("community-status");
+  const list = $("trending-list");
+  const seq = ++trendingSeq;
+  trendingLoading = true;
   if (status) status.textContent = t("community.loading", "Loading community scans…");
+  if (list) {
+    list.setAttribute("aria-busy", "true");
+    renderListSkeleton?.(list, 3);
+  }
   const params = new URLSearchParams();
   params.set("country", ctx.prefs.country);
   if (ctx.prefs.category) params.set("category", ctx.prefs.category);
@@ -218,14 +228,24 @@ async function loadTrending(force = false) {
   params.set("limit", "20");
   try {
     const res = await ctx.fetchWithTimeout(`/api/community/trending?${params}`, {}, 15000);
+    if (seq !== trendingSeq) return;
     if (!res.ok) throw new Error("unavailable");
     const data = await res.json();
+    if (seq !== trendingSeq) return;
+    trendingLoading = false;
     ctx.trending = Array.isArray(data) ? data : [];
     trendingSort = sort;
     ctx.trendingLoaded = true;
+    if (list) list.removeAttribute("aria-busy");
     renderTrending();
   } catch {
+    if (seq !== trendingSeq) return;
+    trendingLoading = false;
     ctx.trending = [];
+    if (list) {
+      list.removeAttribute("aria-busy");
+      list.replaceChildren();
+    }
     if (status) {
       status.textContent =
         navigator.onLine === false

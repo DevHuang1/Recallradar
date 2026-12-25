@@ -116,6 +116,12 @@ test("every frontend t() key exists in every active locale", () => {
     "tour.profile1",
     "tour.profile2",
     "tour.profile3",
+    "ui.check",
+    "ui.checking",
+    "ui.startingCamera",
+    "status.photoPreparing",
+    "status.photoChecking",
+    "status.captureFailed",
   ]) keys.add(key);
   for (const lang of ["ms", "zh", "fil"]) {
     const missing = [...keys].filter((key) => !(DYNAMIC[lang]?.[key] || STATIC[lang]?.[key]));

@@ -150,6 +150,7 @@
           <div class="scan-actions">
             <button class="btn btn--primary" id="cam-btn" type="button">
               <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-camera"></use></svg>
+              <span class="spinner" id="cam-spinner" aria-hidden="true" hidden></span>
               <span id="cam-btn-label">Start camera</span>
             </button>
             <button class="btn btn--secondary" id="photo-btn" type="button">
@@ -163,7 +164,10 @@
             </button>
           </div>
 
-          <p class="status-msg" id="scan-status" role="status"></p>
+          <div class="scan-progress" id="scan-progress">
+            <span class="spinner spinner--ink" id="scan-spinner" aria-hidden="true" hidden></span>
+            <p class="status-msg" id="scan-status" role="status"></p>
+          </div>
           <p class="ai-note" id="ocr-note" hidden></p>
 
           <div class="quality-gate" id="quality-gate" role="alert" hidden>
@@ -205,7 +209,7 @@
                 <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-mic"></use></svg>
               </button>
             </div>
-            <button class="btn btn--primary btn--block" id="check-btn" type="submit" style="margin-top:var(--space-3)">Check</button>
+            <button class="btn btn--primary btn--block" id="check-btn" type="submit" style="margin-top:var(--space-3)"><span class="spinner" id="check-spinner" aria-hidden="true" hidden></span><span id="check-btn-label">Check</span></button>
           </form>
           </div>
 

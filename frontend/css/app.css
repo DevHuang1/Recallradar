@@ -551,6 +551,86 @@
 .status-msg { color: var(--ink-2); margin-top: var(--space-3); }
 .status-msg:empty { display: none; }
 .status-msg.is-error { color: var(--danger); }
+.status-msg.is-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.status-msg.is-loading .spinner { flex: 0 0 auto; }
+
+/* Scan progress card: the live status under the scan buttons. Neutral for
+   hints, green for active work, red for errors. Larger than body text so the
+   current step is readable at arm's length on a phone. The empty state is
+   visually hidden (not display:none) so #scan-status stays in the
+   accessibility tree as a live region. */
+.scan-progress {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  background: var(--sp-bg, var(--surface));
+}
+.scan-progress.has-status {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--sp-border, var(--line));
+  border-radius: var(--radius-control);
+  background: var(--sp-bg, var(--surface));
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+}
+/* Older cached app.js only writes #scan-status text; :has() still reveals the
+   card on browsers that support it. New JS toggles .has-status instead. */
+.scan-progress:has(#scan-status:not(:empty)) {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--sp-border, var(--line));
+  border-radius: var(--radius-control);
+  background: var(--sp-bg, var(--surface));
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+}
+.scan-progress .status-msg:empty { display: block; }
+.scan-progress .status-msg {
+  flex: 1 1 auto;
+  margin-top: 0;
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+.scan-progress .status-msg.is-error { color: var(--danger); }
+.scan-progress .spinner {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-width: 3px;
+}
+.scan-progress.is-busy {
+  --sp-bg: var(--green-50);
+  --sp-border: var(--green-200);
+}
+.scan-progress.is-error {
+  --sp-bg: var(--danger-soft);
+  --sp-border: var(--danger-line);
+}
 
 .check-form {
   display: grid;
@@ -748,6 +828,18 @@
   background: var(--surface);
 }
 
+.saved__skeleton {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  pointer-events: none;
+}
+.saved__skeleton-line {
+  display: block;
+  height: 44px;
+  border-radius: var(--radius-control);
+}
+
 .saved__row {
   display: flex;
   align-items: center;
@@ -768,6 +860,10 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.saved__row--button[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .saved--card .saved__row--button:first-child { border-top: 0; }
 .saved__row--button:hover { background: var(--green-50); }

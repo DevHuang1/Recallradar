@@ -178,21 +178,53 @@
   const status = document.getElementById("status");
   const list = document.getElementById("list");
   const metaLine = document.getElementById("meta");
-  status.textContent = t("sources.loading", "Loading sources…");
+  const setLoading = (message) => {
+    status.replaceChildren();
+    const spinner = document.createElement("span");
+    spinner.className = "spinner spinner--ink";
+    spinner.setAttribute("aria-hidden", "true");
+    status.append(spinner, document.createTextNode(message));
+    status.classList.add("is-loading");
+  };
+  const setStatusText = (message) => {
+    status.classList.remove("is-loading");
+    status.textContent = message;
+  };
+  const showSkeleton = () => {
+    if (!list) return;
+    list.setAttribute("aria-busy", "true");
+    const wrap = document.createElement("div");
+    wrap.className = "saved__skeleton";
+    wrap.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 3; i++) {
+      const line = document.createElement("span");
+      line.className = "skeleton saved__skeleton-line";
+      wrap.appendChild(line);
+    }
+    list.replaceChildren(wrap);
+  };
+  setLoading(t("sources.loading", "Loading sources…"));
+  showSkeleton();
   let meta = null;
   let failed = false;
   const render = () => {
     if (failed) {
-      status.textContent = navigator.onLine === false
+      if (list) {
+        list.removeAttribute("aria-busy");
+        list.replaceChildren();
+      }
+      setStatusText(navigator.onLine === false
         ? t("offline.sources", "You're offline. Reconnect to see current source health.")
-        : t("sources.unavailable", "Source health is unavailable right now.");
+        : t("sources.unavailable", "Source health is unavailable right now."));
       return;
     }
     if (!meta) {
-      status.textContent = t("sources.loading", "Loading sources…");
+      setLoading(t("sources.loading", "Loading sources…"));
+      showSkeleton();
       return;
     }
-    status.textContent = "";
+    if (list) list.removeAttribute("aria-busy");
+    setStatusText("");
     const badge = document.querySelector("[data-meta-freshness]");
     if (badge) badge.textContent = fmt(t("sources.badge", "{n} official records"), { n: meta.record_count.toLocaleString(localeTag()) });
     const manifestStatus = t(`meta.status.${meta.manifest_status || "unknown"}`, meta.manifest_status || "unknown");

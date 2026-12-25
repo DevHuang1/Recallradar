@@ -49,23 +49,38 @@
       syncTitle();
       document.addEventListener("rri18n:change", syncTitle);
       const status = document.getElementById("status");
+      const setLoading = (message) => {
+        status.replaceChildren();
+        const spinner = document.createElement("span");
+        spinner.className = "spinner spinner--ink";
+        spinner.setAttribute("aria-hidden", "true");
+        status.append(spinner, document.createTextNode(message));
+        status.classList.add("is-loading");
+      };
+      const setStatusText = (message) => {
+        status.classList.remove("is-loading");
+        status.textContent = message;
+      };
       const rawCode = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
       const directPage = !rawCode || rawCode === "passport.html" || rawCode.endsWith(".html");
       const code = directPage ? "" : rawCode;
       const safe = (value) => typeof value === "string" && value.startsWith("https://");
       let payload = null;
       let missing = false;
+      let loading = false;
       if (directPage) {
         missing = true;
-        status.textContent = t(
+        setStatusText(t(
           "passport.direct",
           "Open a product result and tap “View evidence passport” to see its Evidence Passport here."
-        );
+        ));
       } else {
-        status.textContent = t("passport.loading", "Loading…");
+        loading = true;
+        setLoading(t("passport.loading", "Loading…"));
       }
       const render = (p) => {
-        status.textContent = "";
+        loading = false;
+        setStatusText("");
         document.getElementById("content").hidden = false;
 
         const verdict = String(p.verdict || "").toUpperCase();
@@ -146,13 +161,13 @@
       document.addEventListener("rri18n:change", () => {
         if (payload) render(payload);
         else if (missing) {
-          status.textContent = directPage
+          setStatusText(directPage
             ? t(
                 "passport.direct",
                 "Open a product result and tap “View evidence passport” to see its Evidence Passport here."
               )
-            : t("passport.notFound", "Evidence passport not found.");
-        }
+            : t("passport.notFound", "Evidence passport not found."));
+        } else if (loading) setLoading(t("passport.loading", "Loading…"));
       });
       if (!directPage) {
         try {
@@ -161,8 +176,9 @@
           payload = await res.json();
           render(payload);
         } catch {
+          loading = false;
           missing = true;
-          status.textContent = t("passport.notFound", "Evidence passport not found.");
+          setStatusText(t("passport.notFound", "Evidence passport not found."));
         }
       }
     })();

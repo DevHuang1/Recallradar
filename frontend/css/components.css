@@ -66,6 +66,15 @@
   cursor: not-allowed;
   transform: none;
 }
+.btn[aria-busy="true"][disabled],
+.btn[aria-busy="true"][aria-disabled="true"] {
+  opacity: 0.82;
+  cursor: progress;
+}
+.btn[aria-busy="true"] > .icon {
+  display: none;
+}
+.btn > .spinner[hidden] { display: none; }
 
 .spinner {
   width: 18px;

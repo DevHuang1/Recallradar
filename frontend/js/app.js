@@ -2164,6 +2164,19 @@ import {
     });
   }
 
+  function renderListSkeleton(list, rows = 3) {
+    if (!list) return;
+    const wrap = document.createElement("div");
+    wrap.className = "saved__skeleton";
+    wrap.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < rows; i++) {
+      const line = document.createElement("span");
+      line.className = "skeleton saved__skeleton-line";
+      wrap.appendChild(line);
+    }
+    list.replaceChildren(wrap);
+  }
+
   let homeRecallsSeq = 0;
   async function loadHomeRecalls() {
     const list = $("home-recalls");
@@ -2176,6 +2189,8 @@ import {
       tag.textContent = prefs.category ? categoryLabel(prefs.category) : "";
     }
     if (status) status.textContent = t("home.loading", "Loading recalls…");
+    list.setAttribute("aria-busy", "true");
+    renderListSkeleton(list, 3);
     const params = new URLSearchParams();
     params.set("limit", "4");
     if (prefs.category) params.set("category", prefs.category);
@@ -2184,6 +2199,7 @@ import {
       if (!res.ok) throw new Error("unavailable");
       const rows = await res.json();
       if (seq !== homeRecallsSeq) return;
+      list.removeAttribute("aria-busy");
       list.replaceChildren();
       if (!rows.length) {
         if (status) status.textContent = t("home.empty", "No official recalls in this category yet.");
@@ -2211,6 +2227,7 @@ import {
           row.appendChild(cat);
         }
         row.addEventListener("click", () => {
+          if (flowBusy) return;
           if ($("result") && !$("result").hidden) resetScanView({ focus: false });
           location.hash = "#scan";
           clearFormError();
@@ -2229,8 +2246,12 @@ import {
         });
         list.appendChild(row);
       }
+      syncFlowUI();
     } catch {
-      if (seq === homeRecallsSeq && status) {
+      if (seq !== homeRecallsSeq) return;
+      list.removeAttribute("aria-busy");
+      list.replaceChildren();
+      if (status) {
         status.textContent =
           navigator.onLine === false
             ? t("offline.recalls", "You're offline. Saved scans still work; reconnect for official recalls.")
@@ -2387,6 +2408,7 @@ import {
   }
 
   function checkRecord(record) {
+    if (flowBusy) return;
     closeSheet({ restoreFocus: false });
     if ($("result") && !$("result").hidden) resetScanView({ focus: false });
     location.hash = "#scan";
@@ -2473,6 +2495,7 @@ import {
         row.addEventListener("click", () => checkRecord(record));
         list.appendChild(row);
       }
+      syncFlowUI();
     } catch {
       status.textContent =
         navigator.onLine === false
@@ -2591,6 +2614,7 @@ import {
           row.addEventListener("click", () => checkRecord(record));
           list.appendChild(row);
         }
+        syncFlowUI();
       } catch {
         status.textContent =
           navigator.onLine === false
@@ -2706,6 +2730,113 @@ import {
   $("see-all")?.addEventListener("click", () => openSearch(""));
   $("recalls-see-all")?.addEventListener("click", () => openSearch(""));
 
+  /* ---------- Scan flow state ---------- */
+
+  let flowSeq = 0;
+  let flowBusy = null;
+  let flowTimer = 0;
+  let cameraPending = false;
+  let cameraSeq = 0;
+
+  function flowAlive(token) {
+    return token != null && token === flowSeq;
+  }
+
+  function flowMessage(token, key, fallback) {
+    if (!flowAlive(token) || !flowBusy || flowBusy.token !== token) return;
+    flowBusy.key = key;
+    flowBusy.fallback = fallback;
+    setStatus(t(key, fallback));
+  }
+
+  function flowSlow(token, key, fallback, ms = 4500) {
+    clearTimeout(flowTimer);
+    flowTimer = setTimeout(() => {
+      if (!flowAlive(token) || !flowBusy || flowBusy.token !== token) return;
+      flowBusy.key = key;
+      flowBusy.fallback = fallback;
+      setStatus(t(key, fallback));
+    }, ms);
+  }
+
+  function beginFlow(kind, key, fallback) {
+    const token = ++flowSeq;
+    clearTimeout(flowTimer);
+    // A fresh scan supersedes any queued offline check from an older attempt.
+    if (kind === "scan") pendingOfflineMatch = null;
+    // A new scan or check replaces any photo-quality gate left on screen.
+    hideQualityGate();
+    flowBusy = { token, kind, key, fallback };
+    setStatus(t(key, fallback));
+    return token;
+  }
+
+  function endFlow(token) {
+    if (!flowAlive(token)) return false;
+    clearTimeout(flowTimer);
+    flowBusy = null;
+    syncFlowUI();
+    retryPendingOfflineMatch();
+    return true;
+  }
+
+  function cancelFlow() {
+    flowSeq += 1;
+    clearTimeout(flowTimer);
+    flowBusy = null;
+    syncFlowUI();
+  }
+
+  function syncFlowUI() {
+    const scanning = flowBusy?.kind === "scan";
+    const matching = flowBusy?.kind === "match";
+    const progress = $("scan-progress");
+    const scanSpinner = $("scan-spinner");
+    if (progress) {
+      progress.classList.toggle("has-status", Boolean(statusEl && statusEl.textContent));
+      progress.classList.toggle("is-busy", Boolean(flowBusy));
+      progress.classList.toggle("is-error", Boolean(statusEl && statusEl.classList.contains("is-error")));
+    }
+    if (scanSpinner) scanSpinner.hidden = !scanning;
+    if (photoBtn) photoBtn.disabled = scanning || matching;
+    if (camBtn) {
+      camBtn.disabled = scanning || matching;
+      if (cameraPending) {
+        camBtn.setAttribute("aria-busy", "true");
+        camBtn.setAttribute("aria-disabled", "true");
+      } else {
+        camBtn.removeAttribute("aria-busy");
+        camBtn.removeAttribute("aria-disabled");
+      }
+    }
+    const guidePhoto = $("guide-photo");
+    if (guidePhoto) guidePhoto.disabled = Boolean(flowBusy) || cameraPending;
+    const guideSample = $("guide-sample");
+    if (guideSample) guideSample.disabled = Boolean(flowBusy);
+    const sampleBtn = $("sample-btn");
+    if (sampleBtn) sampleBtn.disabled = Boolean(flowBusy);
+    for (const row of document.querySelectorAll(".saved__row--button")) row.disabled = Boolean(flowBusy);
+    const camSpinner = $("cam-spinner");
+    if (camSpinner) camSpinner.hidden = !cameraPending;
+    if (camBtnLabel) {
+      camBtnLabel.textContent = cameraPending
+        ? t("ui.startingCamera", "Starting camera…")
+        : live
+          ? t("ui.takePhoto", "Take photo")
+          : t("ui.startCamera", "Start camera");
+    }
+    const checkBtn = $("check-btn");
+    const checkSpinner = $("check-spinner");
+    const checkLabel = $("check-btn-label");
+    if (checkBtn) {
+      checkBtn.disabled = scanning || matching;
+      if (matching) checkBtn.setAttribute("aria-busy", "true");
+      else checkBtn.removeAttribute("aria-busy");
+    }
+    if (checkSpinner) checkSpinner.hidden = !matching;
+    if (checkLabel) checkLabel.textContent = matching ? t("ui.checking", "Checking…") : t("ui.check", "Check");
+  }
+
   /* ---------- Camera ---------- */
 
   const viewfinder = $("viewfinder");
@@ -2724,6 +2855,8 @@ import {
   }
 
   function stopCamera() {
+    cameraSeq += 1;
+    cameraPending = false;
     if (stream) {
       for (const track of stream.getTracks()) track.stop();
       stream = null;
@@ -2734,27 +2867,47 @@ import {
     }
     viewfinder?.classList.remove("is-live");
     live = false;
-    if (camBtnLabel) camBtnLabel.textContent = t("ui.startCamera", "Start camera");
+    syncFlowUI();
   }
 
   async function startCamera() {
+    if (cameraPending) return;
     if (!navigator.mediaDevices?.getUserMedia) {
       setStatus(t("status.cameraUnavailable", "Camera is not available in this browser. Choose a photo or type the name instead."), true);
       return;
     }
+    const seq = ++cameraSeq;
+    cameraPending = true;
+    syncFlowUI();
+    let media = null;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
+      media = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" } },
         audio: false,
       });
+      if (seq !== cameraSeq) {
+        for (const track of media.getTracks()) track.stop();
+        return;
+      }
+      stream = media;
       video.srcObject = stream;
       await video.play();
+      if (seq !== cameraSeq) {
+        for (const track of media.getTracks()) track.stop();
+        if (video.srcObject === media) {
+          video.srcObject = null;
+          video.hidden = true;
+        }
+        return;
+      }
       video.hidden = false;
       viewfinder.classList.add("is-live");
-      if (camBtnLabel) camBtnLabel.textContent = t("ui.takePhoto", "Take photo");
       live = true;
-      setStatus(t("status.cameraHint", "Keep the product name and batch inside the frame."));
+      cameraPending = false;
+      syncFlowUI();
+      if (!flowBusy) setStatus(t("status.cameraHint", "Keep the product name and batch inside the frame."));
     } catch {
+      if (seq !== cameraSeq) return;
       stopCamera();
       setStatus(t("status.cameraDenied", "Camera permission was not given. Choose a photo or type the name instead."), true);
     }
@@ -2777,13 +2930,19 @@ import {
   }
 
   camBtn?.addEventListener("click", () => {
+    if (flowBusy || cameraPending) return;
     if (!live) {
       startCamera();
       return;
     }
     const frame = captureFrame();
     stopCamera();
-    if (frame) reviewPhoto({ dataUrl: frame, mimeType: "image/jpeg" }, "camera");
+    if (!frame) {
+      setStatus(t("status.captureFailed", "Could not take the photo. Try again, or choose a photo."), true);
+      return;
+    }
+    const token = beginFlow("scan", "status.photoPreparing", "Photo received — preparing…");
+    reviewPhoto({ dataUrl: frame, mimeType: "image/jpeg" }, "camera", token);
   });
 
   viewfinder?.addEventListener("click", () => camBtn?.click());
@@ -2794,18 +2953,33 @@ import {
     const file = input.files?.[0];
     input.value = "";
     if (!file) return;
-    const dataUrl = await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(file);
-    });
-    if (!dataUrl) {
-      showQualityGate(["invalid"], "upload");
-      return;
+    if (flowBusy) return;
+    stopCamera();
+    const token = beginFlow("scan", "status.photoPreparing", "Photo received — preparing…");
+    try {
+      const dataUrl = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      });
+      if (!flowAlive(token)) return;
+      if (!dataUrl) {
+        if (!endFlow(token)) return;
+        showQualityGate(["invalid"], "upload");
+        setStatus(t("status.photoQuality", "Check the photo before reading the label."));
+        return;
+      }
+      const prepared = await prepareImage(String(dataUrl), file.type || "image/jpeg");
+      if (!flowAlive(token)) return;
+      reviewPhoto(prepared, "upload", token);
+    } catch {
+      if (!endFlow(token)) return;
+      showForm(true);
+      setStatus(t("status.readFailed", "Could not read the label. Type the details instead."), true);
+      scrollToBelowHeader(statusEl);
+      $("input-name")?.focus({ preventScroll: true });
     }
-    const prepared = await prepareImage(String(dataUrl), file.type || "image/jpeg");
-    reviewPhoto(prepared, "upload");
   });
 
   /* ---------- Status + form ---------- */
@@ -2821,6 +2995,7 @@ import {
     if (!statusEl) return;
     statusEl.textContent = message || "";
     statusEl.classList.toggle("is-error", Boolean(isError));
+    syncFlowUI();
   }
 
   function syncFieldAria() {
@@ -2865,6 +3040,10 @@ import {
 
   typeToggle?.addEventListener("click", () => {
     const show = form.hidden;
+    if (show && flowBusy?.kind === "scan") {
+      cancelFlow();
+      setStatus("");
+    }
     showForm(show);
     if (show) {
       scrollToBelowHeader(form);
@@ -2873,6 +3052,7 @@ import {
   });
 
   function runSampleCheck() {
+    if (flowBusy) return;
     clearFormError();
     showForm(true);
     if ($("ocr-note")) $("ocr-note").hidden = true;
@@ -2924,6 +3104,7 @@ import {
   });
 
   $("guide-photo")?.addEventListener("click", () => {
+    if (flowBusy || cameraPending) return;
     if (!prefs.guideSeen) {
       prefs.guideSeen = true;
       savePrefs();
@@ -3696,7 +3877,8 @@ import {
     }
   }
 
-  async function reviewPhoto(prepared, source = "camera") {
+  async function reviewPhoto(prepared, source = "camera", token = null) {
+    if (!flowAlive(token)) return;
     hideQualityGate();
     if (ocrNote) {
       ocrNote.hidden = true;
@@ -3704,11 +3886,14 @@ import {
     }
     const photo = { ...prepared, source };
     pendingPhoto = photo;
+    flowMessage(token, "status.photoChecking", "Checking the photo…");
     const quality = await assessPhotoQuality(photo.dataUrl);
+    if (!flowAlive(token)) return;
     if (!quality.issues?.length) {
-      handleImage(photo.dataUrl, photo.mimeType);
+      handleImage(photo.dataUrl, photo.mimeType, token);
       return;
     }
+    if (!endFlow(token)) return;
     showQualityGate(quality.issues, source);
     setStatus(t("status.photoQuality", "Check the photo before reading the label."));
   }
@@ -3716,7 +3901,9 @@ import {
   $("quality-use")?.addEventListener("click", () => {
     const photo = pendingPhoto;
     hideQualityGate();
-    if (photo) handleImage(photo.dataUrl, photo.mimeType);
+    if (!photo) return;
+    const token = beginFlow("scan", "status.reading", "Reading the label…");
+    handleImage(photo.dataUrl, photo.mimeType, token);
   });
 
   $("quality-retake")?.addEventListener("click", () => {
@@ -3727,6 +3914,7 @@ import {
 
   $("quality-type")?.addEventListener("click", () => {
     hideQualityGate();
+    pendingOfflineMatch = null;
     setStatus("");
     showForm(true);
     scrollToBelowHeader(form);
@@ -3756,7 +3944,8 @@ import {
     return t("status.readFailed", "Could not read the label. Type the details instead.");
   }
 
-  async function handleImage(dataUrl, mimeType) {
+  async function handleImage(dataUrl, mimeType, token) {
+    if (!flowAlive(token)) return;
     hideQualityGate();
     if (ocrNote) {
       ocrNote.hidden = true;
@@ -3764,11 +3953,8 @@ import {
       ocrNote.setAttribute("aria-live", "polite");
       syncFieldAria();
     }
-    setStatus(t("status.reading", "Reading the label…"));
-    let alive = true;
-    const progressTimer = setTimeout(() => {
-      if (alive) setStatus(t("status.readingStill", "Still reading the label — this can take a few seconds…"));
-    }, 4500);
+    flowMessage(token, "status.reading", "Reading the label…");
+    flowSlow(token, "status.readingStill", "Still reading the label — this can take a few seconds…");
     try {
       const res = await fetchWithTimeout(
         "/api/label-fields",
@@ -3779,9 +3965,9 @@ import {
         },
         35000
       );
-      alive = false;
-      clearTimeout(progressTimer);
+      if (!flowAlive(token)) return;
       const data = await res.json().catch(() => ({}));
+      if (!flowAlive(token)) return;
       if (!res.ok) {
         const error = new Error("ocr");
         error.data = data;
@@ -3797,6 +3983,7 @@ import {
 
       const hasAny = data.product_name || data.registration_no || data.batch_no;
       if (!hasAny) {
+        if (!endFlow(token)) return;
         showForm(true);
         if (ocrNote) ocrNote.hidden = true;
         syncFieldAria();
@@ -3805,6 +3992,7 @@ import {
         $("input-name")?.focus({ preventScroll: true });
         return;
       }
+      if (!endFlow(token)) return;
       showForm(true);
       setStatus(t("status.review", "Label read. Check the fields, then tap Check."));
       if (ocrNote) {
@@ -3818,8 +4006,8 @@ import {
       scrollToBelowHeader(statusEl);
       $("input-name").focus({ preventScroll: true });
     } catch (error) {
-      alive = false;
-      clearTimeout(progressTimer);
+      if (!flowAlive(token)) return;
+      endFlow(token);
       showForm(true);
       const message =
         error?.code === "timeout"
@@ -4279,21 +4467,22 @@ import {
   }
 
   let pendingOfflineMatch = null;
-  addEventListener("online", () => {
+  function retryPendingOfflineMatch() {
     const pending = pendingOfflineMatch;
-    pendingOfflineMatch = null;
-    if (pending && appBooted) runMatch(pending);
-  });
+    if (!pending || !appBooted || flowBusy || navigator.onLine === false) return;
+    setTimeout(() => {
+      if (navigator.onLine === false || flowBusy || pendingOfflineMatch !== pending) return;
+      pendingOfflineMatch = null;
+      runMatch(pending);
+    }, 0);
+  }
+  addEventListener("online", retryPendingOfflineMatch);
 
   async function runMatch(payload) {
+    if (flowBusy) return;
     pendingOfflineMatch = null;
     clearFormError();
-    const checkBtn = $("check-btn");
-    if (checkBtn) {
-      checkBtn.disabled = true;
-      checkBtn.setAttribute("aria-busy", "true");
-    }
-    setStatus(t("status.checking", "Checking official lists…"));
+    const token = beginFlow("match", "status.checking", "Checking official lists…");
     try {
       const res = await fetchWithTimeout(
         "/api/match",
@@ -4304,9 +4493,12 @@ import {
         },
         20000
       );
+      if (!flowAlive(token)) return;
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
+        if (!flowAlive(token)) return;
         if (res.status === 429) {
+          if (!endFlow(token)) return;
           const wait = res.headers.get("Retry-After") || "5";
           setStatus(
             fmt(t("status.rateLimited", "Too many checks. Please wait {n} seconds and try again."), { n: wait }),
@@ -4318,11 +4510,15 @@ import {
         throw new Error(data.error || "match");
       }
       const data = await res.json();
+      if (!flowAlive(token)) return;
       if (!isValidMatchResponse(data)) throw new Error("contract");
+      if (!endFlow(token)) return;
       setStatus("");
       renderResult(data, payload);
     } catch (error) {
+      if (!flowAlive(token)) return;
       if (navigator.onLine === false) pendingOfflineMatch = payload;
+      endFlow(token);
       const message =
         error?.code === "timeout"
           ? t("status.checkTimeout", "Checking took too long. Check your connection and try again.")
@@ -4331,16 +4527,12 @@ import {
             : t("status.unavailable", "The recall list is unavailable right now. Try again when connected.");
       setStatus(message, true);
       scrollToBelowHeader(statusEl);
-    } finally {
-      if (checkBtn) {
-        checkBtn.disabled = false;
-        checkBtn.removeAttribute("aria-busy");
-      }
     }
   }
 
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (flowBusy) return;
     clearFormError();
     const payload = {
       product_name: $("input-name").value.trim(),
@@ -4348,6 +4540,7 @@ import {
       batch_no: $("input-batch").value.trim(),
     };
     if (!payload.product_name && !payload.registration_no && !payload.batch_no) {
+      pendingOfflineMatch = null;
       setStatus("");
       showFormError(t("status.needFields", "Enter a product name, registration number, or batch first."));
       return;
@@ -4356,6 +4549,8 @@ import {
   });
 
   function resetScanView({ focus = true } = {}) {
+    pendingOfflineMatch = null;
+    cancelFlow();
     const result = $("result");
     const scanner = $("scanner-area");
     if (result) result.hidden = true;
@@ -4553,7 +4748,8 @@ import {
       sheetClose.setAttribute("aria-label", t("sheet.close", "Close"));
       sheetClose.setAttribute("title", t("sheet.close", "Close"));
     }
-    if (camBtnLabel && !live) camBtnLabel.textContent = t("ui.startCamera", "Start camera");
+    syncFlowUI();
+    if (flowBusy) setStatus(t(flowBusy.key, flowBusy.fallback));
     if (typeToggle) typeToggle.textContent = form.hidden ? t("ui.typeInstead", "Type the name instead") : t("ui.hideFields", "Hide the fields");
     const clearBtn = $("clear-data");
     if (clearBtn && !clearArmed) clearBtn.textContent = t("profile.clearAll", "Clear all my data");
@@ -4618,7 +4814,7 @@ import {
     $, t, fmt, icon, voiceLang, apiLang, categoryLabel, countryLabel, topValue,
     consentCounts, consentChat, appendChat, clearChat, noteMemory, attachVoice,
     openSheet, closeSheet, maybeAutoAreaHelp, openAreaHelp, safeHttps, showToast, copyText, prepareImage,
-    fetchWithTimeout, renderChips, renderCatTiles, savePrefs,
+    fetchWithTimeout, renderChips, renderCatTiles, renderListSkeleton, savePrefs,
     CATEGORY_LABELS, CONSENT_VERSION, PREFS_KEY, SCANS_KEY, ALERTS_KEY, SHARES_KEY, CHAT_KEY, MEMORY_KEY, views,
     loadTrending,
     get prefs() { return prefs; }, set prefs(v) { prefs = v; },
