@@ -782,8 +782,15 @@ import {
   }
 
   function restoreSheetFocus() {
-    const fallback = $("cam-btn")?.offsetParent ? $("cam-btn") : $("settings-btn") || $("assistant-btn");
-    const target = lastTrigger && lastTrigger.isConnected && !lastTrigger.hidden && lastTrigger.getClientRects().length > 0 ? lastTrigger : fallback;
+    const cam = $("cam-btn");
+    const fallback = cam && !cam.disabled && cam.offsetParent ? cam : $("settings-btn") || $("assistant-btn");
+    const usableTrigger =
+      lastTrigger &&
+      lastTrigger.isConnected &&
+      !lastTrigger.hidden &&
+      !lastTrigger.disabled &&
+      lastTrigger.getClientRects().length > 0;
+    const target = usableTrigger ? lastTrigger : fallback;
     lastTrigger = null;
     if (target) target.focus({ preventScroll: true });
   }

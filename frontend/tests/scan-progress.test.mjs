@@ -59,9 +59,9 @@ test("scan progress is a prominent state-tinted card", () => {
   assert.match(html, /id="scan-spinner" aria-hidden="true"/);
 });
 
-test("shell cache bumped past v60 for the status card", () => {
+test("shell cache bumped past v61 for the status card and row guards", () => {
   const cacheVersion = Number(sw.match(/const CACHE = "recallradar-v(\d+)";/)?.[1]);
-  assert.ok(cacheVersion >= 61, `CACHE version >= 61, got ${cacheVersion}`);
+  assert.ok(cacheVersion >= 62, `CACHE version >= 62, got ${cacheVersion}`);
 });
 
 test("status live region stays rendered when the card is collapsed", () => {
@@ -88,6 +88,13 @@ test("scan controls are blocked during scan and match; camera keeps focus while 
   assert.match(app, /if \(sampleBtn\) sampleBtn\.disabled = Boolean\(flowBusy\);/);
   assert.match(app, /for \(const row of document\.querySelectorAll\("\.saved__row--button"\)\) row\.disabled = Boolean\(flowBusy\);/);
   assert.match(css, /\.saved__row--button\[disabled\]\s*\{[^}]*opacity:\s*0\.55;[^}]*cursor:\s*not-allowed;/);
+  assert.match(css, /\.saved__row--button:not\(\[disabled\]\):hover\s*\{\s*background:\s*var\(--green-50\);/);
+  assert.doesNotMatch(css, /^\.saved__row--button:hover/m);
+  // Rows rendered during a busy flow are disabled immediately (non-empty path).
+  const postRenderSyncs = [...app.matchAll(/list\.appendChild\(row\);\s*}\s*syncFlowUI\(\);\s*}/g)].length;
+  assert.ok(postRenderSyncs >= 3, `syncFlowUI runs after rows render in all three lists (found ${postRenderSyncs})`);
+  assert.match(app, /const cam = \$\("cam-btn"\);\s*const fallback = cam && !cam\.disabled && cam\.offsetParent \? cam : \$\("settings-btn"\) \|\| \$\("assistant-btn"\);/);
+  assert.match(app, /!lastTrigger\.disabled/);
   assert.match(app, /if \(flowBusy\) return;\s*stopCamera\(\);/);
   assert.match(app, /function runSampleCheck\(\) \{\s*if \(flowBusy\) return;/);
   assert.match(app, /if \(flowBusy \|\| cameraPending\) return;\s*if \(!prefs\.guideSeen\)/);
