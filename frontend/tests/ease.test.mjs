@@ -44,11 +44,13 @@ test("per-area tutorials are wired for community, profile, settings, and assista
   const syncRemove = closeSlice.indexOf('classList.remove("sheet-open")');
   const closeTimerAt = closeSlice.indexOf("setTimeout(");
   assert.ok(closeClear >= 0 && closeClear < syncRemove && syncRemove < closeTimerAt, "closeSheet clears prior timer and removes sheet-open synchronously before the close timer");
+  assert.match(closeSlice, /if \(!layer \|\| layer\.hidden\) return;\s*clearTimeout\(closeTimer\);/);
   const bootSlice = app.slice(app.indexOf("function bootApp"), app.indexOf("bootApp();", app.indexOf("function bootApp")));
   const bootedAt = bootSlice.indexOf("appBooted = true;");
   const bootRefreshAt = bootSlice.indexOf("refreshLocalizedUI();");
   const consentAt = bootSlice.indexOf("maybeShowConsent()");
   assert.ok(bootedAt >= 0 && bootedAt < bootRefreshAt && bootRefreshAt < consentAt, "boot catch-up refresh runs once after appBooted and before consent");
+  assert.equal(bootSlice.split("refreshLocalizedUI();").length - 1, 1, "boot catch-up refresh runs exactly once");
   assert.match(app, /sheetHelpBtn\.hidden = true/);
   const profileSteps = app.match(/profile: \[([\s\S]*?)\n    \],/)?.[1] || "";
   assert.ok(
