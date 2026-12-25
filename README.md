@@ -257,8 +257,7 @@ answers to questions and the public app link.
 
 The production setup targets a shared VPS where an existing reverse proxy
 already owns ports 80/443. The app runs in Docker on `127.0.0.1:8080`; the host
-proxy terminates TLS for <https://ai4sdg.huangbuilds.tech> (canonical) and the
-preview hostname <https://recallradar.site>.
+proxy terminates TLS for <https://recallradar.site>.
 
 - Guide: [`DEPLOY.md`](DEPLOY.md)
 - Compose file: `docker-compose.prod.yml` (do **not** use `docker-compose.yml`

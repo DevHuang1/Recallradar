@@ -85,5 +85,5 @@ echo "  nano .env                       # ADMIN_TOKEN, PUBLIC_BASE_URL, APP_PORT
 echo "  docker compose -f docker-compose.prod.yml up -d --build"
 echo "  curl -fsS http://127.0.0.1:\${APP_PORT:-8080}/api/health"
 echo
-echo "Then add the ai4sdg.huangbuilds.tech vhost to the proxy already running"
+echo "Then add the recallradar.site vhost to the proxy already running"
 echo "on the VPS (see DEPLOY.md section 6)."

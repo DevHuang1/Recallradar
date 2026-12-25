@@ -10,6 +10,28 @@ use crate::AppState;
 
 const MAX_MESSAGE: usize = 1000;
 const MAX_BLOCKS: usize = 5;
+const DEFAULT_PUBLIC_BASE_URL: &str = "https://recallradar.site";
+
+fn is_retired_origin(value: &str) -> bool {
+    let host = value.strip_prefix("https://").unwrap_or(value);
+    let host = host.split(['/', '?', '#', ':']).next().unwrap_or("");
+    host.eq_ignore_ascii_case("ai4sdg.huangbuilds.tech")
+}
+
+// OpenRouter app attribution. Never read a request Host/Origin header here:
+// client-controlled values could attach arbitrary origins to requests made with
+// our key, and proxy Host rewriting makes them unreliable.
+fn public_referer(raw: Option<&str>) -> String {
+    raw.map(|value| value.trim().trim_end_matches('/'))
+        .filter(|value| {
+            value.starts_with("https://")
+                && !is_retired_origin(value)
+                && !value.chars().any(|c| c.is_control() || c.is_whitespace())
+                && axum::http::HeaderValue::from_str(value).is_ok()
+        })
+        .unwrap_or(DEFAULT_PUBLIC_BASE_URL)
+        .to_string()
+}
 
 #[derive(Debug, Deserialize)]
 pub struct AssistantRequest {
@@ -690,7 +712,10 @@ async fn ask_openrouter(
     let res = client
         .post("https://openrouter.ai/api/v1/chat/completions")
         .header("Authorization", format!("Bearer {key}"))
-        .header("HTTP-Referer", "https://ai4sdg.huangbuilds.tech")
+        .header(
+            "HTTP-Referer",
+            public_referer(std::env::var("PUBLIC_BASE_URL").ok().as_deref()),
+        )
         .header("X-Title", "RecallRadar")
         .json(&body)
         .send()
@@ -1201,6 +1226,28 @@ fn fallback(message: &str, context: &Value) -> Vec<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn public_referer_uses_https_env_or_canonical_fallback() {
+        assert_eq!(public_referer(None), "https://recallradar.site");
+        assert_eq!(
+            public_referer(Some("https://recallradar.example.org/")),
+            "https://recallradar.example.org"
+        );
+        assert_eq!(
+            public_referer(Some("http://insecure.test")),
+            DEFAULT_PUBLIC_BASE_URL
+        );
+        assert_eq!(public_referer(Some("")), DEFAULT_PUBLIC_BASE_URL);
+        assert_eq!(
+            public_referer(Some("https://ai4sdg.huangbuilds.tech")),
+            DEFAULT_PUBLIC_BASE_URL
+        );
+        assert_eq!(
+            public_referer(Some("https://evil.test\r\nX-Injected: 1")),
+            DEFAULT_PUBLIC_BASE_URL
+        );
+    }
 
     #[test]
     fn refuses_injection_attempts() {

@@ -1,6 +1,7 @@
-# RecallRadar ASEAN — Caddy site block for ai4sdg.huangbuilds.tech and recallradar.site
+# RecallRadar ASEAN — Caddy site block for recallradar.site
 #
-# Host Caddy install:
+# Host Caddy install (FIRST-TIME ONLY — never append to an already-live host;
+# that creates "ambiguous site definition". See DEPLOY.md section 6A):
 #   sudo tee -a /etc/caddy/Caddyfile < deploy/Caddyfile.ai4sdg
 #   sudo caddy validate --config /etc/caddy/Caddyfile
 #   sudo systemctl reload caddy
@@ -12,7 +13,7 @@
 # Caddy obtains and renews the Let's Encrypt certificate automatically.
 # Phone/label uploads can be up to 12 MB; Caddy does not cap request bodies.
 
-ai4sdg.huangbuilds.tech, recallradar.site {
+recallradar.site {
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:8080
 }

@@ -5,9 +5,7 @@
 # right reverse-proxy section in DEPLOY.md.
 set -u
 
-# Canonical host; the preview host shares the same app and proxy.
-APP_HOST="${APP_HOST:-ai4sdg.huangbuilds.tech}"
-PREVIEW_HOST="${PREVIEW_HOST:-recallradar.site}"
+APP_HOST="${APP_HOST:-recallradar.site}"
 APP_PORT="${APP_PORT:-8080}"
 
 if [ -t 1 ]; then BOLD=$'\033[1m'; RESET=$'\033[0m'; else BOLD=''; RESET=''; fi
@@ -150,19 +148,6 @@ if [ -n "$DNS_IPS" ]; then
 else
   echo "  $APP_HOST has no A record yet (or dig/getent unavailable)"
 fi
-PREVIEW_IPS=""
-if [ -n "$PREVIEW_HOST" ]; then
-  if have dig; then
-    PREVIEW_IPS=$(dig +short A "$PREVIEW_HOST" @1.1.1.1 2>/dev/null | grep -E '^[0-9.]+$' || true)
-  elif have getent; then
-    PREVIEW_IPS=$(getent ahostsv4 "$PREVIEW_HOST" 2>/dev/null | awk '{print $1}' | sort -u || true)
-  fi
-  if [ -n "$PREVIEW_IPS" ]; then
-    echo "  $PREVIEW_HOST A -> $(printf '%s' "$PREVIEW_IPS" | tr '\n' ' ')"
-  else
-    echo "  $PREVIEW_HOST has no A record yet (or dig/getent unavailable)"
-  fi
-fi
 if have curl; then
   PUBLIC_IP=$(curl -4 -fsS --max-time 6 https://api.ipify.org 2>/dev/null || true)
 fi
@@ -181,7 +166,8 @@ if [ -n "$DOCKER_PROXY" ]; then
   echo "  → DEPLOY.md section 6C: join its network and use ai4sdg-app:8080."
 elif [ "$CADDY_HOST" = 1 ]; then
   echo "  Host Caddy detected."
-  echo "  → DEPLOY.md section 6A: use deploy/Caddyfile.ai4sdg (automatic HTTPS)."
+  echo "  → DEPLOY.md section 6A: deploy/Caddyfile.ai4sdg (first-time install only;"
+  echo "    on an already-live host, edit the active site address in place, do not append)."
 elif [ "$NGINX_HOST" = 1 ]; then
   echo "  Host nginx detected."
   echo "  → DEPLOY.md section 6B: use deploy/nginx-ai4sdg.conf, then certbot."
@@ -205,14 +191,5 @@ fi
 if [ -n "$PUBLIC_IP" ] && [ -n "$DNS_IPS" ] && ! printf '%s\n' "$DNS_IPS" | grep -qx "$PUBLIC_IP"; then
   echo
   echo "  NOTE: DNS for $APP_HOST does not point at this VPS yet."
-  echo "  Add/update the A record, then wait for propagation."
-fi
-if [ -n "$PUBLIC_IP" ] && [ -n "$PREVIEW_HOST" ] && [ -z "$PREVIEW_IPS" ]; then
-  echo
-  echo "  NOTE: $PREVIEW_HOST has no A record yet."
-  echo "  Add it before requesting a certificate for the preview hostname."
-elif [ -n "$PUBLIC_IP" ] && [ -n "$PREVIEW_IPS" ] && ! printf '%s\n' "$PREVIEW_IPS" | grep -qx "$PUBLIC_IP"; then
-  echo
-  echo "  NOTE: DNS for $PREVIEW_HOST does not point at this VPS yet."
   echo "  Add/update the A record, then wait for propagation."
 fi
