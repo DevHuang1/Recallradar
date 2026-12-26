@@ -29,7 +29,7 @@ same project team.
 | Hero illustration | `frontend/assets/hero.svg` | Vector page hero artwork | Original to RecallRadar |
 | Category illustrations | `frontend/assets/categories.svg` | Vector category artwork | Original to RecallRadar |
 | PWA/browser icons | `frontend/icons/*` | Project icons/favicons derived from the project mark | Original to RecallRadar |
-| Android launcher icon | `android/app/src/main/res/drawable/ic_launcher_foreground.xml`, `android/app/src/main/res/mipmap-anydpi-v26/` | Adaptive launcher icon vector created for RecallRadar | Original to RecallRadar |
+| Android launcher icon | `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png`, `android/app/src/main/res/mipmap-anydpi-v26/` | Adaptive launcher icon derived from the original RecallRadar mascot logo (`frontend/icons/icon-maskable-512.png`) | Original to RecallRadar |
 | Theme and UI implementation | `frontend/css/*`, `frontend/*.html`, `frontend/js/*`, `android/app/src/main/java/**`, `android/app/src/main/res/values*/` | Layout, components, illustrations, and app screens | Original clean-room implementation |
 | Screenshot | `docs/screenshots/recallradar-home.png` | Capture of the RecallRadar UI | Project screenshot |
 

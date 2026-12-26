@@ -183,7 +183,7 @@ signing secrets, the release is labeled as a debug-signed test build.
 | `.../ui/AssistantScreen.kt` | Assistant bottom sheet: prompts, context switch, chat bubbles, input |
 | `.../ui/SourcesScreen.kt` | Registry snapshot and per-source coverage |
 | `.../ui/SavedScreen.kt` | Profile screen: saved checks, About/privacy link, Source health link |
-| `res/drawable-nodpi/web_*.png` | Logo, icons, sketches, hero and category art derived from `frontend/assets` |
+| `res/drawable-nodpi/web_*.png`, `res/mipmap-xxxhdpi/ic_launcher_foreground.png` | Logo, launcher icon, icons, sketches, hero and category art derived from the project's original web assets |
 | `.../ui/theme/Theme.kt` | Material 3 theme using the web design tokens + dark mode |
 | `app/src/test/...` | JUnit tests for models, serialization, codec, and helpers |
 | `app/src/main/res/` | Adaptive launcher icon, themes, network security config |
