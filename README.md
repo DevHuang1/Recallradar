@@ -1,30 +1,77 @@
-# ASEAN public tools
+# RecallRadar
 
-**RecallRadar** is a low-bandwidth, zero-login web PWA for checking products
-against official recall notices from **Malaysia NPRA**, **Philippines FDA** and
-**Singapore HSA**. It uses optional AI only for label-field extraction,
-forwarded-claim parsing and plain-language helper answers; matching against the
-official registry is deterministic and every answer can show its source,
-snapshot and manifest.
+[![CI checks](https://img.shields.io/github/actions/workflow/status/DevHuang1/Recallradar/auditability.yml?branch=main&label=CI%20checks)](https://github.com/DevHuang1/Recallradar/actions/workflows/auditability.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-The shipped frontend (`frontend/`) is the clean-room RecallRadar UI: **Scan**,
-**Community** and **Profile**, plus the About, Source health and Evidence
-Passport pages. The earlier Heat & haze, Food prices & floods, Impact and ops
-console pages were archived when the frontend was rebuilt and are **not served**
-(`/heat/`, `/monitor/`, `/impact.html`, `/admin.html` return 404). The backend
-still exposes the market-query and `/api/admin/*` endpoints; only the RecallRadar
-web UI is part of the current deployment.
+**RecallRadar helps households check food, medicine and cosmetic labels
+against official recall notices from Malaysia NPRA, Philippines FDA and
+Singapore HSA** — no account, no app store, works offline after first load.
 
-Built for the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (deadline
-31 December 2026). For the reviewer walkthrough and evidence, see
-[the submission brief](submission/README.md). For a shared server, use
-[the VPS deployment guide](DEPLOY.md).
+*Built for the UNDP & Tencent Youth AI4SDGs Impact Challenge.*
+
+> **▶ Live demo: <https://recallradar.site>** — try a scan, or check a seeded
+> product such as *GlowPure Whitening Night Cream*. Source coverage, freshness
+> and limitations are visible at [/sources](https://recallradar.site/sources).
+
+<p align="center">
+  <img src="preview-screenshots/recallradar-home.png" alt="RecallRadar scan screen on a phone" width="360">
+</p>
+
+## The problem
+
+Official recall warnings are scattered across agency websites and PDFs, often
+in one language, and they circulate on Viber, WhatsApp and LINE faster than
+families can verify them. A shopper holding a tube or bottle needs one answer:
+
+1. *Is this exact product — and this batch — on an official list?*
+2. *Where did that claim come from, and what should I do next?*
+
+RecallRadar answers both, in English, Malay, Mandarin or Tagalog, with the
+official notice linked next to every result.
+
+## Responsible AI, by design
+
+- **AI proposes, deterministic code decides.** Optional AI extracts label
+  fields (photo OCR), parses forwarded warnings, and routes helper questions.
+  The match itself is deterministic against the official registry
+  (`src/groq.rs` proposes; `src/matcher.rs` and `src/registry.rs` decide).
+- **A non-match is never “safe.”** Results say *not on the synced lists we
+  hold* and always point to the official notice for confirmation.
+- **Provenance on every answer.** Source agency, official URL, snapshot and
+  manifest are shown with each result; see Source health and Evidence
+  Passports (`/p/:code`).
+- **Private by default.** No accounts or server-side profiles. Scans, alerts
+  and chat memory stay on-device in `localStorage`; anonymous counters are
+  shared only with explicit consent.
+- **Accuracy evidence is published, with limits.**
+  [Accuracy evidence pack](submission/ACCURACY_EVIDENCE.md) reports extraction
+  and grounding results (e.g. 15/15 text-extraction fields, 5/5 claim
+  verdicts, 0 invented fields) and the provider-evaluation snapshot they came
+  from. It supports reproducibility, not population-impact claims.
+
+## Contents
+
+- [Quickstart](#quickstart--rust-backend--web-pwa)
+- [Features](#features)
+- [Data sources, freshness and readiness](#data-freshness-and-readiness)
+- [Auditability layer](#auditability-layer)
+- [Offline PWA](#installable-offline-pwa)
+- [Live data ingestion](#live-data-ingestion)
+- [Admin API, bots and endpoints](#admin-api)
+- [Deployment](#deploy-to-a-vps-production)
+- [Roadmap and pilot status](#roadmap-and-pilot-status)
+- [Contributing](#contributing)
+- [License](#license)
+
+Built for the **UNDP & Tencent Youth AI4SDGs Impact Challenge**. For the
+reviewer walkthrough and evidence, see [the submission brief](submission/README.md).
+For a shared server, use [the VPS deployment guide](DEPLOY.md).
 
 ## Quickstart — Rust backend + web PWA
 
 ```bash
 cp .env.example .env      # optional: GROQ_API_KEY enables OCR, chat, summaries
-cargo test --locked       # 91 Rust tests, no network or keys
+cargo test --locked       # Rust tests, no network or keys
 cargo run                 # http://localhost:8080
 ```
 
@@ -91,7 +138,7 @@ passports replayable, and reloads the active registry. It never overwrites the
 old record in place. Agency and country changes are rejected at publication
 because they require a new source adapter and snapshot.
 
-## RecallRadar features (current UI)
+## Features
 
 - **Camera-first scan**: on-device photo quality gate before OCR, extracted
   fields shown for review, manual entry fallback, deterministic match with
@@ -121,6 +168,18 @@ Without a key the deterministic form, router and offline cache still work.
 `src/groq.rs` may propose fields; `src/matcher.rs` and `src/registry.rs` decide.
 
 ## Data freshness and readiness
+
+Current bundled snapshot (19 Dec 2026, verified manifest):
+
+| Agency | Records | Status |
+|---|---:|---|
+| Malaysia NPRA | 370 | Retained snapshot — live scraping disabled by source policy |
+| Philippines FDA | 23,096 | Retained snapshot — live scraping disabled by source policy |
+| Singapore HSA | 230 | Retained snapshot — live scraping disabled by source policy |
+| **Total** | **23,696** | Freshness is shown honestly in the app (`fresh` / `aging` / `stale`) |
+
+See [/sources](https://recallradar.site/sources) or `GET /api/sources` for
+live per-source timestamps, SLAs, parser versions and limitations.
 
 - `DATA_MODE=demo` (default) falls back to `data/asean_recalls.json` when no
   active manifest exists. In either mode, a valid
@@ -276,3 +335,48 @@ recall data together.
 iPhone, Android and iOS apps are not being worked on for now. `mobile/` is
 retained as an inactive Expo prototype and is not part of the current
 submission or roadmap.
+
+## Roadmap and pilot status
+
+- **Current:** RecallRadar web PWA in live demo at
+  <https://recallradar.site>, serving the verified retained snapshot above.
+- **Next:** a limited pilot with fewer than 50 invited household testers
+  (staged from 5–15), following the pre-registered
+  [pilot protocol](docs/pilot/PROTOCOL.md); results will be logged in
+  [RESULTS_TEMPLATE.md](docs/pilot/RESULTS_TEMPLATE.md). No field-impact
+  claims are made until that evidence exists.
+- **Data:** refresh snapshots through permitted official APIs/feeds or
+  offline imports and rebuild immutable manifests (see
+  [Live data ingestion](#live-data-ingestion)).
+- **Later:** restore additional modules only if a partner confirms scope;
+  government/community adoption paths are documented in
+  [PARTNER_KIT.md](docs/pilot/PARTNER_KIT.md).
+
+## Contributing
+
+```bash
+cargo test --locked
+./benchmarks/run.sh
+node --test frontend/tests/*.test.mjs
+```
+
+- `frontend/` stays zero-build: vanilla ES modules and plain CSS only.
+- Never commit secrets or runtime state; snapshots and manifests are
+  immutable — corrections publish a new snapshot with parent lineage.
+- Preserve existing `localStorage` keys/shapes so returning users keep their
+  cabinet across deploys.
+- See [AGENTS.md](AGENTS.md) for the full contributor/agent guide and
+  verification matrix.
+
+## License
+
+The **software in this repository is licensed under the MIT License** — see
+[LICENSE](LICENSE).
+
+This does **not** license third-party material:
+
+- Official recall notices and records remain subject to each regulator's
+  terms; always confirm against the linked agency notice.
+- Agency names, logos and trademarks belong to their owners.
+- Bundled snapshots are data for verification/demo purposes, not a grant of
+  rights in the underlying notices.

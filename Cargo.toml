@@ -3,6 +3,7 @@ name = "recallradar-asean"
 version = "0.1.0"
 edition = "2021"
 description = "RecallRadar ASEAN — Lightweight Rust backend and accessible PWA for ASEAN food, medicine, and cosmetic recall verification."
+license = "MIT"
 
 [dependencies]
 axum = { version = "0.7", features = ["multipart"] }

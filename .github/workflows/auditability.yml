@@ -39,7 +39,8 @@ jobs:
             --source-id malaysia_npra \
             --parser-version malaysia-npra@1.0.0 \
             --retrieved-at 2026-12-07T02:00:00Z \
-            --out "$RUNNER_TEMP/snapshot"
+            --out "$RUNNER_TEMP/snapshot" \
+            --activate
           python scripts/snapshot.py verify --manifest "$RUNNER_TEMP/snapshot/live/active_manifest.json"
       - name: Parser tests
         run: python -m unittest discover -s scrapers -p "test_*.py"
