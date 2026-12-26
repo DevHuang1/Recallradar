@@ -59,9 +59,9 @@ test("scan progress is a prominent state-tinted card", () => {
   assert.match(html, /id="scan-spinner" aria-hidden="true"/);
 });
 
-test("shell cache bumped past v62 for the offline fallback fix", () => {
+test("shell cache bumped past v63 for the offline fallback and About wording", () => {
   const cacheVersion = Number(sw.match(/const CACHE = "recallradar-v(\d+)";/)?.[1]);
-  assert.ok(cacheVersion >= 63, `CACHE version >= 63, got ${cacheVersion}`);
+  assert.ok(cacheVersion >= 64, `CACHE version >= 64, got ${cacheVersion}`);
 });
 
 test("status live region stays rendered when the card is collapsed", () => {

@@ -85,7 +85,7 @@
     "Label photos and message text you submit are processed on this server. When an external AI provider is configured, the photo or text is sent to that provider for that request only. Do not submit identity documents or sensitive personal information.": "你提交的标签照片和消息文本会在此服务器上处理。若配置了外部 AI 服务商，照片或文本仅为该请求发送给服务商。请勿提交身份证件或敏感个人信息。",
     "Server storage: anonymous counts, community flags, reports, hash-backed evidence passports and audit events are stored on the server. Server logs keep request paths and timing. Raw audio is not stored.": "服务器存储：匿名计数、社区标记、报告、基于哈希的证据护照和审计事件会存储在服务器上。服务器日志保留请求路径和时间。原始音频不会被存储。",
     "Privacy questions or data requests: use the contact point shared with your test invitation.": "隐私问题或数据请求：请使用测试邀请中提供的联系方式。",
-    "RecallRadar is a public-interest test prototype. Features may change or be unavailable, and answers may be incomplete or delayed.": "RecallRadar 是公共利益测试原型。功能可能变化或不可用，答案可能不完整或延迟。",
+    "RecallRadar is actively improving, with expanding label coverage, translation review and field testing.": "RecallRadar 正在积极改进，标签覆盖范围、翻译审核和实地测试都在不断扩大。",
     "For suspected poisoning or urgent medical concerns, contact local emergency or health services.": "如疑似中毒或有紧急医疗情况，请联系当地急救或医疗服务。",
     "The logo, icons and pencil sketches are original to this project. The interface uses the platform typeface so English, Malay, Mandarin and Tagalog stay legible without a download.": "标志、图标和铅笔草图均为本项目原创。界面使用系统字体，因此英语、马来语、中文和塔加洛语无需下载即可清晰显示。",
     "Scans, alerts, preferences, share history, assistant memory and privacy choices stay on this device. Clear all my data removes them.": "扫描、提醒、偏好、分享记录、助手记忆和隐私选择都保存在本设备上。“清除我的所有数据”会删除它们。",
