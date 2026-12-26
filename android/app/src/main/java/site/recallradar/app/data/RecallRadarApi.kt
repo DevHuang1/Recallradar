@@ -4,7 +4,9 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToString
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -47,6 +49,35 @@ class RecallRadarApi(
             parse { RecallRadarJson.decodeFromString(MetaResponse.serializer(), body) }
         }
     }
+
+    suspend fun recalls(category: String? = null, limit: Int = 4): List<RecallRecord> =
+        withContext(Dispatchers.IO) {
+            val builder = "$base/api/recalls".toHttpUrlOrNull()?.newBuilder()
+                ?: throw ApiException("Invalid RecallRadar API address.")
+            builder.addQueryParameter("limit", limit.toString())
+            if (!category.isNullOrBlank()) builder.addQueryParameter("category", category)
+            val request = Request.Builder()
+                .url(builder.build())
+                .header("Accept", "application/json")
+                .get()
+                .build()
+            try {
+                client.newCall(request).execute().use { response ->
+                    val body = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        throw ApiException(errorMessage(body, response.code), response.code)
+                    }
+                    parse {
+                        RecallRadarJson.decodeFromString(
+                            ListSerializer(RecallRecord.serializer()),
+                            body,
+                        )
+                    }
+                }
+            } catch (e: IOException) {
+                throw ApiException("Could not reach RecallRadar. Check your connection and try again.")
+            }
+        }
 
     private suspend fun <T> post(
         path: String,

@@ -13,11 +13,13 @@ sprite (converted to `res/drawable-nodpi/web_*.png`), header freshness line,
 hero carousel, viewfinder card, web-style verdict card, chips, fields, Profile
 screen and assistant bottom sheet.
 
-- **Scan** — search field bound to product name, hero guidance carousel, photo
-  viewfinder / label photo picker (`POST /api/label-fields` after downscale and
-  EXIF-stripping re-encode; fields require review), manual details form
-  (registration, batch, language chips), sample check, `POST /api/match`, and
-  web-style verdict card with official notice link and field breakdown.
+- **Scan** — search field with voice input bound to product name, hero guidance
+  carousel with page sketches, photo viewfinder / label photo picker
+  (`POST /api/label-fields` after downscale and EXIF-stripping re-encode; fields
+  require review), manual details form (registration, batch, language chips),
+  sample check, `POST /api/match`, web-style verdict card, Category tiles and
+  Official recalls list (`GET /api/recalls`, filter by category, tap a row to
+  check it).
 - **Ask** — bottom-sheet assistant opened from the header sparkle button via
   `POST /api/assistant` with the web app's guardrails: recall questions only,
   suggested prompts, text/card blocks, honest source label. Sends the selected
@@ -26,8 +28,10 @@ screen and assistant bottom sheet.
 - **Sources** — `GET /api/meta` rows showing record counts, status, last sync
   and "Source" links, with manifest line and refresh.
 - **Profile** — on-device saved checks (`SharedPreferences`, JSON array, max 50
-  entries) with verdict marks, delete/clear-all confirmation, About, privacy &
-  terms and Source health links.
+  entries) with verdict marks, delete/clear-all confirmation, native in-app
+  About, privacy & terms screen, and Source health link.
+- **Header** — native About screen via info, assistant sheet via sparkle,
+  notifications sheet via bell (with alert dot), settings to Profile.
 
 Not included yet: offline matching/cache, background alerts, community
 reports/trending, Evidence Passport export, client-side chat transcript
@@ -197,7 +201,7 @@ signing secrets, the release is labeled as a debug-signed test build.
 
 ## Verification
 
-- Unit tests: `./gradlew :app:testDebugUnitTest` (39 JVM tests passing; `:app:assembleDebug` builds the debug APK)
+- Unit tests: `./gradlew :app:testDebugUnitTest` (40 JVM tests passing; `:app:assembleDebug` builds the debug APK)
 - CI: `android` job in `.github/workflows/auditability.yml`
 - Keep `ApiModels.kt` in sync with `src/models.rs`, `frontend/js/app-api.mjs`,
   and the fixtures in `scripts/check-api-contract.mjs` when the API changes.

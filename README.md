@@ -337,10 +337,11 @@ Jetpack Compose, package `site.recallradar.app`). It is a thin client of the
 same public API at `https://recallradar.site` with the same clean-room visual
 design, tokens, logo, illustrations and icons as the web app: **Scan** (search,
 hero guidance, label-photo field extraction, manual details, web-style verdict
-cards), **Ask** (the grounded assistant sheet via `/api/assistant` with its
-scope guardrails, opened from the header sparkle button), **Sources**
-(`/api/meta`), and **Profile** (on-device history, About, privacy & terms, and
-Source health). There are no accounts, analytics, or server secrets in the app.
+cards, Category tiles and Official recalls list), **Ask** (the grounded
+assistant sheet via `/api/assistant` with its scope guardrails, opened from the
+header sparkle button), **Sources** (`/api/meta`), and **Profile** (on-device
+history, native in-app About, privacy & terms, notifications, and Source
+health). There are no accounts, analytics, or server secrets in the app.
 
 ```bash
 cd android

@@ -1,6 +1,8 @@
 package site.recallradar.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,17 +44,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import site.recallradar.app.data.MetaResponse
+import site.recallradar.app.ui.AboutScreen
 import site.recallradar.app.ui.AssistantSheet
 import site.recallradar.app.ui.CheckScreen
 import site.recallradar.app.ui.CheckViewModel
 import site.recallradar.app.ui.FreshnessState
+import site.recallradar.app.ui.NotificationsSheet
 import site.recallradar.app.ui.ProfileScreen
 import site.recallradar.app.ui.SourcesScreen
 import site.recallradar.app.ui.WebDivider
 import site.recallradar.app.ui.WebIcon
 import site.recallradar.app.ui.WebIconButton
 import site.recallradar.app.ui.freshnessSummary
-import site.recallradar.app.ui.legalPageUrl
 import site.recallradar.app.ui.theme.RadarColors
 
 private enum class RadarTab(val label: String, val icon: WebIcon) {
@@ -67,8 +69,16 @@ fun RecallRadarApp() {
     val vm: CheckViewModel = viewModel()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showAssistant by rememberSaveable { mutableStateOf(false) }
-    val uriHandler = LocalUriHandler.current
-    val aboutUrl = remember { legalPageUrl(BuildConfig.API_BASE_URL, "about.html") }
+    var showNotifications by rememberSaveable { mutableStateOf(false) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
+    val hasAlerts = vm.saved.any {
+        it.verdict == site.recallradar.app.data.VerdictLevel.RED ||
+            it.verdict == site.recallradar.app.data.VerdictLevel.AMBER
+    }
+
+    BackHandler(enabled = showAbout) { showAbout = false }
+    BackHandler(enabled = showAssistant && !showAbout) { showAssistant = false }
+    BackHandler(enabled = showNotifications && !showAbout && !showAssistant) { showNotifications = false }
 
     LaunchedEffect(Unit) {
         vm.loadMeta()
@@ -82,9 +92,16 @@ fun RecallRadarApp() {
         ) {
             RadarHeader(
                 meta = vm.ui.meta,
-                onInfo = { aboutUrl?.let { url -> runCatching { uriHandler.openUri(url) } } },
-                onAssistant = { showAssistant = true },
-                onSources = { selectedTab = RadarTab.SOURCES.ordinal },
+                hasAlerts = hasAlerts,
+                onInfo = { showAbout = true },
+                onAssistant = {
+                    showNotifications = false
+                    showAssistant = true
+                },
+                onNotifications = {
+                    showAssistant = false
+                    showNotifications = true
+                },
                 onProfile = { selectedTab = RadarTab.PROFILE.ordinal },
             )
             Box(
@@ -97,7 +114,7 @@ fun RecallRadarApp() {
                     RadarTab.SOURCES -> SourcesScreen(vm)
                     RadarTab.PROFILE -> ProfileScreen(
                         vm = vm,
-                        aboutUrl = aboutUrl,
+                        onOpenAbout = { showAbout = true },
                         onOpenSources = { selectedTab = RadarTab.SOURCES.ordinal },
                     )
                 }
@@ -128,15 +145,49 @@ fun RecallRadarApp() {
                 AssistantSheet(vm = vm, onClose = { showAssistant = false })
             }
         }
+
+        if (showNotifications) {
+            val scrimInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(RadarColors.Scrim)
+                    .clickable(
+                        interactionSource = scrimInteraction,
+                        indication = null,
+                        onClick = { showNotifications = false },
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+            ) {
+                NotificationsSheet(
+                    saved = vm.saved,
+                    onClose = { showNotifications = false },
+                )
+            }
+        }
+
+        if (showAbout) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = RadarColors.Paper,
+            ) {
+                AboutScreen(onBack = { showAbout = false })
+            }
+        }
     }
 }
 
 @Composable
 private fun RadarHeader(
     meta: MetaResponse?,
+    hasAlerts: Boolean,
     onInfo: () -> Unit,
     onAssistant: () -> Unit,
-    onSources: () -> Unit,
+    onNotifications: () -> Unit,
     onProfile: () -> Unit,
 ) {
     val nowSeconds = remember(meta) { System.currentTimeMillis() / 1000 }
@@ -212,13 +263,25 @@ private fun RadarHeader(
                     size = 40.dp,
                     iconSize = 22.dp,
                 )
-                WebIconButton(
-                    onClick = onSources,
-                    icon = WebIcon.Globe,
-                    contentDescription = "Sources",
-                    size = 40.dp,
-                    iconSize = 22.dp,
-                )
+                Box(contentAlignment = Alignment.TopEnd) {
+                    WebIconButton(
+                        onClick = onNotifications,
+                        icon = WebIcon.Bell,
+                        contentDescription = "Notifications",
+                        size = 40.dp,
+                        iconSize = 22.dp,
+                    )
+                    if (hasAlerts) {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 6.dp, end = 8.dp)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(RadarColors.Danger)
+                                .border(2.dp, RadarColors.Paper, CircleShape),
+                        )
+                    }
+                }
                 WebIconButton(
                     onClick = onProfile,
                     icon = WebIcon.Settings,

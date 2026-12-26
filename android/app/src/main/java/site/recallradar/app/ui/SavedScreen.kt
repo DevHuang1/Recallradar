@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -47,12 +46,11 @@ import site.recallradar.app.ui.theme.verdictPalette
 @Composable
 fun ProfileScreen(
     vm: CheckViewModel,
-    aboutUrl: String?,
+    onOpenAbout: () -> Unit,
     onOpenSources: () -> Unit,
 ) {
     val saved = vm.saved
     var showClearDialog by remember { mutableStateOf(false) }
-    val uriHandler = LocalUriHandler.current
     val scrollState = rememberScrollState()
 
     if (showClearDialog) {
@@ -95,9 +93,7 @@ fun ProfileScreen(
                         .clickable(
                             interactionSource = interaction,
                             indication = null,
-                            onClick = {
-                                aboutUrl?.let { url -> runCatching { uriHandler.openUri(url) } }
-                            },
+                            onClick = onOpenAbout,
                         )
                         .padding(horizontal = 8.dp, vertical = 12.dp),
                 )
@@ -153,9 +149,7 @@ fun ProfileScreen(
                 Column(modifier = Modifier.padding(20.dp)) {
                     LinkRow(
                         label = "About, privacy & terms",
-                        onClick = {
-                            aboutUrl?.let { url -> runCatching { uriHandler.openUri(url) } }
-                        },
+                        onClick = onOpenAbout,
                     )
                     WebDivider(modifier = Modifier.padding(horizontal = 4.dp))
                     LinkRow(

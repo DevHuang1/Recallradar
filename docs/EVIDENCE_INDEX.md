@@ -20,7 +20,7 @@ A reviewer should be able to answer:
 | Deterministic evaluation | `cargo test --locked deterministic_evaluation_report -- --nocapture` | extraction 4/5 reg, 4/5 batch, 5/5 product; claim 5/5; matcher 7/7; explanation 5/5; market guard 9/9 |
 | Provider-path evaluation | `python3 scripts/capture_provider_evaluation.py` | synthetic: extraction 15/15, claim 5/5, explanation 4/4, OCR 3/3; real food-pack OCR 3/3 product names, 0 invented reg/batch |
 | Translation status | `node --test frontend/tests/translation-status.test.mjs` | pass |
-| Android unit tests (Kotlin/JVM) | `cd android && ./gradlew :app:testDebugUnitTest` | 39 passed |
+| Android unit tests (Kotlin/JVM) | `cd android && ./gradlew :app:testDebugUnitTest` | 40 passed |
 | Benchmarks, snapshot, replay | `./benchmarks/run.sh` | pass |
 | Manifest/passport/sign-off/correction flow | `python3 scripts/test_audit_bundle_flow.py` | pass |
 | Formatting | `cargo fmt --check` | pass |

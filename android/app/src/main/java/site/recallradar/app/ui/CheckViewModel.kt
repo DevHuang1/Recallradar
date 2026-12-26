@@ -22,6 +22,7 @@ import site.recallradar.app.data.MatchRequest
 import site.recallradar.app.data.MatchResponse
 import site.recallradar.app.data.MetaResponse
 import site.recallradar.app.data.RecallRadarApi
+import site.recallradar.app.data.RecallRecord
 import site.recallradar.app.data.SavedCheck
 
 data class AssistantMessage(
@@ -68,6 +69,27 @@ class CheckViewModel(application: Application) : AndroidViewModel(application) {
     var assistantShareContext by mutableStateOf(false)
         private set
 
+    var selectedCategory by mutableStateOf<String?>(null)
+        private set
+
+    var officialRecalls by mutableStateOf(listOf<RecallRecord>())
+        private set
+
+    var officialRecallsLoading by mutableStateOf(false)
+        private set
+
+    var officialRecallsError by mutableStateOf<String?>(null)
+        private set
+
+    var officialRecallsExpanded by mutableStateOf(false)
+        private set
+
+    private var recallsRequestId = 0
+
+    init {
+        loadOfficialRecalls()
+    }
+
     fun onProductNameChange(value: String) {
         ui = ui.copy(productName = clampFieldInput(value, MAX_PRODUCT_NAME_LENGTH))
     }
@@ -104,6 +126,58 @@ class CheckViewModel(application: Application) : AndroidViewModel(application) {
             batchNo = "",
             error = null,
             extractionNotice = null,
+        )
+        submit()
+    }
+
+    fun selectCategory(category: String?) {
+        selectedCategory = category
+        officialRecallsExpanded = false
+        loadOfficialRecalls(category)
+    }
+
+    fun toggleRecallsExpanded() {
+        officialRecallsExpanded = !officialRecallsExpanded
+        loadOfficialRecalls()
+    }
+
+    fun loadOfficialRecalls(category: String? = selectedCategory) {
+        val requestId = ++recallsRequestId
+        val limit = if (officialRecallsExpanded) 20 else 4
+        viewModelScope.launch {
+            officialRecallsLoading = true
+            officialRecallsError = null
+            try {
+                val rows = api.recalls(category, limit)
+                if (requestId == recallsRequestId) {
+                    officialRecalls = rows
+                    officialRecallsLoading = false
+                }
+            } catch (e: ApiException) {
+                if (requestId == recallsRequestId) {
+                    officialRecalls = emptyList()
+                    officialRecallsError = e.message ?: "Recalls are unavailable right now."
+                    officialRecallsLoading = false
+                }
+            } catch (e: Exception) {
+                if (requestId == recallsRequestId) {
+                    officialRecalls = emptyList()
+                    officialRecallsError = "Recalls are unavailable right now."
+                    officialRecallsLoading = false
+                }
+            }
+        }
+    }
+
+    fun useRecallRecord(record: RecallRecord) {
+        if (ui.isLoading) return
+        ui = ui.copy(
+            productName = record.productName,
+            registrationNo = record.registrationNo.orEmpty(),
+            batchNo = record.batchNo.orEmpty(),
+            error = null,
+            extractionNotice = null,
+            result = null,
         )
         submit()
     }

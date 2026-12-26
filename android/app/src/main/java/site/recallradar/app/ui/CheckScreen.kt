@@ -1,14 +1,20 @@
 package site.recallradar.app.ui
 
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,6 +62,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
@@ -65,6 +74,7 @@ import kotlinx.coroutines.withContext
 import site.recallradar.app.R
 import site.recallradar.app.data.MatchResponse
 import site.recallradar.app.data.PhotoReader
+import site.recallradar.app.data.RecallRecord
 import site.recallradar.app.data.VerdictLevel
 import site.recallradar.app.ui.theme.RadarColors
 import site.recallradar.app.ui.theme.verdictPalette
@@ -97,7 +107,16 @@ private val HeroSlides = listOf(
     ),
 )
 
-@OptIn(ExperimentalLayoutApi::class)
+private data class CategoryTile(val code: String, val label: String, val artRes: Int)
+
+private val CategoryTiles = listOf(
+    CategoryTile("Medicine", "Drugs", R.drawable.web_cat_medicine),
+    CategoryTile("Food", "Food", R.drawable.web_cat_food),
+    CategoryTile("Cosmetic", "Cosmetics", R.drawable.web_cat_cosmetics),
+    CategoryTile("Medical Devices", "Medical Devices", R.drawable.web_cat_devices),
+)
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun CheckScreen(vm: CheckViewModel) {
     val ui = vm.ui
@@ -108,12 +127,57 @@ fun CheckScreen(vm: CheckViewModel) {
     var showForm by rememberSaveable { mutableStateOf(false) }
     var slideIndex by rememberSaveable { mutableIntStateOf(0) }
     var paused by rememberSaveable { mutableStateOf(false) }
+    val resultRequester = remember { BringIntoViewRequester() }
 
     LaunchedEffect(slideIndex, paused) {
         if (!paused) {
             delay(6000)
             slideIndex = (slideIndex + 1) % HeroSlides.size
         }
+    }
+
+    LaunchedEffect(ui.result) {
+        if (ui.result != null) {
+            delay(150)
+            runCatching { resultRequester.bringIntoView() }
+        }
+    }
+
+    LaunchedEffect(ui.meta) {
+        if (ui.meta != null && vm.officialRecalls.isEmpty() && !vm.officialRecallsLoading) {
+            vm.loadOfficialRecalls()
+        }
+    }
+
+    val speechLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val text = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+            if (!text.isNullOrBlank()) {
+                vm.onProductNameChange(text)
+            }
+        }
+    }
+
+    val startVoiceSearch: () -> Unit = {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(
+                RecognizerIntent.EXTRA_LANGUAGE,
+                when (ui.lang) {
+                    "ms" -> "ms-MY"
+                    "zh" -> "zh-CN"
+                    "fil" -> "fil-PH"
+                    else -> "en-SG"
+                },
+            )
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Say the product name")
+        }
+        runCatching { speechLauncher.launch(intent) }
+            .onFailure { vm.reportError("Voice input is not available on this device.") }
     }
 
     val photoPicker = rememberLauncherForActivityResult(
@@ -138,6 +202,26 @@ fun CheckScreen(vm: CheckViewModel) {
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
+        Image(
+            painter = painterResource(R.drawable.web_sk_bottle),
+            contentDescription = null,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 48.dp, y = 48.dp)
+                .size(210.dp)
+                .alpha(0.12f),
+            colorFilter = ColorFilter.tint(RadarColors.Green700),
+        )
+        Image(
+            painter = painterResource(R.drawable.web_sk_label),
+            contentDescription = null,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 96.dp, y = 150.dp)
+                .size(170.dp)
+                .alpha(0.10f),
+            colorFilter = ColorFilter.tint(RadarColors.Green700),
+        )
         Column(
             modifier = Modifier
                 .widthIn(max = 560.dp)
@@ -156,6 +240,7 @@ fun CheckScreen(vm: CheckViewModel) {
                     modifier = Modifier.weight(1f),
                     placeholder = "Search",
                     onSearch = { vm.submit() },
+                    onMic = startVoiceSearch,
                     enabled = !ui.isLoading,
                     contentDescription = "Product name",
                 )
@@ -169,7 +254,7 @@ fun CheckScreen(vm: CheckViewModel) {
             // Hero carousel
             HeroCarousel(
                 slide = HeroSlides[slideIndex],
-                narrowScreen = config.screenWidthDp < 380,
+                narrowScreen = config.screenWidthDp < 420,
             )
             HeroControls(
                 count = HeroSlides.size,
@@ -339,10 +424,263 @@ fun CheckScreen(vm: CheckViewModel) {
             }
 
             ui.result?.let { result ->
-                WebVerdictResult(
-                    response = result,
-                    lang = ui.lang,
-                    onCheckAnother = { vm.clearResult() },
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bringIntoViewRequester(resultRequester),
+                ) {
+                    WebVerdictResult(
+                        response = result,
+                        lang = ui.lang,
+                        onCheckAnother = { vm.clearResult() },
+                    )
+                }
+            }
+
+            CategorySection(
+                selectedCategory = vm.selectedCategory,
+                onSelectCategory = { code ->
+                    vm.selectCategory(if (vm.selectedCategory == code) null else code)
+                },
+                onSeeAll = { vm.selectCategory(null) },
+            )
+
+            OfficialRecallsSection(
+                recalls = vm.officialRecalls,
+                loading = vm.officialRecallsLoading,
+                error = vm.officialRecallsError,
+                selectedCategory = vm.selectedCategory,
+                expanded = vm.officialRecallsExpanded,
+                onToggleExpanded = { vm.toggleRecallsExpanded() },
+                onRetry = { vm.loadOfficialRecalls() },
+                onSelectRecord = { record ->
+                    showForm = true
+                    vm.useRecallRecord(record)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SeeAllButton(label: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = RadarColors.Ink2,
+        )
+    }
+}
+
+@Composable
+private fun CategorySection(
+    selectedCategory: String?,
+    onSelectCategory: (String) -> Unit,
+    onSeeAll: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WebSectionTitle(text = "Category")
+        SeeAllButton(label = "See All ›", onClick = onSeeAll)
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        CategoryTiles.forEach { tile ->
+            val selected = selectedCategory == tile.code
+            val interaction = remember { MutableInteractionSource() }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        onClick = { onSelectCategory(tile.code) },
+                    )
+                    .padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(if (selected) RadarColors.Green50 else RadarColors.Surface)
+                        .border(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) RadarColors.Green600 else RadarColors.GreenBorder,
+                            shape = CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = painterResource(tile.artRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(46.dp),
+                        contentScale = ContentScale.Fit,
+                    )
+                }
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    text = tile.label,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.Medium,
+                        lineHeight = 17.sp,
+                    ),
+                    color = RadarColors.Ink,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfficialRecallsSection(
+    recalls: List<RecallRecord>,
+    loading: Boolean,
+    error: String?,
+    selectedCategory: String?,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
+    onRetry: () -> Unit,
+    onSelectRecord: (RecallRecord) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WebSectionTitle(text = "Official recalls")
+        val categoryTag = selectedCategory?.takeIf { it.isNotBlank() }
+        if (categoryTag != null) {
+            Spacer(Modifier.width(8.dp))
+            Surface(shape = CircleShape, color = RadarColors.SurfaceTint) {
+                Text(
+                    text = categoryLabel(categoryTag),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = RadarColors.Ink2,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        SeeAllButton(
+            label = if (expanded) "Show less" else "See all",
+            onClick = onToggleExpanded,
+        )
+    }
+    Spacer(Modifier.size(12.dp))
+
+    when {
+        loading && recalls.isEmpty() -> Text(
+            text = "Loading recalls…",
+            style = MaterialTheme.typography.bodyMedium,
+            color = RadarColors.Ink2,
+        )
+        error != null && recalls.isEmpty() -> WebErrorCard(
+            message = error,
+            onRetry = onRetry,
+        )
+        recalls.isEmpty() -> Text(
+            text = "No official recalls in this category yet.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = RadarColors.Ink2,
+        )
+        else -> {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = RadarColors.Surface,
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)) {
+                    recalls.forEachIndexed { index, record ->
+                        if (index > 0) {
+                            WebDivider()
+                        }
+                        OfficialRecallRow(
+                            record = record,
+                            onClick = { onSelectRecord(record) },
+                        )
+                    }
+                }
+            }
+            if (loading) {
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    text = "Loading recalls…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RadarColors.Ink2,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfficialRecallRow(record: RecallRecord, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = record.productName.ifBlank { "Unnamed product" },
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 16.sp,
+                    lineHeight = 21.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = RadarColors.Ink,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.size(2.dp))
+            val meta = listOfNotNull(
+                record.agency.takeIf { it.isNotBlank() },
+                record.recallDate?.takeIf { it.isNotBlank() },
+            ).joinToString(" · ")
+            if (meta.isNotBlank()) {
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RadarColors.Ink3,
+                )
+            }
+        }
+        if (record.category?.isNotBlank() == true) {
+            Spacer(Modifier.width(12.dp))
+            Surface(shape = CircleShape, color = RadarColors.SurfaceTint) {
+                Text(
+                    text = categoryLabel(record.category),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = RadarColors.Ink2,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
         }

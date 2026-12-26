@@ -9,6 +9,7 @@ import site.recallradar.app.ui.VerdictTone
 import site.recallradar.app.ui.assistantSourceLabel
 import site.recallradar.app.ui.assistantSuggestionPrompts
 import site.recallradar.app.ui.buildQueryLabel
+import site.recallradar.app.ui.categoryLabel
 import site.recallradar.app.ui.buildSavedCheck
 import site.recallradar.app.ui.FreshnessState
 import site.recallradar.app.ui.formatDateOnly
@@ -197,6 +198,16 @@ class FormattingTest {
         assertNull(legalPageUrl("javascript:alert(1)", "about.html"))
         assertNull(legalPageUrl("https://recallradar.site/", "  "))
         assertNull(legalPageUrl("", "about.html"))
+    }
+
+    @Test
+    fun categoryLabelsMatchWebCopy() {
+        assertEquals("Medicine", categoryLabel("Medicine"))
+        assertEquals("Cosmetics", categoryLabel("Cosmetic"))
+        assertEquals("Food", categoryLabel("Food"))
+        assertEquals("Devices", categoryLabel("Medical Devices"))
+        assertEquals("", categoryLabel(null))
+        assertEquals("Other", categoryLabel("Other"))
     }
 
     @Test

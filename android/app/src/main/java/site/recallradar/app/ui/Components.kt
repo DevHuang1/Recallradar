@@ -258,6 +258,7 @@ fun WebSearchField(
     modifier: Modifier = Modifier,
     placeholder: String = "Search",
     onSearch: () -> Unit = {},
+    onMic: (() -> Unit)? = null,
     enabled: Boolean = true,
     contentDescription: String = "Search recalls",
 ) {
@@ -316,6 +317,16 @@ fun WebSearchField(
                 tint = RadarColors.Ink3,
                 size = 40.dp,
                 iconSize = 18.dp,
+            )
+        } else if (onMic != null) {
+            WebIconButton(
+                onClick = onMic,
+                icon = WebIcon.Mic,
+                contentDescription = "Search by voice",
+                tint = RadarColors.Ink2,
+                size = 44.dp,
+                iconSize = 22.dp,
+                enabled = enabled,
             )
         }
     }

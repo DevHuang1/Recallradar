@@ -164,6 +164,14 @@ fun verdictSortRank(level: VerdictLevel): Int = when (level) {
     VerdictLevel.SLATE_GRAY -> 2
 }
 
+fun categoryLabel(code: String?): String = when (code) {
+    "Medicine" -> "Medicine"
+    "Cosmetic" -> "Cosmetics"
+    "Food" -> "Food"
+    "Medical Devices" -> "Devices"
+    else -> code.orEmpty()
+}
+
 fun assistantSuggestionPrompts(hasSavedChecks: Boolean): List<String> = buildList {
     if (hasSavedChecks) add("What should I do about my last check?")
     add("What does no match mean?")
