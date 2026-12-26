@@ -6,7 +6,7 @@ Households need to identify official product warnings, while local planners need
 
 1. **RecallRadar (shipped web PWA)** uses optional AI to extract label fields or check forwarded Viber/WhatsApp/LINE messages for a person to verify before matching them deterministically against three ASEAN regulators (Malaysia NPRA, Philippines FDA, Singapore HSA).
 2. **Food prices & floods (backend/evidence; legacy UI archived)** pairs dated ADINet disaster reports with observed PriceCatcher retail prices in Malaysia, and pairs a 24-month World Bank RTFP snapshot across 205 Myanmar markets with data-coverage and confidence indicators. The earlier `/monitor/` page and its backend endpoint were removed with the clean-room frontend rebuild; the recorded snapshots remain evidence artifacts.
-3. **Heat & haze (model/tests; legacy UI archived)** estimates heat index, screens PM2.5 against WHO guideline bands, and generates profile-aware action cards. Its pure model remains in `frontend/heat/heat-model.mjs`; the earlier page is not served.
+3. **Heat & haze (archived)** was a screening module for heat index and PM2.5 bands; it was removed with the legacy frontend and is not part of the current build.
 
 > **Current UI scope:** the clean-room `frontend/` ships RecallRadar (Scan, Community, Profile) plus About, Source health and Evidence Passport. The `/heat/`, `/monitor/`, `/impact.html` and `/admin.html` pages referenced in older drafts are archived and return 404.
 

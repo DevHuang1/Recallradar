@@ -1,0 +1,119 @@
+package site.recallradar.app.data
+
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+
+class ApiException(message: String, val statusCode: Int? = null) : Exception(message)
+
+/**
+ * Thin OkHttp client for the RecallRadar JSON API.
+ *
+ * The base URL is injected at build time (see `recallradar.apiBaseUrl` in Gradle)
+ * and defaults to https://recallradar.site/.
+ */
+class RecallRadarApi(
+    baseUrl: String = BuildConfigHolder.API_BASE_URL,
+    private val client: OkHttpClient = defaultClient(),
+) {
+    private val base: String = baseUrl.trimEnd('/')
+
+    suspend fun match(request: MatchRequest): MatchResponse =
+        post("/api/match", RecallRadarJson.encodeToString(request), MatchResponse.serializer())
+
+    suspend fun labelFields(request: LabelScanRequest): ScanInput =
+        post("/api/label-fields", RecallRadarJson.encodeToString(request), ScanInput.serializer())
+
+    suspend fun assistant(request: AssistantRequest): AssistantResponse =
+        post("/api/assistant", RecallRadarJson.encodeToString(request), AssistantResponse.serializer())
+
+    suspend fun meta(): MetaResponse = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url("$base/api/meta")
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        client.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                throw ApiException(errorMessage(body, response.code), response.code)
+            }
+            parse { RecallRadarJson.decodeFromString(MetaResponse.serializer(), body) }
+        }
+    }
+
+    private suspend fun <T> post(
+        path: String,
+        json: String,
+        deserializer: kotlinx.serialization.DeserializationStrategy<T>,
+    ): T = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url("$base$path")
+            .header("Accept", "application/json")
+            .post(json.toRequestBody(JSON_MEDIA_TYPE))
+            .build()
+        try {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    throw ApiException(errorMessage(body, response.code), response.code)
+                }
+                parse { RecallRadarJson.decodeFromString(deserializer, body) }
+            }
+        } catch (e: IOException) {
+            throw ApiException("Could not reach RecallRadar. Check your connection and try again.")
+        }
+    }
+
+    private inline fun <T> parse(block: () -> T): T = try {
+        block()
+    } catch (e: ApiException) {
+        throw e
+    } catch (e: Exception) {
+        throw ApiException("RecallRadar returned an unexpected response. Try again later.")
+    }
+
+    private fun errorMessage(body: String, code: Int): String {
+        val parsed = runCatching {
+            RecallRadarJson.decodeFromString(ApiErrorBody.serializer(), body)
+        }.getOrNull()
+        val plainBody = body.trim()
+            .takeIf { it.isNotBlank() && it.length <= 200 && !it.startsWith("{") && !it.startsWith("<") }
+        val detail = parsed?.error?.takeIf { it.isNotBlank() }
+            ?: parsed?.message?.takeIf { it.isNotBlank() }
+            ?: plainBody
+        return when {
+            detail != null -> detail
+            code == 422 -> "Check the details and try again."
+            code == 429 -> "Too many checks right now. Wait a moment and try again."
+            code == 503 -> "Label photo reading is not available on the server right now. Enter details manually."
+            code >= 500 -> "RecallRadar is having trouble right now. Try again shortly."
+            else -> "Request failed (HTTP $code)."
+        }
+    }
+
+    companion object {
+        private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+
+        fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
+}
+
+/**
+ * Indirection so unit tests on the JVM do not need Android's generated BuildConfig
+ * when constructing [RecallRadarApi] with an explicit base URL.
+ */
+internal object BuildConfigHolder {
+    val API_BASE_URL: String
+        get() = site.recallradar.app.BuildConfig.API_BASE_URL
+}

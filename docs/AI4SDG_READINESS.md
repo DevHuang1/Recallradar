@@ -7,7 +7,7 @@ This checklist defines readiness for an explicitly tested pilot scope. Passing i
 - Supported product: RecallRadar ASEAN web PWA.
 - Public use: recall lookup, source inspection, label review, household Cabinet, and optional citizen issue reports.
 - Safety boundary: a missing match is not proof that a product is safe; results depend on the sources and timestamps shown in the app.
-- Out of scope: diagnosis, treatment instructions, emergency dispatch, official regulatory certification, closed-app background monitoring promises, and iPhone/Android/iOS mobile apps (deferred for now; `mobile/` is retained as an inactive Expo prototype).
+- Out of scope: diagnosis, treatment instructions, emergency dispatch, official regulatory certification, closed-app background monitoring promises, and iOS mobile apps (not built). The native Android client in `android/` is a thin API client with manual checks, label-photo field extraction, source status, and local-only history; it does not claim offline matching or background monitoring.
 
 ## Release checklist
 

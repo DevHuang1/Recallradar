@@ -6,7 +6,7 @@
 
 ## 1. Goals
 
-The layer must make every imported fact traceable to a source, retrieval event, parser version, normalized record, and immutable snapshot. It must support the current Rust/Axum backend, Python scraper pipeline, offline PWA/mobile bundles, and future Food prices & floods adapters.
+The layer must make every imported fact traceable to a source, retrieval event, parser version, normalized record, and immutable snapshot. It must support the current Rust/Axum backend, Python scraper pipeline, offline PWA/Android clients, and future Food prices & floods adapters.
 
 A reviewer must be able to answer:
 
@@ -122,7 +122,7 @@ Every normalized record receives:
 - original-language text where available;
 - explicit missing/unknown values rather than fabricated values.
 
-For recall records, preserve the existing fields in `src/models.rs` and add provenance as a nested object to avoid breaking the mobile/PWA clients during migration.
+For recall records, preserve the existing fields in `src/models.rs` and add provenance as a nested object to avoid breaking the PWA/Android clients during migration.
 
 ## 6. Snapshot and manifest rules
 
@@ -211,7 +211,7 @@ The implementation is accepted when:
 - a failed adapter leaves the last successful source records active;
 - a partial run exposes stale/error status in `/api/meta`;
 - `POST /api/match` returns the manifest ID and exact record IDs used;
-- offline PWA/mobile fixtures can replay a match from a pinned manifest;
+- offline PWA/Android fixtures can replay a match from a pinned manifest;
 - CI rejects malformed records, unknown source IDs, duplicate record IDs, and unverifiable hashes.
 
 ## 12. Migration sequence

@@ -1,6 +1,5 @@
 /target
-/mobile/node_modules
-/mobile/.expo
+/android
 .env
 .git
 .DS_Store

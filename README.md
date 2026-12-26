@@ -14,7 +14,7 @@ Singapore HSA** — no account, no app store, works offline after first load.
 > and limitations are visible at [/sources](https://recallradar.site/sources).
 
 <p align="center">
-  <img src="preview-screenshots/recallradar-home.png" alt="RecallRadar scan screen on a phone" width="360">
+  <img src="docs/screenshots/recallradar-home.png" alt="RecallRadar scan screen on a phone" width="360">
 </p>
 
 ## The problem
@@ -59,6 +59,7 @@ official notice linked next to every result.
 - [Live data ingestion](#live-data-ingestion)
 - [Admin API, bots and endpoints](#admin-api)
 - [Deployment](#deploy-to-a-vps-production)
+- [Android app](#android-app)
 - [Roadmap and pilot status](#roadmap-and-pilot-status)
 - [Contributing](#contributing)
 - [License](#license)
@@ -329,11 +330,24 @@ it is newer than the server's active manifest, so a `git pull --ff-only` plus
 `docker compose -f docker-compose.prod.yml up -d --build` updates code and
 recall data together.
 
-## Mobile apps (out of scope for now)
+## Android app
 
-iPhone, Android and iOS apps are not being worked on for now. `mobile/` is
-retained as an inactive Expo prototype and is not part of the current
-submission or roadmap.
+A native Android client lives in [`android/`](android/README.md) (Kotlin +
+Jetpack Compose, package `site.recallradar.app`). It is a thin client of the
+same public API at `https://recallradar.site`: **Check** (manual fields and
+label-photo field extraction), **Ask** (the grounded assistant via
+`/api/assistant` with its scope guardrails), **Sources** (`/api/meta`), and
+**Saved** (on-device history). There are no accounts, analytics, or server
+secrets in the app.
+
+```bash
+cd android
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+```
+
+iOS is not built. See [`android/README.md`](android/README.md) for build
+prerequisites, API base URL overrides, and current scope.
 
 ## Roadmap and pilot status
 

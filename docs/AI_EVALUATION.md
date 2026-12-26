@@ -223,13 +223,10 @@ These harnesses found and drove fixes for the real-photo 413 body limit,
 browser image downscaling, 429 retry handling, and weak claim-match false
 positives. 
 
-### Mobile explanation and notice-intake draft (2026-12-16)
+### AI explanation and notice-intake draft (2026-12-16)
 
-> Historical note: mobile apps (iPhone/Android/iOS) are out of scope for now. The Expo work recorded here is retained as evaluation history only.
+> Historical note: the Expo mobile prototype was removed when the native Android app started; the evaluation items below are kept as backend history.
 
-- The Expo mobile result screen now requests `/api/explain` for every verdict,
-  renders the three plain-language bullets with an AI/fallback provenance line,
-  includes them in Read Aloud, and displays claim-check provenance.
 - Added authenticated backend endpoint
   `POST /api/admin/corrections/ai-draft` (no admin UI) that sends a pasted
   official notice to the text model and returns a **validated proposal only**:

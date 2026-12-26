@@ -1,0 +1,154 @@
+# RecallRadar Android app
+
+Native Android client for RecallRadar, built with **Kotlin + Jetpack Compose**.
+It targets the same public JSON API as the web PWA (default
+`https://recallradar.site/`) and ships no server secrets, accounts, or
+analytics.
+
+## Current scope (v0.1)
+
+- **Check** — enter a product name, registration number, and/or batch number;
+  choose response language (English, Bahasa Melayu, 中文, Filipino); call
+  `POST /api/match` and show the server's verdict, guardrail notice, plain
+  summary, matched official record, official notice link, reporting steps, and
+  provenance.
+- **Scan label photo** — pick a photo with the Android photo picker; the app
+  downscales it to ≤1600 px JPEG and sends it to `POST /api/label-fields` to
+  prefill the form fields. Fields are never auto-submitted — the user reviews
+  and edits them first. Manual entry always works if the endpoint returns 503
+  or the photo cannot be read.
+- **Ask** — in-app assistant via `POST /api/assistant` with the web app's
+  guardrails: recall questions only (personal/medical/off-topic prompts get a
+  scope refusal), suggested prompts, text/card blocks, and an honest source
+  label (scope guardrail, built-in guide, or grounded AI helper). Sends the
+  selected language, and only if you opt in, up to 8 recent saved checks as
+  context (off by default). Chat stays in memory only.
+- **Sources** — load `GET /api/meta` and show record count, manifest status,
+  last sync time, and per-agency coverage/freshness with links to official
+  source pages.
+- **Saved** — checks are saved only on-device (`SharedPreferences`, JSON array,
+  max 50 entries). Individual delete and clear-all with confirmation.
+
+Not included yet: offline matching/cache, background alerts, community
+reports/trending, Evidence Passport export, client-side chat transcript
+persistence, Room database, and iOS.
+
+## Requirements
+
+- JDK 17+ (CI uses Temurin 21; Gradle toolchain targets Java 17 bytecode)
+- Android SDK with platform `android-36` and build-tools `36.0.0`
+- Android Studio (optional) — open the `android/` directory as a project
+
+Set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`) or create a local
+`android/local.properties` with `sdk.dir=/path/to/Android/sdk` (not committed).
+
+## Build and test
+
+```bash
+cd android
+
+# JVM unit tests (JSON parsing, request encoding, local history, verdict mapping, validation)
+./gradlew :app:testDebugUnitTest
+
+# Debug APK
+./gradlew :app:assembleDebug
+# -> app/build/outputs/apk/debug/app-debug.apk
+```
+
+Install on a connected device/emulator:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+### API base URL
+
+The base URL is injected at build time into `BuildConfig.API_BASE_URL` from the
+Gradle property `recallradar.apiBaseUrl`:
+
+```bash
+# Point at a local server from the Android emulator
+./gradlew :app:assembleDebug -Precallradar.apiBaseUrl=http://10.0.2.2:8080/
+```
+
+Cleartext HTTP is permitted only for `10.0.2.2`, `localhost`, and `127.0.0.1`
+(see `app/src/main/res/xml/network_security_config.xml`). Everything else must
+use HTTPS. For a physical device against a local server, use `adb reverse
+tcp:8080 tcp:8080` and `http://localhost:8080/`.
+
+## Privacy
+
+- No accounts, no ads, no analytics SDKs, no third-party trackers.
+- `android:allowBackup="false"`; only permission requested is `INTERNET`.
+- History stays in app-private `SharedPreferences` (`recallradar_history`,
+  key `saved_checks_v1`) and is removed on clear-all or uninstall.
+- The only outbound data are the fields the user enters, a downscaled label
+  photo the user explicitly submits for field extraction, or an assistant
+  question plus its language (and recent saved checks only when the opt-in
+  context switch is on). Assistant chat is not persisted on the device. The
+  server's privacy behavior is documented in the root `README.md`.
+
+## Security hardening
+
+- **No secrets in the app.** Provider keys live only on the server; the APK
+  calls `https://recallradar.site/api/*`.
+- **HTTPS-only release networking.** `src/main/res/xml/network_security_config.xml`
+  forbids cleartext. Only the debug source set
+  (`src/debug/res/xml/network_security_config.xml`) permits cleartext for
+  `10.0.2.2`, `localhost`, and `127.0.0.1` for local development.
+- **External links validated.** `isSafeHttpUrl` parses with `java.net.URI`,
+  requires an `http`/`https` scheme and host, and rejects userinfo
+  (`user@host`), whitespace/control characters, invalid ports, and URLs over
+  2048 characters before opening the browser.
+- **Input limits.** Form fields are clamped and stripped of control characters
+  (200/100/100 chars); assistant messages are capped at 1000 chars and stripped
+  of control characters.
+- **Photo handling.** Picked photos are read with a 20 MB cap, downscaled to
+  ≤1600 px, and re-encoded as a fresh JPEG (q82, ≤1.5 MB with a smaller
+  fallback) — re-encoding drops EXIF/GPS metadata before upload.
+- **Assistant guardrails.** Scope and safety refusals are enforced by the
+  server; responses render as plain Compose text only (no HTML/WebView, no
+  action execution). Sharing saved checks as context is opt-in and off by
+  default; chat is never persisted.
+- **No backups.** `allowBackup="false"` plus backup/data-extraction exclusion
+  rules for SharedPreferences, files, and databases.
+- **Minimal surface.** Only the `INTERNET` permission; no deep links, no
+  WebView, no exported components other than the launcher activity, and no
+  analytics or query logging. History is app-private SharedPreferences and is
+  not encrypted at rest; it relies on the Android app sandbox and disabled
+  backups.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `app/src/main/java/site/recallradar/app/MainActivity.kt` | Entry activity, edge-to-edge Compose host |
+| `.../RecallRadarApp.kt` | Scaffold with Check / Ask / Sources / Saved bottom navigation |
+| `.../data/ApiModels.kt` | `@Serializable` API contracts mirroring `src/models.rs` |
+| `.../data/RecallRadarApi.kt` | OkHttp client for `/api/match`, `/api/label-fields`, `/api/assistant`, `/api/meta` |
+| `.../data/HistoryStore.kt` | SharedPreferences history + pure `HistoryCodec` helpers |
+| `.../data/ImagePrep.kt` | Photo downscale (≤1600 px, JPEG q82, ≤1.5 MB), EXIF-stripping re-encode, base64 |
+| `.../data/PhotoReader.kt` | Bounded photo read (20 MB cap) from the photo picker URI |
+| `.../ui/CheckViewModel.kt` | Form, photo extraction, match, meta, assistant, and history state |
+| `.../ui/Validation.kt` | Input length caps and control-character stripping |
+| `.../ui/CheckScreen.kt` | Check form, photo picker, result card, provenance |
+| `.../ui/AssistantScreen.kt` | Assistant chat, suggestion prompts, text/card blocks |
+| `.../ui/SourcesScreen.kt` | Registry snapshot and per-source coverage |
+| `.../ui/SavedScreen.kt` | On-device saved checks |
+| `.../ui/theme/Theme.kt` | Material 3 theme using the web design tokens + dark mode |
+| `app/src/test/...` | JUnit tests for models, serialization, codec, and helpers |
+| `app/src/main/res/` | Adaptive launcher icon, themes, network security config |
+
+## Stack
+
+- Kotlin `2.1.21`, Android Gradle Plugin `8.10.1`, Gradle `8.11.1`
+- Compose BOM `2025.05.01`, Material 3, Material Icons Extended
+- OkHttp `4.12.0`, kotlinx.serialization `1.8.1`, coroutines `1.10.2`
+- `minSdk 26`, `compileSdk` / `targetSdk 36`
+
+## Verification
+
+- Unit tests: `./gradlew :app:testDebugUnitTest` (36 JVM tests passing; `:app:assembleDebug` builds the debug APK)
+- CI: `android` job in `.github/workflows/auditability.yml`
+- Keep `ApiModels.kt` in sync with `src/models.rs`, `frontend/js/app-api.mjs`,
+  and the fixtures in `scripts/check-api-contract.mjs` when the API changes.

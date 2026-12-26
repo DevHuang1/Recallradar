@@ -1,7 +1,7 @@
 # System Architecture — ASEAN Public Tools
 
 **Status:** Working architecture with implemented manifest verification, provenance scaffolding, Evidence Passport, source-health API, append-only audit events, regulator sign-offs, and offline recorded-decision replay.
-**Scope:** the shipped RecallRadar web PWA, shared A2UI/assistant server, backend market-query and admin APIs, and the provenance layer they rely on. The earlier Heat & haze, Food prices & floods, Impact and ops console web pages were archived with the clean-room frontend rebuild and are not served; pure logic modules retained for tests live under `frontend/heat/` and `frontend/*.mjs`.
+**Scope:** the shipped RecallRadar web PWA and native Android client (`android/`), shared A2UI/assistant server, admin APIs, and the provenance layer they rely on. Earlier Heat & haze, Food prices & floods, Impact and ops console views were archived and removed from the repository; only RecallRadar ships in `frontend/` and `android/`.
 
 ## 1. What the system must do
 
@@ -30,9 +30,7 @@ Regulators and statistical agencies are upstream **sources**, not runtime depend
 | Container | Responsibility | Current implementation |
 |---|---|---|
 | Web PWA | RecallRadar flows: Scan, Community, Profile, About, Source health, Evidence Passport | `frontend/` clean-room vanilla JS + `sw.js` |
-| Heat & haze logic | Pure heat-index/PM2.5 model retained for tests/benchmarks; no shipped page | `frontend/heat/heat-model.mjs` |
-| Escalation logic | Pure local next-action state model retained for tests; not wired into the current UI | `frontend/escalation-model.mjs` |
-| API server | Matching, price queries, A2UI chat, claims, admin | Rust + Axum (`src/`) |
+| API server | Matching, A2UI chat, claims, admin | Rust + Axum (`src/`) |
 | Source adapters | Fetch, parse and normalize agency data | Python (`scrapers/`) |
 | Snapshot builder | Immutable snapshots, manifests, activation | Python (`scripts/snapshot.py`) |
 | Audit bundle | Offline export, cabinet metadata, and hash verification | Python (`scripts/audit_bundle.py`) |
@@ -43,7 +41,7 @@ Regulators and statistical agencies are upstream **sources**, not runtime depend
 | Evidence Passport | Immutable, manifest-bound public proof of one answer | `POST /api/passports`, `/p/:code` |
 | Correction workflow | Versioned regulator proposals; approved proposals can publish a new immutable snapshot and manifest | `src/corrections.rs`, `src/publish.rs`, `docs/CORRECTIONS.md` |
 
-Mobile apps (iPhone, Android, iOS) are out of scope for now; `mobile/` is retained as an inactive Expo prototype and is not part of the active container set.
+The native Android app (`android/`, Kotlin + Jetpack Compose) is a thin client of the same public JSON API: Check (manual fields and `/api/label-fields` photo extraction), Sources (`/api/meta`), and on-device Saved history. It has no server-side component and is not part of the container set; iOS is not built.
 
 ## 4. Components inside the API server
 
@@ -175,8 +173,7 @@ detected
   -> resolved
 ```
 
-The policy is pure and tested in `frontend/escalation-model.mjs`; it is retained
-as a model module and is not currently wired into the shipped RecallRadar UI.
+The escalation state model was removed with the legacy frontend and is not part of the shipped RecallRadar UI.
 
 ## 7. Request flow — price and flood question
 
@@ -259,18 +256,15 @@ Docker container: recallradar-asean (Rust binary)
 | Contracts | JSON Schema validation of registry, manifest, records, benchmark cases |
 | Snapshot | Deterministic rebuild, hash equality, tamper detection |
 | Matching | Exact, partial, wrong batch, cross-country, low-confidence abstain |
-| Pricing | Formula reproduction, modeled-label presence, missing data |
 | Parsers | `unittest` fixtures per agency |
 | Server | `cargo test` |
 | Passport | Deterministic code, manifest binding, no-match language |
 | Source health | SLA/staleness/failure classification |
 | Corrections | Validation, transitions, terminal-state rejection, publication and old/new manifest replay |
 | Replay | Positive recorded decision + tampered expected output |
-| Heat & haze | Heat-index regression, PM2.5 bands, profile action cards (`node --test frontend/tests/heat.test.mjs`) |
-| Escalation | Transition policy, history, terminal state (`node --test frontend/tests/escalation.test.mjs`) |
 | Translation | Metadata status parsing, labels, fallback defaults (`node --test frontend/tests/translation-status.test.mjs`) |
-| Deterministic evaluation | Extraction, claim grounding, matching, explanation guardrails, market allow-list (`cargo test --locked deterministic_evaluation_report -- --nocapture`) |
-| Provider evaluation | Groq text/claim/explanation/market paths and synthetic OCR (`python3 scripts/capture_provider_evaluation.py`) |
+| Deterministic evaluation | Extraction, claim grounding, matching, explanation guardrails (`cargo test --locked deterministic_evaluation_report -- --nocapture`) |
+| Provider evaluation | Groq text/claim/explanation paths and synthetic/real OCR (`python3 scripts/capture_provider_evaluation.py`) |
 | Offline | Service worker cache and replay from a pinned manifest |
 
 ## 13. Known gaps
@@ -286,7 +280,7 @@ Docker container: recallradar-asean (Rust binary)
 9. Sign-off JSON, passport JSON and the audit JSONL are coordinated through the hash-chained journal; startup recovery completes uncommitted sign-off/passport intents and rolls back uncommitted publication intents, reporting `recovery` entries.
 10. Runtime paths (`data/`, `sources/`, `frontend/`) are resolved relative to the process working directory. Run the binary from the repository root or the container `WORKDIR` (`/app`).
 11. The snapshot builder emits `status: "ok"` by default and can aggregate explicit `--source-status` overrides into `partial`/`error` with `stale`/`failed`/`retained_stale` source states; it does not infer per-source freshness automatically from scraper runs yet.
-12. The legacy Heat & haze UI is archived; only its pure model remains in `frontend/heat/heat-model.mjs` for tests/benchmarks. It was a screening guide, never a national AQI/PSI or official warning.
+12. The legacy Heat & haze, Food prices & floods, Impact and ops console modules were archived and removed from the repository; they are not part of the current build.
 
 ## 14. Integration roadmap
 

@@ -6,7 +6,7 @@ This document records the current security and safety threat model for the repos
 
 ## Scope and assumptions
 
-The scope is the static web PWA, the Rust/Axum API, the local JSON-backed registry and report stores, the configured source-sync process, and the optional bot/webhook integrations. Mobile apps (iPhone/Android/iOS) are out of scope for now; `mobile/` is retained as an inactive Expo prototype. The current pilot is limited to recall lookup, source inspection, label review, local household data, and optional issue/outcome reports.
+The scope is the static web PWA, the Rust/Axum API, the local JSON-backed registry and report stores, the configured source-sync process, and the optional bot/webhook integrations. The native Android client (`android/`) is a thin HTTP client: scan history lives only in app-private SharedPreferences, and the only outbound data are user-entered label fields or a downscaled label photo sent to the configured HTTPS API. It ships no keys, accounts, analytics, or background monitoring; iOS is not built. The current pilot is limited to recall lookup, source inspection, label review, local household data, and optional issue/outcome reports.
 
 The system must not be treated as an emergency dispatch service, official regulatory certification, diagnosis or treatment system, or proof that a product is safe when no match is found. Live source completeness, partner agreements, deployment isolation, backups, and monitoring remain release gates rather than assumptions in this model.
 

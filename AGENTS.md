@@ -19,9 +19,12 @@ repo:
   matching, passports, corrections, bots.
 - `scrapers/` + `scripts/` — Python ingestion, immutable snapshots, manifests,
   replay, audit bundles.
-- `mobile/` — inactive Expo / React Native prototype retained in-tree. iPhone,
-  Android and iOS apps are **out of scope for now**; do not add mobile parity
-  work unless scope is reopened.
+- `android/` — native Android app (Kotlin + Jetpack Compose, package
+  `site.recallradar.app`) targeting the live API. Scope: Check (manual fields +
+  label photo field extraction via `/api/label-fields`), Ask (`/api/assistant`
+  with the server's scope/safety guardrails), Sources (`/api/meta`), and
+  on-device Saved history. Keep it a thin API client: no accounts, no
+  analytics, no server secrets, no Room/Retrofit.
 
 Product thesis: every citizen-facing answer must trace to an official source, a
 snapshot, a parser version and a manifest hash — and must still work offline.
@@ -115,6 +118,7 @@ node --test frontend/tests/*.test.mjs     # pure frontend models + i18n
 | `frontend/*.mjs` | pure logic modules (`suggest-model`, `translation-status`) used by the app and tests |
 | `frontend/sw.js` | offline shell, `CACHE`, `ASSETS` |
 | `src/main.rs` `/api/admin/*` | admin API, `X-Admin-Token`, network-only (no UI console shipped) |
+| `android/` | native Kotlin + Jetpack Compose app: Check, Ask, Sources, Saved; JUnit tests under `android/app/src/test/` |
 | `scrapers/` | per-agency fetch/parse, `sync_status.json` |
 | `scripts/snapshot.py` | build/verify immutable snapshots and manifests |
 | `scripts/audit_bundle.py`, `scripts/replay.py` | offline export/verify and replay (re-executes `--replay-match`) |
@@ -136,10 +140,11 @@ node --test frontend/tests/*.test.mjs     # pure frontend models + i18n
 | `frontend/**/*.mjs`, `frontend/tests/**` | `node --test frontend/tests/*.test.mjs` |
 | `frontend/sw.js` or shell assets | bump `CACHE` monotonically, update `ASSETS`, hard-reload test |
 | `frontend/*.html` | check metadata, relative links, and a mobile-width render |
+| `android/**` | `cd android && ./gradlew :app:testDebugUnitTest` (and `:app:assembleDebug` for manifest/resource changes) |
 | `docs/**`, `README.md` | relative links only; no absolute local paths |
 
-CI runs four jobs: `rust`, `contracts-and-benchmarks`, `offline-demo`,
-`offline-audit-flow` (`.github/workflows/auditability.yml`). Match it locally.
+CI runs five jobs: `rust`, `contracts-and-benchmarks`, `offline-demo`,
+`offline-audit-flow`, `android` (`.github/workflows/auditability.yml`). Match it locally.
 
 ## 6. Conventions
 
@@ -151,6 +156,13 @@ CI runs four jobs: `rust`, `contracts-and-benchmarks`, `offline-demo`,
   canonical JSON with sorted keys — snapshot IDs depend on byte-exact output.
 - **Frontend** — `frontend/README.md` is the file-by-file contract for the
   clean-room build; prefer canonical asset URLs and `CACHE` bumps over `?v=` drift.
+- **Android** — Kotlin + Jetpack Compose under `android/`; JSON via
+  kotlinx.serialization, HTTP via OkHttp. Only the public JSON API; base URL
+  comes from the `recallradar.apiBaseUrl` Gradle property. History stays in
+  app-private SharedPreferences; never add analytics, tracking, or provider
+  keys. Release networking is HTTPS-only (debug-only local cleartext), external
+  URLs go through `isSafeHttpUrl()`, inputs are length-capped, and assistant
+  saved-check context stays opt-in (off by default).
 - **Data** — `schemas/` are contracts. Schema, fixtures, validator and docs move
   together.
 - **Docs** — `docs/ARCHITECTURE.md` explains boundaries. Keep the README endpoint
@@ -177,7 +189,8 @@ CI runs four jobs: `rust`, `contracts-and-benchmarks`, `offline-demo`,
 
 ## 8. Known gaps (Dec 2026)
 
-- Mobile apps (iPhone, Android, iOS) are out of scope for now; `mobile/` is an inactive prototype.
+- Android app is v0.1: Check, Ask, Sources and local Saved history; no iOS app,
+  no Play Store listing, and no instrumented/device UI tests (JVM unit tests only).
 - `frontend/js/app.js` is a single ~144 KB file with no automated coverage.
 - Field piloting is deferred; no field results are claimed.
 - Legacy Heat & haze, Food prices & floods, Impact and ops console pages are

@@ -1,6 +1,6 @@
 # Evidence Index — ASEAN Public Tools
 - **Build date:** 2026-12-08
-- **Status:** Implementation, deterministic, and synthetic provider-path evidence. Pilot field sessions and reviewer-backed translation review are deferred; mobile apps (iPhone/Android/iOS) are out of scope for now, so mobile rows below are historical evidence only; no field or translation-accuracy results are claimed.
+- **Status:** Implementation, deterministic, and synthetic provider-path evidence. Pilot field sessions and reviewer-backed translation review are deferred; the native Android client (`android/`) is covered by JVM unit tests only (no on-device UI evidence in this index); no field or translation-accuracy results are claimed.
 
 ## 1. What this index is for
 
@@ -18,16 +18,9 @@ A reviewer should be able to answer:
 |---|---|---|
 | Rust tests | `cargo test --locked` | 24 passed |
 | Deterministic evaluation | `cargo test --locked deterministic_evaluation_report -- --nocapture` | extraction 4/5 reg, 4/5 batch, 5/5 product; claim 5/5; matcher 7/7; explanation 5/5; market guard 9/9 |
-| Provider-path evaluation | `python3 scripts/capture_provider_evaluation.py` | synthetic: extraction 15/15, claim 5/5, explanation 4/4, market 4/4, OCR 3/3; real food-pack OCR 3/3 product names, 0 invented reg/batch |
-| Data-card counts | `python3 scripts/measure_data_card.py` | 8 records, 4 agencies, 8/8 complete required fields |
-| Heat/haze model | `node --test frontend/tests/heat.test.mjs` | 7 passed |
-| Official heat/haze links | `node --test frontend/tests/heat-official-links.test.mjs` | 3 passed |
-| Escalation model | `node --test frontend/tests/escalation.test.mjs` | 6 passed |
-| Translation status | `node --test frontend/tests/translation-status.test.mjs` | 4 passed |
-| Mobile models + source health | `cd mobile && npm test` | 17 passed |
-| Mobile typecheck | `cd mobile && npm run typecheck` | pass |
-| Mobile Sources smoke (Android emulator) | Expo Go + adb/UIAutomator, see `docs/evidence/mobile-sources-tab-2026-12-08.md` | PASS |
-| Mobile full-suite smoke (Android emulator) | Expo Go + adb/UIAutomator, see `docs/evidence/mobile-full-suite-2026-12-08.md` | PASS |
+| Provider-path evaluation | `python3 scripts/capture_provider_evaluation.py` | synthetic: extraction 15/15, claim 5/5, explanation 4/4, OCR 3/3; real food-pack OCR 3/3 product names, 0 invented reg/batch |
+| Translation status | `node --test frontend/tests/translation-status.test.mjs` | pass |
+| Android unit tests (Kotlin/JVM) | `cd android && ./gradlew :app:testDebugUnitTest` | 36 passed |
 | Benchmarks, snapshot, replay | `./benchmarks/run.sh` | pass |
 | Manifest/passport/sign-off/correction flow | `python3 scripts/test_audit_bundle_flow.py` | pass |
 | Formatting | `cargo fmt --check` | pass |
@@ -54,7 +47,6 @@ A reviewer should be able to answer:
 - Provider evaluation cases: `fixtures/evaluation/provider-cases.json`
 - Provider-output snapshot: `fixtures/evaluation/provider-output/2026-12-08.json`
 - Real food-pack OCR fixtures: `fixtures/evaluation/real-labels/` (Open Food Facts, CC BY-SA 3.0)
-- Official heat/haze alert links: `frontend/heat/official-alerts.json`
 - Source policy: `scrapers/README.md` — live ingestion limited to official APIs, RSS, bulk downloads, or written permission; HTML/PDF parsers are fixture/manual-import only
 - Provider evaluation evidence: `docs/evidence/provider-evaluation-2026-12-08.md`
 - Provider capture/verifier: `scripts/capture_provider_evaluation.py`
@@ -62,9 +54,6 @@ A reviewer should be able to answer:
 - Deterministic evaluation report: `docs/evidence/deterministic-evaluation-2026-12-18.json`
 - AI grounding retrieval evaluation: `docs/evidence/retrieval-evaluation-2026-12-18.json` (fixture: `fixtures/evaluation/retrieval-cases.json`; 13/25 → 25/25 top-1)
 - Data-card measurement: `scripts/measure_data_card.py`
-- Mobile Sources smoke evidence: `docs/evidence/mobile-sources-tab-2026-12-08.md`
-- Mobile full-suite smoke evidence: `docs/evidence/mobile-full-suite-2026-12-08.md`
-- Mobile Sources smoke driver: `scripts/smoke_mobile_sources.py`
 - Pilot protocol: `docs/pilot/PROTOCOL.md`
 - Model cards: `docs/model-cards/`
 - Data cards: `docs/data-cards/`
@@ -83,12 +72,11 @@ A reviewer should be able to answer:
 
 - deterministic matcher behavior and confidence thresholds;
 - deterministic text extraction and claim grounding, with measured misses recorded;
-- Groq text extraction, claim grounding, explanation guardrails, and market-plan selection on synthetic fixtures;
+- Groq text extraction, claim grounding, and explanation guardrails on synthetic fixtures;
 - one synthetic clean-label vision case and three real food front-of-pack photos, testing product-name retrieval and reg/batch abstention only;
-- deterministic explanation guardrails and market-plan allow-list rejection;
+- deterministic explanation guardrails;
 - demo data-card completeness and provenance/translation-metadata coverage;
-- mobile source-health age/SLA/snapshot formatting against the shared fixture;
-- Android emulator Sources tab end to end against the live `/api/sources` response;
+- Android JSON model parsing, request serialization, local history helpers, and verdict mapping on the JVM;
 - manifest hash/row-count verification;
 - passport code and manifest binding;
 - source-health classification;
@@ -120,7 +108,7 @@ These are targets in `docs/pilot/PROTOCOL.md`; the field pilot is deferred, so t
 - Limited source coverage; absence of a record does not prove safety. Myanmar FDA recall coverage was removed entirely on 2026-12-10 after its domain was found serving injected unrelated content, and the Philippines FDA direct feed can be WAF-blocked even though Firecrawl verified the official category feeds.
 - Provider measurements use synthetic text, one clean generated OCR image, and three Open Food Facts food front-of-pack photos. Medicine/cosmetic recall labels, visible batch/registration extraction, and latency/cost still need review. Reviewer-backed translation review is deferred for now.
 - The live 207-record registry made an earlier claim-verification provider call fall back; the controlled 6-record demo registry is what the provider evaluation measures.
-- Mobile apps are out of scope for now. Historical mobile prototype evidence only: the Expo client covered RecallRadar, Heat & haze, Food prices & floods, the Evidence Passport, local escalation and source health; 17 Node tests covered shared models and source-health formatting, and the full-suite Android emulator smoke test passed. iOS simulator/device rendering was never verified.
+- The native Android app (`android/`) is v0.1. Its checks are JVM unit tests for JSON parsing, request encoding, local history helpers, and verdict mapping; there are no instrumented UI/device tests yet, no offline cache, and no iOS app.
 - Heat & haze is English-only and uses screening bands, not national thresholds.
 - Audit events are append-only application logs, not tamper-evident storage.
 - The escalation tracker is local-only; it does not submit to a regulator or agency.
