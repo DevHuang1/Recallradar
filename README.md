@@ -346,6 +346,10 @@ cd android
 ./gradlew :app:assembleDebug
 ```
 
+Scan to download the Android v0.1.0 test APK:
+
+<img src="docs/screenshots/recallradar-android-v0.1.0-qr.png" alt="QR code for the RecallRadar Android v0.1.0 APK download" width="200">
+
 iOS is not built. See [`android/README.md`](android/README.md) for build
 prerequisites, API base URL overrides, and current scope.
 
