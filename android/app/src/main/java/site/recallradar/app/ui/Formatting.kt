@@ -5,6 +5,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.ln
+import site.recallradar.app.data.CommunityEntry
 import site.recallradar.app.data.MatchResponse
 import site.recallradar.app.data.MetaResponse
 import site.recallradar.app.data.SavedCheck
@@ -172,6 +174,13 @@ fun categoryLabel(code: String?): String = when (code) {
     else -> code.orEmpty()
 }
 
+fun textSizeScale(textSize: String, easyRead: Boolean): Float = when {
+    easyRead -> 1.25f
+    textSize == "large" -> 1.12f
+    textSize == "xlarge" -> 1.24f
+    else -> 1f
+}
+
 fun assistantSuggestionPrompts(hasSavedChecks: Boolean): List<String> = buildList {
     if (hasSavedChecks) add("What should I do about my last check?")
     add("What does no match mean?")
@@ -183,4 +192,76 @@ fun assistantSourceLabel(source: String): String = when (source.trim().lowercase
     "fallback" -> "Built-in guide"
     "groq", "openrouter" -> "AI helper (grounded)"
     else -> source.trim().replaceFirstChar { it.titlecase(Locale.US) }.ifBlank { "RecallRadar" }
+}
+
+data class RankedCommunityEntry(val entry: CommunityEntry, val reason: String)
+
+/** Local "For you" ranking mirroring the web community sort (no data leaves the device). */
+fun rankCommunityEntries(
+    entries: List<CommunityEntry>,
+    saved: List<SavedCheck>,
+    sort: String,
+): List<RankedCommunityEntry> {
+    if (sort != "foryou" || saved.isEmpty()) {
+        return entries.map { RankedCommunityEntry(it, "") }
+    }
+    val categories = saved.mapNotNull { it.category?.takeIf { c -> c.isNotBlank() } }
+    val agencies = saved.mapNotNull { it.agency?.takeIf { a -> a.isNotBlank() } }
+    val topCategory = categories.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+    val topAgency = agencies.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+    val ownRecordIds = saved.mapNotNull { it.recordId }.toSet()
+    val ownNames = saved.mapNotNull { it.productName?.lowercase(Locale.US) }.toSet()
+
+    return entries.map { entry ->
+        val count = entry.count.coerceAtLeast(0)
+        val alerts = entry.alerts.coerceAtLeast(0)
+        var score = ln((count + 1).toDouble()) / ln(2.0) + 0.5 * ln((alerts + 1).toDouble()) / ln(2.0)
+        var reason = ""
+        if (ownRecordIds.contains(entry.recordId) || ownNames.contains(entry.productName.lowercase(Locale.US))) {
+            score += 3.0
+            reason = "You checked this"
+        } else if (topCategory != null && entry.category == topCategory) {
+            score += 2.0
+            reason = "Because you check ${categoryLabel(entry.category)}"
+        }
+        if (reason.isBlank() && topAgency != null && entry.agency == topAgency) {
+            score += 1.0
+            reason = "Because you check ${entry.agency}"
+        }
+        RankedCommunityEntry(entry, reason)
+    }.sortedWith(compareByDescending<RankedCommunityEntry> { r ->
+        val c = r.entry.count.coerceAtLeast(0)
+        val a = r.entry.alerts.coerceAtLeast(0)
+        ln((c + 1).toDouble()) / ln(2.0) + 0.5 * ln((a + 1).toDouble()) / ln(2.0) +
+            (if (r.reason == "You checked this") 3.0 else if (r.reason.startsWith("Because you check ")) 2.0 else 0.0)
+    }.thenByDescending { it.entry.count })
+}
+
+/** Plain-text alert message used by Android's share sheet. */
+fun buildShareAlertMessage(response: MatchResponse, lang: String): String {
+    val record = response.matchedRecord
+    val copy = when (response.verdict) {
+        VerdictLevel.RED -> "Official recall alert"
+        VerdictLevel.AMBER -> "Possible recall match — check the pack"
+        VerdictLevel.SLATE_GRAY -> "Not on the synced recall lists"
+    }
+    val summary = response.plainLanguageSummary.ifBlank {
+        record?.plainLanguageSummary?.forLang(lang).orEmpty()
+    }.ifBlank { response.guardrailNotice }
+    val lines = buildList {
+        add("RecallRadar: $copy")
+        if (record != null) {
+            add(record.productName)
+            val details = listOfNotNull(
+                record.agency.takeIf { it.isNotBlank() },
+                record.recallDate?.takeIf { it.isNotBlank() },
+                record.hazardSubstance?.takeIf { it.isNotBlank() }?.let { "Hazard: $it" },
+            ).joinToString(" · ")
+            if (details.isNotBlank()) add(details)
+        }
+        if (summary.isNotBlank()) add(summary)
+        record?.officialSourceUrl?.takeIf { isSafeHttpUrl(it) }?.let { add("Official notice: $it") }
+        add("Checked with RecallRadar. Absence from synced lists is not a guarantee of safety.")
+    }
+    return lines.joinToString("\n")
 }

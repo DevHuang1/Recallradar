@@ -8,7 +8,11 @@ import org.junit.Test
 import site.recallradar.app.ui.VerdictTone
 import site.recallradar.app.ui.assistantSourceLabel
 import site.recallradar.app.ui.assistantSuggestionPrompts
+import site.recallradar.app.data.CommunityEntry
 import site.recallradar.app.ui.buildQueryLabel
+import site.recallradar.app.ui.buildShareAlertMessage
+import site.recallradar.app.ui.rankCommunityEntries
+import site.recallradar.app.ui.textSizeScale
 import site.recallradar.app.ui.categoryLabel
 import site.recallradar.app.ui.buildSavedCheck
 import site.recallradar.app.ui.FreshnessState
@@ -198,6 +202,61 @@ class FormattingTest {
         assertNull(legalPageUrl("javascript:alert(1)", "about.html"))
         assertNull(legalPageUrl("https://recallradar.site/", "  "))
         assertNull(legalPageUrl("", "about.html"))
+    }
+
+    @Test
+    fun textSizeScaleFollowsSettings() {
+        assertEquals(1f, textSizeScale("normal", false))
+        assertEquals(1.12f, textSizeScale("large", false))
+        assertEquals(1.24f, textSizeScale("xlarge", false))
+        assertEquals(1.25f, textSizeScale("normal", true))
+        assertEquals(1.25f, textSizeScale("xlarge", true))
+    }
+
+    @Test
+    fun rankCommunityEntriesAddsLocalReasonsForYou() {
+        val entries = listOf(
+            CommunityEntry(recordId = "R1", productName = "Alpha", agency = "Agency A", category = "Food", count = 10),
+            CommunityEntry(recordId = "R2", productName = "Beta", agency = "Agency B", category = "Medicine", count = 2),
+        )
+        val saved = listOf(
+            SavedCheck(
+                id = "s1",
+                timestampMs = 1L,
+                query = "Beta",
+                verdict = VerdictLevel.RED,
+                verdictLabel = "On the official list",
+                summary = "x",
+                agency = "Agency B",
+                productName = "Beta",
+                recordId = "R2",
+                category = "Medicine",
+            ),
+        )
+        val ranked = rankCommunityEntries(entries, saved, "foryou")
+        assertEquals("Beta", ranked.first().entry.productName)
+        assertEquals("You checked this", ranked.first().reason)
+
+        val plain = rankCommunityEntries(entries, saved, "alerts")
+        assertEquals(listOf("Alpha", "Beta"), plain.map { it.entry.productName })
+        assertTrue(plain.all { it.reason.isEmpty() })
+    }
+
+    @Test
+    fun buildShareAlertMessageIncludesRecordAndOfficialNotice() {
+        val record = RecallRecord(
+            id = "SYNC-PH-1",
+            productName = "4K PLUS WHITENING NIGHT CREAM",
+            agency = "Philippines FDA",
+            recallDate = "2023-06-30",
+            hazardSubstance = "See official notice",
+            officialSourceUrl = "https://www.fda.gov.ph/advisories/",
+        )
+        val message = buildShareAlertMessage(response(record), "en")
+        assertTrue(message.contains("RecallRadar: Possible recall match"))
+        assertTrue(message.contains("4K PLUS WHITENING NIGHT CREAM"))
+        assertTrue(message.contains("Official notice: https://www.fda.gov.ph/advisories/"))
+        assertTrue(message.contains("not a guarantee of safety"))
     }
 
     @Test

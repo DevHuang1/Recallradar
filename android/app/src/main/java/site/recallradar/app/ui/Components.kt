@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -340,6 +341,7 @@ fun WebField(
     placeholder: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    onMic: (() -> Unit)? = null,
     imeAction: ImeAction = ImeAction.Next,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
@@ -379,22 +381,45 @@ fun WebField(
                 )
                 .alpha(if (enabled) 1f else 0.55f),
             decorationBox = { innerTextField ->
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    contentAlignment = Alignment.CenterStart,
+                        .padding(
+                            start = 16.dp,
+                            end = if (onMic != null) 4.dp else 16.dp,
+                            top = 4.dp,
+                            bottom = 4.dp,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (value.isEmpty()) {
-                        Text(
-                            text = placeholder,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = RadarColors.Ink3,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        if (value.isEmpty()) {
+                            Text(
+                                text = placeholder,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = RadarColors.Ink3,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        innerTextField()
+                    }
+                    if (onMic != null) {
+                        WebIconButton(
+                            onClick = onMic,
+                            icon = WebIcon.Mic,
+                            contentDescription = "Speak $label",
+                            tint = RadarColors.Ink3,
+                            size = 40.dp,
+                            iconSize = 18.dp,
+                            enabled = enabled,
                         )
                     }
-                    innerTextField()
                 }
             },
         )
@@ -431,6 +456,58 @@ fun WebChip(
             color = if (selected) Color.White else RadarColors.Ink,
             maxLines = 1,
         )
+    }
+}
+
+@Composable
+fun WebSegmented(
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Row(
+        modifier = modifier
+            .alpha(if (enabled) 1f else 0.5f)
+            .clip(RoundedCornerShape(12.dp))
+            .background(RadarColors.SecondaryBackground)
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEach { (value, label) ->
+            val isSelected = value == selected
+            val interaction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 44.dp)
+                    .then(
+                        if (isSelected) {
+                            Modifier.shadow(1.dp, RoundedCornerShape(9.dp))
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(if (isSelected) Color.White else Color.Transparent)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        enabled = enabled,
+                        onClick = { onSelect(value) },
+                    )
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = RadarColors.Ink,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 

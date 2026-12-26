@@ -29,6 +29,13 @@ class ValidationTest {
     }
 
     @Test
+    fun clampWarningTextStripsControlCharactersAndCapsAtServerLimit() {
+        assertEquals("Line one\nLine two\tok", clampWarningText("Line one\nLine two\tok\u0000\u0007"))
+        val long = "W".repeat(MAX_WARNING_MESSAGE_LENGTH + 100)
+        assertEquals(MAX_WARNING_MESSAGE_LENGTH, clampWarningText(long).length)
+    }
+
+    @Test
     fun limitsAreBounded() {
         assertTrue(MAX_PRODUCT_NAME_LENGTH in 1..500)
         assertTrue(MAX_REGISTRATION_LENGTH in 1..300)

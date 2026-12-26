@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,30 +38,40 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import site.recallradar.app.data.MetaResponse
 import site.recallradar.app.ui.AboutScreen
 import site.recallradar.app.ui.AssistantSheet
+import site.recallradar.app.ui.CategorySheet
 import site.recallradar.app.ui.CheckScreen
 import site.recallradar.app.ui.CheckViewModel
+import site.recallradar.app.ui.CommunityScreen
 import site.recallradar.app.ui.FreshnessState
 import site.recallradar.app.ui.NotificationsSheet
 import site.recallradar.app.ui.ProfileScreen
+import site.recallradar.app.ui.SearchSheet
+import site.recallradar.app.ui.SettingsSheet
 import site.recallradar.app.ui.SourcesScreen
+import site.recallradar.app.ui.WarningSheet
+import site.recallradar.app.ui.WebButton
+import site.recallradar.app.ui.WebButtonStyle
 import site.recallradar.app.ui.WebDivider
 import site.recallradar.app.ui.WebIcon
 import site.recallradar.app.ui.WebIconButton
 import site.recallradar.app.ui.freshnessSummary
+import site.recallradar.app.ui.textSizeScale
 import site.recallradar.app.ui.theme.RadarColors
 
 private enum class RadarTab(val label: String, val icon: WebIcon) {
     SCAN("Scan", WebIcon.Scan),
-    SOURCES("Sources", WebIcon.Globe),
+    COMMUNITY("Community", WebIcon.Users),
     PROFILE("Profile", WebIcon.User),
 }
 
@@ -70,20 +81,37 @@ fun RecallRadarApp() {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showAssistant by rememberSaveable { mutableStateOf(false) }
     var showNotifications by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
+    var showSources by rememberSaveable { mutableStateOf(false) }
     val hasAlerts = vm.saved.any {
         it.verdict == site.recallradar.app.data.VerdictLevel.RED ||
             it.verdict == site.recallradar.app.data.VerdictLevel.AMBER
     }
 
     BackHandler(enabled = showAbout) { showAbout = false }
-    BackHandler(enabled = showAssistant && !showAbout) { showAssistant = false }
-    BackHandler(enabled = showNotifications && !showAbout && !showAssistant) { showNotifications = false }
+    BackHandler(enabled = showSources && !showAbout) { showSources = false }
+    BackHandler(enabled = showSettings && !showAbout && !showSources) { showSettings = false }
+    BackHandler(enabled = showAssistant && !showAbout && !showSettings && !showSources) {
+        showAssistant = false
+    }
+    BackHandler(enabled = showNotifications && !showAbout && !showSettings && !showAssistant && !showSources) {
+        showNotifications = false
+    }
+    BackHandler(enabled = vm.searchSheetVisible && !showAbout) { vm.closeSearchSheet() }
+    BackHandler(enabled = vm.categorySheetCategory != null && !showAbout) { vm.closeCategorySheet() }
+    BackHandler(enabled = vm.warningSheetVisible && !showAbout) { vm.closeWarningSheet() }
 
     LaunchedEffect(Unit) {
         vm.loadMeta()
     }
 
+    val baseDensity = LocalDensity.current
+    val appFontScale = textSizeScale(vm.textSize, vm.easyRead)
+
+    CompositionLocalProvider(
+        LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * appFontScale),
+    ) {
     Box(modifier = Modifier.fillMaxSize().background(RadarColors.Paper)) {
         Column(
             modifier = Modifier
@@ -96,13 +124,19 @@ fun RecallRadarApp() {
                 onInfo = { showAbout = true },
                 onAssistant = {
                     showNotifications = false
+                    showSettings = false
                     showAssistant = true
                 },
                 onNotifications = {
                     showAssistant = false
+                    showSettings = false
                     showNotifications = true
                 },
-                onProfile = { selectedTab = RadarTab.PROFILE.ordinal },
+                onSettings = {
+                    showAssistant = false
+                    showNotifications = false
+                    showSettings = true
+                },
             )
             Box(
                 modifier = Modifier
@@ -111,11 +145,19 @@ fun RecallRadarApp() {
             ) {
                 when (RadarTab.entries[selectedTab]) {
                     RadarTab.SCAN -> CheckScreen(vm)
-                    RadarTab.SOURCES -> SourcesScreen(vm)
+                    RadarTab.COMMUNITY -> CommunityScreen(
+                        vm = vm,
+                        onScanProduct = { selectedTab = RadarTab.SCAN.ordinal },
+                        onCheckProduct = { name ->
+                            selectedTab = RadarTab.SCAN.ordinal
+                            vm.checkProductName(name)
+                        },
+                        onHelp = { showAbout = true },
+                    )
                     RadarTab.PROFILE -> ProfileScreen(
                         vm = vm,
                         onOpenAbout = { showAbout = true },
-                        onOpenSources = { selectedTab = RadarTab.SOURCES.ordinal },
+                        onOpenSources = { showSources = true },
                     )
                 }
             }
@@ -170,6 +212,159 @@ fun RecallRadarApp() {
             }
         }
 
+        if (showSettings) {
+            val scrimInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(RadarColors.Scrim)
+                    .clickable(
+                        interactionSource = scrimInteraction,
+                        indication = null,
+                        onClick = { showSettings = false },
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+            ) {
+                SettingsSheet(
+                    vm = vm,
+                    onClose = { showSettings = false },
+                    onOpenProfile = { selectedTab = RadarTab.PROFILE.ordinal },
+                    onOpenAbout = { showAbout = true },
+                )
+            }
+        }
+
+        vm.categorySheetCategory?.let { category ->
+            val scrimInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(RadarColors.Scrim)
+                    .clickable(
+                        interactionSource = scrimInteraction,
+                        indication = null,
+                        onClick = { vm.closeCategorySheet() },
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+            ) {
+                CategorySheet(
+                    category = category,
+                    recalls = vm.categorySheetRecalls,
+                    loading = vm.categorySheetLoading,
+                    error = vm.categorySheetError,
+                    onClose = { vm.closeCategorySheet() },
+                    onRetry = { vm.retryCategorySheet() },
+                    onSeeAll = { vm.openSearchSheet("") },
+                    onShowAllCategories = { vm.clearCategoryFilter() },
+                    onSelectRecord = { record -> vm.useRecallRecord(record) },
+                )
+            }
+        }
+
+        if (vm.searchSheetVisible) {
+            val scrimInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(RadarColors.Scrim)
+                    .clickable(
+                        interactionSource = scrimInteraction,
+                        indication = null,
+                        onClick = { vm.closeSearchSheet() },
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+            ) {
+                SearchSheet(
+                    vm = vm,
+                    onClose = { vm.closeSearchSheet() },
+                    onSelectRecord = { record -> vm.useRecallRecord(record) },
+                )
+            }
+        }
+
+        if (vm.warningSheetVisible) {
+            val scrimInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(RadarColors.Scrim)
+                    .clickable(
+                        interactionSource = scrimInteraction,
+                        indication = null,
+                        onClick = { vm.closeWarningSheet() },
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+            ) {
+                WarningSheet(vm = vm, onClose = { vm.closeWarningSheet() })
+            }
+        }
+
+        if (showSources) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = RadarColors.Paper,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(RadarColors.Paper)
+                        .statusBarsPadding()
+                        .navigationBarsPadding(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.foundation.Image(
+                            painter = painterResource(R.drawable.web_logo),
+                            contentDescription = null,
+                            modifier = Modifier.height(32.dp),
+                            contentScale = ContentScale.Fit,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "RecallRadar",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = 19.sp,
+                                lineHeight = 24.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = (-0.3).sp,
+                            ),
+                            color = RadarColors.Ink,
+                            modifier = Modifier.weight(1f),
+                        )
+                        WebButton(
+                            text = "Back",
+                            onClick = { showSources = false },
+                            style = WebButtonStyle.QUIET,
+                        )
+                    }
+                    WebDivider()
+                    Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        SourcesScreen(vm)
+                    }
+                }
+            }
+        }
+
         if (showAbout) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
@@ -178,6 +373,7 @@ fun RecallRadarApp() {
                 AboutScreen(onBack = { showAbout = false })
             }
         }
+    }
     }
 }
 
@@ -188,7 +384,7 @@ private fun RadarHeader(
     onInfo: () -> Unit,
     onAssistant: () -> Unit,
     onNotifications: () -> Unit,
-    onProfile: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val nowSeconds = remember(meta) { System.currentTimeMillis() / 1000 }
     val freshness = remember(meta, nowSeconds) { freshnessSummary(meta, nowSeconds) }
@@ -283,7 +479,7 @@ private fun RadarHeader(
                     }
                 }
                 WebIconButton(
-                    onClick = onProfile,
+                    onClick = onSettings,
                     icon = WebIcon.Settings,
                     contentDescription = "Profile and settings",
                     size = 40.dp,

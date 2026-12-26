@@ -25,13 +25,26 @@ screen and assistant bottom sheet.
   suggested prompts, text/card blocks, honest source label. Sends the selected
   language, and only if you opt in, up to 8 recent saved checks as context
   (off by default). Chat stays in memory only.
-- **Sources** — `GET /api/meta` rows showing record counts, status, last sync
-  and "Source" links, with manifest line and refresh.
+- **Community** — web-style Community tab reading
+  `GET /api/community/trending` (For you / All / Most alerted, search,
+  category chips, ranked rows, empty state); optional anonymous count sharing
+  (off by default) posts matched checks/alerts to `/api/community/scan` and
+  `/api/community/alert`.
+- **Forwarded warnings, result extras** — camera capture and photo picker with
+  quality gate, `POST /api/verify-claim` sheet (text/screenshot), AI
+  explanation (`POST /api/explain`), native Evidence Passport dialog
+  (`POST /api/passports`), Android share sheet alerts, TextToSpeech Listen,
+  per-field voice input, card and recall search sheets.
+- **Source health** — native page from Profile: `GET /api/meta` rows showing
+  record counts, status, last sync and "Source" links, with manifest line and
+  refresh.
 - **Profile** — on-device saved checks (`SharedPreferences`, JSON array, max 50
   entries) with verdict marks, delete/clear-all confirmation, native in-app
   About, privacy & terms screen, and Source health link.
 - **Header** — native About screen via info, assistant sheet via sparkle,
-  notifications sheet via bell (with alert dot), settings to Profile.
+  notifications sheet via bell (with alert dot), Settings sheet via gear
+  (country, language, easy read, text size, assistant context, anonymous
+  community counts, My scans, About).
 
 Not included yet: offline matching/cache, background alerts, community
 reports/trending, Evidence Passport export, client-side chat transcript
@@ -201,7 +214,7 @@ signing secrets, the release is labeled as a debug-signed test build.
 
 ## Verification
 
-- Unit tests: `./gradlew :app:testDebugUnitTest` (40 JVM tests passing; `:app:assembleDebug` builds the debug APK)
+- Unit tests: `./gradlew :app:testDebugUnitTest` (44 JVM tests passing; `:app:assembleDebug` builds the debug APK)
 - CI: `android` job in `.github/workflows/auditability.yml`
 - Keep `ApiModels.kt` in sync with `src/models.rs`, `frontend/js/app-api.mjs`,
   and the fixtures in `scripts/check-api-contract.mjs` when the API changes.

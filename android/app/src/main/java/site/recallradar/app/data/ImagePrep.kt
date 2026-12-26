@@ -79,6 +79,70 @@ object ImagePrep {
         }
     }
 
+    /** Lightweight on-device photo quality gate mirroring the web guidance. */
+    fun qualityIssues(original: ByteArray): List<String> {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(original, 0, original.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            return listOf("The photo could not be read.")
+        }
+        val issues = mutableListOf<String>()
+        val longEdge = max(bounds.outWidth, bounds.outHeight)
+        if (longEdge < 480) {
+            issues.add("Small photo — labels may be hard to read.")
+        }
+        val sample = (longEdge / 96).coerceAtLeast(1)
+        val bmp = try {
+            BitmapFactory.decodeByteArray(
+                original,
+                0,
+                original.size,
+                BitmapFactory.Options().apply { inSampleSize = sample },
+            )
+        } catch (e: OutOfMemoryError) {
+            null
+        } ?: return issues
+        val w = bmp.width
+        val h = bmp.height
+        if (w > 0 && h > 0) {
+            var sum = 0L
+            var bright = 0
+            var count = 0
+            var diffSum = 0L
+            var diffCount = 0
+            val prevRow = IntArray(w)
+            for (y in 0 until h) {
+                var prev = -1
+                for (x in 0 until w) {
+                    val p = bmp.getPixel(x, y)
+                    val lum = (((p shr 16) and 0xFF) * 299 + ((p shr 8) and 0xFF) * 587 + (p and 0xFF) * 114) / 1000
+                    sum += lum
+                    count++
+                    if (lum > 240) bright++
+                    if (prev >= 0) {
+                        diffSum += kotlin.math.abs(lum - prev)
+                        diffCount++
+                    }
+                    if (y > 0) {
+                        diffSum += kotlin.math.abs(lum - prevRow[x])
+                        diffCount++
+                    }
+                    prev = lum
+                    prevRow[x] = lum
+                }
+            }
+            bmp.recycle()
+            val avg = if (count > 0) sum.toDouble() / count else 128.0
+            if (avg < 55) issues.add("The photo looks too dark.")
+            if (count > 0 && bright > count * 0.45) {
+                issues.add("There may be glare — tilt the label away from the light.")
+            }
+            val avgDiff = if (diffCount > 0) diffSum.toDouble() / diffCount else 0.0
+            if (avgDiff < 4.0) issues.add("The photo looks blurry — hold steady and retake.")
+        }
+        return issues
+    }
+
     private fun encodeJpeg(bitmap: Bitmap, quality: Int): ByteArray =
         ByteArrayOutputStream().use { out ->
             val ok = bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)

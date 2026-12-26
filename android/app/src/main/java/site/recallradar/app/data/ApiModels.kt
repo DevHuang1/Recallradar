@@ -211,6 +211,98 @@ data class AssistantResponse(
 )
 
 @Serializable
+data class ExplainRequest(
+    val verdict: VerdictLevel,
+    val lang: String = "en",
+    @SerialName("matched_record") val matchedRecord: RecallRecord? = null,
+    @SerialName("extracted_input") val extractedInput: ScanInput = ScanInput(),
+)
+
+@Serializable
+data class ExplainResponse(
+    val bullets: List<String> = emptyList(),
+    val source: String = "",
+    @SerialName("guardrail_enforced") val guardrailEnforced: Boolean = false,
+)
+
+@Serializable
+data class VerifyClaimRequest(
+    val text: String? = null,
+    @SerialName("image_base64") val imageBase64: String? = null,
+    @SerialName("mime_type") val mimeType: String? = null,
+    val lang: String = "en",
+)
+
+@Serializable
+data class ClaimVerificationResponse(
+    val verdict: String = "",
+    val title: String = "",
+    val explanation: String = "",
+    @SerialName("matched_record") val matchedRecord: RecallRecord? = null,
+    @SerialName("extracted_text") val extractedText: String = "",
+    @SerialName("share_correction") val shareCorrection: String = "",
+    val source: String = "",
+    val confidence: Double = 0.0,
+    @SerialName("manifest_id") val manifestId: String? = null,
+    @SerialName("evidence_record_ids") val evidenceRecordIds: List<String> = emptyList(),
+    @SerialName("ocr_status") val ocrStatus: String = "",
+    @SerialName("ocr_retry_after") val ocrRetryAfter: Long? = null,
+)
+
+@Serializable
+data class PassportRequest(
+    @SerialName("product_name") val productName: String? = null,
+    @SerialName("registration_no") val registrationNo: String? = null,
+    @SerialName("batch_no") val batchNo: String? = null,
+    val lang: String = "en",
+)
+
+@Serializable
+data class EvidencePassport(
+    val code: String = "",
+    @SerialName("created_at_unix") val createdAtUnix: Long = 0,
+    @SerialName("manifest_id") val manifestId: String? = null,
+    @SerialName("manifest_status") val manifestStatus: String? = null,
+    val verdict: String = "",
+    @SerialName("verdict_label") val verdictLabel: String = "",
+    @SerialName("evidence_record_ids") val evidenceRecordIds: List<String> = emptyList(),
+    val agencies: List<String> = emptyList(),
+    @SerialName("source_urls") val sourceUrls: List<String> = emptyList(),
+    @SerialName("rule_version") val ruleVersion: String = "",
+    @SerialName("model_version") val modelVersion: String? = null,
+    val uncertainty: String = "",
+    @SerialName("signoff_status") val signoffStatus: String = "",
+    @SerialName("matched_record") val matchedRecord: RecallRecord? = null,
+)
+
+@Serializable
+data class CommunityEntry(
+    @SerialName("record_id") val recordId: String = "",
+    @SerialName("product_name") val productName: String = "",
+    val agency: String = "",
+    val category: String = "",
+    val country: String = "",
+    val count: Long = 0,
+    val alerts: Long = 0,
+)
+
+@Serializable
+data class CommunityEventRequest(
+    @SerialName("record_id") val recordId: String,
+    @SerialName("product_name") val productName: String,
+    val agency: String = "",
+    val category: String = "",
+    val country: String = "SG",
+)
+
+@Serializable
+data class CommunityEventResponse(
+    val ok: Boolean = false,
+    val count: Long = 0,
+    val alerts: Long = 0,
+)
+
+@Serializable
 data class SavedCheck(
     val id: String,
     val timestampMs: Long,

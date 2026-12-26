@@ -35,6 +35,21 @@ class RecallRadarApi(
     suspend fun assistant(request: AssistantRequest): AssistantResponse =
         post("/api/assistant", RecallRadarJson.encodeToString(request), AssistantResponse.serializer())
 
+    suspend fun explain(request: ExplainRequest): ExplainResponse =
+        post("/api/explain", RecallRadarJson.encodeToString(request), ExplainResponse.serializer())
+
+    suspend fun verifyClaim(request: VerifyClaimRequest): ClaimVerificationResponse =
+        post("/api/verify-claim", RecallRadarJson.encodeToString(request), ClaimVerificationResponse.serializer())
+
+    suspend fun createPassport(request: PassportRequest): EvidencePassport =
+        post("/api/passports", RecallRadarJson.encodeToString(request), EvidencePassport.serializer())
+
+    suspend fun recordCommunityScan(request: CommunityEventRequest): CommunityEventResponse =
+        post("/api/community/scan", RecallRadarJson.encodeToString(request), CommunityEventResponse.serializer())
+
+    suspend fun recordCommunityAlert(request: CommunityEventRequest): CommunityEventResponse =
+        post("/api/community/alert", RecallRadarJson.encodeToString(request), CommunityEventResponse.serializer())
+
     suspend fun meta(): MetaResponse = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("$base/api/meta")
@@ -50,12 +65,17 @@ class RecallRadarApi(
         }
     }
 
-    suspend fun recalls(category: String? = null, limit: Int = 4): List<RecallRecord> =
+    suspend fun recalls(
+        category: String? = null,
+        limit: Int = 4,
+        query: String? = null,
+    ): List<RecallRecord> =
         withContext(Dispatchers.IO) {
             val builder = "$base/api/recalls".toHttpUrlOrNull()?.newBuilder()
                 ?: throw ApiException("Invalid RecallRadar API address.")
             builder.addQueryParameter("limit", limit.toString())
             if (!category.isNullOrBlank()) builder.addQueryParameter("category", category)
+            if (!query.isNullOrBlank()) builder.addQueryParameter("q", query)
             val request = Request.Builder()
                 .url(builder.build())
                 .header("Accept", "application/json")
@@ -78,6 +98,40 @@ class RecallRadarApi(
                 throw ApiException("Could not reach RecallRadar. Check your connection and try again.")
             }
         }
+
+    suspend fun communityTrending(
+        country: String,
+        category: String? = null,
+        sort: String = "scans",
+    ): List<CommunityEntry> = withContext(Dispatchers.IO) {
+        val builder = "$base/api/community/trending".toHttpUrlOrNull()?.newBuilder()
+            ?: throw ApiException("Invalid RecallRadar API address.")
+        builder.addQueryParameter("country", country)
+        builder.addQueryParameter("sort", sort)
+        builder.addQueryParameter("limit", "20")
+        if (!category.isNullOrBlank()) builder.addQueryParameter("category", category)
+        val request = Request.Builder()
+            .url(builder.build())
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        try {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    throw ApiException(errorMessage(body, response.code), response.code)
+                }
+                parse {
+                    RecallRadarJson.decodeFromString(
+                        ListSerializer(CommunityEntry.serializer()),
+                        body,
+                    )
+                }
+            }
+        } catch (e: IOException) {
+            throw ApiException("Could not reach RecallRadar. Check your connection and try again.")
+        }
+    }
 
     private suspend fun <T> post(
         path: String,

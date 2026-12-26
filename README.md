@@ -335,13 +335,17 @@ recall data together.
 A native Android client lives in [`android/`](android/README.md) (Kotlin +
 Jetpack Compose, package `site.recallradar.app`). It is a thin client of the
 same public API at `https://recallradar.site` with the same clean-room visual
-design, tokens, logo, illustrations and icons as the web app: **Scan** (search,
-hero guidance, label-photo field extraction, manual details, web-style verdict
-cards, Category tiles and Official recalls list), **Ask** (the grounded
-assistant sheet via `/api/assistant` with its scope guardrails, opened from the
-header sparkle button), **Sources** (`/api/meta`), and **Profile** (on-device
-history, native in-app About, privacy & terms, notifications, and Source
-health). There are no accounts, analytics, or server secrets in the app.
+design, tokens, logo, illustrations and icons as the web app: **Scan** (camera
+and photo-picker label scans with quality gate, forwarded-warning check,
+manual details with voice input, verdict card with share/listen/AI explanation/
+evidence passport, Category popups, Official recalls and search sheets),
+**Community** (trending lists, local For-you ranking, optional anonymous
+counts), **Ask** (grounded assistant sheet), **Profile** (on-device history,
+native in-app About, privacy & terms, notifications, Source health) and
+**Settings** (country, language, easy read, text size, context/counts privacy
+switches). See [`docs/ANDROID_PARITY.md`](docs/ANDROID_PARITY.md) for the full
+web-to-Android feature audit. There are no accounts, analytics, or server
+secrets in the app.
 
 ```bash
 cd android
