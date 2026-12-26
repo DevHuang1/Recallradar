@@ -337,8 +337,8 @@ Jetpack Compose, package `site.recallradar.app`). It is a thin client of the
 same public API at `https://recallradar.site`: **Check** (manual fields and
 label-photo field extraction), **Ask** (the grounded assistant via
 `/api/assistant` with its scope guardrails), **Sources** (`/api/meta`), and
-**Saved** (on-device history). There are no accounts, analytics, or server
-secrets in the app.
+**Saved** (on-device history, with a link to About, privacy & terms). There
+are no accounts, analytics, or server secrets in the app.
 
 ```bash
 cd android
@@ -393,3 +393,8 @@ This does **not** license third-party material:
 - Agency names, logos and trademarks belong to their owners.
 - Bundled snapshots are data for verification/demo purposes, not a grant of
   rights in the underlying notices.
+
+**About, privacy, terms and originality:** the website serves one combined
+page at `/about.html` ([source](frontend/about.html)) covering about us,
+privacy, terms, artwork and contact; the artwork declaration is also in
+[DECLARATION_OF_ORIGINALITY.md](DECLARATION_OF_ORIGINALITY.md).

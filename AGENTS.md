@@ -144,7 +144,10 @@ node --test frontend/tests/*.test.mjs     # pure frontend models + i18n
 | `docs/**`, `README.md` | relative links only; no absolute local paths |
 
 CI runs five jobs: `rust`, `contracts-and-benchmarks`, `offline-demo`,
-`offline-audit-flow`, `android` (`.github/workflows/auditability.yml`). Match it locally.
+`offline-audit-flow`, `android` (`.github/workflows/auditability.yml`). Pushing a
+`v*` tag runs `.github/workflows/release-android.yml` to attach the APK to a
+GitHub Release (signed with repository secrets when configured, otherwise a
+labeled debug-test build). Match it locally.
 
 ## 6. Conventions
 

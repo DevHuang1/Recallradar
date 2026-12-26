@@ -23,10 +23,13 @@ __pycache__/
 # local validation venv
 .venv/
 
-# android build state
+# android build state and signing secrets
 android/.gradle/
 android/.kotlin/
 android/.idea/
+android/keystore/
+android/**/*.jks
+android/**/*.keystore
 android/local.properties
 android/**/build/
 *.apk

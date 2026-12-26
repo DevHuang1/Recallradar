@@ -10,6 +10,10 @@ Households need to identify official product warnings, while local planners need
 
 > **Current UI scope:** the clean-room `frontend/` ships RecallRadar (Scan, Community, Profile) plus About, Source health and Evidence Passport. The `/heat/`, `/monitor/`, `/impact.html` and `/admin.html` pages referenced in older drafts are archived and return 404.
 
+**Policies and declarations:** one combined
+[About, privacy & terms page](../frontend/about.html) served at `/about.html`,
+plus the [Declaration of Originality](../DECLARATION_OF_ORIGINALITY.md).
+
 Malaysia is the primary worked flood-price example (directly matching the challenge's focus on Indonesia, Malaysia, the Philippines, Singapore and Thailand). Myanmar loads a compact 24-month snapshot of World Bank modeled estimates for 205 markets and six staples; Cambodia, Indonesia, Lao PDR, the Philippines and Timor-Leste link to monthly World Bank estimates. Those modeled estimates have a different cadence from Malaysia’s daily observed prices.
 
 ## Responsible AI & data governance

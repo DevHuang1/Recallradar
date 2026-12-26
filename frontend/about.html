@@ -55,42 +55,69 @@
     <h1>About RecallRadar</h1>
     <p><button class="btn btn--secondary" id="about-listen" type="button">Read this page aloud</button></p>
     <p>RecallRadar helps families check food, medicine and cosmetics against official recall lists from ASEAN regulators. Type the name on the package or scan the label. Every answer shows the agency, a link to the official notice, and the snapshot it came from.</p>
+    <p>Our goal is simple: make official safety information easy to check in seconds, in the language you use every day, without accounts or tracking.</p>
+    <p>RecallRadar is free to use, works offline after first load on the web, and is also available as a native Android app.</p>
+    <p><a href="#privacy">Privacy</a> · <a href="#terms">Terms</a> · <a href="#artwork">Artwork</a></p>
 
     <h2>How it works</h2>
     <p>Label photos are read into structured fields. A deterministic match compares those fields with snapshots of official notices. The model never decides whether a product is safe, and it cannot invent a recall.</p>
     <p>When enabled by the operator, an external AI provider may read label photos or route assistant questions; AI output is never stored as recall evidence.</p>
+    <p>Every result points back to the official notice and the snapshot it came from, so you can verify the answer yourself. Sources, freshness, and limitations are always visible.</p>
 
-    <h2>Privacy</h2>
+    <h2>What you can do</h2>
+    <ul>
+      <li>Check a product by typing its name, registration number, or batch number — or scan a label photo.</li>
+      <li>Ask the RecallRadar assistant about recalls, labels, or what a result means.</li>
+      <li>See which official sources are fresh or stale on the Sources page.</li>
+      <li>Save checks on your device for later, with no account needed.</li>
+    </ul>
+
+    <h2 id="privacy">Privacy</h2>
+    <p>Last updated: 26 December 2026</p>
     <ul>
       <li>No accounts, no trackers, no device ID.</li>
       <li>Scans, alerts, preferences, share history, assistant memory and privacy choices stay on this device. Clear all my data removes them.</li>
+      <li>In the Android app, saved checks and app preferences stay in app storage on your device and are removed when you clear history or uninstall the app.</li>
+      <li>Label photos and message text you submit are processed on this server. When an external AI provider is configured, the photo or text is sent to that provider for that request only. Do not submit identity documents or sensitive personal information.</li>
+      <li>Server storage: anonymous counts, community flags, reports, hash-backed evidence passports and audit events are stored on the server. Server logs keep request paths and timing. Raw audio is not stored.</li>
+      <li>In the Android app, an assistant question includes the selected language. Recent saved checks are sent only when you turn on the context switch, which is off by default; chat stays in memory only.</li>
       <li>Anonymous counts are optional. If you allow them, only the product, category, country and action are counted. Change this anytime in Settings.</li>
       <li>Community totals are anonymous counts only — never your chat or personal data.</li>
       <li>Microphone: the mic opens only when you tap it. Speech recognition uses your browser or operating system service and may send audio to that vendor's speech service. RecallRadar does not receive or store your audio; only the transcript in the text box is sent when you search or check. Tap the mic again or leave the page to stop.</li>
       <li>Read aloud uses your device's speech voice. RecallRadar does not receive a separate recording.</li>
-      <li>Label photos and message text you submit are processed on this server. When an external AI provider is configured, the photo or text is sent to that provider for that request only. Do not submit identity documents or sensitive personal information.</li>
-      <li>Server storage: anonymous counts, community flags, reports, hash-backed evidence passports and audit events are stored on the server. Server logs keep request paths and timing. Raw audio is not stored.</li>
-      <li>Privacy questions or data requests: use the contact point shared with your test invitation.</li>
+      <li>You can clear local data, turn optional anonymous counts on or off, and choose not to submit photos, messages, reports, or assistant questions.</li>
+      <li>RecallRadar is a general-audience public information tool and is not directed at children.</li>
     </ul>
 
-    <h2>Terms</h2>
+    <h2 id="terms">Terms</h2>
     <ul>
-      <li>RecallRadar is actively improving, with expanding label coverage, translation review and field testing.</li>
       <li>RecallRadar restates official notices to help you check quickly. It is not medical advice.</li>
+      <li>RecallRadar is actively improving, with expanding label coverage, translation review and field testing.</li>
       <li>“Not on the synced lists” means no match was found in the snapshots we hold. It is not a guarantee that a product is safe or genuine.</li>
       <li>Always open the official source linked in a result before acting.</li>
       <li>For suspected poisoning or urgent medical concerns, contact local emergency or health services.</li>
+      <li>AI output can be wrong or incomplete and is never official recall evidence. Review extracted fields and confirm them against the official notice.</li>
+      <li>Do not misuse the service, disrupt it, attempt unauthorised access, or submit unlawful, abusive, or sensitive content.</li>
+      <li>Official notices, agency websites, and third-party services are controlled by their own operators and may change without notice.</li>
+      <li>RecallRadar software is licensed under the MIT License. Official notices, agency names, logos, and trademarks belong to their respective owners.</li>
       <li>The service is provided as-is for public information.</li>
+      <li>We may update this document as the service changes; the date above shows the latest revision.</li>
     </ul>
 
-    <h2>Artwork</h2>
+    <h2 id="artwork">Artwork</h2>
     <p>The logo, icons and pencil sketches are original to this project. The interface uses the platform typeface so English, Malay, Mandarin and Tagalog stay legible without a download.</p>
+    <p>No third-party stock photos, icon packs, or UI templates are bundled in the web interface. The RecallRadar logo, icon sprite, pencil sketches, and Android launcher icon were created for this project.</p>
+    <p><a href="https://github.com/DevHuang1/Recallradar/blob/main/DECLARATION_OF_ORIGINALITY.md">Declaration of Originality</a></p>
+
+    <h2>Contact</h2>
+    <ul>
+      <li>Privacy questions or data requests: use the contact point shared with your test invitation.</li>
+      <li>Questions about these terms: use the contact point shared with your test invitation.</li>
+    </ul>
 
     <p class="back"><a href="/recall.html">← Back to RecallRadar</a></p>
   </main>
   <script src="/js/i18n.js" defer></script>
-  
-  
   <script src="/js/about-page.js" defer></script>
   <script src="/js/tour.js" defer></script>
 </body>

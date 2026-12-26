@@ -7,6 +7,22 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// Release signing is optional and read from Gradle properties or environment
+// variables. No keystore or password is ever checked into the repository.
+val releaseStoreFile = (project.findProperty("recallradar.release.storeFile") as String?)
+    ?: System.getenv("RELEASE_STORE_FILE")
+val releaseStorePassword = (project.findProperty("recallradar.release.storePassword") as String?)
+    ?: System.getenv("RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = (project.findProperty("recallradar.release.keyAlias") as String?)
+    ?: System.getenv("RELEASE_KEY_ALIAS")
+val releaseKeyPassword = (project.findProperty("recallradar.release.keyPassword") as String?)
+    ?: System.getenv("RELEASE_KEY_PASSWORD")
+val hasReleaseSigning = !releaseStoreFile.isNullOrBlank() &&
+    file(releaseStoreFile).exists() &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+
 android {
     namespace = "site.recallradar.app"
     compileSdk = 36
@@ -23,6 +39,17 @@ android {
         buildConfigField("String", "API_BASE_URL", "\"${apiBase.trimEnd('/')}/\"")
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -30,6 +57,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

@@ -12,6 +12,7 @@ import site.recallradar.app.ui.buildQueryLabel
 import site.recallradar.app.ui.buildSavedCheck
 import site.recallradar.app.ui.formatUnixSeconds
 import site.recallradar.app.ui.isSafeHttpUrl
+import site.recallradar.app.ui.legalPageUrl
 import site.recallradar.app.ui.sourceStatusIsHealthy
 import site.recallradar.app.ui.sourceStatusLabel
 import site.recallradar.app.ui.tone
@@ -176,6 +177,21 @@ class FormattingTest {
         assertFalse(isSafeHttpUrl("//example.com/path"))
         assertFalse(isSafeHttpUrl("https://example.com/" + "a".repeat(2100)))
         assertTrue(isSafeHttpUrl("https://www.fda.gov.ph/fda-advisory-no-2023-1491-public-health-warning/"))
+    }
+
+    @Test
+    fun legalPageUrlBuildsValidatedUrls() {
+        assertEquals(
+            "https://recallradar.site/about.html",
+            legalPageUrl("https://recallradar.site/", "about.html"),
+        )
+        assertEquals(
+            "https://recallradar.site/about.html",
+            legalPageUrl("https://recallradar.site", "/about.html"),
+        )
+        assertNull(legalPageUrl("javascript:alert(1)", "about.html"))
+        assertNull(legalPageUrl("https://recallradar.site/", "  "))
+        assertNull(legalPageUrl("", "about.html"))
     }
 
     @Test

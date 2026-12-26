@@ -28,7 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import site.recallradar.app.BuildConfig
 import site.recallradar.app.data.SavedCheck
 
 @Composable
@@ -97,11 +99,21 @@ fun SavedScreen(vm: CheckViewModel) {
         }
 
         item {
-            Text(
-                text = "History is stored locally. Clearing the app's data or uninstalling removes it.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            val uriHandler = LocalUriHandler.current
+            val baseUrl = BuildConfig.API_BASE_URL
+            val aboutUrl = legalPageUrl(baseUrl, "about.html")
+            Column {
+                if (aboutUrl != null) {
+                    TextButton(onClick = { runCatching { uriHandler.openUri(aboutUrl) } }) {
+                        Text("About, privacy & terms")
+                    }
+                }
+                Text(
+                    text = "History is stored locally. Clearing the app's data or uninstalling removes it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

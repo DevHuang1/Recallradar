@@ -28,6 +28,7 @@ previous interface is reused; the only carried asset is the logo.
 | `assets/icons.svg` | One original 24px icon sprite (1.75 stroke). |
 | `assets/sketches.svg` | Pencil-style page motifs (camera, label, people, shelf, document, lab, magnifier). Use with `.page-art` at 13%. |
 | `assets/logo.png` | Brand mark (the only asset carried over). |
+| `about.html` | About, privacy, terms, artwork, and contact page with read-aloud and on-demand language switching. |
 | `status/*.html` | Offline, not-found, server-error pages (server-referenced paths). |
 | `index.html` | Redirect to `/recall.html`. |
 | `tests/`, `heat/`, `*.mjs` | Non-UI logic modules kept only so `./benchmarks/run.sh` stays green. |

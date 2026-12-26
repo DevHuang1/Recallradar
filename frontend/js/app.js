@@ -1053,7 +1053,7 @@ import {
 
     const privacy = document.createElement("a");
     privacy.className = "settings-note";
-    privacy.href = "/about.html";
+    privacy.href = "/about.html#privacy";
     privacy.target = "_blank";
     privacy.rel = "noopener noreferrer";
     privacy.textContent = t("consent.privacyLink", "Read the privacy note");

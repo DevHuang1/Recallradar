@@ -27,7 +27,8 @@ analytics.
   last sync time, and per-agency coverage/freshness with links to official
   source pages.
 - **Saved** — checks are saved only on-device (`SharedPreferences`, JSON array,
-  max 50 entries). Individual delete and clear-all with confirmation.
+  max 50 entries). Individual delete and clear-all with confirmation, plus a
+  link to the About, privacy & terms page on the site.
 
 Not included yet: offline matching/cache, background alerts, community
 reports/trending, Evidence Passport export, client-side chat transcript
@@ -53,6 +54,10 @@ cd android
 # Debug APK
 ./gradlew :app:assembleDebug
 # -> app/build/outputs/apk/debug/app-debug.apk
+
+# Release APK (signed when signing config is provided, otherwise unsigned)
+./gradlew :app:assembleRelease
+# -> app/build/outputs/apk/release/app-release.apk (or app-release-unsigned.apk)
 ```
 
 Install on a connected device/emulator:
@@ -87,6 +92,50 @@ tcp:8080 tcp:8080` and `http://localhost:8080/`.
   question plus its language (and recent saved checks only when the opt-in
   context switch is on). Assistant chat is not persisted on the device. The
   server's privacy behavior is documented in the root `README.md`.
+
+## Release APK and GitHub Releases
+
+`.github/workflows/release-android.yml` runs on every pushed `v*` tag (and on
+manual dispatch):
+
+1. runs the JVM unit tests;
+2. builds a **signed release APK** when all four repository secrets are set;
+3. otherwise builds a clearly named **debug-test APK**
+   (`recallradar-<tag>-debug-test.apk`);
+4. uploads the APK as a workflow artifact;
+5. for `v*` tags, creates a GitHub Release with the APK attached.
+
+### Optional release signing
+
+Generate a release keystore once with `keytool` and keep it private — never
+commit it. The `android/keystore/` folder and Android keystore files are
+git-ignored.
+
+Add these GitHub repository secrets (Settings → Secrets and variables →
+Actions):
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Base64 of the release keystore file |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Your key alias |
+| `ANDROID_KEY_PASSWORD` | Key password |
+
+For a local signed release build, pass the same values through environment
+variables (`RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`,
+`RELEASE_KEY_PASSWORD`) or Gradle properties
+(`-Precallradar.release.storeFile=...`, `storePassword`, `keyAlias`,
+`keyPassword`).
+
+Publish a release:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The release workflow creates the GitHub Release and attaches the APK. Without
+signing secrets, the release is labeled as a debug-signed test build.
 
 ## Security hardening
 

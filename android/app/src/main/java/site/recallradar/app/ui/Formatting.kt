@@ -93,6 +93,13 @@ fun buildSavedCheck(response: MatchResponse, query: String, timestampMs: Long, i
     )
 }
 
+fun legalPageUrl(baseUrl: String, page: String): String? {
+    val base = baseUrl.trim().trimEnd('/')
+    val cleanPage = page.trim().trimStart('/')
+    if (base.isEmpty() || cleanPage.isEmpty()) return null
+    return "$base/$cleanPage".takeIf { isSafeHttpUrl(it) }
+}
+
 fun buildQueryLabel(productName: String, registrationNo: String, batchNo: String): String {
     val parts = listOf(
         productName.trim(),
