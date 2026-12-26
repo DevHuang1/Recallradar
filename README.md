@@ -394,7 +394,9 @@ This does **not** license third-party material:
 - Bundled snapshots are data for verification/demo purposes, not a grant of
   rights in the underlying notices.
 
-**About, privacy, terms and originality:** the website serves one combined
-page at `/about.html` ([source](frontend/about.html)) covering about us,
-privacy, terms, artwork and contact; the artwork declaration is also in
-[DECLARATION_OF_ORIGINALITY.md](DECLARATION_OF_ORIGINALITY.md).
+**Policies and declarations:** [Privacy Policy](PRIVACY.md) ·
+[Terms of Service](TERMS.md) ·
+[Declaration of Originality](DECLARATION_OF_ORIGINALITY.md). The website
+serves one combined translated page at `/about.html`
+([source](frontend/about.html)); on Android, the Saved tab links to that same
+page.
