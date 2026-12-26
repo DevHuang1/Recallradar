@@ -7,28 +7,27 @@ analytics.
 
 ## Current scope (v0.1)
 
-- **Check** — enter a product name, registration number, and/or batch number;
-  choose response language (English, Bahasa Melayu, 中文, Filipino); call
-  `POST /api/match` and show the server's verdict, guardrail notice, plain
-  summary, matched official record, official notice link, reporting steps, and
-  provenance.
-- **Scan label photo** — pick a photo with the Android photo picker; the app
-  downscales it to ≤1600 px JPEG and sends it to `POST /api/label-fields` to
-  prefill the form fields. Fields are never auto-submitted — the user reviews
-  and edits them first. Manual entry always works if the endpoint returns 503
-  or the photo cannot be read.
-- **Ask** — in-app assistant via `POST /api/assistant` with the web app's
-  guardrails: recall questions only (personal/medical/off-topic prompts get a
-  scope refusal), suggested prompts, text/card blocks, and an honest source
-  label (scope guardrail, built-in guide, or grounded AI helper). Sends the
-  selected language, and only if you opt in, up to 8 recent saved checks as
-  context (off by default). Chat stays in memory only.
-- **Sources** — load `GET /api/meta` and show record count, manifest status,
-  last sync time, and per-agency coverage/freshness with links to official
-  source pages.
-- **Saved** — checks are saved only on-device (`SharedPreferences`, JSON array,
-  max 50 entries). Individual delete and clear-all with confirmation, plus a
-  link to the About, privacy & terms page on the site.
+The UI mirrors the web app's clean-room design using the same design tokens
+(`frontend/css/tokens.css`), original logo, illustrations, sketches and icon
+sprite (converted to `res/drawable-nodpi/web_*.png`), header freshness line,
+hero carousel, viewfinder card, web-style verdict card, chips, fields, Profile
+screen and assistant bottom sheet.
+
+- **Scan** — search field bound to product name, hero guidance carousel, photo
+  viewfinder / label photo picker (`POST /api/label-fields` after downscale and
+  EXIF-stripping re-encode; fields require review), manual details form
+  (registration, batch, language chips), sample check, `POST /api/match`, and
+  web-style verdict card with official notice link and field breakdown.
+- **Ask** — bottom-sheet assistant opened from the header sparkle button via
+  `POST /api/assistant` with the web app's guardrails: recall questions only,
+  suggested prompts, text/card blocks, honest source label. Sends the selected
+  language, and only if you opt in, up to 8 recent saved checks as context
+  (off by default). Chat stays in memory only.
+- **Sources** — `GET /api/meta` rows showing record counts, status, last sync
+  and "Source" links, with manifest line and refresh.
+- **Profile** — on-device saved checks (`SharedPreferences`, JSON array, max 50
+  entries) with verdict marks, delete/clear-all confirmation, About, privacy &
+  terms and Source health links.
 
 Not included yet: offline matching/cache, background alerts, community
 reports/trending, Evidence Passport export, client-side chat transcript
@@ -172,7 +171,7 @@ signing secrets, the release is labeled as a debug-signed test build.
 | Path | Purpose |
 |---|---|
 | `app/src/main/java/site/recallradar/app/MainActivity.kt` | Entry activity, edge-to-edge Compose host |
-| `.../RecallRadarApp.kt` | Scaffold with Check / Ask / Sources / Saved bottom navigation |
+| `.../RecallRadarApp.kt` | Web-style header (logo, freshness, actions), Scan / Sources / Profile bottom nav, assistant sheet overlay |
 | `.../data/ApiModels.kt` | `@Serializable` API contracts mirroring `src/models.rs` |
 | `.../data/RecallRadarApi.kt` | OkHttp client for `/api/match`, `/api/label-fields`, `/api/assistant`, `/api/meta` |
 | `.../data/HistoryStore.kt` | SharedPreferences history + pure `HistoryCodec` helpers |
@@ -180,10 +179,11 @@ signing secrets, the release is labeled as a debug-signed test build.
 | `.../data/PhotoReader.kt` | Bounded photo read (20 MB cap) from the photo picker URI |
 | `.../ui/CheckViewModel.kt` | Form, photo extraction, match, meta, assistant, and history state |
 | `.../ui/Validation.kt` | Input length caps and control-character stripping |
-| `.../ui/CheckScreen.kt` | Check form, photo picker, result card, provenance |
-| `.../ui/AssistantScreen.kt` | Assistant chat, suggestion prompts, text/card blocks |
+| `.../ui/CheckScreen.kt` | Web-style Scan screen: search, hero carousel, viewfinder, manual form, verdict card |
+| `.../ui/AssistantScreen.kt` | Assistant bottom sheet: prompts, context switch, chat bubbles, input |
 | `.../ui/SourcesScreen.kt` | Registry snapshot and per-source coverage |
-| `.../ui/SavedScreen.kt` | On-device saved checks |
+| `.../ui/SavedScreen.kt` | Profile screen: saved checks, About/privacy link, Source health link |
+| `res/drawable-nodpi/web_*.png` | Logo, icons, sketches, hero and category art derived from `frontend/assets` |
 | `.../ui/theme/Theme.kt` | Material 3 theme using the web design tokens + dark mode |
 | `app/src/test/...` | JUnit tests for models, serialization, codec, and helpers |
 | `app/src/main/res/` | Adaptive launcher icon, themes, network security config |
@@ -197,7 +197,7 @@ signing secrets, the release is labeled as a debug-signed test build.
 
 ## Verification
 
-- Unit tests: `./gradlew :app:testDebugUnitTest` (36 JVM tests passing; `:app:assembleDebug` builds the debug APK)
+- Unit tests: `./gradlew :app:testDebugUnitTest` (39 JVM tests passing; `:app:assembleDebug` builds the debug APK)
 - CI: `android` job in `.github/workflows/auditability.yml`
 - Keep `ApiModels.kt` in sync with `src/models.rs`, `frontend/js/app-api.mjs`,
   and the fixtures in `scripts/check-api-contract.mjs` when the API changes.

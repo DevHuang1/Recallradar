@@ -10,7 +10,12 @@ import site.recallradar.app.ui.assistantSourceLabel
 import site.recallradar.app.ui.assistantSuggestionPrompts
 import site.recallradar.app.ui.buildQueryLabel
 import site.recallradar.app.ui.buildSavedCheck
+import site.recallradar.app.ui.FreshnessState
+import site.recallradar.app.ui.formatDateOnly
+import site.recallradar.app.ui.formatDateOnlyUnix
 import site.recallradar.app.ui.formatUnixSeconds
+import site.recallradar.app.ui.freshnessState
+import site.recallradar.app.ui.freshnessSummary
 import site.recallradar.app.ui.isSafeHttpUrl
 import site.recallradar.app.ui.legalPageUrl
 import site.recallradar.app.ui.sourceStatusIsHealthy
@@ -215,6 +220,46 @@ class FormattingTest {
         assertTrue(sourceStatusIsHealthy("fresh"))
         assertFalse(sourceStatusIsHealthy("stale"))
         assertFalse(sourceStatusIsHealthy("error"))
+    }
+
+    @Test
+    fun freshnessHelpersMirrorWebThresholds() {
+        val synced = 1_000_000L
+        val liveMeta = MetaResponse(
+            dataMode = "live",
+            lastSyncedUnix = synced,
+            recordCount = 23696,
+        )
+        assertEquals(FreshnessState.FRESH, freshnessState(liveMeta, synced + 3600))
+        assertEquals(FreshnessState.AGING, freshnessState(liveMeta, synced + 2 * 86400))
+        assertEquals(FreshnessState.STALE, freshnessState(liveMeta, synced + 7 * 86400))
+        assertEquals(FreshnessState.DEMO, freshnessState(liveMeta.copy(dataMode = "demo"), synced + 3600))
+        assertEquals(FreshnessState.UNKNOWN, freshnessState(null, synced))
+
+        val fresh = freshnessSummary(liveMeta, synced + 3600)
+        assertEquals("Official data · 23,696 records · 1h ago", fresh.text)
+        assertEquals(FreshnessState.FRESH, fresh.state)
+
+        val stale = freshnessSummary(liveMeta, synced + 7 * 86400)
+        assertEquals("Official data · 23,696 records · 7d ago", stale.text)
+        assertEquals(FreshnessState.STALE, stale.state)
+
+        val unknown = freshnessSummary(null, synced)
+        assertEquals("Official data", unknown.text)
+        assertEquals(FreshnessState.UNKNOWN, unknown.state)
+
+        assertEquals("7d ago", freshnessSummary(liveMeta, synced + 7 * 86400).text.substringAfterLast(" · "))
+        assertEquals("just now", freshnessSummary(liveMeta, synced + 10).text.substringAfterLast(" · "))
+        assertEquals("30m ago", freshnessSummary(liveMeta, synced + 1800).text.substringAfterLast(" · "))
+    }
+
+    @Test
+    fun dateOnlyFormattersHandleMissingAndValidValues() {
+        assertEquals("never", formatDateOnlyUnix(null))
+        assertEquals("never", formatDateOnlyUnix(0L))
+        assertEquals("", formatDateOnly(0L))
+        assertTrue(formatDateOnlyUnix(1797690022L).contains("2026"))
+        assertTrue(formatDateOnly(1797690022000L).contains("2026"))
     }
 
     @Test

@@ -92,6 +92,22 @@ class CheckViewModel(application: Application) : AndroidViewModel(application) {
         ui = ui.copy(error = message)
     }
 
+    fun clearResult() {
+        ui = ui.copy(result = null, error = null, extractionNotice = null)
+    }
+
+    fun trySample() {
+        if (ui.isLoading) return
+        ui = ui.copy(
+            productName = "GlowPure Whitening Night Cream",
+            registrationNo = "",
+            batchNo = "",
+            error = null,
+            extractionNotice = null,
+        )
+        submit()
+    }
+
     fun submit() {
         if (ui.isLoading) return
         val name = ui.productName.trim()

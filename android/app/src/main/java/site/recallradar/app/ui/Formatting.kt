@@ -6,6 +6,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import site.recallradar.app.data.MatchResponse
+import site.recallradar.app.data.MetaResponse
 import site.recallradar.app.data.SavedCheck
 import site.recallradar.app.data.VerdictLevel
 
@@ -22,14 +23,62 @@ val LanguageOptions = listOf(
 private val DateFormatter: DateTimeFormatter =
     DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.US).withZone(ZoneId.systemDefault())
 
+private val DateOnlyFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US).withZone(ZoneId.systemDefault())
+
 fun formatUnixSeconds(unix: Long?): String {
     if (unix == null || unix <= 0) return "Not recorded"
     return DateFormatter.format(Instant.ofEpochSecond(unix))
 }
 
+fun formatDateOnlyUnix(unix: Long?): String {
+    if (unix == null || unix <= 0) return "never"
+    return DateOnlyFormatter.format(Instant.ofEpochSecond(unix))
+}
+
 fun formatTimestamp(ms: Long): String {
     if (ms <= 0) return ""
     return DateFormatter.format(Instant.ofEpochMilli(ms))
+}
+
+fun formatDateOnly(ms: Long): String {
+    if (ms <= 0) return ""
+    return DateOnlyFormatter.format(Instant.ofEpochMilli(ms))
+}
+
+enum class FreshnessState { FRESH, AGING, STALE, DEMO, UNKNOWN }
+
+data class FreshnessSummary(val text: String, val state: FreshnessState)
+
+/** Mirrors frontend/js/app-format.mjs freshnessState thresholds. */
+fun freshnessState(meta: MetaResponse?, nowSeconds: Long): FreshnessState {
+    if (meta == null) return FreshnessState.UNKNOWN
+    if (meta.dataMode == "demo") return FreshnessState.DEMO
+    val synced = meta.lastSyncedUnix ?: return FreshnessState.UNKNOWN
+    val age = maxOf(0L, nowSeconds - synced)
+    return when {
+        age < 86_400L -> FreshnessState.FRESH
+        age < 604_800L -> FreshnessState.AGING
+        else -> FreshnessState.STALE
+    }
+}
+
+fun freshnessSummary(meta: MetaResponse?, nowSeconds: Long): FreshnessSummary {
+    if (meta == null) return FreshnessSummary("Official data", FreshnessState.UNKNOWN)
+    val count = String.format(Locale.US, "%,d", meta.recordCount)
+    val prefix = if (meta.dataMode == "demo") "Demo data" else "Official data"
+    val base = "$prefix · $count records"
+    val synced = meta.lastSyncedUnix
+    val state = freshnessState(meta, nowSeconds)
+    if (synced == null || synced <= 0) return FreshnessSummary(base, state)
+    val age = maxOf(0L, nowSeconds - synced)
+    val ageText = when {
+        age < 60 -> "just now"
+        age < 3_600 -> "${age / 60}m ago"
+        age < 86_400 -> "${age / 3_600}h ago"
+        else -> "${age / 86_400}d ago"
+    }
+    return FreshnessSummary("$base · $ageText", state)
 }
 
 fun sourceStatusLabel(status: String): String = when (status.lowercase(Locale.US)) {

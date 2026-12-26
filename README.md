@@ -334,11 +334,13 @@ recall data together.
 
 A native Android client lives in [`android/`](android/README.md) (Kotlin +
 Jetpack Compose, package `site.recallradar.app`). It is a thin client of the
-same public API at `https://recallradar.site`: **Check** (manual fields and
-label-photo field extraction), **Ask** (the grounded assistant via
-`/api/assistant` with its scope guardrails), **Sources** (`/api/meta`), and
-**Saved** (on-device history, with a link to About, privacy & terms). There
-are no accounts, analytics, or server secrets in the app.
+same public API at `https://recallradar.site` with the same clean-room visual
+design, tokens, logo, illustrations and icons as the web app: **Scan** (search,
+hero guidance, label-photo field extraction, manual details, web-style verdict
+cards), **Ask** (the grounded assistant sheet via `/api/assistant` with its
+scope guardrails, opened from the header sparkle button), **Sources**
+(`/api/meta`), and **Profile** (on-device history, About, privacy & terms, and
+Source health). There are no accounts, analytics, or server secrets in the app.
 
 ```bash
 cd android
@@ -349,6 +351,10 @@ cd android
 Scan to download the Android v0.1.0 test APK:
 
 <img src="docs/screenshots/recallradar-android-v0.1.0-qr.png" alt="QR code for the RecallRadar Android v0.1.0 APK download" width="200">
+
+Android home screen (same design as the web app):
+
+<img src="docs/screenshots/recallradar-android-home.png" alt="RecallRadar Android Scan tab matching the web design" width="240">
 
 iOS is not built. See [`android/README.md`](android/README.md) for build
 prerequisites, API base URL overrides, and current scope.
