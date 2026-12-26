@@ -1,0 +1,52 @@
+<slide id="registry">
+  <background color="page-background"/>
+  <shape type="rect" x="60" y="58" width="3" height="32" fill="primary"/>
+  <text x="80" y="52" width="900" height="50" font="heading" size="38" color="body-text">
+    <p>Source registry and immutable snapshots</p>
+  </text>
+  <text x="60" y="112" width="1160" height="30" font="caption" size="16" color="secondary-text">
+    <p>Every answer resolves through a manifest. Never through a loose file with an unknown age.</p>
+  </text>
+  <shape type="rect" x="60" y="186" width="173" height="126" fill="card-surface" stroke="primary" stroke-width="1"/>
+  <text x="80" y="204" width="140" height="24" font="caption" size="14" color="primary"><p>01</p></text>
+  <text x="80" y="234" width="140" height="60" font="body" size="18" color="body-text" line-height="1.25"><p>Registry entry</p></text>
+  <shape type="rect" x="257" y="186" width="173" height="126" fill="card-surface" stroke="divider" stroke-width="1"/>
+  <text x="277" y="204" width="140" height="24" font="caption" size="14" color="primary"><p>02</p></text>
+  <text x="277" y="234" width="140" height="60" font="body" size="18" color="body-text" line-height="1.25"><p>Fetch and hash</p></text>
+  <shape type="rect" x="455" y="186" width="173" height="126" fill="card-surface" stroke="divider" stroke-width="1"/>
+  <text x="475" y="204" width="140" height="24" font="caption" size="14" color="primary"><p>03</p></text>
+  <text x="475" y="234" width="140" height="60" font="body" size="18" color="body-text" line-height="1.25"><p>Pinned parser</p></text>
+  <shape type="rect" x="652" y="186" width="173" height="126" fill="card-surface" stroke="divider" stroke-width="1"/>
+  <text x="672" y="204" width="140" height="24" font="caption" size="14" color="primary"><p>04</p></text>
+  <text x="672" y="234" width="140" height="60" font="body" size="18" color="body-text" line-height="1.25"><p>Snapshot</p></text>
+  <shape type="rect" x="849" y="186" width="173" height="126" fill="card-surface" stroke="divider" stroke-width="1"/>
+  <text x="869" y="204" width="140" height="24" font="caption" size="14" color="primary"><p>05</p></text>
+  <text x="869" y="234" width="140" height="60" font="body" size="18" color="body-text" line-height="1.25"><p>Manifest</p></text>
+  <shape type="rect" x="1047" y="186" width="173" height="126" fill="card-surface" stroke="divider" stroke-width="1"/>
+  <text x="1067" y="204" width="140" height="24" font="caption" size="14" color="primary"><p>06</p></text>
+  <text x="1067" y="234" width="140" height="60" font="body" size="18" color="body-text" line-height="1.25"><p>Atomic activate</p></text>
+  <text x="60" y="326" width="173" height="56" font="caption" size="14" color="secondary-text" line-height="1.3"><p>Agency, URL, parser, SLA, licence</p></text>
+  <text x="257" y="326" width="173" height="56" font="caption" size="14" color="secondary-text" line-height="1.3"><p>Status, ETag, retrieval time, SHA-256</p></text>
+  <text x="455" y="326" width="173" height="56" font="caption" size="14" color="secondary-text" line-height="1.3"><p>Version pinned per source, never latest</p></text>
+  <text x="652" y="326" width="173" height="56" font="caption" size="14" color="secondary-text" line-height="1.3"><p>Immutable records.jsonl plus raw bytes</p></text>
+  <text x="849" y="326" width="173" height="56" font="caption" size="14" color="secondary-text" line-height="1.3"><p>File hashes, counts, parent lineage</p></text>
+  <text x="1047" y="326" width="173" height="56" font="caption" size="14" color="secondary-text" line-height="1.3"><p>Pointer swap, previous kept for replay</p></text>
+  <text x="60" y="402" width="1160" height="30" font="code" size="16" color="primary">
+    <p>data/live/active_manifest.json  →  manifest-fixture-2026-12-07</p>
+  </text>
+  <shape type="rect" x="60" y="452" width="275" height="96" fill="card-surface" stroke="divider" stroke-width="1"/>
+  <text x="80" y="468" width="235" height="24" font="body" size="18" color="primary"><p>ok</p></text>
+  <text x="80" y="496" width="235" height="40" font="caption" size="14" color="secondary-text" line-height="1.3"><p>Fresh within the source SLA</p></text>
+  <shape type="rect" x="355" y="452" width="275" height="96" fill="card-surface" stroke="divider" stroke-width="1"/>
+  <text x="375" y="468" width="235" height="24" font="body" size="18" color="primary"><p>stale</p></text>
+  <text x="375" y="496" width="235" height="40" font="caption" size="14" color="secondary-text" line-height="1.3"><p>Usable, but the age is shown to the user</p></text>
+  <shape type="rect" x="650" y="452" width="275" height="96" fill="card-surface" stroke="divider" stroke-width="1"/>
+  <text x="670" y="468" width="235" height="24" font="body" size="18" color="accent-text"><p>error</p></text>
+  <text x="670" y="496" width="235" height="40" font="caption" size="14" color="secondary-text" line-height="1.3"><p>No successful import on record</p></text>
+  <shape type="rect" x="945" y="452" width="275" height="96" fill="card-surface" stroke="divider" stroke-width="1"/>
+  <text x="965" y="468" width="235" height="24" font="body" size="18" color="primary"><p>partial</p></text>
+  <text x="965" y="496" width="235" height="40" font="caption" size="14" color="secondary-text" line-height="1.3"><p>Some sources failed; last good records kept</p></text>
+  <text x="60" y="584" width="1160" height="60" font="body" size="20" color="secondary-text" line-height="1.35">
+    <p>A failed source never deletes the last good records. A partial run is visible, not hidden.</p>
+  </text>
+</slide>

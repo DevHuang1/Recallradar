@@ -1,0 +1,272 @@
+[
+  {
+    "image": "fc-001-medicine.jpg",
+    "category": "medicine",
+    "source_url": "https://www.herma.com/fileadmin/Industrieetiketten/Loesungen/Pharma_und_Kosmetik_Loesungen/UDI-auf-Arzneimittel-600x400.jpg",
+    "title": "Batch management with UDI labelling on medical labels",
+    "width": 600,
+    "height": 400,
+    "bytes": 33634
+  },
+  {
+    "image": "fc-002-medicine.jpg",
+    "category": "medicine",
+    "source_url": "https://www.lfatabletpresses.com/media/wysiwyg/what-is-a-batch-number-pharmaceutical-manufacturing.webp",
+    "title": "Why Do We Need to Batch Produce and Batch Numbers",
+    "width": 1080,
+    "height": 1350,
+    "bytes": 73814
+  },
+  {
+    "image": "fc-003-medicine.jpg",
+    "category": "medicine",
+    "source_url": "https://images.ctfassets.net/4f3rgqwzdznj/2vRIlaS6FzZcFAy6KVnaX6/0df2a8f70817b4efaaed3869683d5c37/Bottle_lot-number.png",
+    "title": "Drug Recalls medicine bottle lot number",
+    "width": 802,
+    "height": 696,
+    "bytes": 43659
+  },
+  {
+    "image": "fc-004-medicine.jpg",
+    "category": "medicine",
+    "source_url": "https://images.ctfassets.net/4f3rgqwzdznj/4I1p3IUDYVjTii73uXJ5mR/b85acaeb5c5b807c7ec451b272dade2e/Tube_lot-numbers-1024x951.png",
+    "title": "Tube lot number",
+    "width": 1024,
+    "height": 951,
+    "bytes": 67751
+  },
+  {
+    "image": "fc-005-medicine.jpg",
+    "category": "medicine",
+    "source_url": "https://i.ebayimg.com/images/g/SMMAAeSwvDhqg9O9/s-l1200.png",
+    "title": "Paracetamol 500mg box",
+    "width": 1200,
+    "height": 1200,
+    "bytes": 217820
+  },
+  {
+    "image": "fc-006-medicine.jpg",
+    "category": "medicine",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/image.cfm?name=Para_30.jpg&id=369971",
+    "title": "Paracetamol 30 label",
+    "width": 1400,
+    "height": 1115,
+    "bytes": 212663
+  },
+  {
+    "image": "fc-007-medicine.jpg",
+    "category": "medicine",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/image.cfm?name=Para_box.jpg&id=369971",
+    "title": "Paracetamol box label",
+    "width": 1400,
+    "height": 911,
+    "bytes": 166999
+  },
+  {
+    "image": "fc-008-medicine.jpg",
+    "category": "medicine",
+    "source_url": "https://i.ebayimg.com/images/g/GBsAAeSwqBdp3kDd/s-l400.jpg",
+    "title": "Panadol tablets box",
+    "width": 400,
+    "height": 400,
+    "bytes": 39111
+  },
+  {
+    "image": "fc-009-medicine.jpg",
+    "category": "medicine",
+    "source_url": "https://homehealth-uk.com/wp-content/uploads/crescent-paracetamol-back.jpg",
+    "title": "Paracetamol caplets back label",
+    "width": 1400,
+    "height": 1400,
+    "bytes": 146384
+  },
+  {
+    "image": "fc-010-medicine.jpg",
+    "category": "medicine",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/image.cfm?name=natussa-01.jpg&id=370588",
+    "title": "Natussa Cough Syrup label",
+    "width": 954,
+    "height": 476,
+    "bytes": 122247
+  },
+  {
+    "image": "fc-011-medicine.jpg",
+    "category": "medicine",
+    "source_url": "https://www.wehale.life/globalassets/common-files/public/eh-image-for-patient-login.png",
+    "title": "Login with batch number",
+    "width": 700,
+    "height": 406,
+    "bytes": 22284
+  },
+  {
+    "image": "fc-012-medicine.jpg",
+    "category": "medicine",
+    "source_url": "https://i.ebayimg.com/images/g/VtkAAOSwzt9luCo5/s-l400.png",
+    "title": "Panadol tablets 500mg",
+    "width": 400,
+    "height": 400,
+    "bytes": 48352
+  },
+  {
+    "image": "fc-013-cosmetic.jpg",
+    "category": "cosmetic",
+    "source_url": "https://www.logopeople.in/wp-content/uploads/2024/12/Serum-Label-Design-1-1024x1024.png",
+    "title": "Serum label design",
+    "width": 1024,
+    "height": 1024,
+    "bytes": 149379
+  },
+  {
+    "image": "fc-014-food.jpg",
+    "category": "food",
+    "source_url": "https://cdn.i-scmp.com/sites/default/files/styles/1020x680/public/2013/08/07/enfamil.jpg?itok=QwDNe5xr",
+    "title": "Enfamil infant formula milk powder",
+    "width": 1020,
+    "height": 680,
+    "bytes": 150248
+  },
+  {
+    "image": "fc-015-food.jpg",
+    "category": "food",
+    "source_url": "https://images.heb.com/is/image/HEBGrocery/010070037-3?jpegSize=150&hei=1400&fit=constrain&qlt=75&v=1",
+    "title": "H-E-B Baby Infant Formula",
+    "width": 1400,
+    "height": 1400,
+    "bytes": 203614
+  },
+  {
+    "image": "fc-016-food.jpg",
+    "category": "food",
+    "source_url": "https://images.heb.com/is/image/HEBGrocery/000852240-6",
+    "title": "Snack Pack Butterscotch Pudding",
+    "width": 1400,
+    "height": 1400,
+    "bytes": 164243
+  },
+  {
+    "image": "fc-017-food.jpg",
+    "category": "food",
+    "source_url": "https://iastate.pressbooks.pub/app/uploads/sites/51/2021/05/package-example-back.png",
+    "title": "Package label example back",
+    "width": 1045,
+    "height": 649,
+    "bytes": 162915
+  },
+  {
+    "image": "fc-018-food.jpg",
+    "category": "food",
+    "source_url": "https://openoregon.pressbooks.pub/app/uploads/sites/282/2022/06/image3-3.png",
+    "title": "Understanding food labels",
+    "width": 543,
+    "height": 480,
+    "bytes": 63839
+  },
+  {
+    "image": "fc-019-food.jpg",
+    "category": "food",
+    "source_url": "https://openoregon.pressbooks.pub/app/uploads/sites/282/2022/06/image4-3.png",
+    "title": "Food label information",
+    "width": 1400,
+    "height": 1133,
+    "bytes": 281312
+  },
+  {
+    "image": "fc-020-food.jpg",
+    "category": "food",
+    "source_url": "https://pressbooks.library.vcu.edu/app/uploads/sites/21/2024/07/image7.png",
+    "title": "Understanding food labels diagram",
+    "width": 921,
+    "height": 1039,
+    "bytes": 180980
+  },
+  {
+    "image": "fc-021-food.jpg",
+    "category": "food",
+    "source_url": "https://alamedapost.com/wp-content/uploads/2024/03/Public-Domain-Nutrition-Labels_Resized.jpg",
+    "title": "Nutrition labels",
+    "width": 1400,
+    "height": 943,
+    "bytes": 214881
+  },
+  {
+    "image": "fc-022-food.jpg",
+    "category": "food",
+    "source_url": "https://storage.googleapis.com/images-bks-prd-1385851.bks.prd.v8.commerce.mi9cloud.com/product-images/detail/00300875100691_C7N1.jpeg",
+    "title": "Enfamil Gentlease infant formula",
+    "width": 500,
+    "height": 500,
+    "bytes": 64674
+  },
+  {
+    "image": "fc-023-food.jpg",
+    "category": "food",
+    "source_url": "https://www.straightupfood.com/blog/wp-content/uploads/2014/03/Tomato-Paste_ingredients.jpg",
+    "title": "Tomato paste ingredients label",
+    "width": 570,
+    "height": 409,
+    "bytes": 61763
+  },
+  {
+    "image": "fc-024-device.jpg",
+    "category": "device",
+    "source_url": "https://www.sanner-group.com/wp-content/uploads/2025/06/udi-label-example_1.jpg",
+    "title": "Medical device UDI label",
+    "width": 792,
+    "height": 612,
+    "bytes": 73179
+  },
+  {
+    "image": "fc-025-device.jpg",
+    "category": "device",
+    "source_url": "https://clin-r.com/wp-content/uploads/2022/05/LabelsForMedicalDevices4.jpg.webp",
+    "title": "Labels for medical devices",
+    "width": 749,
+    "height": 533,
+    "bytes": 63468
+  },
+  {
+    "image": "fc-026-device.jpg",
+    "category": "device",
+    "source_url": "https://nectarpd.com/wp-content/uploads/nectar-visual/8721c8aa24a7f261-nectar-medical-device-packaging-and-instructions-174-4323-source-detail.jpg",
+    "title": "Medical device labeling packaging",
+    "width": 1400,
+    "height": 647,
+    "bytes": 85349
+  },
+  {
+    "image": "fc-027-device.jpg",
+    "category": "device",
+    "source_url": "https://www.techsollifesciences.com/wp-content/uploads/2023/04/Medical-Device-label.jpg",
+    "title": "Medical device label requirements",
+    "width": 1400,
+    "height": 598,
+    "bytes": 97691
+  },
+  {
+    "image": "fc-028-supplement.jpg",
+    "category": "supplement",
+    "source_url": "https://www.nowfoods.com/sites/default/files/styles/xxl_container_100/public/2026-06/How-To-Read-Supplement-Labels-Bottle-2.png?itok=eDf5tU9R",
+    "title": "Supplement label bottle",
+    "width": 975,
+    "height": 825,
+    "bytes": 93696
+  },
+  {
+    "image": "fc-029-supplement.jpg",
+    "category": "supplement",
+    "source_url": "https://assets.ncoa.org/ffacfe7d-10b6-0083-2632-604077fd4eca/f03579ab-3764-46b1-a3bc-cf6ab0992b7f/Supplement_Label_Infographic.jpg",
+    "title": "Supplement label infographic",
+    "width": 1280,
+    "height": 1400,
+    "bytes": 247953
+  },
+  {
+    "image": "fc-030-supplement.jpg",
+    "category": "supplement",
+    "source_url": "https://ctmlabelingsystems.com/wp-content/uploads/2024/10/A-dietary-supplements-ingredients-labeling-regulations.-1-1024x683-1.jpg",
+    "title": "Dietary supplements ingredients labeling",
+    "width": 1024,
+    "height": 683,
+    "bytes": 144403
+  }
+]

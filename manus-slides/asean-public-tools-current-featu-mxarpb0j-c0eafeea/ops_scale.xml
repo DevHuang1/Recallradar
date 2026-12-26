@@ -1,0 +1,31 @@
+<slide id="ops_scale">
+  <background color="background"/>
+  <image id="os-strip" x="0" y="0" width="180" height="720" src="/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/ops-tower-9189beb4c42b.jpg" fit="cover"/>
+  <text id="os-title" x="240" y="48" width="960" height="56" font="heading" size="36" color="body-text" wrap="false">Operational features that keep it maintainable</text>
+  <shape id="os-rule" type="line" x="240" y="116" width="980" height="0" stroke="secondary-text" stroke-width="1"/>
+  <icon id="os-i1" name="refresh-cw" x="240" y="152" width="24" height="24" color="accent-text"/>
+  <text id="os-h1" x="278" y="148" width="360" height="26" font="body" size="19" color="body-text" wrap="false"><p><strong>Live ingestion</strong></p></text>
+  <text id="os-d1" x="278" y="182" width="360" height="70" font="body" size="16" color="secondary-text" line-height="1.4"><p>Scrapers read four regulator notice feeds; a failed source keeps its last import.</p></text>
+  <icon id="os-i2" name="list-checks" x="240" y="280" width="24" height="24" color="accent-text"/>
+  <text id="os-h2" x="278" y="276" width="360" height="26" font="body" size="19" color="body-text" wrap="false"><p><strong>Source coverage</strong></p></text>
+  <text id="os-d2" x="278" y="310" width="360" height="70" font="body" size="16" color="secondary-text" line-height="1.4"><p>Per-agency record count, last successful sync and reported errors.</p></text>
+  <icon id="os-i3" name="settings" x="240" y="408" width="24" height="24" color="accent-text"/>
+  <text id="os-h3" x="278" y="404" width="360" height="26" font="body" size="19" color="body-text" wrap="false"><p><strong>Ops console</strong></p></text>
+  <text id="os-d3" x="278" y="438" width="360" height="70" font="body" size="16" color="secondary-text" line-height="1.4"><p>Review, delist, reload the registry and triage citizen reports.</p></text>
+  <icon id="os-i4" name="flag" x="240" y="536" width="24" height="24" color="accent-text"/>
+  <text id="os-h4" x="278" y="532" width="360" height="26" font="body" size="19" color="body-text" wrap="false"><p><strong>Citizen reports</strong></p></text>
+  <text id="os-d4" x="278" y="566" width="360" height="70" font="body" size="16" color="secondary-text" line-height="1.4"><p>Flag a broken source or mismatch without giving contact details.</p></text>
+  <icon id="os-i5" name="message-circle" x="740" y="152" width="24" height="24" color="accent-text"/>
+  <text id="os-h5" x="778" y="148" width="360" height="26" font="body" size="19" color="body-text" wrap="false"><p><strong>Bot adapters</strong></p></text>
+  <text id="os-d5" x="778" y="182" width="360" height="70" font="body" size="16" color="secondary-text" line-height="1.4"><p>LINE and Viber webhooks return matches and family warnings.</p></text>
+  <icon id="os-i6" name="monitor-smartphone" x="740" y="280" width="24" height="24" color="accent-text"/>
+  <text id="os-h6" x="778" y="276" width="360" height="26" font="body" size="19" color="body-text" wrap="false"><p><strong>Responsive PWA</strong></p></text>
+  <text id="os-d6" x="778" y="310" width="360" height="70" font="body" size="16" color="secondary-text" line-height="1.4"><p>Wide dashboard on laptops, one-thumb layout on phones.</p></text>
+  <icon id="os-i7" name="smartphone" x="740" y="408" width="24" height="24" color="accent-text"/>
+  <text id="os-h7" x="778" y="404" width="360" height="26" font="body" size="19" color="body-text" wrap="false"><p><strong>Native app</strong></p></text>
+  <text id="os-d7" x="778" y="438" width="360" height="70" font="body" size="16" color="secondary-text" line-height="1.4"><p>React Native build for Android and iOS with in-app alerts.</p></text>
+  <icon id="os-i8" name="server" x="740" y="536" width="24" height="24" color="accent-text"/>
+  <text id="os-h8" x="778" y="532" width="360" height="26" font="body" size="19" color="body-text" wrap="false"><p><strong>Shared-VPS deploy</strong></p></text>
+  <text id="os-d8" x="778" y="566" width="360" height="70" font="body" size="16" color="secondary-text" line-height="1.4"><p>Docker on loopback behind the existing reverse proxy.</p></text>
+  <text id="os-page" x="1140" y="684" width="80" height="20" font="caption" size="14" color="secondary-text" align="right" wrap="false">07</text>
+</slide>

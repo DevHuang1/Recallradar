@@ -1,0 +1,29 @@
+<slide id="ask">
+  <background color="page-background"/>
+  <image x="800" y="0" width="480" height="720" src="/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-auditable-by--mxcz0p3o-4eba6f34/assets/generated/ask-meeting-c7e5192f1054.jpg" fit="cover"/>
+  <shape type="rect" x="60" y="58" width="3" height="32" fill="primary"/>
+  <text x="80" y="52" width="680" height="50" font="heading" size="36" color="body-text">
+    <p>A 90-day ASEAN proof</p>
+  </text>
+  <text x="60" y="112" width="700" height="30" font="caption" size="16" color="secondary-text">
+    <p>Two countries, two languages, one published evidence chain</p>
+  </text>
+  <text x="60" y="160" width="700" height="220" font="body" size="20" color="body-text" line-height="1.4">
+    <p><strong color="primary">01</strong>  Two institutional partners: a regulator, NGO or university.</p>
+    <p><strong color="primary">02</strong>  One community or pharmacy partner for field testing.</p>
+    <p><strong color="primary">03</strong>  Two language communities for review and offline use.</p>
+  </text>
+  <shape type="line" x="60" y="352" width="700" height="0" stroke="divider" stroke-width="1"/>
+  <text x="60" y="374" width="700" height="120" font="body" size="19" color="secondary-text" line-height="1.45">
+    <p><strong color="body-text">Days 1–30</strong>  Registry, snapshots, evidence drawer, offline replay.</p>
+    <p><strong color="body-text">Days 31–60</strong>  Public benchmark, correction loop, field pilot.</p>
+    <p><strong color="body-text">Days 61–90</strong>  Independent evaluation, audit bundle, public report.</p>
+  </text>
+  <shape type="line" x="60" y="512" width="700" height="0" stroke="divider" stroke-width="1"/>
+  <text x="60" y="542" width="700" height="70" font="body" size="26" color="primary" line-height="1.3">
+    <p>Fund the evidence, not the demo.</p>
+  </text>
+  <text x="60" y="622" width="700" height="34" font="caption" size="14" color="secondary-text">
+    <p>Every deliverable is public: code, fixtures, metrics, limitations.</p>
+  </text>
+</slide>

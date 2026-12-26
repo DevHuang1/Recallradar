@@ -1,0 +1,34 @@
+<slide id="decisions">
+  <background color="page-background"/>
+  <shape type="rect" x="60" y="58" width="3" height="32" fill="primary"/>
+  <text x="80" y="52" width="900" height="50" font="heading" size="38" color="body-text">
+    <p>We design around decisions, not dashboards</p>
+  </text>
+  <shape type="rect" x="60" y="150" width="560" height="440" fill="card-surface" stroke="divider" stroke-width="1"/>
+  <text x="92" y="180" width="496" height="26" font="caption" size="15" color="primary">
+    <p>FOR A FAMILY</p>
+  </text>
+  <text x="92" y="212" width="496" height="70" font="body" size="28" color="body-text" line-height="1.25">
+    <p>Can we safely use or share this product?</p>
+  </text>
+  <text x="92" y="312" width="496" height="240" font="body" size="21" color="body-text" line-height="1.35">
+    <p><strong color="primary">01</strong>  Scan the label or paste the forward.</p>
+    <p><strong color="primary">02</strong>  See the matched official record and batch.</p>
+    <p><strong color="primary">03</strong>  Get the next action: stop, dispose, report.</p>
+  </text>
+  <shape type="rect" x="660" y="150" width="560" height="440" fill="card-surface" stroke="divider" stroke-width="1"/>
+  <text x="692" y="180" width="496" height="26" font="caption" size="15" color="primary">
+    <p>FOR A PLANNER</p>
+  </text>
+  <text x="692" y="212" width="496" height="70" font="body" size="28" color="body-text" line-height="1.25">
+    <p>What do we do when risk data is incomplete?</p>
+  </text>
+  <text x="692" y="312" width="496" height="240" font="body" size="21" color="body-text" line-height="1.35">
+    <p><strong color="primary">01</strong>  Ask a price or flood question in plain language.</p>
+    <p><strong color="primary">02</strong>  Inspect the observations, window and gaps.</p>
+    <p><strong color="primary">03</strong>  Decide with an explicit uncertainty note.</p>
+  </text>
+  <text x="60" y="626" width="1160" height="34" font="body" size="20" color="secondary-text">
+    <p>Every screen ends in an action or an explicit abstention. Never a confident shrug.</p>
+  </text>
+</slide>

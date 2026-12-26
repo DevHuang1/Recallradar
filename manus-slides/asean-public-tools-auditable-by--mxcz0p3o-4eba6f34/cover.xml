@@ -1,0 +1,20 @@
+<slide id="cover">
+  <background type="image" src="/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-auditable-by--mxcz0p3o-4eba6f34/assets/generated/cover-building-a6faef951e9f.jpg" fit="cover">
+    <overlay direction="90">
+      <stop offset="0%" color="#0E1624F5"/>
+      <stop offset="52%" color="#0E1624B8"/>
+      <stop offset="100%" color="#0E162400"/>
+    </overlay>
+  </background>
+  <shape type="rect" x="60" y="196" width="3" height="230" fill="primary"/>
+  <text x="92" y="190" width="720" height="180" font="display" size="72" color="body-text" line-height="1.05">
+    <p>Auditable</p>
+    <p>by Design</p>
+  </text>
+  <text x="92" y="392" width="620" height="70" font="body" size="24" color="body-text" line-height="1.35">
+    <p>Evidence-first public tools for ASEAN health, food and resilience decisions.</p>
+  </text>
+  <text x="92" y="480" width="660" height="30" font="caption" size="16" color="secondary-text">
+    <p>ASEAN Public Tools · UNDP &amp; Tencent Youth AI4SDGs Impact Challenge · December 2026</p>
+  </text>
+</slide>

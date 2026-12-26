@@ -1,0 +1,26 @@
+<slide id="problem">
+  <background color="page-background"/>
+  <image x="0" y="0" width="480" height="720" src="/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-auditable-by--mxcz0p3o-4eba6f34/assets/generated/problem-market-5b17fafc19cb.jpg" fit="cover"/>
+  <text x="540" y="96" width="660" height="130" font="heading" size="40" color="body-text" line-height="1.2">
+    <p>Public information moves faster than verification</p>
+  </text>
+  <text x="540" y="248" width="640" height="26" font="caption" size="15" color="primary">
+    <p>CASE 01 — A FORWARDED WARNING</p>
+  </text>
+  <text x="540" y="280" width="650" height="90" font="body" size="22" color="body-text" line-height="1.35">
+    <p>A voice note names an infant formula. No batch, no agency link.</p>
+    <p color="secondary-text">A family either stops feeding or ignores a real recall.</p>
+  </text>
+  <shape type="line" x="540" y="392" width="650" height="0" stroke="divider" stroke-width="1"/>
+  <text x="540" y="418" width="640" height="26" font="caption" size="15" color="primary">
+    <p>CASE 02 — A FLOOD PRICE COMPARISON</p>
+  </text>
+  <text x="540" y="450" width="650" height="90" font="body" size="22" color="body-text" line-height="1.35">
+    <p>Two market days are missing from the series.</p>
+    <p color="secondary-text">The chart still draws a confident line.</p>
+  </text>
+  <shape type="line" x="540" y="566" width="650" height="0" stroke="divider" stroke-width="1"/>
+  <text x="540" y="590" width="650" height="60" font="body" size="24" color="primary" line-height="1.3">
+    <p>Speed without provenance is not safety.</p>
+  </text>
+</slide>

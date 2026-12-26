@@ -1,0 +1,18 @@
+<slide id="inclusive_offline">
+  <background color="background"/>
+  <text id="io-title" x="60" y="48" width="700" height="56" font="heading" size="36" color="body-text" wrap="false">Built for low signal, low literacy</text>
+  <shape id="io-rule" type="line" x="60" y="116" width="1160" height="0" stroke="secondary-text" stroke-width="1"/>
+  <image id="io-img-1" x="60" y="155" width="215" height="143" src="/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-offline-19e3b7b9e203.jpg" fit="cover"/>
+  <image id="io-img-2" x="660" y="155" width="215" height="143" src="/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-voice-453df17334cd.jpg" fit="cover"/>
+  <image id="io-img-3" x="60" y="328" width="215" height="143" src="/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-elder-66959ef67f18.jpg" fit="cover"/>
+  <image id="io-img-4" x="660" y="328" width="215" height="143" src="/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-shared-78608123ee39.jpg" fit="cover"/>
+  <image id="io-img-5" x="60" y="502" width="215" height="143" src="/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-community-c47352e7dc28.jpg" fit="cover"/>
+  <image id="io-img-6" x="660" y="502" width="215" height="143" src="/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-lock-53725bf7e1bc.jpg" fit="cover"/>
+  <text id="io-txt-1" x="300" y="190" width="320" height="76" font="body" size="19" color="body-text" line-height="1.3"><p><strong>Offline Home Cabinet</strong></p><p font="body" size="16" color="secondary-text">Official recalls cached on the device, with no login.</p></text>
+  <text id="io-txt-2" x="900" y="190" width="320" height="76" font="body" size="19" color="body-text" line-height="1.3"><p><strong>Voice in, voice out</strong></p><p font="body" size="16" color="secondary-text">Speech input and read-aloud in five languages.</p></text>
+  <text id="io-txt-3" x="300" y="363" width="320" height="76" font="body" size="19" color="body-text" line-height="1.3"><p><strong>Larger text, clear contrast</strong></p><p font="body" size="16" color="secondary-text">A+ scaling plus light and dark toggles.</p></text>
+  <text id="io-txt-4" x="900" y="363" width="320" height="76" font="body" size="19" color="body-text" line-height="1.3"><p><strong>Shared-phone profiles</strong></p><p font="body" size="16" color="secondary-text">Child, pregnancy or older-adult guidance.</p></text>
+  <text id="io-txt-5" x="300" y="537" width="320" height="76" font="body" size="19" color="body-text" line-height="1.3"><p><strong>Community access</strong></p><p font="body" size="16" color="secondary-text">Runs on shared devices and weak connections.</p></text>
+  <text id="io-txt-6" x="900" y="537" width="320" height="76" font="body" size="19" color="body-text" line-height="1.3"><p><strong>Local-only counts</strong></p><p font="body" size="16" color="secondary-text">Check and alert totals never leave the device.</p></text>
+  <text id="io-page" x="1140" y="684" width="80" height="20" font="caption" size="14" color="secondary-text" align="right" wrap="false">05</text>
+</slide>

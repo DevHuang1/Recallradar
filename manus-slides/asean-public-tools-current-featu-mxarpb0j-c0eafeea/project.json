@@ -1,0 +1,218 @@
+{
+  "id": "asean-public-tools-current-featu-mxarpb0j-c0eafeea",
+  "title": "ASEAN Public Tools — Current Features",
+  "designType": "deck",
+  "resourceUri": "manus-resource://manus-slides/deck/asean-public-tools-current-featu-mxarpb0j-c0eafeea",
+  "widgetUri": "manus-widget://manus-slides/studio/deck/asean-public-tools-current-featu-mxarpb0j-c0eafeea",
+  "versionId": "v-mxarvszi-531786a3",
+  "projectDir": "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea",
+  "activeFile": "ops_scale.xml",
+  "files": [
+    {
+      "path": "design.xml",
+      "mimeType": "text/xml",
+      "title": "design.xml",
+      "content": "<design>\n  <size width=\"1280\" height=\"720\"></size>\n  <color name=\"body-text\" value=\"#15232F\"/>\n  <color name=\"secondary-text\" value=\"#4A5C6B\"/>\n  <color name=\"background\" value=\"#F1F6F8\"/>\n  <color name=\"surface\" value=\"#E5EBED\"/>\n  <color name=\"accent\" value=\"#DA6D5D\"/>\n  <color name=\"accent-text\" value=\"#B93C2A\"/>\n  <font name=\"display\" family=\"Merriweather\" size=\"64\"/>\n  <font name=\"heading\" family=\"Merriweather\" size=\"40\"/>\n  <font name=\"body\" family=\"Inter\" size=\"24\"/>\n  <font name=\"data\" family=\"Inter\" size=\"32\"/>\n  <font name=\"caption\" family=\"Inter\" size=\"14\"/>\n</design>"
+    },
+    {
+      "path": "cover.xml",
+      "mimeType": "text/xml",
+      "title": "cover.xml",
+      "content": "<slide id=\"cover\">\n  <background color=\"background\"/>\n  <image id=\"cover-photo\" x=\"0\" y=\"0\" width=\"1280\" height=\"720\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/cover-market-7dd700ea9424.jpg\" fit=\"cover\"/>\n  <shape id=\"cover-panel\" type=\"rect\" x=\"0\" y=\"0\" width=\"520\" height=\"720\" fill=\"background\"/>\n  <text id=\"cover-title\" x=\"60\" y=\"248\" width=\"440\" height=\"160\" font=\"display\" size=\"64\" color=\"body-text\" line-height=\"1.1\">\n    <p>ASEAN</p>\n    <p>Public Tools</p>\n  </text>\n  <text id=\"cover-sub\" x=\"60\" y=\"436\" width=\"440\" height=\"34\" font=\"body\" size=\"24\" color=\"secondary-text\" wrap=\"false\">Current product features</text>\n  <text id=\"cover-meta\" x=\"60\" y=\"486\" width=\"440\" height=\"24\" font=\"caption\" size=\"16\" color=\"secondary-text\" wrap=\"false\">AI4SDGs project · December 2026</text>\n  <shape id=\"cover-rule\" type=\"line\" x=\"60\" y=\"414\" width=\"120\" height=\"0\" stroke=\"accent\" stroke-width=\"3\"/>\n</slide>"
+    },
+    {
+      "path": "overview.xml",
+      "mimeType": "text/xml",
+      "title": "overview.xml",
+      "content": "<slide id=\"overview\">\n  <background color=\"background\"/>\n  <text id=\"ov-title\" x=\"60\" y=\"48\" width=\"1160\" height=\"56\" font=\"heading\" size=\"40\" color=\"body-text\" wrap=\"false\">One entry point, two public-interest tools</text>\n  <shape id=\"ov-rule\" type=\"line\" x=\"60\" y=\"116\" width=\"1160\" height=\"0\" stroke=\"secondary-text\" stroke-width=\"1\"/>\n  <image id=\"ov-img-a\" x=\"150\" y=\"136\" width=\"400\" height=\"500\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/overview-scan-f29c7e097275.jpg\" fit=\"cover\"/>\n  <image id=\"ov-img-b\" x=\"730\" y=\"136\" width=\"400\" height=\"500\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/overview-flood-4ad20e36882e.jpg\" fit=\"cover\"/>\n  <text id=\"ov-cap-a\" x=\"250\" y=\"648\" width=\"300\" height=\"56\" font=\"body\" size=\"18\" color=\"body-text\" line-height=\"1.3\">\n    <p><strong>RecallRadar</strong></p>\n    <p color=\"secondary-text\">label and rumor checks</p>\n  </text>\n  <text id=\"ov-cap-b\" x=\"830\" y=\"648\" width=\"300\" height=\"56\" font=\"body\" size=\"18\" color=\"body-text\" line-height=\"1.3\">\n    <p><strong>Food prices and floods</strong></p>\n    <p color=\"secondary-text\">market data for planners</p>\n  </text>\n  <text id=\"ov-page\" x=\"1140\" y=\"684\" width=\"80\" height=\"20\" font=\"caption\" size=\"14\" color=\"secondary-text\" align=\"right\" wrap=\"false\">02</text>\n</slide>"
+    },
+    {
+      "path": "recallradar.xml",
+      "mimeType": "text/xml",
+      "title": "recallradar.xml",
+      "content": "<slide id=\"recallradar\">\n  <background color=\"background\"/>\n  <text id=\"rr-title\" x=\"60\" y=\"48\" width=\"900\" height=\"56\" font=\"heading\" size=\"40\" color=\"body-text\" wrap=\"false\">From a label to a safer decision</text>\n  <shape id=\"rr-rule\" type=\"line\" x=\"60\" y=\"116\" width=\"1160\" height=\"0\" stroke=\"secondary-text\" stroke-width=\"1\"/>\n  <text id=\"rr-lead\" x=\"60\" y=\"144\" width=\"1000\" height=\"30\" font=\"body\" size=\"22\" color=\"secondary-text\" wrap=\"false\">Four steps, one decision: is this product still safe to keep using?</text>\n  <image id=\"rr-img-1\" x=\"60\" y=\"216\" width=\"260\" height=\"195\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/step-scan-9f04759e5dae.jpg\" fit=\"cover\"/>\n  <image id=\"rr-img-2\" x=\"360\" y=\"216\" width=\"260\" height=\"195\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/step-registry-e8a5ed7b9a18.jpg\" fit=\"cover\"/>\n  <image id=\"rr-img-3\" x=\"660\" y=\"216\" width=\"260\" height=\"195\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/step-family-d2cfd847bd6f.jpg\" fit=\"cover\"/>\n  <image id=\"rr-img-4\" x=\"960\" y=\"216\" width=\"260\" height=\"195\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/step-kitchen-e1ceadb4d685.jpg\" fit=\"cover\"/>\n  <text id=\"rr-step-1\" x=\"60\" y=\"428\" width=\"260\" height=\"28\" font=\"body\" size=\"19\" color=\"body-text\" wrap=\"false\"><p><span color=\"accent-text\">01</span>  <strong>Scan or type</strong></p></text>\n  <text id=\"rr-step-2\" x=\"360\" y=\"428\" width=\"260\" height=\"28\" font=\"body\" size=\"19\" color=\"body-text\" wrap=\"false\"><p><span color=\"accent-text\">02</span>  <strong>Check registries</strong></p></text>\n  <text id=\"rr-step-3\" x=\"660\" y=\"428\" width=\"260\" height=\"28\" font=\"body\" size=\"19\" color=\"body-text\" wrap=\"false\"><p><span color=\"accent-text\">03</span>  <strong>See why it matched</strong></p></text>\n  <text id=\"rr-step-4\" x=\"960\" y=\"428\" width=\"260\" height=\"28\" font=\"body\" size=\"19\" color=\"body-text\" wrap=\"false\"><p><span color=\"accent-text\">04</span>  <strong>Decide and act</strong></p></text>\n  <text id=\"rr-desc-1\" x=\"60\" y=\"470\" width=\"260\" height=\"96\" font=\"body\" size=\"17\" color=\"secondary-text\" line-height=\"1.4\" autofit=\"shrink\"><p>OCR reads the label, or you type the product name.</p></text>\n  <text id=\"rr-desc-2\" x=\"360\" y=\"470\" width=\"260\" height=\"96\" font=\"body\" size=\"17\" color=\"secondary-text\" line-height=\"1.4\" autofit=\"shrink\"><p>One query covers four ASEAN regulators at once.</p></text>\n  <text id=\"rr-desc-3\" x=\"660\" y=\"470\" width=\"260\" height=\"96\" font=\"body\" size=\"17\" color=\"secondary-text\" line-height=\"1.4\" autofit=\"shrink\"><p>Registration, name and batch fields, with confidence.</p></text>\n  <text id=\"rr-desc-4\" x=\"960\" y=\"470\" width=\"260\" height=\"96\" font=\"body\" size=\"17\" color=\"secondary-text\" line-height=\"1.4\" autofit=\"shrink\"><p>Health triage steps, or a one-tap warning for family.</p></text>\n  <text id=\"rr-foot\" x=\"60\" y=\"660\" width=\"1000\" height=\"24\" font=\"caption\" size=\"14\" color=\"secondary-text\" wrap=\"false\">Registry: Myanmar FDA · Malaysia NPRA · Philippines FDA · Singapore HSA</text>\n  <text id=\"rr-page\" x=\"1140\" y=\"684\" width=\"80\" height=\"20\" font=\"caption\" size=\"14\" color=\"secondary-text\" align=\"right\" wrap=\"false\">03</text>\n</slide>"
+    },
+    {
+      "path": "grounded_ai.xml",
+      "mimeType": "text/xml",
+      "title": "grounded_ai.xml",
+      "content": "<slide id=\"grounded_ai\">\n  <background color=\"background\"/>\n  <text id=\"ga-title\" x=\"60\" y=\"48\" width=\"1160\" height=\"56\" font=\"heading\" size=\"38\" color=\"body-text\" wrap=\"false\">AI is bounded; the record and the math are not</text>\n  <shape id=\"ga-rule\" type=\"line\" x=\"60\" y=\"116\" width=\"1160\" height=\"0\" stroke=\"secondary-text\" stroke-width=\"1\"/>\n  <shape id=\"ga-card-1\" type=\"rect\" x=\"60\" y=\"150\" width=\"780\" height=\"146\" fill=\"surface\"/>\n  <shape id=\"ga-card-2\" type=\"rect\" x=\"60\" y=\"316\" width=\"780\" height=\"146\" fill=\"surface\"/>\n  <shape id=\"ga-card-3\" type=\"rect\" x=\"60\" y=\"482\" width=\"780\" height=\"146\" fill=\"surface\"/>\n  <icon id=\"ga-icon-1\" name=\"layout-dashboard\" x=\"84\" y=\"174\" width=\"30\" height=\"30\" color=\"body-text\"/>\n  <icon id=\"ga-icon-2\" name=\"sparkles\" x=\"84\" y=\"340\" width=\"30\" height=\"30\" color=\"accent-text\"/>\n  <icon id=\"ga-icon-3\" name=\"shield-check\" x=\"84\" y=\"506\" width=\"30\" height=\"30\" color=\"body-text\"/>\n  <text id=\"ga-head-1\" x=\"132\" y=\"172\" width=\"680\" height=\"30\" font=\"body\" size=\"22\" color=\"body-text\" wrap=\"false\"><p><strong>Interface</strong></p></text>\n  <text id=\"ga-head-2\" x=\"132\" y=\"338\" width=\"680\" height=\"30\" font=\"body\" size=\"22\" color=\"body-text\" wrap=\"false\"><p><strong>Bounded AI</strong></p></text>\n  <text id=\"ga-head-3\" x=\"132\" y=\"504\" width=\"680\" height=\"30\" font=\"body\" size=\"22\" color=\"body-text\" wrap=\"false\"><p><strong>Deterministic core</strong></p></text>\n  <text id=\"ga-body-1\" x=\"132\" y=\"210\" width=\"680\" height=\"70\" font=\"body\" size=\"18\" color=\"secondary-text\" line-height=\"1.4\"><p>Declarative A2UI screens adapt to the chosen household profile and language.</p></text>\n  <text id=\"ga-body-2\" x=\"132\" y=\"376\" width=\"680\" height=\"70\" font=\"body\" size=\"18\" color=\"secondary-text\" line-height=\"1.4\"><p>The model extracts label fields, routes a supported question and drafts plain language.</p></text>\n  <text id=\"ga-body-3\" x=\"132\" y=\"542\" width=\"680\" height=\"70\" font=\"body\" size=\"18\" color=\"secondary-text\" line-height=\"1.4\"><p>Registry matching, triage rules and price arithmetic run on recorded official data.</p></text>\n  <image id=\"ga-photo\" x=\"880\" y=\"150\" width=\"340\" height=\"510\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/architecture-racks-bc624b1f30ac.jpg\" fit=\"cover\"/>\n  <text id=\"ga-note\" x=\"60\" y=\"648\" width=\"780\" height=\"50\" font=\"caption\" size=\"15\" color=\"secondary-text\" line-height=\"1.4\"><p>With no API key, the deterministic router still answers product checks, triage and category menus.</p></text>\n  <text id=\"ga-page\" x=\"1140\" y=\"684\" width=\"80\" height=\"20\" font=\"caption\" size=\"14\" color=\"secondary-text\" align=\"right\" wrap=\"false\">04</text>\n</slide>"
+    },
+    {
+      "path": "inclusive_offline.xml",
+      "mimeType": "text/xml",
+      "title": "inclusive_offline.xml",
+      "content": "<slide id=\"inclusive_offline\">\n  <background color=\"background\"/>\n  <text id=\"io-title\" x=\"60\" y=\"48\" width=\"700\" height=\"56\" font=\"heading\" size=\"36\" color=\"body-text\" wrap=\"false\">Built for low signal, low literacy</text>\n  <shape id=\"io-rule\" type=\"line\" x=\"60\" y=\"116\" width=\"1160\" height=\"0\" stroke=\"secondary-text\" stroke-width=\"1\"/>\n  <image id=\"io-img-1\" x=\"60\" y=\"155\" width=\"215\" height=\"143\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-offline-19e3b7b9e203.jpg\" fit=\"cover\"/>\n  <image id=\"io-img-2\" x=\"660\" y=\"155\" width=\"215\" height=\"143\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-voice-453df17334cd.jpg\" fit=\"cover\"/>\n  <image id=\"io-img-3\" x=\"60\" y=\"328\" width=\"215\" height=\"143\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-elder-66959ef67f18.jpg\" fit=\"cover\"/>\n  <image id=\"io-img-4\" x=\"660\" y=\"328\" width=\"215\" height=\"143\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-shared-78608123ee39.jpg\" fit=\"cover\"/>\n  <image id=\"io-img-5\" x=\"60\" y=\"502\" width=\"215\" height=\"143\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-community-c47352e7dc28.jpg\" fit=\"cover\"/>\n  <image id=\"io-img-6\" x=\"660\" y=\"502\" width=\"215\" height=\"143\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-lock-53725bf7e1bc.jpg\" fit=\"cover\"/>\n  <text id=\"io-txt-1\" x=\"300\" y=\"190\" width=\"320\" height=\"76\" font=\"body\" size=\"19\" color=\"body-text\" line-height=\"1.3\"><p><strong>Offline Home Cabinet</strong></p><p font=\"body\" size=\"16\" color=\"secondary-text\">Official recalls cached on the device, with no login.</p></text>\n  <text id=\"io-txt-2\" x=\"900\" y=\"190\" width=\"320\" height=\"76\" font=\"body\" size=\"19\" color=\"body-text\" line-height=\"1.3\"><p><strong>Voice in, voice out</strong></p><p font=\"body\" size=\"16\" color=\"secondary-text\">Speech input and read-aloud in five languages.</p></text>\n  <text id=\"io-txt-3\" x=\"300\" y=\"363\" width=\"320\" height=\"76\" font=\"body\" size=\"19\" color=\"body-text\" line-height=\"1.3\"><p><strong>Larger text, clear contrast</strong></p><p font=\"body\" size=\"16\" color=\"secondary-text\">A+ scaling plus light and dark toggles.</p></text>\n  <text id=\"io-txt-4\" x=\"900\" y=\"363\" width=\"320\" height=\"76\" font=\"body\" size=\"19\" color=\"body-text\" line-height=\"1.3\"><p><strong>Shared-phone profiles</strong></p><p font=\"body\" size=\"16\" color=\"secondary-text\">Child, pregnancy or older-adult guidance.</p></text>\n  <text id=\"io-txt-5\" x=\"300\" y=\"537\" width=\"320\" height=\"76\" font=\"body\" size=\"19\" color=\"body-text\" line-height=\"1.3\"><p><strong>Community access</strong></p><p font=\"body\" size=\"16\" color=\"secondary-text\">Runs on shared devices and weak connections.</p></text>\n  <text id=\"io-txt-6\" x=\"900\" y=\"537\" width=\"320\" height=\"76\" font=\"body\" size=\"19\" color=\"body-text\" line-height=\"1.3\"><p><strong>Local-only counts</strong></p><p font=\"body\" size=\"16\" color=\"secondary-text\">Check and alert totals never leave the device.</p></text>\n  <text id=\"io-page\" x=\"1140\" y=\"684\" width=\"80\" height=\"20\" font=\"caption\" size=\"14\" color=\"secondary-text\" align=\"right\" wrap=\"false\">05</text>\n</slide>"
+    },
+    {
+      "path": "food_monitor.xml",
+      "mimeType": "text/xml",
+      "title": "food_monitor.xml",
+      "content": "<slide id=\"food_monitor\">\n  <background color=\"background\"/>\n  <text id=\"fm-title\" x=\"60\" y=\"48\" width=\"900\" height=\"56\" font=\"heading\" size=\"36\" color=\"body-text\" wrap=\"false\">Floods, prices, and the gaps between</text>\n  <shape id=\"fm-rule\" type=\"line\" x=\"60\" y=\"116\" width=\"1160\" height=\"0\" stroke=\"secondary-text\" stroke-width=\"1\"/>\n  <text id=\"fm-lead\" x=\"60\" y=\"144\" width=\"1100\" height=\"30\" font=\"body\" size=\"22\" color=\"secondary-text\" wrap=\"false\">Two evidence types, each shown with its own coverage and caveat.</text>\n  <image id=\"fm-img-1\" x=\"60\" y=\"214\" width=\"560\" height=\"315\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/food-malaysia-flood-5f0e623eb8f0.jpg\" fit=\"cover\"/>\n  <image id=\"fm-img-2\" x=\"660\" y=\"214\" width=\"560\" height=\"315\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/food-myanmar-market-89c50dbf7a5d.jpg\" fit=\"cover\"/>\n  <text id=\"fm-cap-1\" x=\"60\" y=\"547\" width=\"560\" height=\"120\" font=\"body\" size=\"19\" color=\"body-text\" line-height=\"1.3\">\n    <p><strong>Malaysia · 23 October 2025</strong></p>\n    <p><span color=\"accent-text\" font=\"body\" size=\"24\"><strong>239</strong></span> observed prices, four Kedah markets</p>\n    <p font=\"caption\" size=\"14\" color=\"secondary-text\">Retail quotes around a regional flood. Cause not established.</p>\n  </text>\n  <text id=\"fm-cap-2\" x=\"660\" y=\"547\" width=\"560\" height=\"120\" font=\"body\" size=\"19\" color=\"body-text\" line-height=\"1.3\">\n    <p><strong>Myanmar · 24-month snapshot</strong></p>\n    <p><span color=\"accent-text\" font=\"body\" size=\"24\"><strong>205</strong></span> markets with estimates, six staples</p>\n    <p font=\"caption\" size=\"14\" color=\"secondary-text\">Modeled monthly estimates, not observed retail quotes.</p>\n  </text>\n  <text id=\"fm-page\" x=\"1140\" y=\"684\" width=\"80\" height=\"20\" font=\"caption\" size=\"14\" color=\"secondary-text\" align=\"right\" wrap=\"false\">06</text>\n</slide>"
+    },
+    {
+      "path": "ops_scale.xml",
+      "mimeType": "text/xml",
+      "title": "ops_scale.xml",
+      "content": "<slide id=\"ops_scale\">\n  <background color=\"background\"/>\n  <image id=\"os-strip\" x=\"0\" y=\"0\" width=\"180\" height=\"720\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/ops-tower-9189beb4c42b.jpg\" fit=\"cover\"/>\n  <text id=\"os-title\" x=\"240\" y=\"48\" width=\"960\" height=\"56\" font=\"heading\" size=\"36\" color=\"body-text\" wrap=\"false\">Operational features that keep it maintainable</text>\n  <shape id=\"os-rule\" type=\"line\" x=\"240\" y=\"116\" width=\"980\" height=\"0\" stroke=\"secondary-text\" stroke-width=\"1\"/>\n  <icon id=\"os-i1\" name=\"refresh-cw\" x=\"240\" y=\"152\" width=\"24\" height=\"24\" color=\"accent-text\"/>\n  <text id=\"os-h1\" x=\"278\" y=\"148\" width=\"360\" height=\"26\" font=\"body\" size=\"19\" color=\"body-text\" wrap=\"false\"><p><strong>Live ingestion</strong></p></text>\n  <text id=\"os-d1\" x=\"278\" y=\"182\" width=\"360\" height=\"70\" font=\"body\" size=\"16\" color=\"secondary-text\" line-height=\"1.4\"><p>Scrapers read four regulator notice feeds; a failed source keeps its last import.</p></text>\n  <icon id=\"os-i2\" name=\"list-checks\" x=\"240\" y=\"280\" width=\"24\" height=\"24\" color=\"accent-text\"/>\n  <text id=\"os-h2\" x=\"278\" y=\"276\" width=\"360\" height=\"26\" font=\"body\" size=\"19\" color=\"body-text\" wrap=\"false\"><p><strong>Source coverage</strong></p></text>\n  <text id=\"os-d2\" x=\"278\" y=\"310\" width=\"360\" height=\"70\" font=\"body\" size=\"16\" color=\"secondary-text\" line-height=\"1.4\"><p>Per-agency record count, last successful sync and reported errors.</p></text>\n  <icon id=\"os-i3\" name=\"settings\" x=\"240\" y=\"408\" width=\"24\" height=\"24\" color=\"accent-text\"/>\n  <text id=\"os-h3\" x=\"278\" y=\"404\" width=\"360\" height=\"26\" font=\"body\" size=\"19\" color=\"body-text\" wrap=\"false\"><p><strong>Ops console</strong></p></text>\n  <text id=\"os-d3\" x=\"278\" y=\"438\" width=\"360\" height=\"70\" font=\"body\" size=\"16\" color=\"secondary-text\" line-height=\"1.4\"><p>Review, delist, reload the registry and triage citizen reports.</p></text>\n  <icon id=\"os-i4\" name=\"flag\" x=\"240\" y=\"536\" width=\"24\" height=\"24\" color=\"accent-text\"/>\n  <text id=\"os-h4\" x=\"278\" y=\"532\" width=\"360\" height=\"26\" font=\"body\" size=\"19\" color=\"body-text\" wrap=\"false\"><p><strong>Citizen reports</strong></p></text>\n  <text id=\"os-d4\" x=\"278\" y=\"566\" width=\"360\" height=\"70\" font=\"body\" size=\"16\" color=\"secondary-text\" line-height=\"1.4\"><p>Flag a broken source or mismatch without giving contact details.</p></text>\n  <icon id=\"os-i5\" name=\"message-circle\" x=\"740\" y=\"152\" width=\"24\" height=\"24\" color=\"accent-text\"/>\n  <text id=\"os-h5\" x=\"778\" y=\"148\" width=\"360\" height=\"26\" font=\"body\" size=\"19\" color=\"body-text\" wrap=\"false\"><p><strong>Bot adapters</strong></p></text>\n  <text id=\"os-d5\" x=\"778\" y=\"182\" width=\"360\" height=\"70\" font=\"body\" size=\"16\" color=\"secondary-text\" line-height=\"1.4\"><p>LINE and Viber webhooks return matches and family warnings.</p></text>\n  <icon id=\"os-i6\" name=\"monitor-smartphone\" x=\"740\" y=\"280\" width=\"24\" height=\"24\" color=\"accent-text\"/>\n  <text id=\"os-h6\" x=\"778\" y=\"276\" width=\"360\" height=\"26\" font=\"body\" size=\"19\" color=\"body-text\" wrap=\"false\"><p><strong>Responsive PWA</strong></p></text>\n  <text id=\"os-d6\" x=\"778\" y=\"310\" width=\"360\" height=\"70\" font=\"body\" size=\"16\" color=\"secondary-text\" line-height=\"1.4\"><p>Wide dashboard on laptops, one-thumb layout on phones.</p></text>\n  <icon id=\"os-i7\" name=\"smartphone\" x=\"740\" y=\"408\" width=\"24\" height=\"24\" color=\"accent-text\"/>\n  <text id=\"os-h7\" x=\"778\" y=\"404\" width=\"360\" height=\"26\" font=\"body\" size=\"19\" color=\"body-text\" wrap=\"false\"><p><strong>Native app</strong></p></text>\n  <text id=\"os-d7\" x=\"778\" y=\"438\" width=\"360\" height=\"70\" font=\"body\" size=\"16\" color=\"secondary-text\" line-height=\"1.4\"><p>React Native build for Android and iOS with in-app alerts.</p></text>\n  <icon id=\"os-i8\" name=\"server\" x=\"740\" y=\"536\" width=\"24\" height=\"24\" color=\"accent-text\"/>\n  <text id=\"os-h8\" x=\"778\" y=\"532\" width=\"360\" height=\"26\" font=\"body\" size=\"19\" color=\"body-text\" wrap=\"false\"><p><strong>Shared-VPS deploy</strong></p></text>\n  <text id=\"os-d8\" x=\"778\" y=\"566\" width=\"360\" height=\"70\" font=\"body\" size=\"16\" color=\"secondary-text\" line-height=\"1.4\"><p>Docker on loopback behind the existing reverse proxy.</p></text>\n  <text id=\"os-page\" x=\"1140\" y=\"684\" width=\"80\" height=\"20\" font=\"caption\" size=\"14\" color=\"secondary-text\" align=\"right\" wrap=\"false\">07</text>\n</slide>"
+    },
+    {
+      "path": "current_state.xml",
+      "mimeType": "text/xml",
+      "title": "current_state.xml",
+      "content": "<slide id=\"current_state\">\n  <background color=\"background\"/>\n  <text id=\"cs-title\" x=\"60\" y=\"48\" width=\"900\" height=\"56\" font=\"heading\" size=\"36\" color=\"body-text\" wrap=\"false\">Where it stands today, and what comes next</text>\n  <shape id=\"cs-rule\" type=\"line\" x=\"60\" y=\"116\" width=\"1160\" height=\"0\" stroke=\"secondary-text\" stroke-width=\"1\"/>\n  <text id=\"cs-lead\" x=\"60\" y=\"144\" width=\"1100\" height=\"30\" font=\"body\" size=\"22\" color=\"secondary-text\" wrap=\"false\">A working MVP with documented evidence and one clear next step.</text>\n  <image id=\"cs-img-1\" x=\"60\" y=\"217\" width=\"360\" height=\"270\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/state-prototype-34296a332cfa.jpg\" fit=\"cover\"/>\n  <image id=\"cs-img-2\" x=\"460\" y=\"217\" width=\"360\" height=\"270\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/state-interview-ffdcffaa4cd3.jpg\" fit=\"cover\"/>\n  <image id=\"cs-img-3\" x=\"860\" y=\"217\" width=\"360\" height=\"270\" src=\"/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/state-planner-3f4282f710cd.jpg\" fit=\"cover\"/>\n  <text id=\"cs-txt-1\" x=\"60\" y=\"513\" width=\"360\" height=\"100\" font=\"body\" size=\"20\" color=\"body-text\" line-height=\"1.35\"><p><strong>Working now</strong></p><p font=\"body\" size=\"17\" color=\"secondary-text\">Two tools, four agencies, web PWA and native apps.</p></text>\n  <text id=\"cs-txt-2\" x=\"460\" y=\"513\" width=\"360\" height=\"100\" font=\"body\" size=\"20\" color=\"body-text\" line-height=\"1.35\"><p><strong>Evidence</strong></p><p font=\"body\" size=\"17\" color=\"secondary-text\">239 quotes, 205 markets, 207+ recall notices imported.</p></text>\n  <text id=\"cs-txt-3\" x=\"860\" y=\"513\" width=\"360\" height=\"100\" font=\"body\" size=\"20\" color=\"body-text\" line-height=\"1.35\"><p><strong>Next step</strong></p><p font=\"body\" size=\"17\" color=\"secondary-text\">Household and planner pilots before 31 December 2026.</p></text>\n  <text id=\"cs-note\" x=\"60\" y=\"644\" width=\"1000\" height=\"40\" font=\"caption\" size=\"14\" color=\"secondary-text\" line-height=\"1.4\"><p>Figures as documented in the repository README and submission brief; field impact is not yet measured.</p></text>\n  <text id=\"cs-page\" x=\"1140\" y=\"684\" width=\"80\" height=\"20\" font=\"caption\" size=\"14\" color=\"secondary-text\" align=\"right\" wrap=\"false\">08</text>\n</slide>"
+    }
+  ],
+  "scaffolds": [],
+  "viewState": {
+    "mode": "preview",
+    "zoom": 1,
+    "slide_ids": [
+      "cover",
+      "overview",
+      "recallradar",
+      "grounded_ai",
+      "inclusive_offline",
+      "food_monitor",
+      "ops_scale",
+      "current_state"
+    ],
+    "outline": [
+      {
+        "id": "cover",
+        "title": "ASEAN Public Tools",
+        "summary": "Current product feature overview for RecallRadar and Food prices & floods. AI4SDGs project, December 2026. [title, subtitle, meta line]",
+        "state": "edited"
+      },
+      {
+        "id": "overview",
+        "title": "One entry point, two public-interest tools",
+        "summary": "A low-bandwidth chooser serves household recall verification and planner-facing food-price monitoring in one Rust-backed web app. [2 tools, each with a one-line explanation]",
+        "state": "edited"
+      },
+      {
+        "id": "recallradar",
+        "title": "RecallRadar turns a label or rumor into a safer decision",
+        "summary": "Show the end-to-end user path: scan or type, match against four ASEAN regulators, explain the match, then triage or warn family. [4 steps, each with a one-line explanation]",
+        "state": "edited"
+      },
+      {
+        "id": "grounded_ai",
+        "title": "AI is bounded; the registry and calculations stay deterministic",
+        "summary": "Explain the architecture boundary: AI extracts fields or routes supported questions, while official datasets determine recall matches, triage paths, and price math. [3 layers, each with a one-line explanation]",
+        "state": "edited"
+      },
+      {
+        "id": "inclusive_offline",
+        "title": "Designed for low signal, low literacy, and shared households",
+        "summary": "Highlight offline-first cabinet, multilingual voice and read-aloud support, adjustable text, profiles, local-only impact counts, and privacy. [6 capabilities, each with a one-line explanation]",
+        "state": "edited"
+      },
+      {
+        "id": "food_monitor",
+        "title": "Food prices & floods connects events to observed market data",
+        "summary": "Show Malaysia's flood comparison with 239 October 2025 observations across four Kedah markets and the Myanmar 24-month modeled snapshot across 205 markets and six staples. [2 panels, each with a metric callout and caveat]",
+        "state": "edited"
+      },
+      {
+        "id": "ops_scale",
+        "title": "Operational features make the prototype maintainable",
+        "summary": "Cover live ingestion, source coverage, ops console, citizen issue reports, bot adapters, responsive PWA, mobile Expo app, and shared VPS deployment. [8 capabilities, each with a one-line explanation]",
+        "state": "edited"
+      },
+      {
+        "id": "current_state",
+        "title": "Current state: a working MVP with a clear next step",
+        "summary": "Summarize what is live now, the evidence base, and the next validation step: household and planner pilots before December 31, 2026. [3 columns: working now, evidence, next step]",
+        "state": "edited"
+      }
+    ],
+    "generate_mode": "pptx",
+    "isPptxSlides": true,
+    "deck_topic": "general",
+    "assets": {
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/cover-market-7dd700ea9424.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/7dd700ea9424d251889ef5f5a93149ba2132a63043f55dd6a44b65205bd2defe.jpg",
+        "sha256": "7dd700ea9424d251889ef5f5a93149ba2132a63043f55dd6a44b65205bd2defe"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/overview-scan-f29c7e097275.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/f29c7e097275718306ba3e44ea5dae3cbce97122fa58ef9ff24ba67e392b0d40.jpg",
+        "sha256": "f29c7e097275718306ba3e44ea5dae3cbce97122fa58ef9ff24ba67e392b0d40"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/overview-flood-4ad20e36882e.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/4ad20e36882e159a1885e223461274fa6ed1223506a9acbc70034ccaa8eaca7a.jpg",
+        "sha256": "4ad20e36882e159a1885e223461274fa6ed1223506a9acbc70034ccaa8eaca7a"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/step-scan-9f04759e5dae.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/9f04759e5dae1ee3407a644243bff9542a7d0c07e7afb06966640867ac25aead.jpg",
+        "sha256": "9f04759e5dae1ee3407a644243bff9542a7d0c07e7afb06966640867ac25aead"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/step-registry-e8a5ed7b9a18.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/e8a5ed7b9a187c8debda8615826a70c6ed5fc176c78527a76721c2dd10b8d2a1.jpg",
+        "sha256": "e8a5ed7b9a187c8debda8615826a70c6ed5fc176c78527a76721c2dd10b8d2a1"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/step-family-d2cfd847bd6f.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/d2cfd847bd6fcdecbede3527bb6386fd762a33c857803a5cd582be004eb4d5b6.jpg",
+        "sha256": "d2cfd847bd6fcdecbede3527bb6386fd762a33c857803a5cd582be004eb4d5b6"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/step-kitchen-e1ceadb4d685.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/e1ceadb4d685971147325903da8b6dbaaf2da02be138ce1e7c353f76caa9e443.jpg",
+        "sha256": "e1ceadb4d685971147325903da8b6dbaaf2da02be138ce1e7c353f76caa9e443"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/architecture-racks-bc624b1f30ac.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/bc624b1f30ac9a48861c4da27d7b46cfb80257b4b174be6e345186653b25528f.jpg",
+        "sha256": "bc624b1f30ac9a48861c4da27d7b46cfb80257b4b174be6e345186653b25528f"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-offline-19e3b7b9e203.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/19e3b7b9e20395160fcf1159a4741a32f2c5cc364ee05a400a02f01999675e8f.jpg",
+        "sha256": "19e3b7b9e20395160fcf1159a4741a32f2c5cc364ee05a400a02f01999675e8f"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-voice-453df17334cd.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/453df17334cd03346d8174b0997aa42798ed4a7e6ff53b61b398bb537ce6d744.jpg",
+        "sha256": "453df17334cd03346d8174b0997aa42798ed4a7e6ff53b61b398bb537ce6d744"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-elder-66959ef67f18.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/66959ef67f18667af1141f4382d6beec1eb23cb5d1c262fd1ddc8e28c54327c4.jpg",
+        "sha256": "66959ef67f18667af1141f4382d6beec1eb23cb5d1c262fd1ddc8e28c54327c4"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-shared-78608123ee39.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/78608123ee3940403c65286c7c69877f746ef100e4ba1442bca81bf1e5fe8d33.jpg",
+        "sha256": "78608123ee3940403c65286c7c69877f746ef100e4ba1442bca81bf1e5fe8d33"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-community-c47352e7dc28.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/c47352e7dc28e051ca814ad0b752dd5d186fdfea278f5e869f9dc54273cc2e21.jpg",
+        "sha256": "c47352e7dc28e051ca814ad0b752dd5d186fdfea278f5e869f9dc54273cc2e21"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/inclusive-lock-53725bf7e1bc.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/53725bf7e1bc1d1b178de8aec40aac7f842d1fe5507089d3be4749a40a010265.jpg",
+        "sha256": "53725bf7e1bc1d1b178de8aec40aac7f842d1fe5507089d3be4749a40a010265"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/food-malaysia-flood-5f0e623eb8f0.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/5f0e623eb8f00e76c11a6da332c4e046357c6b0d606f42f69c19a1dc027972ac.jpg",
+        "sha256": "5f0e623eb8f00e76c11a6da332c4e046357c6b0d606f42f69c19a1dc027972ac"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/food-myanmar-market-89c50dbf7a5d.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/89c50dbf7a5dda01645a1305f52a2846a02c30497e9e33f9dd09a8a745737085.jpg",
+        "sha256": "89c50dbf7a5dda01645a1305f52a2846a02c30497e9e33f9dd09a8a745737085"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/ops-tower-9189beb4c42b.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/9189beb4c42be5ff430d54102d2f3f0bddf752906afcec1324ce46ba621ed794.jpg",
+        "sha256": "9189beb4c42be5ff430d54102d2f3f0bddf752906afcec1324ce46ba621ed794"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/state-prototype-34296a332cfa.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/34296a332cfa7dc609c4ed318e1b79e540c48898ffc6648eb3880cec52acdb5a.jpg",
+        "sha256": "34296a332cfa7dc609c4ed318e1b79e540c48898ffc6648eb3880cec52acdb5a"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/state-interview-ffdcffaa4cd3.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/ffdcffaa4cd32acd088573e51a58ddadd1fb8692e99de67d23fc44d76559f21a.jpg",
+        "sha256": "ffdcffaa4cd32acd088573e51a58ddadd1fb8692e99de67d23fc44d76559f21a"
+      },
+      "/Users/yuza/Desktop/AI4SDGs/manus-slides/asean-public-tools-current-featu-mxarpb0j-c0eafeea/assets/generated/state-planner-3f4282f710cd.jpg": {
+        "key": "slide-assets/sub_iTk0gsC_ccBMsLBdMfzjH9WWyrY7QiEbRRSR0gFxKuzy4MwLvpYYoctKp5vjxY_u-Uov9POoTUqs/asean-public-tools-current-featu-mxarpb0j-c0eafeea/3f4282f710cd539b1e95484dbbfbb14bb5bb7632589e5615d7fa8413e674780c.jpg",
+        "sha256": "3f4282f710cd539b1e95484dbbfbb14bb5bb7632589e5615d7fa8413e674780c"
+      }
+    }
+  },
+  "createdAt": "2026-12-05T18:50:19.268Z",
+  "updatedAt": "2026-12-05T18:55:23.408Z"
+}
