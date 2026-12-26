@@ -74,39 +74,43 @@ jobs:
         id: artifact
         run: |
           VERSION="${GITHUB_REF_NAME:-manual}"
-          mkdir -p "$RUNNER_TEMP/dist"
+          DIST="$RUNNER_TEMP/dist"
+          mkdir -p "$DIST"
           if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            APK="$RUNNER_TEMP/dist/recallradar-${VERSION}-release.apk"
-            cp app/build/outputs/apk/release/app-release.apk "$APK"
+            VERSIONED="$DIST/recallradar-${VERSION}-release.apk"
+            cp app/build/outputs/apk/release/app-release.apk "$VERSIONED"
             echo "kind=Signed release APK" >> "$GITHUB_OUTPUT"
           else
-            APK="$RUNNER_TEMP/dist/recallradar-${VERSION}-debug-test.apk"
-            cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+            VERSIONED="$DIST/recallradar-${VERSION}-debug-test.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "$VERSIONED"
             echo "kind=Debug-signed APK for testing (release signing secrets not configured)" >> "$GITHUB_OUTPUT"
           fi
-          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          # Fixed asset name so /releases/latest/download/recallradar-latest.apk always resolves.
+          cp "$VERSIONED" "$DIST/recallradar-latest.apk"
+          echo "dist=$DIST" >> "$GITHUB_OUTPUT"
+          echo "versioned=$VERSIONED" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: recallradar-android-${{ github.ref_name }}
-          path: ${{ steps.artifact.outputs.apk }}
+          path: ${{ steps.artifact.outputs.dist }}/*.apk
           if-no-files-found: error
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-          APK: ${{ steps.artifact.outputs.apk }}
+          DIST: ${{ steps.artifact.outputs.dist }}
           KIND: ${{ steps.artifact.outputs.kind }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "$APK" \
+          gh release create "$GITHUB_REF_NAME" "$DIST"/*.apk \
             --title "RecallRadar Android $GITHUB_REF_NAME" \
             --notes "RecallRadar Android build for $GITHUB_REF_NAME.
 
-          - Artifact: \`$(basename "$APK")\`
           - Signing: $KIND
+          - Stable download: https://github.com/DevHuang1/Recallradar/releases/latest/download/recallradar-latest.apk
           - Supported languages: English, Bahasa Melayu, 中文, Filipino
           - Requires Android 8.0+ (API 26+)
 
-          Install with \`adb install -r $(basename "$APK")\` or open the APK on an Android device."
+          Install with \`adb install -r recallradar-latest.apk\` or open the APK on an Android device."

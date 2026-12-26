@@ -348,9 +348,9 @@ cd android
 ./gradlew :app:assembleDebug
 ```
 
-Scan to download the Android v0.1.0 test APK:
+Scan to download the latest Android APK (stable link):
 
-<img src="docs/screenshots/recallradar-android-v0.1.0-qr.png" alt="QR code for the RecallRadar Android v0.1.0 APK download" width="200">
+<img src="docs/screenshots/recallradar-android-download-qr.png" alt="QR code for the latest RecallRadar Android APK download" width="200">
 
 Android home screen (same design as the web app):
 
