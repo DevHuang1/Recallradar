@@ -40,7 +40,9 @@ app (`android/`, Kotlin + Jetpack Compose). Updated 27 December 2026.
   **Share alert + evidence**, **Alert others** (Android share sheet),
   **Listen / Stop** (Android TextToSpeech), **Check another**.
 - AI explanation bullets from `POST /api/explain` with honest AI/fallback
-  provenance, and a native Evidence Passport dialog from `POST /api/passports`.
+  provenance, and a native Evidence Passport dialog from `POST /api/passports`;
+  passports are created only when the user taps **Create evidence passport**
+  (privacy-minimising difference from the web auto-create).
 - Category tiles (Drugs, Food, Cosmetics, Medical Devices) with original
   artwork; tapping opens the web-style “{Category} recalls” popup (up to 8
   recalls, tap to check, See all recalls, Show all categories).
@@ -90,7 +92,8 @@ app (`android/`, Kotlin + Jetpack Compose). Updated 27 December 2026.
   (system text scaling and dark-mode lock follow the web light design).
 - **Demo profile** and **browser-side cabinet / outcome reports / community
   flags / Evidence Passport shared page**: web-only pages/flows are not
-  duplicated; Android shows the native passport dialog instead of `/p/:code`.
+  duplicated; Android shows the native passport dialog instead of `/p/:code`
+  and creates the passport only on explicit tap.
 - **Community product name**: tapping opens the check for that product instead
   of opening the public Evidence Passport page.
 - **Share targets**: Android uses the system share sheet instead of explicit

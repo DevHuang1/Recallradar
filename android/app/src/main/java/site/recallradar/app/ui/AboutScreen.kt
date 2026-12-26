@@ -48,6 +48,8 @@ private val PrivacyBullets = listOf(
     "Microphone: the mic opens only when you tap it. Speech recognition uses your browser or operating system service and may send audio to that vendor's speech service. RecallRadar does not receive or store your audio; only the transcript in the text box is sent when you search or check. Tap the mic again or leave the page to stop.",
     "Read aloud uses your device's speech voice. RecallRadar does not receive a separate recording.",
     "You can clear local data, turn optional anonymous counts on or off, and choose not to submit photos, messages, reports, or assistant questions.",
+    "Android voice input: microphone buttons open your device's speech recognition service only when you tap them. That service may send audio to its provider; RecallRadar does not request microphone permission or store your audio.",
+    "Android camera and photos: camera captures stay in app-private cache only until processed and are then deleted; uploaded label photos are re-encoded as JPEG without EXIF/GPS metadata. Evidence passports are created only when you tap Create evidence passport.",
     "RecallRadar is a general-audience public information tool and is not directed at children.",
 )
 

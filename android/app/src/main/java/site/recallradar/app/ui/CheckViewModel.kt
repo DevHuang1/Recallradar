@@ -488,6 +488,15 @@ class CheckViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Creates a public evidence passport only when the user explicitly asks. */
+    fun createPassportForResult() {
+        val response = ui.result ?: return
+        if (ui.passportLoading || ui.passport != null) return
+        val requestId = resultRequestId
+        ui = ui.copy(passportLoading = true)
+        loadPassport(response, requestId)
+    }
+
     private fun loadPassport(response: MatchResponse, requestId: Int) {
         val record = response.matchedRecord ?: return
         viewModelScope.launch {
@@ -712,15 +721,13 @@ class CheckViewModel(application: Application) : AndroidViewModel(application) {
                     id = UUID.randomUUID().toString(),
                 )
                 saved = historyStore.add(entry)
-                val hasRecord = response.matchedRecord != null
                 ui = ui.copy(
                     isLoading = false,
                     result = response,
                     explanationLoading = true,
-                    passportLoading = hasRecord,
+                    passportLoading = false,
                 )
                 loadExplanation(response, requestId)
-                if (hasRecord) loadPassport(response, requestId)
                 recordCommunityScanIfConsent(response)
             } catch (e: ApiException) {
                 if (requestId == resultRequestId) {

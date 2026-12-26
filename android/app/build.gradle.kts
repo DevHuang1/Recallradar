@@ -31,8 +31,8 @@ android {
         applicationId = "site.recallradar.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.3.0"
+        versionCode = 6
+        versionName = "0.3.1"
 
         val apiBase = (project.findProperty("recallradar.apiBaseUrl") as String?)
             ?: "https://recallradar.site/"

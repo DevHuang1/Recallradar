@@ -170,7 +170,19 @@ signing secrets, the release is labeled as a debug-signed test build.
   of control characters.
 - **Photo handling.** Picked photos are read with a 20 MB cap, downscaled to
   ≤1600 px, and re-encoded as a fresh JPEG (q82, ≤1.5 MB with a smaller
-  fallback) — re-encoding drops EXIF/GPS metadata before upload.
+  fallback) — re-encoding drops EXIF/GPS metadata before upload. Camera
+  captures go through a FileProvider restricted to the app-private
+  `cache/captures/` folder, are deleted immediately after processing, and the
+  app requests neither `CAMERA` nor `RECORD_AUDIO` permission (it launches the
+  system camera/speech-recognition intents).
+- **Data minimisation.** Evidence passports are created only when the user
+  taps **Create evidence passport**. Anonymous community counts and assistant
+  saved-check context are both off by default and explicitly opt-in.
+- **Release caveat.** When release keystore secrets are not configured, the
+  release workflow publishes a clearly labeled debug-signed test APK that is
+  debuggable and not for production distribution. Add the release keystore
+  secrets before real users install the app. Published builds use HTTPS-only
+  networking; debug builds allow cleartext only for local loopback hosts.
 - **Assistant guardrails.** Scope and safety refusals are enforced by the
   server; responses render as plain Compose text only (no HTML/WebView, no
   action execution). Sharing saved checks as context is opt-in and off by
@@ -211,6 +223,10 @@ signing secrets, the release is labeled as a debug-signed test build.
 - Compose BOM `2025.05.01`, Material 3, Material Icons Extended
 - OkHttp `4.12.0`, kotlinx.serialization `1.8.1`, coroutines `1.10.2`
 - `minSdk 26`, `compileSdk` / `targetSdk 36`
+
+See [`../docs/ANDROID_SECURITY.md`](../docs/ANDROID_SECURITY.md) for the
+security review, manifest/permission checks, and remaining release-signing
+actions.
 
 ## Verification
 

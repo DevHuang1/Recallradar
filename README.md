@@ -344,7 +344,8 @@ counts), **Ask** (grounded assistant sheet), **Profile** (on-device history,
 native in-app About, privacy & terms, notifications, Source health) and
 **Settings** (country, language, easy read, text size, context/counts privacy
 switches). See [`docs/ANDROID_PARITY.md`](docs/ANDROID_PARITY.md) for the full
-web-to-Android feature audit. There are no accounts, analytics, or server
+web-to-Android feature audit and [`docs/ANDROID_SECURITY.md`](docs/ANDROID_SECURITY.md)
+for the security review. There are no accounts, analytics, or server
 secrets in the app.
 
 ```bash

@@ -301,7 +301,9 @@ fun CheckScreen(vm: CheckViewModel) {
         if (success && file != null && file.exists()) {
             scope.launch {
                 val bytes = withContext(Dispatchers.IO) {
-                    runCatching { file.readBytes() }.getOrNull()
+                    val read = runCatching { file.readBytes() }.getOrNull()
+                    runCatching { file.delete() }
+                    read
                 }
                 if (bytes != null && bytes.isNotEmpty()) {
                     analyzeOrGate(bytes)
@@ -309,12 +311,16 @@ fun CheckScreen(vm: CheckViewModel) {
                     vm.reportError("Could not read that photo. Try again.")
                 }
             }
+        } else {
+            runCatching { file?.delete() }
         }
     }
 
     val launchCamera: () -> Unit = {
         runCatching {
-            val file = File(context.cacheDir, "label-${System.currentTimeMillis()}.jpg")
+            val dir = File(context.cacheDir, "captures").apply { mkdirs() }
+            dir.listFiles()?.forEach { old -> if (old.isFile) runCatching { old.delete() } }
+            val file = File(dir, "label-${System.currentTimeMillis()}.jpg")
             cameraFile = file
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
             cameraLauncher.launch(uri)
@@ -609,6 +615,7 @@ fun CheckScreen(vm: CheckViewModel) {
                         explanationLoading = ui.explanationLoading,
                         passport = ui.passport,
                         passportLoading = ui.passportLoading,
+                        onRequestPassport = vm::createPassportForResult,
                         isSpeaking = speaking,
                         onListen = { speak(buildListenText(result, ui.lang)) },
                         onShareAlert = {
@@ -1190,6 +1197,7 @@ private fun WebVerdictResult(
     explanationLoading: Boolean,
     passport: EvidencePassport?,
     passportLoading: Boolean,
+    onRequestPassport: () -> Unit,
     isSpeaking: Boolean,
     onListen: () -> Unit,
     onShareAlert: () -> Unit,
@@ -1364,6 +1372,22 @@ private fun WebVerdictResult(
                                 interactionSource = passportInteraction,
                                 indication = null,
                                 onClick = { showPassport = true },
+                            )
+                            .padding(vertical = 6.dp),
+                    )
+                } else if (record != null) {
+                    Spacer(Modifier.size(6.dp))
+                    val passportInteraction = remember { MutableInteractionSource() }
+                    Text(
+                        text = "Create evidence passport",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = RadarColors.Green700,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(
+                                interactionSource = passportInteraction,
+                                indication = null,
+                                onClick = onRequestPassport,
                             )
                             .padding(vertical = 6.dp),
                     )
