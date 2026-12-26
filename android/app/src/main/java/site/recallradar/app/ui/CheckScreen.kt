@@ -331,6 +331,27 @@ fun CheckScreen(vm: CheckViewModel) {
         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
+    LaunchedEffect(vm.scanAction) {
+        when (vm.scanAction) {
+            "camera" -> {
+                vm.clearScanAction()
+                launchCamera()
+            }
+            "form" -> {
+                vm.setShowForm(true)
+                vm.clearScanAction()
+            }
+            "sample" -> {
+                vm.clearScanAction()
+                vm.trySample()
+            }
+            "guide" -> {
+                showGuide = true
+                vm.clearScanAction()
+            }
+        }
+    }
+
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,

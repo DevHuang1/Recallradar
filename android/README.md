@@ -41,7 +41,7 @@ screen and assistant bottom sheet.
 - **Profile** — on-device saved checks (`SharedPreferences`, JSON array, max 50
   entries) with verdict marks, delete/clear-all confirmation, native in-app
   About, privacy & terms screen, and Source health link.
-- **Header** — native About screen via info, assistant sheet via sparkle,
+- **Header** — Help action sheet via info, assistant sheet via sparkle,
   notifications sheet via bell (with alert dot), Settings sheet via gear
   (country, language, easy read, text size, assistant context, anonymous
   community counts, My scans, About).

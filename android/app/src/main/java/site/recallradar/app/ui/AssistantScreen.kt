@@ -59,7 +59,7 @@ import site.recallradar.app.data.AssistantBlock
 import site.recallradar.app.ui.theme.RadarColors
 
 @Composable
-fun AssistantSheet(vm: CheckViewModel, onClose: () -> Unit) {
+fun AssistantSheet(vm: CheckViewModel, onClose: () -> Unit, onHelp: () -> Unit = {}) {
     var input by rememberSaveable { mutableStateOf("") }
     val messages = vm.assistantMessages
     val sending = vm.assistantSending
@@ -110,6 +110,11 @@ fun AssistantSheet(vm: CheckViewModel, onClose: () -> Unit) {
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
                     color = RadarColors.Ink,
                     modifier = Modifier.weight(1f),
+                )
+                WebButton(
+                    text = "Help",
+                    onClick = onHelp,
+                    style = WebButtonStyle.QUIET,
                 )
                 WebIconButton(
                     onClick = onClose,

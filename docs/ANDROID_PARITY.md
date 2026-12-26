@@ -74,6 +74,21 @@ app (`android/`, Kotlin + Jetpack Compose). Updated 27 December 2026.
   default), My scans, About, privacy & terms. Settings persist in app-private
   `SharedPreferences`.
 
+### Onboarding, tutorials and help
+- First-run **Your privacy choices** sheet (personalisation & anonymous counts,
+  assistant saved-check context, privacy link, Save choices / Not now); the
+  same sheet reopens from Settings → Privacy choices → Review (with Cancel).
+- First-run and replayable **step-by-step tour** card overlay for Scan (4
+  steps), Community (3 steps) and Profile (3 steps) with Step n of total,
+  dots, Skip and Next/Done; seen state persists.
+- **Help** header action opens the web-style “Need help?” action sheet (Take or
+  choose a photo, Type the product name, Try a sample check, Show the 3-step
+  guide, Replay the tour, Choose language, Make text bigger, Open all
+  settings) wired to real actions.
+- Automatic one-time **area help** popups and Help buttons for Community,
+  Profile, Settings and Assistant, with “Show step-by-step tour” for
+  Community/Profile, Back to Settings/assistant, and Got it.
+
 ### Assistant, notifications, about
 - Assistant bottom sheet matching the web: suggestions, scope note, context
   switch, user/bot bubbles, text/card blocks, guardrail source label and

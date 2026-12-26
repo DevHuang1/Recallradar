@@ -48,6 +48,7 @@ fun ProfileScreen(
     vm: CheckViewModel,
     onOpenAbout: () -> Unit,
     onOpenSources: () -> Unit,
+    onHelp: () -> Unit = {},
 ) {
     val saved = vm.saved
     var showClearDialog by remember { mutableStateOf(false) }
@@ -85,7 +86,7 @@ fun ProfileScreen(
                 WebScreenTitle(text = "Profile")
                 val interaction = remember { MutableInteractionSource() }
                 Text(
-                    text = "About",
+                    text = "Help",
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = RadarColors.Ink2,
                     modifier = Modifier
@@ -93,7 +94,7 @@ fun ProfileScreen(
                         .clickable(
                             interactionSource = interaction,
                             indication = null,
-                            onClick = onOpenAbout,
+                            onClick = onHelp,
                         )
                         .padding(horizontal = 8.dp, vertical = 12.dp),
                 )

@@ -100,6 +100,12 @@ class CheckViewModel(application: Application) : AndroidViewModel(application) {
     var communityCounts by mutableStateOf(prefs.getBoolean(KEY_COMMUNITY_COUNTS, false))
         private set
 
+    var privacyDecided by mutableStateOf(prefs.getBoolean(KEY_PRIVACY_DECIDED, false))
+        private set
+
+    var scanAction by mutableStateOf<String?>(null)
+        private set
+
     var communityEntries by mutableStateOf(listOf<CommunityEntry>())
         private set
 
@@ -221,6 +227,33 @@ class CheckViewModel(application: Application) : AndroidViewModel(application) {
     fun updateCommunityCounts(enabled: Boolean) {
         communityCounts = enabled
         prefs.edit().putBoolean(KEY_COMMUNITY_COUNTS, enabled).apply()
+    }
+
+    fun savePrivacyChoices(counts: Boolean, assistantContext: Boolean) {
+        updateCommunityCounts(counts)
+        updateAssistantShareContext(assistantContext)
+        privacyDecided = true
+        prefs.edit().putBoolean(KEY_PRIVACY_DECIDED, true).apply()
+    }
+
+    fun requestScanAction(action: String) {
+        scanAction = action
+    }
+
+    fun clearScanAction() {
+        scanAction = null
+    }
+
+    fun isTourSeen(area: String): Boolean = prefs.getBoolean("tour_seen_$area", false)
+
+    fun markTourSeen(area: String) {
+        prefs.edit().putBoolean("tour_seen_$area", true).apply()
+    }
+
+    fun isAreaHelpSeen(area: String): Boolean = prefs.getBoolean("area_help_seen_$area", false)
+
+    fun markAreaHelpSeen(area: String) {
+        prefs.edit().putBoolean("area_help_seen_$area", true).apply()
     }
 
     fun updateEasyRead(enabled: Boolean) {
@@ -885,5 +918,6 @@ class CheckViewModel(application: Application) : AndroidViewModel(application) {
         private const val KEY_TEXT_SIZE = "text_size"
         private const val KEY_ASSISTANT_CONTEXT = "assistant_share_context"
         private const val KEY_COMMUNITY_COUNTS = "community_counts"
+        private const val KEY_PRIVACY_DECIDED = "privacy_choices_decided"
     }
 }

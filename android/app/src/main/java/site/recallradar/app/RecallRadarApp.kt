@@ -46,19 +46,24 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import site.recallradar.app.data.MetaResponse
 import site.recallradar.app.ui.AboutScreen
+import site.recallradar.app.ui.AreaHelpSheet
 import site.recallradar.app.ui.AssistantSheet
 import site.recallradar.app.ui.CategorySheet
 import site.recallradar.app.ui.CheckScreen
 import site.recallradar.app.ui.CheckViewModel
 import site.recallradar.app.ui.CommunityScreen
 import site.recallradar.app.ui.FreshnessState
+import site.recallradar.app.ui.HelpSheet
 import site.recallradar.app.ui.NotificationsSheet
+import site.recallradar.app.ui.PrivacyChoicesSheet
 import site.recallradar.app.ui.ProfileScreen
 import site.recallradar.app.ui.SearchSheet
 import site.recallradar.app.ui.SettingsSheet
 import site.recallradar.app.ui.SourcesScreen
+import site.recallradar.app.ui.TourOverlay
 import site.recallradar.app.ui.WarningSheet
 import site.recallradar.app.ui.WebButton
 import site.recallradar.app.ui.WebButtonStyle
@@ -84,9 +89,32 @@ fun RecallRadarApp() {
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     var showSources by rememberSaveable { mutableStateOf(false) }
+    var showPrivacy by rememberSaveable { mutableStateOf(false) }
+    var privacyEditing by rememberSaveable { mutableStateOf(false) }
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    var areaHelpFor by rememberSaveable { mutableStateOf<String?>(null) }
+    var tourArea by rememberSaveable { mutableStateOf<String?>(null) }
     val hasAlerts = vm.saved.any {
         it.verdict == site.recallradar.app.data.VerdictLevel.RED ||
             it.verdict == site.recallradar.app.data.VerdictLevel.AMBER
+    }
+
+    val finishPrivacyClose: () -> Unit = {
+        if (privacyEditing) {
+            showPrivacy = false
+        } else {
+            vm.savePrivacyChoices(false, false)
+            showPrivacy = false
+            if (!vm.isTourSeen("scan")) tourArea = "scan"
+        }
+    }
+    val finishPrivacyDecided: () -> Unit = {
+        showPrivacy = false
+        if (!vm.isTourSeen("scan")) tourArea = "scan"
+    }
+    val openAreaHelp: (String) -> Unit = { area ->
+        vm.markAreaHelpSeen(area)
+        areaHelpFor = area
     }
 
     BackHandler(enabled = showAbout) { showAbout = false }
@@ -101,9 +129,31 @@ fun RecallRadarApp() {
     BackHandler(enabled = vm.searchSheetVisible && !showAbout) { vm.closeSearchSheet() }
     BackHandler(enabled = vm.categorySheetCategory != null && !showAbout) { vm.closeCategorySheet() }
     BackHandler(enabled = vm.warningSheetVisible && !showAbout) { vm.closeWarningSheet() }
+    BackHandler(enabled = showHelp && !showAbout) { showHelp = false }
+    BackHandler(enabled = showPrivacy && !showAbout) { finishPrivacyClose() }
+    BackHandler(enabled = areaHelpFor != null && !showAbout) { areaHelpFor = null }
+    BackHandler(enabled = tourArea != null) {
+        tourArea?.let { vm.markTourSeen(it) }
+        tourArea = null
+    }
 
     LaunchedEffect(Unit) {
         vm.loadMeta()
+        delay(650)
+        if (!vm.privacyDecided) {
+            privacyEditing = false
+            showPrivacy = true
+        }
+    }
+
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == RadarTab.COMMUNITY.ordinal || selectedTab == RadarTab.PROFILE.ordinal) {
+            delay(350)
+            val area = if (selectedTab == RadarTab.COMMUNITY.ordinal) "community" else "profile"
+            if (vm.privacyDecided && tourArea == null && areaHelpFor == null && !showPrivacy && !showHelp && !vm.isAreaHelpSeen(area)) {
+                openAreaHelp(area)
+            }
+        }
     }
 
     val baseDensity = LocalDensity.current
@@ -121,21 +171,34 @@ fun RecallRadarApp() {
             RadarHeader(
                 meta = vm.ui.meta,
                 hasAlerts = hasAlerts,
-                onInfo = { showAbout = true },
+                onInfo = {
+                    showAssistant = false
+                    showSettings = false
+                    showNotifications = false
+                    showHelp = true
+                },
                 onAssistant = {
                     showNotifications = false
                     showSettings = false
+                    showHelp = false
                     showAssistant = true
                 },
                 onNotifications = {
                     showAssistant = false
                     showSettings = false
+                    showHelp = false
                     showNotifications = true
                 },
                 onSettings = {
                     showAssistant = false
                     showNotifications = false
-                    showSettings = true
+                    showHelp = false
+                    if (vm.privacyDecided && tourArea == null && !showPrivacy && !vm.isAreaHelpSeen("settings")) {
+                        openAreaHelp("settings")
+                        showSettings = false
+                    } else {
+                        showSettings = true
+                    }
                 },
             )
             Box(
@@ -152,12 +215,13 @@ fun RecallRadarApp() {
                             selectedTab = RadarTab.SCAN.ordinal
                             vm.checkProductName(name)
                         },
-                        onHelp = { showAbout = true },
+                        onHelp = { openAreaHelp("community") },
                     )
                     RadarTab.PROFILE -> ProfileScreen(
                         vm = vm,
                         onOpenAbout = { showAbout = true },
                         onOpenSources = { showSources = true },
+                        onHelp = { openAreaHelp("profile") },
                     )
                 }
             }
@@ -184,7 +248,14 @@ fun RecallRadarApp() {
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth(),
             ) {
-                AssistantSheet(vm = vm, onClose = { showAssistant = false })
+                AssistantSheet(
+                    vm = vm,
+                    onClose = { showAssistant = false },
+                    onHelp = {
+                        showAssistant = false
+                        openAreaHelp("assistant")
+                    },
+                )
             }
         }
 
@@ -234,6 +305,15 @@ fun RecallRadarApp() {
                     onClose = { showSettings = false },
                     onOpenProfile = { selectedTab = RadarTab.PROFILE.ordinal },
                     onOpenAbout = { showAbout = true },
+                    onHelp = {
+                        showSettings = false
+                        openAreaHelp("settings")
+                    },
+                    onOpenPrivacy = {
+                        showSettings = false
+                        privacyEditing = true
+                        showPrivacy = true
+                    },
                 )
             }
         }
@@ -365,6 +445,135 @@ fun RecallRadarApp() {
             }
         }
 
+        if (showHelp) {
+            val scrimInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(RadarColors.Scrim)
+                    .clickable(
+                        interactionSource = scrimInteraction,
+                        indication = null,
+                        onClick = { showHelp = false },
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+            ) {
+                HelpSheet(
+                    onClose = { showHelp = false },
+                    onPhoto = {
+                        showHelp = false
+                        selectedTab = RadarTab.SCAN.ordinal
+                        vm.requestScanAction("camera")
+                    },
+                    onType = {
+                        showHelp = false
+                        selectedTab = RadarTab.SCAN.ordinal
+                        vm.requestScanAction("form")
+                    },
+                    onSample = {
+                        showHelp = false
+                        selectedTab = RadarTab.SCAN.ordinal
+                        vm.requestScanAction("sample")
+                    },
+                    onGuide = {
+                        showHelp = false
+                        selectedTab = RadarTab.SCAN.ordinal
+                        vm.requestScanAction("guide")
+                    },
+                    onReplayTour = {
+                        showHelp = false
+                        selectedTab = RadarTab.SCAN.ordinal
+                        tourArea = "scan"
+                    },
+                    onChooseLanguage = {
+                        showHelp = false
+                        showSettings = true
+                    },
+                    onBiggerText = {
+                        val next = when (vm.textSize) {
+                            "normal" -> "large"
+                            "large" -> "xlarge"
+                            else -> "normal"
+                        }
+                        vm.updateTextSize(next)
+                    },
+                    onAllSettings = {
+                        showHelp = false
+                        showSettings = true
+                    },
+                )
+            }
+        }
+
+        if (areaHelpFor != null) {
+            val area = areaHelpFor
+            val scrimInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(RadarColors.Scrim)
+                    .clickable(
+                        interactionSource = scrimInteraction,
+                        indication = null,
+                        onClick = { areaHelpFor = null },
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+            ) {
+                AreaHelpSheet(
+                    area = area.orEmpty(),
+                    onClose = { areaHelpFor = null },
+                    onShowTour = {
+                        val target = area.orEmpty()
+                        areaHelpFor = null
+                        tourArea = target
+                    },
+                    onBackToSettings = {
+                        areaHelpFor = null
+                        showSettings = true
+                    },
+                    onBackToAssistant = {
+                        areaHelpFor = null
+                        showAssistant = true
+                    },
+                )
+            }
+        }
+
+        if (showPrivacy) {
+            val scrimInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(RadarColors.Scrim)
+                    .clickable(
+                        interactionSource = scrimInteraction,
+                        indication = null,
+                        onClick = finishPrivacyClose,
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+            ) {
+                PrivacyChoicesSheet(
+                    vm = vm,
+                    editing = privacyEditing,
+                    onClose = finishPrivacyClose,
+                    onDecided = finishPrivacyDecided,
+                    onOpenPrivacy = { showAbout = true },
+                )
+            }
+        }
+
         if (showAbout) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
@@ -372,6 +581,16 @@ fun RecallRadarApp() {
             ) {
                 AboutScreen(onBack = { showAbout = false })
             }
+        }
+
+        tourArea?.let { area ->
+            TourOverlay(
+                area = area,
+                onEnd = {
+                    vm.markTourSeen(area)
+                    tourArea = null
+                },
+            )
         }
     }
     }
@@ -448,7 +667,7 @@ private fun RadarHeader(
                 WebIconButton(
                     onClick = onInfo,
                     icon = WebIcon.Info,
-                    contentDescription = "About, privacy and terms",
+                    contentDescription = "Help",
                     size = 40.dp,
                     iconSize = 22.dp,
                 )

@@ -59,6 +59,8 @@ fun SettingsSheet(
     onClose: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenAbout: () -> Unit,
+    onHelp: () -> Unit = {},
+    onOpenPrivacy: () -> Unit = {},
 ) {
     Surface(
         modifier = Modifier
@@ -96,6 +98,11 @@ fun SettingsSheet(
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
                     color = RadarColors.Ink,
                     modifier = Modifier.weight(1f),
+                )
+                WebButton(
+                    text = "Help",
+                    onClick = onHelp,
+                    style = WebButtonStyle.QUIET,
                 )
                 WebIconButton(
                     onClick = onClose,
@@ -163,6 +170,39 @@ fun SettingsSheet(
                     checked = vm.communityCounts,
                     onCheckedChange = vm::updateCommunityCounts,
                 )
+                WebDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Privacy choices",
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium,
+                            ),
+                            color = RadarColors.Ink,
+                        )
+                        Spacer(Modifier.size(2.dp))
+                        val summary = if (!vm.privacyDecided) {
+                            "Not chosen yet"
+                        } else {
+                            "Anonymous counts ${if (vm.communityCounts) "on" else "off"} · Assistant context ${if (vm.assistantShareContext) "on" else "off"}"
+                        }
+                        Text(
+                            text = summary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = RadarColors.Ink3,
+                        )
+                    }
+                    Spacer(Modifier.size(12.dp))
+                    WebButton(
+                        text = "Review",
+                        onClick = onOpenPrivacy,
+                        style = WebButtonStyle.SECONDARY,
+                    )
+                }
                 WebDivider()
 
                 SettingsLinkRow(
