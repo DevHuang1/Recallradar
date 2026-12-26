@@ -4,7 +4,6 @@ These cards document every AI-supported component and its decision boundary. The
 
 - [OCR label extraction](./ocr-extraction.md)
 - [Text field extraction](./text-field-extraction.md)
-- [Market query planner](./market-query-planner.md)
 - [Explanation layer](./explanation-layer.md)
 
 No model card claims an accuracy result that has not been measured. Deterministic

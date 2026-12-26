@@ -1074,8 +1074,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--workbook",
-        default=str(ROOT / "List of Unregistered Health Products.xlsx"),
-        help="Path to the official Philippines FDA workbook.",
+        default=str(ROOT / "data" / "List of Unregistered Health Products.xlsx"),
+        help="Path to the official Philippines FDA workbook (place it under data/ locally; not tracked in git).",
     )
     parser.add_argument(
         "--manifest",

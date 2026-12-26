@@ -221,9 +221,7 @@ Added repeatable stress scripts that write JSON reports:
 
 These harnesses found and drove fixes for the real-photo 413 body limit,
 browser image downscaling, 429 retry handling, and weak claim-match false
-positives. A simulated usability QA walkthrough is documented separately in
-`docs/QA_SIMULATED_WALKTHROUGH_2026-12-16.md`; it is **not** real participant
-evidence.
+positives. 
 
 ### Mobile explanation and notice-intake draft (2026-12-16)
 

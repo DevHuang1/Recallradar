@@ -5,7 +5,7 @@
 Households need to identify official product warnings, while local planners need to understand how staple prices move around a flood or regional shock. The project covers three data/evidence modules aligned with the **UNDP & Tencent Youth AI4SDGs Impact Challenge** (*Digital Public Services*, *Climate Adaptation*, *Disaster Risk Reduction*, and *Accessibility & Inclusion*):
 
 1. **RecallRadar (shipped web PWA)** uses optional AI to extract label fields or check forwarded Viber/WhatsApp/LINE messages for a person to verify before matching them deterministically against three ASEAN regulators (Malaysia NPRA, Philippines FDA, Singapore HSA).
-2. **Food prices & floods (backend/evidence; legacy UI archived)** pairs dated ADINet disaster reports with observed PriceCatcher retail prices in Malaysia, and pairs a 24-month World Bank RTFP snapshot across 205 Myanmar markets with data-coverage and confidence indicators. The Rust backend retains `POST /api/monitor/query`; the earlier `/monitor/` page is not served after the clean-room frontend rebuild.
+2. **Food prices & floods (backend/evidence; legacy UI archived)** pairs dated ADINet disaster reports with observed PriceCatcher retail prices in Malaysia, and pairs a 24-month World Bank RTFP snapshot across 205 Myanmar markets with data-coverage and confidence indicators. The earlier `/monitor/` page and its backend endpoint were removed with the clean-room frontend rebuild; the recorded snapshots remain evidence artifacts.
 3. **Heat & haze (model/tests; legacy UI archived)** estimates heat index, screens PM2.5 against WHO guideline bands, and generates profile-aware action cards. Its pure model remains in `frontend/heat/heat-model.mjs`; the earlier page is not served.
 
 > **Current UI scope:** the clean-room `frontend/` ships RecallRadar (Scan, Community, Profile) plus About, Source health and Evidence Passport. The `/heat/`, `/monitor/`, `/impact.html` and `/admin.html` pages referenced in older drafts are archived and return 404.
@@ -31,10 +31,8 @@ Reviewers can select **Try a seeded demo** to run the existing official *GlowPur
 Field sessions are deferred by project decision on 2026-12-08. No pilot results or field-impact claims are made. The planner and Heat & haze arms require restoring the archived `/monitor/` and `/heat/` pages; the shipped clean-room frontend serves RecallRadar only. If the pilot is resumed, use this protocol:
 
 1. **Household test (5–15 participants):** Have users scan or enter 2 products (including a seeded recall like *GlowPure Whitening Night Cream*), check 1 forwarded message, and generate a 1-tap family warning card. Record: % who correctly identify a recalled product, time-to-verify, official-source recognition, next-action selection, and any false-confidence finding.
-2. **Planner test (3–5 NGO/local planners):** Have planners run the *Food prices & floods* example, inspect missing-quote gaps, and compare one Myanmar market against the national median. Record: % who can identify a missing observation, explain the 3-day baseline, and flag a market for follow-up.
-3. **Accessibility and language test:** Repeat the critical journey with large text, keyboard, screen reader, 320 CSS-pixel layouts, English, Malay and Mandarin interface fixtures, and Burmese, Thai and Filipino record-summary fixtures. Record completion, terminology confusion, and translation defects by language and device class.
-4. **Heat & haze test (5–10 participants):** Ask caregivers, older adults, or outdoor workers to use a hot/hazy scenario, read the action card, and explain the next action. Record: comprehension, correct profile selection, copy completion, and whether they would check an official alert.
-5. **Log results** in `docs/pilot/RESULTS_TEMPLATE.md` and slide 7 (*Traction & Pilot Evidence*). Do not present local counters as population impact or causal health outcomes, and do not put placeholder or simulated numbers in the deck.
+2. **Accessibility and language test:** Repeat the critical journey with large text, keyboard, screen reader, 320 CSS-pixel layouts, English, Malay and Mandarin interface fixtures, and Burmese, Thai and Filipino record-summary fixtures. Record completion, terminology confusion, and translation defects by language and device class.
+3. **Log results** in `docs/pilot/RESULTS_TEMPLATE.md` and slide 7 (*Traction & Pilot Evidence*). Do not present local counters as population impact or causal health outcomes, and do not put placeholder or simulated numbers in the deck.
 
 ## 10-slide pitch deck outline (challenge limit: max 10 slides)
 
@@ -44,7 +42,7 @@ Field sessions are deferred by project decision on 2026-12-08. No pilot results 
 4. **Solution Overview:** Three low-bandwidth tools in one offline-first PWA + Rust/A2UI backend.
 5. **Responsible AI Architecture:** AI as bounded parameter/label extractor; deterministic registry & price math.
 6. **Live Demo Highlights:** Malaysia PriceCatcher + ADINet flood comparison, RecallRadar 2-tap triage, and the Heat & haze action card.
-7. **Implementation & Evaluation Evidence:** Working MVP, 239 verified Malaysia quotes, 205 Myanmar markets, 23,696 recall records, synthetic provider evaluation (15/15 extraction fields, 5/5 grounded claim verdicts, 4/4 market plans, one synthetic OCR contract check), and real food-pack OCR (3/3 product names, no invented reg/batch). No pilot/field metrics are claimed.
+7. **Implementation & Evaluation Evidence:** Working MVP, 23,696 recall records, synthetic provider evaluation (15/15 extraction fields, 5/5 grounded claim verdicts, one synthetic OCR contract check), and real food-pack OCR (3/3 product names, no invented reg/batch). No pilot/field metrics are claimed.
 8. **SDG Impact & Inclusion:** SDG 2 (Zero Hunger), SDG 3 (Good Health), SDG 11 (Resilient Cities), SDG 13 (Climate Action), SDG 16 (Transparent Institutions).
 9. **Sustainability & Scaling:** Open government/World Bank feeds, zero-login privacy, municipal/NGO adoption path.
 10. **Team & Ask:** Youth founders (18–35), March 2027 learning program readiness, US$5k–$10k grant use for Malaysia/ASEAN field pilots.

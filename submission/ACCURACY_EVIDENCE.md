@@ -28,7 +28,6 @@ Reviewer summary generated from `docs/evidence/accuracy-evidence-2026-12-18.json
 | Claim grounding | records | **5/5** |
 | Claim grounding | false-positive records | 0 |
 | Explanation guardrails | pass | **4/4** |
-| Market query plan | plan accuracy | **4/4** |
 | Deterministic matcher | verdict / record | **7/7 / 7/7** |
 | Deterministic matcher | false RED on negatives | 0 |
 | Deterministic extraction | product / registration / batch recall | 5/5 / 4/5 / 4/5 |

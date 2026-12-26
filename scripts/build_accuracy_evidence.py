@@ -244,32 +244,6 @@ def build_pack(snapshot: dict, cases: dict, deterministic: dict, retrieval: dict
         "provider_final": rate(exp_provider, total),
     }
 
-    # --- Market planner ---
-    market_rows = rows_by_id(snapshot, "market_planner")
-    market_ok = market_provider = 0
-    market_cases = cases.get("market_planner", [])
-    for case in market_cases:
-        final = market_rows.get(case["case_id"], {}).get("final") or {}
-        expected = case["expected"]
-        if expected.get("accepted"):
-            markets = {str(final.get("market")), str(final.get("compare"))}
-            ok = (
-                final.get("event") == expected.get("event")
-                and final.get("item") == expected.get("item")
-                and final.get("metric") == expected.get("metric")
-                and markets == set(expected.get("markets", []))
-            )
-        else:
-            ok = final.get("unsupported") is True
-        market_ok += int(ok)
-        market_provider += int(bool(final.get("model")))
-    total = len(market_cases)
-    pack["market_planner"] = {
-        "cases": total,
-        "plan_accuracy": rate(market_ok, total),
-        "provider_final": rate(market_provider, total),
-    }
-
     # --- Deterministic Rust evaluation (matcher + deterministic paths) ---
     matching = deterministic.get("matching", {})
     pack["matcher"] = {
@@ -285,7 +259,6 @@ def build_pack(snapshot: dict, cases: dict, deterministic: dict, retrieval: dict
         "deterministic_extraction": deterministic.get("extraction", {}),
         "deterministic_claim_grounding": deterministic.get("claim_grounding", {}),
         "deterministic_explanation_guardrails": deterministic.get("explanation_guardrails", {}),
-        "deterministic_market_plan_guardrails": deterministic.get("market_plan_guardrails", {}),
     }
 
     if retrieval:
@@ -315,7 +288,6 @@ def render_markdown(pack: dict, *, submission: bool = False) -> str:
     ocr = pack["ocr"]
     claim = pack["claim_verification"]
     exp = pack["explanation"]
-    market = pack["market_planner"]
     matcher = pack["matcher"]
     lines: list[str] = []
     if not submission:
@@ -364,7 +336,6 @@ def render_markdown(pack: dict, *, submission: bool = False) -> str:
     lines.append(f"| Claim grounding | records | **{claim['record_accuracy']}** |")
     lines.append(f"| Claim grounding | false-positive records | {claim['false_positive_records']} |")
     lines.append(f"| Explanation guardrails | pass | **{exp['guardrail_pass']}** |")
-    lines.append(f"| Market query plan | plan accuracy | **{market['plan_accuracy']}** |")
     lines.append(f"| Deterministic matcher | verdict / record | **{matcher['matching']['verdict_accuracy']} / {matcher['matching']['record_accuracy']}** |")
     lines.append(f"| Deterministic matcher | false RED on negatives | {matcher['matching']['false_red_on_negative']} |")
     lines.append(f"| Deterministic extraction | product / registration / batch recall | {matcher['deterministic_extraction'].get('product_recall')} / {matcher['deterministic_extraction'].get('registration_recall')} / {matcher['deterministic_extraction'].get('batch_recall')} |")

@@ -1590,41 +1590,6 @@ async fn source_health_page() -> Result<Html<String>, (StatusCode, Json<Value>)>
         })
 }
 
-#[derive(Deserialize)]
-struct MarketQuestion {
-    question: String,
-    current: Value,
-}
-
-async fn market_query(
-    State(state): State<AppState>,
-    Json(input): Json<MarketQuestion>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    let question = input.question.trim();
-    if question.is_empty()
-        || question.chars().count() > 400
-        || !groq::valid_market_filters(&input.current)
-    {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            Json(json!({"error":"Use a question of 1–400 characters and valid market filters."})),
-        ));
-    }
-    // Only send the four public filter identifiers to the provider.
-    let mut current = json!({});
-    for key in ["event", "item", "market", "compare"] {
-        current[key] = input.current[key].clone();
-    }
-    groq::plan_market_query(&state.http_client, question, &current)
-        .await
-        .map(Json)
-        .map_err(|message| {
-            (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(json!({"error": message})),
-            )
-        })
-}
 
 async fn parse_label_text(
     State(state): State<AppState>,
@@ -3636,12 +3601,6 @@ async fn main() {
         )
         .route("/api/readiness", get(readiness))
         .route("/api/meta", get(meta))
-        .route(
-            "/api/monitor/query",
-            post(market_query)
-                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(EXPENSIVE_CONCURRENCY_LIMIT))
-                .layer(DefaultBodyLimit::max(TEXT_BODY_LIMIT)),
-        )
         .route("/api/recalls", get(list_recalls))
         .route(
             "/api/community/scan",

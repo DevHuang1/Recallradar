@@ -204,11 +204,6 @@
     "guardrail_pass": "4/4",
     "provider_final": "4/4"
   },
-  "market_planner": {
-    "cases": 4,
-    "plan_accuracy": "4/4",
-    "provider_final": "2/4"
-  },
   "matcher": {
     "suite": "deterministic-evaluation",
     "fixtures": {
@@ -251,11 +246,6 @@
       "note": "Automated guardrail coverage only; semantic accuracy and translation fidelity still require human review.",
       "required_phrase_checks": "9/9",
       "unsafe_safe_claims": 0
-    },
-    "deterministic_market_plan_guardrails": {
-      "allow_list_accuracy": "9/9",
-      "cases": 9,
-      "misses": []
     }
   },
   "retrieval": {

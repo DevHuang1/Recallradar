@@ -302,7 +302,6 @@ answers to questions and the public app link.
 | `POST /api/explain` | Plain-language explanation |
 | `POST /api/verify-claim` | Forwarded-message / screenshot verification |
 | `POST /api/a2ui/chat`, `/api/assistant` | Grounded helper chat |
-| `POST /api/monitor/query` | Market question over recorded price snapshots |
 | `POST /api/record-reports`, `/api/outcome-reports` | Submit citizen record / outcome reports |
 | `POST /api/community/scan`, `/api/community/alert` | Consented anonymous counters |
 | `GET /api/community/trending` | Anonymous trends by country/category |

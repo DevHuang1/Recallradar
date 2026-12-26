@@ -112,7 +112,7 @@ node --test frontend/tests/*.test.mjs     # pure frontend models + i18n
 | `frontend/js/app-*.js` | lazy modules: community, assistant, warning, demo |
 | `frontend/js/i18n*.js` | locale dictionaries (`en` source, `ms`, `zh`, `fil`; `th` dormant) |
 | `frontend/sources/`, `frontend/passport.html`, `frontend/about.html` | Source health, Evidence Passport, About |
-| `frontend/heat/heat-model.mjs`, `frontend/*.mjs` | pure logic modules kept for tests/benchmarks |
+| `frontend/*.mjs` | pure logic modules (`suggest-model`, `translation-status`) used by the app and tests |
 | `frontend/sw.js` | offline shell, `CACHE`, `ASSETS` |
 | `src/main.rs` `/api/admin/*` | admin API, `X-Admin-Token`, network-only (no UI console shipped) |
 | `scrapers/` | per-agency fetch/parse, `sync_status.json` |

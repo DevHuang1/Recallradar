@@ -759,60 +759,6 @@ pub(crate) fn deterministic_fallback_bullets(req: &ExplainRequest) -> Vec<String
     }
 }
 
-/// Translate a market question into a restricted filter selection. Prices and
-/// statistics never come from the language model.
-pub async fn plan_market_query(
-    client: &reqwest::Client,
-    question: &str,
-    current: &Value,
-) -> Result<Value, &'static str> {
-    let key = groq_api_key().ok_or(
-        "Question search needs a configured server key. The market filters are available.",
-    )?;
-    let model = text_model();
-    let instructions = "Map a question to the October 2025 Kedah market comparison. Return only JSON. For supported questions use {event,item,market,compare,metric}, all STRINGS. Event codes 4 or 23 are the October flood report dates. Items: 1 standard chicken, 1440 imported Indian onions. Markets: 354 Alor Star (Alor Setar), 1164 Kuala Kedah, 1170 Pokok Sena, 2678 Jitra. Use existing filters unless explicitly changed. If the primary market requested is the current comparison, swap. Metric is change (mean price before and after), gaps (missing quotes), or duration (observed days above baseline). Choose based on intent in any language. For unsupported locations, items, dates, predictions, reasons for changes, or questions unrelated to those metrics return {unsupported:true}. Never write an answer or invent numbers.";
-    let response = client.post(GROQ_CHAT_URL).bearer_auth(key)
-        .timeout(std::time::Duration::from_secs(20))
-        .json(&json!({"model":model,"temperature":0,"max_tokens":700,"response_format":{"type":"json_object"},
-            "messages":[{"role":"system","content":instructions},{"role":"user","content":json!({"current":current,"question":question}).to_string()}]}))
-        .send().await.map_err(|_| "Question search could not reach the provider. Try again or use the filters.")?
-        .error_for_status().map_err(|_| "The question service is unavailable. Try again or use the filters.")?;
-    let body: Value = response
-        .json()
-        .await
-        .map_err(|_| "Invalid question-search response.")?;
-    let plan: Value = serde_json::from_str(
-        body["choices"][0]["message"]["content"]
-            .as_str()
-            .unwrap_or(""),
-    )
-    .map_err(|_| "Question search could not interpret the request. Try rephrasing.")?;
-    if plan["unsupported"] == true {
-        return Ok(json!({"unsupported":true}));
-    }
-    if !valid_market_filters(&plan)
-        || !matches!(
-            plan["metric"].as_str(),
-            Some("change" | "gaps" | "duration")
-        )
-    {
-        return Err("Question search returned an unavailable comparison. Try rephrasing.");
-    }
-    Ok(
-        json!({"event":plan["event"],"item":plan["item"],"market":plan["market"],
-        "compare":plan["compare"],"metric":plan["metric"],"model":model}),
-    )
-}
-
-pub fn valid_market_filters(plan: &Value) -> bool {
-    let market = |v: &Value| matches!(v.as_str(), Some("354" | "1164" | "1170" | "2678"));
-    matches!(plan["event"].as_str(), Some("4" | "23"))
-        && matches!(plan["item"].as_str(), Some("1" | "1440"))
-        && market(&plan["market"])
-        && market(&plan["compare"])
-        && plan["market"] != plan["compare"]
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -7,7 +7,7 @@
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::groq::{deterministic_fallback_bullets, valid_market_filters};
+use crate::groq::deterministic_fallback_bullets;
 use crate::matcher::match_against_registry;
 use crate::models::{ExplainRequest, ScanInput, VerdictLevel};
 use crate::registry::RecallRegistry;
@@ -64,17 +64,6 @@ struct ExplanationCase {
     must_not_include: Vec<String>,
 }
 
-#[derive(Debug, Deserialize)]
-struct MarketPlanCase {
-    case_id: String,
-    plan: Value,
-    expected: MarketPlanExpected,
-}
-
-#[derive(Debug, Deserialize)]
-struct MarketPlanExpected {
-    accepted: bool,
-}
 
 fn normalize_id(value: &str) -> String {
     value
@@ -288,27 +277,6 @@ fn deterministic_evaluation_report() {
         }
     }
 
-    let market_cases: Vec<MarketPlanCase> = fixture("market-plan-cases.json");
-    let mut market_checked = 0;
-    let mut market_correct = 0;
-    let mut market_misses = Vec::new();
-    for case in &market_cases {
-        market_checked += 1;
-        let metric_ok = matches!(
-            case.plan.get("metric").and_then(Value::as_str),
-            Some("change" | "gaps" | "duration")
-        );
-        let accepted = valid_market_filters(&case.plan) && metric_ok;
-        if accepted == case.expected.accepted {
-            market_correct += 1;
-        } else {
-            market_misses.push(format!(
-                "{}: expected accepted={} got {}",
-                case.case_id, case.expected.accepted, accepted
-            ));
-        }
-    }
-
     let report = json!({
         "suite": "deterministic-evaluation",
         "fixtures": {
@@ -316,7 +284,6 @@ fn deterministic_evaluation_report() {
             "claim_grounding": "fixtures/evaluation/claim-cases.json",
             "matching": "fixtures/evaluation/matching-cases.json",
             "explanation_guardrails": "fixtures/evaluation/explanation-cases.json",
-            "market_plan_guardrails": "fixtures/evaluation/market-plan-cases.json",
             "records": records.len()
         },
         "extraction": {
@@ -348,11 +315,6 @@ fn deterministic_evaluation_report() {
             "unsafe_safe_claims": explanation_unsafe_safe_claims,
             "misses": explanation_misses,
             "note": "Automated guardrail coverage only; semantic accuracy and translation fidelity still require human review."
-        },
-        "market_plan_guardrails": {
-            "cases": market_checked,
-            "allow_list_accuracy": format!("{}/{}", market_correct, market_checked),
-            "misses": market_misses
         },
         "not_measured_here": [
             "Groq vision OCR accuracy on label images",
@@ -388,5 +350,4 @@ fn deterministic_evaluation_report() {
         "{report}"
     );
     assert_eq!(explanation_unsafe_safe_claims, 0, "{report}");
-    assert_eq!(market_correct, market_checked, "{report}");
 }

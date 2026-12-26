@@ -146,23 +146,6 @@ def capture_one(kind: str, case: dict, base_url: str, records: list[dict], attem
                 time.sleep(retry_delay)
         return {"case_id": case["case_id"], "attempts": results, "final": results[-1]["body"]}
 
-    if kind == "market_planner":
-        results = []
-        for attempt in range(attempts):
-            result = post(
-                base_url,
-                "/api/monitor/query",
-                {"question": case["question"], "current": case["current"]},
-            )
-            results.append(result)
-            body = result.get("body")
-            if result["http_status"] == 200 and isinstance(body, dict):
-                if body.get("unsupported") is True or body.get("model"):
-                    break
-            if attempt + 1 < attempts:
-                time.sleep(retry_delay)
-        return {"case_id": case["case_id"], "attempts": results, "final": results[-1]["body"]}
-
     if kind == "ocr_synthetic" or kind == "real_ocr":
         image_path = ROOT / "fixtures/evaluation" / case["image"]
         encoded = base64.b64encode(image_path.read_bytes()).decode("ascii")
@@ -197,7 +180,7 @@ def capture(base_url: str, cases: dict, attempts: int, delay: float, retry_delay
         "manifest_id": (meta.get("body") or {}).get("manifest_id"),
         "cases": {},
     }
-    for kind in ["text_extraction", "claim_verification", "explanation", "market_planner", "ocr_synthetic", "real_ocr"]:
+    for kind in ["text_extraction", "claim_verification", "explanation", "ocr_synthetic", "real_ocr"]:
         snapshot["cases"][kind] = []
         for index, case in enumerate(cases[kind]):
             if index:
@@ -316,42 +299,6 @@ def evaluate(cases: dict, snapshot: dict) -> dict:
         "rows": explanation_rows,
     }
 
-    market_ok = 0
-    market_first_provider = 0
-    market_final_provider = 0
-    market_rows = []
-    for case in cases["market_planner"]:
-        row = by_kind["market_planner"][case["case_id"]]
-        final = row.get("final") or {}
-        first = (row.get("attempts") or [{}])[0].get("body") or {}
-        expected = case["expected"]
-        if expected["accepted"]:
-            markets = {str(final.get("market")), str(final.get("compare"))}
-            ok = (
-                final.get("event") == expected["event"]
-                and final.get("item") == expected["item"]
-                and final.get("metric") == expected["metric"]
-                and markets == set(expected["markets"])
-            )
-        else:
-            ok = final.get("unsupported") is True
-        market_ok += int(ok)
-        market_first_provider += int(
-            (isinstance(first, dict) and (first.get("unsupported") is True or bool(first.get("model"))))
-        )
-        market_final_provider += int(
-            (isinstance(final, dict) and (final.get("unsupported") is True or bool(final.get("model"))))
-        )
-        market_rows.append({"case_id": case["case_id"], "ok": ok, "attempts": len(row.get("attempts") or [])})
-    market_cases = len(cases["market_planner"])
-    metrics["market_planner"] = {
-        "cases": market_cases,
-        "plan_accuracy": f"{market_ok}/{market_cases}",
-        "provider_first_attempt": f"{market_first_provider}/{market_cases}",
-        "provider_final": f"{market_final_provider}/{market_cases}",
-        "rows": market_rows,
-    }
-
     ocr_rows = []
     ocr_correct = 0
     ocr_total = 0
@@ -413,7 +360,6 @@ def evaluate(cases: dict, snapshot: dict) -> dict:
             "text extraction",
             "claim grounding",
             "explanation",
-            "market query planning",
             "synthetic clean-label OCR",
             "real-world food front-of-pack OCR",
         ],
@@ -482,7 +428,6 @@ def main() -> int:
     extraction = metrics["text_extraction"]
     claim = metrics["claim_verification"]
     explanation = metrics["explanation"]
-    market = metrics["market_planner"]
     failures = []
     if extraction["invented_fields"]:
         failures.append("invented extraction fields")
@@ -492,8 +437,6 @@ def main() -> int:
         failures.append("claim false positives")
     if explanation["guardrail_pass"].split("/")[0] != explanation["guardrail_pass"].split("/")[1]:
         failures.append("explanation guardrail failure")
-    if market["plan_accuracy"].split("/")[0] != market["plan_accuracy"].split("/")[1]:
-        failures.append("market plan accuracy failure")
     if "ocr_synthetic" in metrics:
         ocr = metrics["ocr_synthetic"]
         if ocr["field_accuracy"].split("/")[0] != ocr["field_accuracy"].split("/")[1]:

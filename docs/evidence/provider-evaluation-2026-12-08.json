@@ -192,34 +192,6 @@
         }
       ]
     },
-    "market_planner": {
-      "cases": 4,
-      "plan_accuracy": "4/4",
-      "provider_first_attempt": "4/4",
-      "provider_final": "4/4",
-      "rows": [
-        {
-          "case_id": "onion_change_supported",
-          "ok": true,
-          "attempts": 1
-        },
-        {
-          "case_id": "chicken_duration_supported",
-          "ok": true,
-          "attempts": 1
-        },
-        {
-          "case_id": "causation_rejected",
-          "ok": true,
-          "attempts": 1
-        },
-        {
-          "case_id": "bangkok_rejected",
-          "ok": true,
-          "attempts": 1
-        }
-      ]
-    },
     "ocr_synthetic": {
       "cases": 1,
       "field_accuracy": "3/3",
@@ -270,7 +242,6 @@
         "text extraction",
         "claim grounding",
         "explanation",
-        "market query planning",
         "synthetic clean-label OCR",
         "real-world food front-of-pack OCR"
       ],

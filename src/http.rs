@@ -327,7 +327,6 @@ pub(crate) fn rate_tier(path: &str) -> (&'static str, f64, f64) {
         "/api/verify-claim",
     ];
     if EXPENSIVE.contains(&path)
-        || path.starts_with("/api/monitor/")
         || path.starts_with("/api/bots/")
     {
         ("expensive", 10.0, 0.5)
