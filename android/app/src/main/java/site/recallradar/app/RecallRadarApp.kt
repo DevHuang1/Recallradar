@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +62,7 @@ import site.recallradar.app.ui.PrivacyChoicesSheet
 import site.recallradar.app.ui.ProfileScreen
 import site.recallradar.app.ui.SearchSheet
 import site.recallradar.app.ui.SettingsSheet
+import site.recallradar.app.ui.Text
 import site.recallradar.app.ui.UpdateSheet
 import site.recallradar.app.ui.UpdateUiState
 import site.recallradar.app.ui.SourcesScreen
