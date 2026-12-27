@@ -1,6 +1,6 @@
 # RecallRadar Privacy Policy
 
-**Effective date:** 26 December 2026
+**Effective date:** 27 December 2026
 **Applies to:** the RecallRadar website and progressive web app
 (<https://recallradar.site>), the RecallRadar Android app, and the public
 RecallRadar API.
@@ -42,6 +42,10 @@ RecallRadar:
 - **Optional community counters:** only if you opt in, an anonymous counter
   records the product, category, country, and action. It is not linked to an
   account or device ID.
+- **App page rating:** if you tap a star on the Android app download page,
+  only the 1–5 star value is sent and stored as aggregate rating counts. No
+  account, device ID, or review text is collected. Your last tap is also kept
+  in your browser's `localStorage`.
 - **Reports, flags, corrections, and evidence passports:** content you
   deliberately submit (for example a record report, correction proposal, or
   evidence passport) is stored on the server. Evidence passports are public
@@ -70,9 +74,9 @@ The server stores:
 
 - the active recall snapshots and immutable manifests, which are public data;
 - runtime state needed by features you use: anonymous community counts,
-  community flags, record and outcome reports, corrections, hash-backed
-  evidence passports, audit events, and the append-only hash-chained audit
-  journal;
+  anonymous app-page rating totals, community flags, record and outcome
+  reports, corrections, hash-backed evidence passports, audit events, and the
+  append-only hash-chained audit journal;
 - standard server logs for security and operations, such as request paths,
   timing, and error information. Raw audio is not stored.
 

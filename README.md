@@ -310,7 +310,8 @@ answers to questions and the public app link.
 | `POST /api/community-flags/:id/votes` | Vote on a community flag |
 | `POST /api/passports`, `GET /api/passports/:code`, `GET /p/:code` | Evidence Passport create/read/page |
 | `GET /api/records/:id/history` | Public minimal correction history |
-| `GET /api/android/update`, `/api/android/stats` | Android app update metadata (version, versionCode, APK path, optional APK SHA-256) and download stats |
+| `GET /api/android/update`, `/api/android/stats` | Android app update metadata (version, versionCode, APK path, optional APK SHA-256), download stats and anonymous rating average/count |
+| `POST /api/android/rating` | Submit an anonymous 1–5 star rating for the Android app page (aggregate counts; DB or `data/android_ratings.json` fallback) |
 | `GET /downloads/recallradar-latest.apk`, `GET /android` | Latest Android APK download (same-origin proxy) and app page |
 | `POST /api/bots/preview`, `/api/bots/line`, `/api/bots/viber`, `GET /api/bots/health` | Bot adapters |
 
@@ -377,6 +378,15 @@ When releasing, bump `versionCode`/`versionName` in
 `android/app/build.gradle.kts` and the matching `ANDROID_APP_VERSION` /
 `ANDROID_APP_VERSION_CODE` constants in `src/main.rs`; `cargo test` fails if
 they drift.
+
+The Android page (`/android`) includes an anonymous 5-star rating widget. Only
+the selected 1–5 star value is posted to `POST /api/android/rating`; the server
+stores aggregate per-star counts in Postgres when `DATABASE_URL` is set (see
+`migrations/0002_android_ratings.sql`) or in `data/android_ratings.json` for
+the file-based fallback, and exposes `rating_count` / `rating_average` through
+`/api/android/stats`. The browser also keeps the visitor's own choice and a
+soft "already sent" flag in `localStorage`; no account, device ID, or review
+text is collected. The endpoint is rate-limited separately.
 
 iOS is not built. See [`android/README.md`](android/README.md) for build
 prerequisites, API base URL overrides, and current scope.
