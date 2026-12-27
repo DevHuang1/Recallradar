@@ -80,8 +80,8 @@ const ANDROID_APK_LOCAL_PATH: &str = "frontend/downloads/recallradar-latest.apk"
 const ANDROID_PAGE: &str = "frontend/android.html";
 const ANDROID_STATS_FILE: &str = "data/android_downloads.json";
 const ANDROID_RATINGS_FILE: &str = "data/android_ratings.json";
-const ANDROID_APP_VERSION: &str = "0.4.1";
-const ANDROID_APP_VERSION_CODE: u64 = 10;
+const ANDROID_APP_VERSION: &str = "0.4.2";
+const ANDROID_APP_VERSION_CODE: u64 = 11;
 const ANDROID_UPDATE_APK_PATH: &str = "/downloads/recallradar-latest.apk";
 const ANDROID_APK_FALLBACK_BYTES: u64 = 12_669_719;
 const REPORTS_FILE: &str = "data/record_reports.json";
@@ -1881,7 +1881,7 @@ async fn submit_android_rating(
 /// APK at least once; the app still verifies the APK's signing certificate and
 /// versionCode before handing it to the system installer.
 async fn android_update() -> Json<Value> {
-    let (_, size_bytes, apk_sha256) = android_download_stats(None, false).await;
+    let (_, size_bytes, _) = android_download_stats(None, false).await;
     Json(json!({
         "status": "ok",
         "version": ANDROID_APP_VERSION,
@@ -1889,7 +1889,6 @@ async fn android_update() -> Json<Value> {
         "apk_url": ANDROID_UPDATE_APK_PATH,
         "min_android": "8.0 (API 26)",
         "size_bytes": size_bytes,
-        "apk_sha256": apk_sha256,
     }))
 }
 
@@ -4192,6 +4191,7 @@ mod tests {
         assert_eq!(body["version"], ANDROID_APP_VERSION);
         assert_eq!(body["version_code"], ANDROID_APP_VERSION_CODE);
         assert_eq!(body["apk_url"], ANDROID_UPDATE_APK_PATH);
+        assert!(body.get("apk_sha256").is_none());
     }
 
     #[test]
