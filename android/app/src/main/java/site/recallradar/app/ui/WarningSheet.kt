@@ -32,7 +32,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -404,7 +403,7 @@ private fun WarningResultCard(
                         WebButton(
                             text = "Share",
                             onClick = {
-                                shareText(context, "RecallRadar correction", data.shareCorrection)
+                                shareText(context, translateForDisplay("RecallRadar correction"), data.shareCorrection)
                             },
                             style = WebButtonStyle.SECONDARY,
                             icon = WebIcon.Share,
