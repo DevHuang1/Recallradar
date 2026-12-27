@@ -41,7 +41,7 @@ use axum::{
     Json, Router,
 };
 use base64::{engine::general_purpose::STANDARD, Engine as _};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::sync::RwLock;
 use tower::limit::ConcurrencyLimitLayer;
@@ -58,9 +58,10 @@ use crate::corrections::{
 use crate::http::*;
 use crate::matcher::match_against_registry;
 use crate::models::{
-    AdminState, ClaimVerificationResponse, CommunityFlag, CommunityFlagRequest,
-    CommunityFlagStatusRequest, CommunityStore, CommunityVote, CommunityVoteRequest,
-    ExplainRequest, ExplainResponse, MatchResponse, OutcomeReport, OutcomeReportRequest,
+    AdminState, AndroidRatingRequest, ClaimVerificationResponse, CommunityFlag,
+    CommunityFlagRequest, CommunityFlagStatusRequest, CommunityStore, CommunityVote,
+    CommunityVoteRequest, ExplainRequest, ExplainResponse, MatchResponse, OutcomeReport,
+    OutcomeReportRequest,
     OutcomeReportStatusRequest, RecallRecord, RecordReport, RecordReportRequest, RegulatorSignoff,
     RegulatorSignoffRequest, ReportStatusRequest, ScanInput, VerifyClaimRequest,
 };
@@ -78,6 +79,7 @@ const ANDROID_APK_LATEST_URL: &str =
 const ANDROID_APK_LOCAL_PATH: &str = "frontend/downloads/recallradar-latest.apk";
 const ANDROID_PAGE: &str = "frontend/android.html";
 const ANDROID_STATS_FILE: &str = "data/android_downloads.json";
+const ANDROID_RATINGS_FILE: &str = "data/android_ratings.json";
 const ANDROID_APP_VERSION: &str = "0.4.0";
 const ANDROID_APP_VERSION_CODE: u64 = 9;
 const ANDROID_UPDATE_APK_PATH: &str = "/downloads/recallradar-latest.apk";
@@ -1739,8 +1741,81 @@ async fn android_page() -> Result<Html<String>, (StatusCode, Json<Value>)> {
         })
 }
 
-async fn android_stats() -> Json<Value> {
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+struct AndroidRatingStore {
+    #[serde(default)]
+    counts: BTreeMap<String, u64>,
+}
+
+impl AndroidRatingStore {
+    fn count(&self, stars: u8) -> u64 {
+        self.counts
+            .get(&stars.to_string())
+            .copied()
+            .unwrap_or(0)
+    }
+
+    fn total_count(&self) -> u64 {
+        (1..=5).map(|stars| self.count(stars)).sum()
+    }
+
+    fn total_score(&self) -> u64 {
+        (1u64..=5).map(|stars| stars * self.count(stars as u8)).sum()
+    }
+
+    fn record(&mut self, stars: u8) {
+        *self.counts.entry(stars.to_string()).or_insert(0) += 1;
+    }
+}
+
+fn load_android_ratings() -> AndroidRatingStore {
+    std::fs::read_to_string(ANDROID_RATINGS_FILE)
+        .ok()
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default()
+}
+
+fn record_android_rating_file(stars: u8) -> Result<AndroidRatingStore, String> {
+    let _guard = crate::file_lock::acquire(ANDROID_RATINGS_FILE)?;
+    let mut store = load_android_ratings();
+    store.record(stars);
+    let raw = serde_json::to_string_pretty(&store).map_err(|error| error.to_string())?;
+    atomic_write_unlocked(ANDROID_RATINGS_FILE, &raw)
+        .map_err(|error| format!("Failed to save Android ratings: {}", error))?;
+    Ok(store)
+}
+
+fn android_rating_average(count: u64, total_score: u64) -> Option<f64> {
+    if count == 0 {
+        None
+    } else {
+        Some((total_score as f64 / count as f64 * 100.0).round() / 100.0)
+    }
+}
+
+async fn android_ratings_summary(state: &AppState) -> Result<(u64, Option<f64>), String> {
+    if let Some(database) = &state.report_db {
+        let (count, total_score) = database
+            .android_ratings_summary()
+            .await
+            .map_err(|error| format!("Could not load ratings: {error}"))?;
+        Ok((count, android_rating_average(count, total_score)))
+    } else {
+        let store = load_android_ratings();
+        let count = store.total_count();
+        Ok((count, android_rating_average(count, store.total_score())))
+    }
+}
+
+async fn android_stats(State(state): State<AppState>) -> Json<Value> {
     let (downloads, size_bytes, _) = android_download_stats(None, false).await;
+    let (rating_count, rating_average) = match android_ratings_summary(&state).await {
+        Ok(summary) => summary,
+        Err(error) => {
+            warn!("Could not load Android ratings: {}", error);
+            (0, None)
+        }
+    };
     Json(json!({
         "status": "ok",
         "downloads": downloads,
@@ -1748,7 +1823,57 @@ async fn android_stats() -> Json<Value> {
         "version": ANDROID_APP_VERSION,
         "version_code": ANDROID_APP_VERSION_CODE,
         "min_android": "8.0 (API 26)",
+        "rating_count": rating_count,
+        "rating_average": rating_average,
     }))
+}
+
+async fn submit_android_rating(
+    State(state): State<AppState>,
+    Json(req): Json<AndroidRatingRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let stars = match req.stars {
+        Some(value) if (1..=5).contains(&value) => value,
+        _ => {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": "Choose a star rating from 1 to 5." })),
+            ));
+        }
+    };
+    let (rating_count, rating_average) = if let Some(database) = &state.report_db {
+        database
+            .add_android_rating(stars, now_unix() as i64)
+            .await
+            .map_err(|error| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "error": format!("Could not save rating: {error}") })),
+                )
+            })?;
+        let (count, total_score) = database.android_ratings_summary().await.map_err(|error| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": format!("Could not load ratings: {error}") })),
+            )
+        })?;
+        (count, android_rating_average(count, total_score))
+    } else {
+        let store = record_android_rating_file(stars as u8).map_err(|error| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": error })),
+            )
+        })?;
+        let count = store.total_count();
+        (count, android_rating_average(count, store.total_score()))
+    };
+    Ok(Json(json!({
+        "ok": true,
+        "stars": stars,
+        "rating_count": rating_count,
+        "rating_average": rating_average,
+    })))
 }
 
 /// Latest Android build metadata that the installed app polls to offer in-app updates.
@@ -3936,6 +4061,12 @@ async fn main() {
         .route("/android", get(android_page))
         .route("/api/android/stats", get(android_stats))
         .route("/api/android/update", get(android_update))
+        .route(
+            "/api/android/rating",
+            post(submit_android_rating)
+                .layer::<_, Infallible>(ConcurrencyLimitLayer::new(REPORT_CONCURRENCY_LIMIT))
+                .layer(DefaultBodyLimit::max(SMALL_JSON_BODY_LIMIT)),
+        )
         .nest("/api/admin", admin_routes)
         .route("/api/bots/health", get(bots_health))
         .route(
@@ -4013,6 +4144,38 @@ mod tests {
             .expect("versionCode in build.gradle.kts");
         assert_eq!(ANDROID_APP_VERSION, version_name);
         assert_eq!(ANDROID_APP_VERSION_CODE, version_code);
+    }
+
+    #[test]
+    fn android_rating_store_tracks_counts_and_average() {
+        let mut store = AndroidRatingStore::default();
+        assert_eq!(store.total_count(), 0);
+        assert_eq!(android_rating_average(0, 0), None);
+        store.record(5);
+        store.record(4);
+        store.record(5);
+        assert_eq!(store.count(5), 2);
+        assert_eq!(store.total_count(), 3);
+        assert_eq!(store.total_score(), 14);
+        assert_eq!(android_rating_average(3, 14), Some(4.67));
+        let raw = serde_json::to_string(&store).expect("store serializes");
+        let parsed: AndroidRatingStore =
+            serde_json::from_str(&raw).expect("store deserializes");
+        assert_eq!(parsed.total_count(), 3);
+        assert_eq!(parsed.total_score(), 14);
+    }
+
+    #[test]
+    fn android_rating_store_ignores_unknown_buckets() {
+        let store: AndroidRatingStore =
+            serde_json::from_str(r#"{"counts":{"5":2,"9":100,"x":5}}"#).expect("valid shape");
+        assert_eq!(store.total_count(), 2);
+        assert_eq!(store.total_score(), 10);
+    }
+
+    #[test]
+    fn android_rating_rate_tier_limits_spam() {
+        assert_eq!(crate::http::rate_tier("/api/android/rating"), ("rating", 6.0, 0.1));
     }
 
     #[test]
