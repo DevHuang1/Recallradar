@@ -2,4 +2,6 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Only temporary label photos written for the system camera app. -->
     <cache-path name="captures" path="captures/" />
+    <!-- Verified in-app update APK, shared read-only with the system installer. -->
+    <cache-path name="updates" path="updates/" />
 </paths>

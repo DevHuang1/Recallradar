@@ -44,7 +44,11 @@ screen and assistant bottom sheet.
 - **Header** — Help action sheet via info, assistant sheet via sparkle,
   notifications sheet via bell (with alert dot), Settings sheet via gear
   (country, language, easy read, text size, assistant context, anonymous
-  community counts, My scans, About).
+  community counts, Check for updates, My scans, About).
+- **In-app updates** — checks `GET /api/android/update` on launch (and from
+  Settings → Check for updates), downloads a newer APK from the same API
+  origin and opens Android's system installer after verification (see
+  [In-app updates](#in-app-updates)).
 
 Not included yet: offline matching/cache, background alerts, community
 reports/trending, Evidence Passport export, client-side chat transcript
@@ -97,10 +101,66 @@ Cleartext HTTP is permitted only for `10.0.2.2`, `localhost`, and `127.0.0.1`
 use HTTPS. For a physical device against a local server, use `adb reverse
 tcp:8080 tcp:8080` and `http://localhost:8080/`.
 
+## In-app updates
+
+The app polls `GET /api/android/update` for:
+
+```json
+{
+  "version": "0.4.0",
+  "version_code": 9,
+  "apk_url": "/downloads/recallradar-latest.apk",
+  "size_bytes": 12669719,
+  "apk_sha256": "…optional, present after the server served this version…"
+}
+```
+
+When `version_code` is greater than the installed build's `BuildConfig.VERSION_CODE`,
+the Update dialog offers **Update now**:
+
+1. **Permission** — if the user has not allowed installs from RecallRadar,
+   the app opens the Android "Install unknown apps" settings page for this
+   package only; returning to the app resumes automatically.
+2. **Download** — streams the APK over the configured API origin (HTTPS in
+   release builds; loopback HTTP only for local development), rejects
+   redirects that leave that origin, and writes to app-private
+   `cache/updates/`, capped at 150 MB, with progress.
+3. **Verify** — before the installer is opened, `AppUpdater` checks:
+   - `apk_url` resolves to the same scheme/host/port as the API base and is
+     HTTPS outside local loopback;
+   - if the server advertised `apk_sha256`, it is a valid 64-hex SHA-256 and
+     matches the downloaded bytes;
+   - archive package name equals `site.recallradar.app`;
+   - archive `versionCode` equals the advertised value and is strictly greater
+     than the installed build (no downgrade);
+   - archive is not debuggable when the installed build is not debuggable;
+   - archive signing certificate set equals the installed app's certificate
+     set (SHA-256 of each signer).
+4. **Install** — the verified APK is shared read-only through the app's
+   non-exported `FileProvider` (`cache/updates/`) with the system package
+   installer activity only (explicit package, system-app check), and Android
+   shows its own confirmation dialog. Sideloaded apps cannot install silently.
+
+Updates only succeed when the new build is signed with the **same release
+keystore** as the installed build. Debug-signed test builds use a fresh CI key
+each run, so they cannot update each other; configure the release signing
+secrets before relying on in-app updates.
+
+Release checklist:
+
+1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. Update `ANDROID_APP_VERSION` and `ANDROID_APP_VERSION_CODE` in
+   `src/main.rs` to match (`cargo test` asserts they match the Gradle file).
+3. Commit, tag `v<versionName>`, and push the tag; CI builds the signed APK and
+   publishes `recallradar-latest.apk` to the GitHub Release that
+   `/downloads/recallradar-latest.apk` proxies.
+
 ## Privacy
 
 - No accounts, no ads, no analytics SDKs, no third-party trackers.
-- `android:allowBackup="false"`; only permission requested is `INTERNET`.
+- `android:allowBackup="false"`; permissions requested are `INTERNET` and
+  `REQUEST_INSTALL_PACKAGES` (used only to hand a verified update to Android's
+  system installer after the user opts in).
 - History stays in app-private `SharedPreferences` (`recallradar_history`,
   key `saved_checks_v1`) and is removed on clear-all or uninstall.
 - The only outbound data are the fields the user enters, a downscaled label
@@ -189,11 +249,16 @@ signing secrets, the release is labeled as a debug-signed test build.
   default; chat is never persisted.
 - **No backups.** `allowBackup="false"` plus backup/data-extraction exclusion
   rules for SharedPreferences, files, and databases.
-- **Minimal surface.** Only the `INTERNET` permission; no deep links, no
-  WebView, no exported components other than the launcher activity, and no
-  analytics or query logging. History is app-private SharedPreferences and is
-  not encrypted at rest; it relies on the Android app sandbox and disabled
-  backups.
+- **Signed, verified updates.** Updates are fetched only from the API origin,
+  optionally hash-checked, verified against the installed app's package name,
+  versionCode and signing certificate, never downgraded, and handed only to a
+  system package installer activity. `REQUEST_INSTALL_PACKAGES` is gated by
+  Android's per-app "install unknown apps" setting.
+- **Minimal surface.** Only `INTERNET` and `REQUEST_INSTALL_PACKAGES`; no deep
+  links, no WebView, no exported components other than the launcher activity,
+  and no analytics or query logging. History is app-private SharedPreferences
+  and is not encrypted at rest; it relies on the Android app sandbox and
+  disabled backups.
 
 ## Layout
 
@@ -202,7 +267,9 @@ signing secrets, the release is labeled as a debug-signed test build.
 | `app/src/main/java/site/recallradar/app/MainActivity.kt` | Entry activity, edge-to-edge Compose host |
 | `.../RecallRadarApp.kt` | Web-style header (logo, freshness, actions), Scan / Sources / Profile bottom nav, assistant sheet overlay |
 | `.../data/ApiModels.kt` | `@Serializable` API contracts mirroring `src/models.rs` |
-| `.../data/RecallRadarApi.kt` | OkHttp client for `/api/match`, `/api/label-fields`, `/api/assistant`, `/api/meta` |
+| `.../data/RecallRadarApi.kt` | OkHttp client for `/api/match`, `/api/label-fields`, `/api/assistant`, `/api/meta`, `/api/community/*`, `/api/android/update` |
+| `.../data/UpdateRules.kt` | Pure update rules: version comparison, same-origin HTTPS URL resolution, SHA-256 helpers |
+| `.../data/AppUpdater.kt` | APK cache, SHA-256/signature/version verification, install-permission and system installer intents |
 | `.../data/HistoryStore.kt` | SharedPreferences history + pure `HistoryCodec` helpers |
 | `.../data/ImagePrep.kt` | Photo downscale (≤1600 px, JPEG q82, ≤1.5 MB), EXIF-stripping re-encode, base64 |
 | `.../data/PhotoReader.kt` | Bounded photo read (20 MB cap) from the photo picker URI |
@@ -212,6 +279,7 @@ signing secrets, the release is labeled as a debug-signed test build.
 | `.../ui/AssistantScreen.kt` | Assistant bottom sheet: prompts, context switch, chat bubbles, input |
 | `.../ui/SourcesScreen.kt` | Registry snapshot and per-source coverage |
 | `.../ui/SavedScreen.kt` | Profile screen: saved checks, About/privacy link, Source health link |
+| `.../ui/UpdateSheet.kt` | In-app update dialog and update UI states |
 | `res/drawable-nodpi/web_*.png`, `res/mipmap-xxxhdpi/ic_launcher_foreground.png` | Logo, launcher icon, icons, sketches, hero and category art derived from the project's original web assets |
 | `.../ui/theme/Theme.kt` | Material 3 theme using the web design tokens + dark mode |
 | `app/src/test/...` | JUnit tests for models, serialization, codec, and helpers |

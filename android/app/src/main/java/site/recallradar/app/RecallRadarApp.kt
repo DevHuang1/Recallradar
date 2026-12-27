@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import site.recallradar.app.data.MetaResponse
@@ -62,6 +63,8 @@ import site.recallradar.app.ui.PrivacyChoicesSheet
 import site.recallradar.app.ui.ProfileScreen
 import site.recallradar.app.ui.SearchSheet
 import site.recallradar.app.ui.SettingsSheet
+import site.recallradar.app.ui.UpdateSheet
+import site.recallradar.app.ui.UpdateUiState
 import site.recallradar.app.ui.SourcesScreen
 import site.recallradar.app.ui.TourOverlay
 import site.recallradar.app.ui.WarningSheet
@@ -139,11 +142,17 @@ fun RecallRadarApp() {
 
     LaunchedEffect(Unit) {
         vm.loadMeta()
+        vm.checkForUpdate()
         delay(650)
         if (!vm.privacyDecided) {
             privacyEditing = false
             showPrivacy = true
         }
+    }
+
+    LifecycleResumeEffect(Unit) {
+        vm.onAppResumed()
+        onPauseOrDispose { }
     }
 
     LaunchedEffect(selectedTab) {
@@ -581,6 +590,10 @@ fun RecallRadarApp() {
             ) {
                 AboutScreen(onBack = { showAbout = false })
             }
+        }
+
+        if (vm.updateState !is UpdateUiState.Idle && !showPrivacy && !showAbout && tourArea == null) {
+            UpdateSheet(vm = vm)
         }
 
         tourArea?.let { area ->

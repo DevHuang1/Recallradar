@@ -78,7 +78,9 @@ const ANDROID_APK_LATEST_URL: &str =
 const ANDROID_APK_LOCAL_PATH: &str = "frontend/downloads/recallradar-latest.apk";
 const ANDROID_PAGE: &str = "frontend/android.html";
 const ANDROID_STATS_FILE: &str = "data/android_downloads.json";
-const ANDROID_APP_VERSION: &str = "0.3.3";
+const ANDROID_APP_VERSION: &str = "0.4.0";
+const ANDROID_APP_VERSION_CODE: u64 = 9;
+const ANDROID_UPDATE_APK_PATH: &str = "/downloads/recallradar-latest.apk";
 const ANDROID_APK_FALLBACK_BYTES: u64 = 12_669_719;
 const REPORTS_FILE: &str = "data/record_reports.json";
 const OUTCOME_REPORTS_FILE: &str = "data/outcome_reports.json";
@@ -1631,16 +1633,36 @@ fn apk_redirect_response(url: &str) -> Response {
 struct AndroidDownloadStats {
     downloads: u64,
     size_bytes: u64,
+    apk_sha256: Option<String>,
+    sha256_version_code: u64,
     loaded: bool,
+}
+
+struct AndroidApkRecord {
+    size_bytes: u64,
+    sha256: String,
 }
 
 static ANDROID_DOWNLOAD_STATS: OnceLock<tokio::sync::Mutex<AndroidDownloadStats>> = OnceLock::new();
 
-async fn android_download_stats(record_size: Option<u64>, increment: bool) -> (u64, u64) {
+fn sha256_hex_bytes(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{:02x}", byte))
+        .collect()
+}
+
+async fn android_download_stats(
+    record: Option<AndroidApkRecord>,
+    increment: bool,
+) -> (u64, u64, Option<String>) {
     let cell = ANDROID_DOWNLOAD_STATS.get_or_init(|| {
         tokio::sync::Mutex::new(AndroidDownloadStats {
             downloads: 0,
             size_bytes: ANDROID_APK_FALLBACK_BYTES,
+            apk_sha256: None,
+            sha256_version_code: 0,
             loaded: false,
         })
     });
@@ -1656,32 +1678,53 @@ async fn android_download_stats(record_size: Option<u64>, increment: bool) -> (u
                         stats.size_bytes = size;
                     }
                 }
+                if let Some(sha) = value.get("apk_sha256").and_then(|v| v.as_str()) {
+                    if !sha.is_empty() {
+                        stats.apk_sha256 = Some(sha.to_string());
+                    }
+                }
+                if let Some(code) = value.get("apk_sha256_version_code").and_then(|v| v.as_u64())
+                {
+                    stats.sha256_version_code = code;
+                }
             }
         }
         stats.loaded = true;
     }
-    if let Some(size) = record_size {
-        if size > 0 {
-            stats.size_bytes = size;
+    let recorded = record.is_some();
+    if let Some(record) = record {
+        if record.size_bytes > 0 {
+            stats.size_bytes = record.size_bytes;
+        }
+        if !record.sha256.is_empty() {
+            stats.apk_sha256 = Some(record.sha256);
+            stats.sha256_version_code = ANDROID_APP_VERSION_CODE;
         }
     }
     if increment {
         stats.downloads = stats.downloads.saturating_add(1);
     }
-    if increment || record_size.is_some() {
+    if increment || recorded {
         if let Some(parent) = Path::new(ANDROID_STATS_FILE).parent() {
             let _ = tokio::fs::create_dir_all(parent).await;
         }
         let body = json!({
             "downloads": stats.downloads,
             "size_bytes": stats.size_bytes,
+            "apk_sha256": stats.apk_sha256,
+            "apk_sha256_version_code": stats.sha256_version_code,
         })
         .to_string();
         if let Err(error) = tokio::fs::write(ANDROID_STATS_FILE, body).await {
             warn!("Could not persist Android download stats: {}", error);
         }
     }
-    (stats.downloads, stats.size_bytes)
+    let sha256 = if stats.sha256_version_code == ANDROID_APP_VERSION_CODE {
+        stats.apk_sha256.clone()
+    } else {
+        None
+    };
+    (stats.downloads, stats.size_bytes, sha256)
 }
 
 async fn android_page() -> Result<Html<String>, (StatusCode, Json<Value>)> {
@@ -1697,13 +1740,31 @@ async fn android_page() -> Result<Html<String>, (StatusCode, Json<Value>)> {
 }
 
 async fn android_stats() -> Json<Value> {
-    let (downloads, size_bytes) = android_download_stats(None, false).await;
+    let (downloads, size_bytes, _) = android_download_stats(None, false).await;
     Json(json!({
         "status": "ok",
         "downloads": downloads,
         "size_bytes": size_bytes,
         "version": ANDROID_APP_VERSION,
+        "version_code": ANDROID_APP_VERSION_CODE,
         "min_android": "8.0 (API 26)",
+    }))
+}
+
+/// Latest Android build metadata that the installed app polls to offer in-app updates.
+/// `apk_sha256` is only present after this server has served the current version's
+/// APK at least once; the app still verifies the APK's signing certificate and
+/// versionCode before handing it to the system installer.
+async fn android_update() -> Json<Value> {
+    let (_, size_bytes, apk_sha256) = android_download_stats(None, false).await;
+    Json(json!({
+        "status": "ok",
+        "version": ANDROID_APP_VERSION,
+        "version_code": ANDROID_APP_VERSION_CODE,
+        "apk_url": ANDROID_UPDATE_APK_PATH,
+        "min_android": "8.0 (API 26)",
+        "size_bytes": size_bytes,
+        "apk_sha256": apk_sha256,
     }))
 }
 
@@ -1716,7 +1777,11 @@ async fn android_stats() -> Json<Value> {
 async fn download_android_apk() -> Response {
     if let Ok(bytes) = tokio::fs::read(ANDROID_APK_LOCAL_PATH).await {
         if !bytes.is_empty() {
-            android_download_stats(Some(bytes.len() as u64), true).await;
+            let record = AndroidApkRecord {
+                size_bytes: bytes.len() as u64,
+                sha256: sha256_hex_bytes(&bytes),
+            };
+            android_download_stats(Some(record), true).await;
             return apk_attachment_response(bytes);
         }
     }
@@ -1729,7 +1794,11 @@ async fn download_android_apk() -> Response {
             if resp.status().is_success() {
                 if let Ok(bytes) = resp.bytes().await {
                     if !bytes.is_empty() {
-                        android_download_stats(Some(bytes.len() as u64), true).await;
+                        let record = AndroidApkRecord {
+                            size_bytes: bytes.len() as u64,
+                            sha256: sha256_hex_bytes(&bytes),
+                        };
+                        android_download_stats(Some(record), true).await;
                         return apk_attachment_response(bytes.to_vec());
                     }
                 }
@@ -3866,6 +3935,7 @@ async fn main() {
         .route("/downloads/recallradar-latest.apk", get(download_android_apk))
         .route("/android", get(android_page))
         .route("/api/android/stats", get(android_stats))
+        .route("/api/android/update", get(android_update))
         .nest("/api/admin", admin_routes)
         .route("/api/bots/health", get(bots_health))
         .route(
@@ -3925,6 +3995,40 @@ mod tests {
         RecallRegistry::load_filtered("data/asean_recalls.json", &[])
             .expect("seed registry should load")
             .all()
+    }
+
+    #[test]
+    fn android_update_metadata_matches_gradle_build() {
+        let gradle = std::fs::read_to_string("android/app/build.gradle.kts")
+            .expect("android build file should load");
+        let version_name = gradle
+            .lines()
+            .find_map(|line| line.trim().strip_prefix("versionName = "))
+            .map(|value| value.trim().trim_matches('"'))
+            .expect("versionName in build.gradle.kts");
+        let version_code = gradle
+            .lines()
+            .find_map(|line| line.trim().strip_prefix("versionCode = "))
+            .and_then(|value| value.trim().parse::<u64>().ok())
+            .expect("versionCode in build.gradle.kts");
+        assert_eq!(ANDROID_APP_VERSION, version_name);
+        assert_eq!(ANDROID_APP_VERSION_CODE, version_code);
+    }
+
+    #[test]
+    fn sha256_hex_matches_known_vector() {
+        assert_eq!(
+            sha256_hex_bytes(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
+
+    #[tokio::test]
+    async fn android_update_advertises_self_hosted_apk() {
+        let Json(body) = android_update().await;
+        assert_eq!(body["version"], ANDROID_APP_VERSION);
+        assert_eq!(body["version_code"], ANDROID_APP_VERSION_CODE);
+        assert_eq!(body["apk_url"], ANDROID_UPDATE_APK_PATH);
     }
 
     #[test]

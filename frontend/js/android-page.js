@@ -4,7 +4,7 @@
   const RATING_KEY = "rr-android-rating";
 
   const state = {
-    version: "0.3.3",
+    version: "0.4.0",
     sizeBytes: 12669719,
     downloads: null,
   };

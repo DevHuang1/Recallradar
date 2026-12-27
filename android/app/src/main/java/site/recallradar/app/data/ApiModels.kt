@@ -303,6 +303,17 @@ data class CommunityEventResponse(
 )
 
 @Serializable
+data class UpdateInfo(
+    val status: String = "",
+    val version: String = "",
+    @SerialName("version_code") val versionCode: Int = 0,
+    @SerialName("apk_url") val apkUrl: String = "",
+    @SerialName("min_android") val minAndroid: String = "",
+    @SerialName("size_bytes") val sizeBytes: Long = 0,
+    @SerialName("apk_sha256") val apkSha256: String? = null,
+)
+
+@Serializable
 data class SavedCheck(
     val id: String,
     val timestampMs: Long,

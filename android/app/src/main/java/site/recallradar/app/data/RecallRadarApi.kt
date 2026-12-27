@@ -1,5 +1,6 @@
 package site.recallradar.app.data
 
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -133,6 +134,100 @@ class RecallRadarApi(
         }
     }
 
+    suspend fun updateInfo(): UpdateInfo = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url("$base/api/android/update")
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        try {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    throw ApiException(errorMessage(body, response.code), response.code)
+                }
+                parse { RecallRadarJson.decodeFromString(UpdateInfo.serializer(), body) }
+            }
+        } catch (e: IOException) {
+            throw ApiException("Could not check for updates.")
+        }
+    }
+
+    fun resolveUpdateUrl(apkUrl: String): String? = resolveSameOriginUrl(base, apkUrl)
+
+    suspend fun downloadApk(
+        url: String,
+        destination: File,
+        onProgress: (Int) -> Unit,
+    ): Long = withContext(Dispatchers.IO) {
+        if (url != resolveSameOriginUrl(base, url)) {
+            throw ApiException("Update link is not allowed.")
+        }
+        val request = Request.Builder()
+            .url(url)
+            .header("Accept", "application/vnd.android.package-archive")
+            .get()
+            .build()
+        try {
+            client.newCall(request).execute().use { response ->
+                if (url != resolveSameOriginUrl(base, response.request.url.toString())) {
+                    throw ApiException("Update download was redirected off-site.")
+                }
+                if (!response.isSuccessful) {
+                    throw ApiException("Download failed (HTTP ${response.code}).", response.code)
+                }
+                val body = response.body ?: throw ApiException("Download failed.")
+                val total = body.contentLength()
+                if (total > MAX_UPDATE_APK_BYTES) {
+                    throw ApiException("Update file is larger than expected.")
+                }
+                destination.parentFile?.mkdirs()
+                val partial = File(destination.parentFile, "${destination.name}.part")
+                var bytes = 0L
+                var lastPercent = -1
+                body.byteStream().use { input ->
+                    partial.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            output.write(buffer, 0, read)
+                            bytes += read
+                            if (bytes > MAX_UPDATE_APK_BYTES) {
+                                partial.delete()
+                                throw ApiException("Update file is larger than expected.")
+                            }
+                            if (total > 0) {
+                                val percent = ((bytes * 100) / total).toInt().coerceIn(0, 100)
+                                if (percent != lastPercent) {
+                                    lastPercent = percent
+                                    withContext(Dispatchers.Main.immediate) { onProgress(percent) }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (bytes <= 0L) {
+                    partial.delete()
+                    throw ApiException("Download failed.")
+                }
+                if (destination.exists()) destination.delete()
+                if (!partial.renameTo(destination)) {
+                    partial.delete()
+                    throw ApiException("Could not save the update.")
+                }
+                if (total <= 0L) {
+                    withContext(Dispatchers.Main.immediate) { onProgress(100) }
+                }
+                bytes
+            }
+        } catch (e: ApiException) {
+            throw e
+        } catch (e: IOException) {
+            throw ApiException("Could not download the update. Check your connection and try again.")
+        }
+    }
+
     private suspend fun <T> post(
         path: String,
         json: String,
@@ -184,6 +279,7 @@ class RecallRadarApi(
     }
 
     companion object {
+        private const val MAX_UPDATE_APK_BYTES = 150L * 1024 * 1024
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()

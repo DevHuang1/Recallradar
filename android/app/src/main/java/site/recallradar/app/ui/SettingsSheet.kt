@@ -214,6 +214,14 @@ fun SettingsSheet(
                 )
                 WebDivider()
                 SettingsLinkRow(
+                    label = "Check for updates",
+                    onClick = {
+                        onClose()
+                        vm.checkForUpdate(force = true, notifyIfCurrent = true)
+                    },
+                )
+                WebDivider()
+                SettingsLinkRow(
                     label = "About, privacy & terms",
                     onClick = {
                         onClose()

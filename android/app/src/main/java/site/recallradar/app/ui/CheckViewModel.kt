@@ -8,12 +8,15 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import site.recallradar.app.BuildConfig
 import site.recallradar.app.data.ApiException
+import site.recallradar.app.data.AppUpdater
 import site.recallradar.app.data.AssistantBlock
 import site.recallradar.app.data.AssistantContext
 import site.recallradar.app.data.AssistantRequest
@@ -34,7 +37,9 @@ import site.recallradar.app.data.PassportRequest
 import site.recallradar.app.data.RecallRadarApi
 import site.recallradar.app.data.RecallRecord
 import site.recallradar.app.data.SavedCheck
+import site.recallradar.app.data.UpdateInfo
 import site.recallradar.app.data.VerifyClaimRequest
+import site.recallradar.app.data.isUpdateAvailable
 
 data class AssistantMessage(
     val id: String,
@@ -69,7 +74,14 @@ data class CheckUiState(
 class CheckViewModel(application: Application) : AndroidViewModel(application) {
     private val api = RecallRadarApi()
     private val historyStore = HistoryStore(application)
+    private val appUpdater = AppUpdater(application)
     private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    var updateState by mutableStateOf<UpdateUiState>(UpdateUiState.Idle)
+        private set
+
+    private var updateChecked = false
+    private var updateJob: Job? = null
 
     var ui by mutableStateOf(
         CheckUiState(lang = prefs.getString(KEY_LANG, "en") ?: "en"),
@@ -807,6 +819,179 @@ class CheckViewModel(application: Application) : AndroidViewModel(application) {
                 ui = ui.copy(isExtracting = false, error = e.message ?: "Could not read that image.")
             } catch (e: Exception) {
                 ui = ui.copy(isExtracting = false, error = "Could not read that photo. Try again or enter details manually.")
+            }
+        }
+    }
+
+    fun checkForUpdate(force: Boolean = false, notifyIfCurrent: Boolean = false) {
+        if (updateChecked && !force) return
+        if (updateJob?.isActive == true) return
+        updateChecked = true
+        viewModelScope.launch {
+            try {
+                val info = api.updateInfo()
+                val state = updateState
+                val busy = state is UpdateUiState.Downloading ||
+                    state is UpdateUiState.NeedsPermission ||
+                    state is UpdateUiState.ReadyToInstall
+                if (busy) return@launch
+                if (isUpdateAvailable(info.versionCode, BuildConfig.VERSION_CODE)) {
+                    if (api.resolveUpdateUrl(info.apkUrl) != null) {
+                        updateState = UpdateUiState.Available(info)
+                    } else if (notifyIfCurrent) {
+                        updateState = UpdateUiState.CheckFailed(
+                            "The update link is not valid. Try again later.",
+                        )
+                    }
+                } else if (notifyIfCurrent) {
+                    updateState = UpdateUiState.UpToDate(BuildConfig.VERSION_NAME)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (notifyIfCurrent) {
+                    updateState = UpdateUiState.CheckFailed(
+                        "Could not check for updates. Check your connection and try again.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun startUpdate() {
+        val info = when (val state = updateState) {
+            is UpdateUiState.Available -> state.info
+            is UpdateUiState.Error -> state.info
+            is UpdateUiState.ReadyToInstall -> {
+                installDownloadedUpdate()
+                return
+            }
+            else -> return
+        }
+        if (!appUpdater.canRequestPackageInstalls()) {
+            updateState = UpdateUiState.NeedsPermission(info, downloaded = false)
+            if (!appUpdater.openInstallPermissionSettings()) {
+                updateState = UpdateUiState.Error(
+                    info,
+                    "Open Android settings and allow installs from RecallRadar, then try again.",
+                )
+            }
+            return
+        }
+        downloadUpdate(info)
+    }
+
+    fun openUpdatePermissionSettings() {
+        val state = updateState as? UpdateUiState.NeedsPermission ?: return
+        if (!appUpdater.openInstallPermissionSettings()) {
+            updateState = UpdateUiState.Error(
+                state.info,
+                "Open Android settings and allow installs from RecallRadar, then try again.",
+            )
+        }
+    }
+
+    fun installDownloadedUpdate() {
+        val state = updateState
+        val info = when (state) {
+            is UpdateUiState.ReadyToInstall -> state.info
+            is UpdateUiState.NeedsPermission -> state.info
+            else -> return
+        }
+        if (!appUpdater.canRequestPackageInstalls()) {
+            updateState = UpdateUiState.NeedsPermission(info, downloaded = true)
+            if (!appUpdater.openInstallPermissionSettings()) {
+                updateState = UpdateUiState.Error(
+                    info,
+                    "Open Android settings and allow installs from RecallRadar, then try again.",
+                )
+            }
+            return
+        }
+        val file = appUpdater.updateFile()
+        if (!file.isFile) {
+            updateState = UpdateUiState.Available(info)
+            return
+        }
+        updateState = if (appUpdater.launchInstaller(file)) {
+            UpdateUiState.ReadyToInstall(info)
+        } else {
+            UpdateUiState.Error(
+                info,
+                "Could not open the Android installer. Try again later.",
+            )
+        }
+    }
+
+    fun onAppResumed() {
+        val state = updateState
+        if (state !is UpdateUiState.NeedsPermission) return
+        if (!appUpdater.canRequestPackageInstalls()) return
+        if (state.downloaded && appUpdater.updateFile().isFile) {
+            installDownloadedUpdate()
+            return
+        }
+        downloadUpdate(state.info)
+    }
+
+    fun dismissUpdate() {
+        if (updateState is UpdateUiState.Downloading) {
+            updateJob?.cancel()
+            updateJob = null
+        }
+        updateState = UpdateUiState.Idle
+        viewModelScope.launch(Dispatchers.IO) { appUpdater.clearDownload() }
+    }
+
+    private fun downloadUpdate(info: UpdateInfo) {
+        val url = api.resolveUpdateUrl(info.apkUrl)
+        if (url == null) {
+            updateState = UpdateUiState.Error(info, "The update link is not valid. Try again later.")
+            return
+        }
+        updateJob?.cancel()
+        updateJob = viewModelScope.launch {
+            updateState = UpdateUiState.Downloading(info, 0)
+            val file = withContext(Dispatchers.IO) {
+                appUpdater.clearDownload()
+                appUpdater.updateFile()
+            }
+            try {
+                api.downloadApk(url, file) { percent ->
+                    val state = updateState
+                    if (state is UpdateUiState.Downloading &&
+                        state.info.versionCode == info.versionCode
+                    ) {
+                        updateState = state.copy(percent = percent)
+                    }
+                }
+                val verified = withContext(Dispatchers.IO) {
+                    appUpdater.verifyDownloadedApk(file, info.versionCode, info.apkSha256)
+                }
+                if (!verified) {
+                    withContext(Dispatchers.IO) { appUpdater.clearDownload() }
+                    updateState = UpdateUiState.Error(
+                        info,
+                        "The downloaded update failed security verification. Try again later.",
+                    )
+                    return@launch
+                }
+                updateState = UpdateUiState.ReadyToInstall(info)
+                installDownloadedUpdate()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiException) {
+                withContext(Dispatchers.IO) { appUpdater.clearDownload() }
+                updateState = UpdateUiState.Error(
+                    info,
+                    e.message ?: "Could not download the update.",
+                )
+            } catch (e: Exception) {
+                withContext(Dispatchers.IO) { appUpdater.clearDownload() }
+                updateState = UpdateUiState.Error(
+                    info,
+                    "Could not download the update. Check your connection and try again.",
+                )
             }
         }
     }
