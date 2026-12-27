@@ -51,7 +51,6 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
             Download APK
           </button>
-          <a class="btn btn--quiet" href="#screenshots">See screenshots</a>
         </div>
         <p class="store-note" id="apk-meta">Version 0.3.3 · 12.1 MB · Android 8.0+ · Direct from recallradar.site</p>
       </div>
@@ -72,7 +71,7 @@
       </div>
       <div class="store-stat">
         <div class="store-stat__value" id="stat-rating">—</div>
-        <div class="store-stat__label">Your rating</div>
+        <div class="store-stat__label" id="stat-rating-label">Average rating</div>
       </div>
     </section>
 
@@ -131,7 +130,7 @@
       <div class="rate-card">
         <div>
           <h2>Rate this app</h2>
-          <p>Your rating is saved on this device only — no account, nothing sent to us.</p>
+          <p>Tap a star to send an anonymous rating — only the 1–5 star value is sent and stored as aggregate counts. No account, device ID, or review text. Your choice is also kept on this device.</p>
         </div>
         <div>
           <div class="stars" id="stars" role="radiogroup" aria-label="Rate RecallRadar for Android">
@@ -141,7 +140,7 @@
             <button class="star" type="button" role="radio" aria-checked="false" aria-label="4 stars">☆</button>
             <button class="star" type="button" role="radio" aria-checked="false" aria-label="5 stars">☆</button>
           </div>
-          <div class="rate-status" id="rate-status" aria-live="polite">No rating yet. Tap a star — saved on this device only.</div>
+          <div class="rate-status" id="rate-status" aria-live="polite">No rating yet. Tap a star to rate.</div>
         </div>
       </div>
     </section>

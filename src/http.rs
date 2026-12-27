@@ -330,6 +330,8 @@ pub(crate) fn rate_tier(path: &str) -> (&'static str, f64, f64) {
         || path.starts_with("/api/bots/")
     {
         ("expensive", 10.0, 0.5)
+    } else if path == "/api/android/rating" {
+        ("rating", 6.0, 0.1)
     } else if path.starts_with("/api/record-reports")
         || path.starts_with("/api/outcome-reports")
         || path.starts_with("/api/community-flags")

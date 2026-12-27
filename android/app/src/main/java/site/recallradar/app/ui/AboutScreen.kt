@@ -41,7 +41,7 @@ private val PrivacyBullets = listOf(
     "Scans, alerts, preferences, share history, assistant memory and privacy choices stay on this device. Clear all my data removes them.",
     "In the Android app, saved checks and app preferences stay in app storage on your device and are removed when you clear history or uninstall the app.",
     "Label photos and message text you submit are processed on this server. When an external AI provider is configured, the photo or text is sent to that provider for that request only. Do not submit identity documents or sensitive personal information.",
-    "Server storage: anonymous counts, community flags, reports, hash-backed evidence passports and audit events are stored on the server. Server logs keep request paths and timing. Raw audio is not stored.",
+    "Server storage: anonymous counts, anonymous app-page rating totals, community flags, reports, hash-backed evidence passports and audit events are stored on the server. Server logs keep request paths and timing. Raw audio is not stored.",
     "In the Android app, an assistant question includes the selected language. Recent saved checks are sent only when you turn on the context switch, which is off by default; chat stays in memory only.",
     "Anonymous counts are optional. If you allow them, only the product, category, country and action are counted. Change this anytime in Settings.",
     "Community totals are anonymous counts only — never your chat or personal data.",

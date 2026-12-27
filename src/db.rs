@@ -148,6 +148,37 @@ impl ReportRepository {
             .map_err(|error| protocol_error(error))
     }
 
+    pub async fn add_android_rating(
+        &self,
+        stars: i64,
+        updated_at_unix: i64,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query(
+            "INSERT INTO android_ratings (stars, rating_count, updated_at_unix) VALUES ($1, 1, $2) \
+             ON CONFLICT (stars) DO UPDATE SET rating_count = android_ratings.rating_count + 1, \
+             updated_at_unix = EXCLUDED.updated_at_unix",
+        )
+        .bind(stars)
+        .bind(updated_at_unix)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// Returns `(rating_count, total_score)` across all star buckets.
+    pub async fn android_ratings_summary(&self) -> Result<(u64, u64), sqlx::Error> {
+        let row = sqlx::query_as::<_, (i64, i64)>(
+            "SELECT COALESCE(SUM(rating_count), 0)::BIGINT, \
+             COALESCE(SUM(stars::BIGINT * rating_count), 0)::BIGINT FROM android_ratings",
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        Ok((
+            u64::try_from(row.0).unwrap_or(0),
+            u64::try_from(row.1).unwrap_or(0),
+        ))
+    }
+
     pub async fn all_records(&self) -> Result<Vec<RecordReport>, sqlx::Error> {
         let rows = sqlx::query_as::<_, RecordRow>("SELECT id, record_id, category, message, created_at_unix, status, reviewed_at_unix FROM record_reports ORDER BY created_at_unix DESC").fetch_all(&self.pool).await?;
         rows.into_iter()
