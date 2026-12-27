@@ -23,9 +23,10 @@ Scope: native RecallRadar Android app (`android/`, package
 
 ## Verification evidence
 
-- `./gradlew :app:testDebugUnitTest` — 50 JVM tests passing (parsing, request
+- `./gradlew :app:testDebugUnitTest` — 53 JVM tests passing (parsing, request
   serialization, URL validation, input clamping, history codec, verdict mapping,
-  freshness, community ranking, share text, update version/URL/SHA-256 rules).
+  freshness, community ranking, share text, update version/URL/SHA-256 rules,
+  interface translation lookup and dynamic patterns).
 - `./gradlew :app:assembleRelease` — succeeds; unsigned release manifest:
   - permissions: `INTERNET`, `REQUEST_INSTALL_PACKAGES` (+ internal AndroidX
     permission);

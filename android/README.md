@@ -45,6 +45,10 @@ screen and assistant bottom sheet.
   notifications sheet via bell (with alert dot), Settings sheet via gear
   (country, language, easy read, text size, assistant context, anonymous
   community counts, Check for updates, My scans, About).
+- **Languages** — selecting English, Bahasa Melayu, 中文 or Filipino in Settings
+  switches the Compose interface text (via the localized `Text` wrapper and
+  bundled `assets/app_i18n.json`; English fallback) as well as the server
+  response language for check results and assistant answers.
 - **In-app updates** — checks `GET /api/android/update` on launch (and from
   Settings → Check for updates), downloads a newer APK from the same API
   origin and opens Android's system installer after verification (see
@@ -107,8 +111,8 @@ The app polls `GET /api/android/update` for:
 
 ```json
 {
-  "version": "0.4.0",
-  "version_code": 9,
+  "version": "0.4.1",
+  "version_code": 10,
   "apk_url": "/downloads/recallradar-latest.apk",
   "size_bytes": 12669719,
   "apk_sha256": "…optional, present after the server served this version…"
@@ -280,6 +284,8 @@ signing secrets, the release is labeled as a debug-signed test build.
 | `.../ui/SourcesScreen.kt` | Registry snapshot and per-source coverage |
 | `.../ui/SavedScreen.kt` | Profile screen: saved checks, About/privacy link, Source health link |
 | `.../ui/UpdateSheet.kt` | In-app update dialog and update UI states |
+| `.../ui/AppStrings.kt`, `.../ui/LocalizedText.kt` | Interface translation lookup, dynamic patterns, and localized `Text` wrapper |
+| `assets/app_i18n.json` | Bundled ms/zh/fil interface translations (English source fallback) |
 | `res/drawable-nodpi/web_*.png`, `res/mipmap-xxxhdpi/ic_launcher_foreground.png` | Logo, launcher icon, icons, sketches, hero and category art derived from the project's original web assets |
 | `.../ui/theme/Theme.kt` | Material 3 theme using the web design tokens + dark mode |
 | `app/src/test/...` | JUnit tests for models, serialization, codec, and helpers |
