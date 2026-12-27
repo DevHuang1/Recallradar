@@ -73,6 +73,9 @@ const DATA_FILE: &str = "data/asean_recalls.json";
 const LIVE_DATA_FILE: &str = "data/live_recalls.json";
 const ADMIN_STATE_FILE: &str = "data/admin_state.json";
 const SYNC_STATUS_FILE: &str = "data/sync_status.json";
+const ANDROID_APK_LATEST_URL: &str =
+    "https://github.com/DevHuang1/Recallradar/releases/latest/download/recallradar-latest.apk";
+const ANDROID_APK_LOCAL_PATH: &str = "frontend/downloads/recallradar-latest.apk";
 const REPORTS_FILE: &str = "data/record_reports.json";
 const OUTCOME_REPORTS_FILE: &str = "data/outcome_reports.json";
 const SIGNOFFS_FILE: &str = "data/regulator_signoffs.json";
@@ -1576,6 +1579,79 @@ async fn source_health(
         "mode": if demo { "demo" } else { "manifest_or_live" },
         "sources": health,
     })))
+}
+
+fn apk_attachment_response(bytes: Vec<u8>) -> Response {
+    (
+        StatusCode::OK,
+        [
+            (
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("application/vnd.android.package-archive"),
+            ),
+            (
+                header::CONTENT_DISPOSITION,
+                HeaderValue::from_static("attachment; filename=\"recallradar-latest.apk\""),
+            ),
+            (
+                header::CACHE_CONTROL,
+                HeaderValue::from_static("public, max-age=300"),
+            ),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+
+fn apk_redirect_response(url: &str) -> Response {
+    match HeaderValue::from_str(url) {
+        Ok(location) => (
+            StatusCode::FOUND,
+            [
+                (header::LOCATION, location),
+                (
+                    header::CACHE_CONTROL,
+                    HeaderValue::from_static("no-store"),
+                ),
+            ],
+        )
+            .into_response(),
+        Err(_) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "The Android download is unavailable right now.",
+        )
+            .into_response(),
+    }
+}
+
+/// Stable Android APK download URL hosted under recallradar.site.
+///
+/// Serves a self-hosted file when `frontend/downloads/recallradar-latest.apk`
+/// exists; otherwise proxies the latest signed GitHub release asset so the
+/// download stays on our domain, falling back to a redirect if GitHub is
+/// unreachable.
+async fn download_android_apk() -> Response {
+    if let Ok(bytes) = tokio::fs::read(ANDROID_APK_LOCAL_PATH).await {
+        if !bytes.is_empty() {
+            return apk_attachment_response(bytes);
+        }
+    }
+    let upstream = env_or("ANDROID_APK_URL", ANDROID_APK_LATEST_URL);
+    if let Ok(client) = reqwest::Client::builder()
+        .timeout(Duration::from_secs(45))
+        .build()
+    {
+        if let Ok(resp) = client.get(&upstream).send().await {
+            if resp.status().is_success() {
+                if let Ok(bytes) = resp.bytes().await {
+                    if !bytes.is_empty() {
+                        return apk_attachment_response(bytes.to_vec());
+                    }
+                }
+            }
+        }
+    }
+    apk_redirect_response(&upstream)
 }
 
 async fn source_health_page() -> Result<Html<String>, (StatusCode, Json<Value>)> {
@@ -3702,6 +3778,7 @@ async fn main() {
         .route("/api/sources", get(source_health))
         .route("/sources", get(source_health_page))
         .route("/sources/", get(source_health_page))
+        .route("/downloads/recallradar-latest.apk", get(download_android_apk))
         .nest("/api/admin", admin_routes)
         .route("/api/bots/health", get(bots_health))
         .route(
@@ -3761,6 +3838,20 @@ mod tests {
         RecallRegistry::load_filtered("data/asean_recalls.json", &[])
             .expect("seed registry should load")
             .all()
+    }
+
+    #[test]
+    fn apk_redirect_points_to_latest_release() {
+        let resp = apk_redirect_response(ANDROID_APK_LATEST_URL);
+        assert_eq!(resp.status(), StatusCode::FOUND);
+        assert_eq!(
+            resp.headers().get(header::LOCATION).and_then(|v| v.to_str().ok()),
+            Some(ANDROID_APK_LATEST_URL)
+        );
+        assert_eq!(
+            resp.headers().get(header::CACHE_CONTROL).and_then(|v| v.to_str().ok()),
+            Some("no-store")
+        );
     }
 
     #[test]

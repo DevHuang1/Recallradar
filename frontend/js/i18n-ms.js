@@ -64,6 +64,8 @@
     "Send the product name and the official link.": "Hantar nama produk dan pautan rasmi.",
     "No account. Scans, alerts and preferences stay on this device.": "Tiada akaun. Imbasan, makluman dan pilihan kekal pada peranti ini.",
     "About RecallRadar": "Perihal RecallRadar",
+    "Download Android app (APK)": "Muat turun apl Android (APK)",
+    "Get the Android app": "Dapatkan apl Android",
     "RecallRadar helps families check food, medicine and cosmetics against official recall lists from ASEAN regulators. Type the name on the package or scan the label. Every answer shows the agency, a link to the official notice, and the snapshot it came from.": "RecallRadar membantu keluarga menyemak makanan, ubat dan kosmetik dengan senarai tarik balik rasmi pengawal selia ASEAN. Taip nama pada bungkusan atau imbas label. Setiap jawapan menunjukkan agensi, pautan notis rasmi dan snapshot sumbernya.",
     "How it works": "Cara ia berfungsi",
     "Label photos are read into structured fields. A deterministic match compares those fields with snapshots of official notices. The model never decides whether a product is safe, and it cannot invent a recall.": "Foto label dibaca menjadi medan berstruktur. Padanan deterministik membandingkannya dengan snapshot notis rasmi. Model tidak menentukan keselamatan produk dan tidak boleh mencipta tarik balik.",

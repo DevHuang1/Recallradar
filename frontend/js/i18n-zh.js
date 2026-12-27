@@ -64,6 +64,8 @@
     "Send the product name and the official link.": "发送产品名称和官方链接。",
     "No account. Scans, alerts and preferences stay on this device.": "无需账号。扫描记录、提醒和偏好设置都保存在此设备上。",
     "About RecallRadar": "关于 RecallRadar",
+    "Download Android app (APK)": "下载 Android 应用 (APK)",
+    "Get the Android app": "获取 Android 应用",
     "RecallRadar helps families check food, medicine and cosmetics against official recall lists from ASEAN regulators. Type the name on the package or scan the label. Every answer shows the agency, a link to the official notice, and the snapshot it came from.": "RecallRadar 帮助家庭核对食品、药品和化妆品是否出现在东盟监管机构的官方召回名单中。输入包装上的名称或扫描标签；每个结果都会显示机构、官方公告链接及来源快照。",
     "How it works": "工作原理",
     "Label photos are read into structured fields. A deterministic match compares those fields with snapshots of official notices. The model never decides whether a product is safe, and it cannot invent a recall.": "标签照片会被读取为结构化字段，再与官方公告快照进行确定性比对。模型不会判断产品是否安全，也不会编造召回。",
