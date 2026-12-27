@@ -111,11 +111,10 @@ The app polls `GET /api/android/update` for:
 
 ```json
 {
-  "version": "0.4.1",
-  "version_code": 10,
+  "version": "0.4.2",
+  "version_code": 11,
   "apk_url": "/downloads/recallradar-latest.apk",
-  "size_bytes": 12669719,
-  "apk_sha256": "…optional, present after the server served this version…"
+  "size_bytes": 12761737
 }
 ```
 
@@ -132,8 +131,6 @@ the Update dialog offers **Update now**:
 3. **Verify** — before the installer is opened, `AppUpdater` checks:
    - `apk_url` resolves to the same scheme/host/port as the API base and is
      HTTPS outside local loopback;
-   - if the server advertised `apk_sha256`, it is a valid 64-hex SHA-256 and
-     matches the downloaded bytes;
    - archive package name equals `site.recallradar.app`;
    - archive `versionCode` equals the advertised value and is strictly greater
      than the installed build (no downgrade);
@@ -254,9 +251,9 @@ signing secrets, the release is labeled as a debug-signed test build.
 - **No backups.** `allowBackup="false"` plus backup/data-extraction exclusion
   rules for SharedPreferences, files, and databases.
 - **Signed, verified updates.** Updates are fetched only from the API origin,
-  optionally hash-checked, verified against the installed app's package name,
-  versionCode and signing certificate, never downgraded, and handed only to a
-  system package installer activity. `REQUEST_INSTALL_PACKAGES` is gated by
+  verified against the installed app's package name, versionCode and signing
+  certificate, never downgraded, and handed only to a system package installer
+  activity. `REQUEST_INSTALL_PACKAGES` is gated by
   Android's per-app "install unknown apps" setting.
 - **Minimal surface.** Only `INTERNET` and `REQUEST_INSTALL_PACKAGES`; no deep
   links, no WebView, no exported components other than the launcher activity,
@@ -273,7 +270,7 @@ signing secrets, the release is labeled as a debug-signed test build.
 | `.../data/ApiModels.kt` | `@Serializable` API contracts mirroring `src/models.rs` |
 | `.../data/RecallRadarApi.kt` | OkHttp client for `/api/match`, `/api/label-fields`, `/api/assistant`, `/api/meta`, `/api/community/*`, `/api/android/update` |
 | `.../data/UpdateRules.kt` | Pure update rules: version comparison, same-origin HTTPS URL resolution, SHA-256 helpers |
-| `.../data/AppUpdater.kt` | APK cache, SHA-256/signature/version verification, install-permission and system installer intents |
+| `.../data/AppUpdater.kt` | APK cache, signature/version verification, install-permission and system installer intents |
 | `.../data/HistoryStore.kt` | SharedPreferences history + pure `HistoryCodec` helpers |
 | `.../data/ImagePrep.kt` | Photo downscale (≤1600 px, JPEG q82, ≤1.5 MB), EXIF-stripping re-encode, base64 |
 | `.../data/PhotoReader.kt` | Bounded photo read (20 MB cap) from the photo picker URI |

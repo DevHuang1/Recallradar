@@ -12,7 +12,7 @@ Scope: native RecallRadar Android app (`android/`, package
 | Secrets | No API keys, tokens, or provider secrets in the app or repository. AI/OCR calls go through the RecallRadar server. Release keystore is optional and read only from env/Gradle properties, never committed. |
 | Permissions | Manifest requests `INTERNET` and `REQUEST_INSTALL_PACKAGES` (plus AndroidX's internal `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`). Install permission is used only when the user taps **Update now**, is gated by Android's per-app "Install unknown apps" setting, and opens settings scoped to this package. No `CAMERA`, `RECORD_AUDIO`, storage, contacts, or location. |
 | Components | Only `MainActivity` is exported (launcher). `FileProvider` is `exported="false"` with `grantUriPermissions="true"`; `file_paths.xml` exposes only `cache/captures/` (label photos) and `cache/updates/` (verified update APK). `androidx.startup` provider is not exported. Release APK has no `androidx.compose.ui.tooling.PreviewActivity` and is not debuggable. The AndroidX profile-installer receiver is exported but protected by the signature-level `android.permission.DUMP` permission. |
-| In-app updates | Update metadata comes from `GET /api/android/update`. `resolveSameOriginUrl()` requires the APK URL to keep the configured API scheme, host and port (HTTPS in release; HTTP only for local loopback), repeats that check before download and rejects cross-origin redirects. Downloads stream to app-private `cache/updates/` with a 150 MB cap and progress. Before the installer is opened, `AppUpdater.verifyDownloadedApk()` requires: valid matching SHA-256 when advertised (the server only emits it for the current `versionCode` after serving that APK), package name `site.recallradar.app`, archive `versionCode` equal to the advertised value and strictly greater than the installed build (no downgrade), non-debuggable archive when the installed app is non-debuggable, and an identical set of SHA-256 signer digests to the installed app. The URI is shared read-only via `FileProvider` with the resolved system package-installer activity only (explicit package, `FLAG_SYSTEM` check); the installer re-verifies signatures and shows its own confirmation. No update is installed silently. |
+| In-app updates | Update metadata comes from `GET /api/android/update`. `resolveSameOriginUrl()` requires the APK URL to keep the configured API scheme, host and port (HTTPS in release; HTTP only for local loopback), repeats that check before download and rejects cross-origin redirects. Downloads stream to app-private `cache/updates/` with a 150 MB cap and progress. The update endpoint deliberately does not publish a server-cached APK hash (it could lag behind a newly published release). Before the installer is opened, `AppUpdater.verifyDownloadedApk()` requires: package name `site.recallradar.app`, archive `versionCode` equal to the advertised value and strictly greater than the installed build (no downgrade), non-debuggable archive when the installed app is non-debuggable, and an identical set of SHA-256 signer digests to the installed app. The URI is shared read-only via `FileProvider` with the resolved system package-installer activity only (explicit package, `FLAG_SYSTEM` check); the installer re-verifies signatures and shows its own confirmation. No update is installed silently. |
 | Camera & photos | System camera intent (`ACTION_IMAGE_CAPTURE` via `FileProvider`); captures live in app-private `cache/captures/`, are deleted immediately after reading, and previous captures are cleared before each new shot. Picked photos are read with a 20 MB cap. Before upload, images are downscaled to ≤1600 px and re-encoded as a fresh JPEG (≤1.5 MB, quality fallback) which drops EXIF/GPS metadata. The app never auto-submits OCR fields. |
 | Voice input | Launches the system speech-recognition intent only on a mic tap; app does not request `RECORD_AUDIO` or store audio. The native About page discloses that the system speech service may process audio. |
 | External links | Every external URL goes through `isSafeHttpUrl()`: Java `URI` parse, `http`/`https` only, non-empty host, rejects userinfo/credentials, whitespace/control characters, invalid ports, and URLs longer than 2048 chars. Applied to official notices, source links, passport source URLs, and About/site links. |
@@ -51,10 +51,9 @@ Scope: native RecallRadar Android app (`android/`, package
    and the system installer enforces the same rule.
 2. **No certificate pinning.** Standard Android/OkHttp TLS validation is used;
    pinning would need an operational rotation plan. Update integrity does not
-   rest on TLS alone: the updater enforces same-origin URLs, optional SHA-256,
-   package name, monotonic versionCode, non-debug builds and signing-certificate
-   equality before invoking the system installer, which verifies signatures
-   again.
+   rest on TLS alone: the updater enforces same-origin URLs, package name,
+   monotonic versionCode, non-debug builds and signing-certificate equality
+   before invoking the system installer, which verifies signatures again.
 3. **Local data is not encrypted at rest** (SharedPreferences). It is
    app-private, backup-excluded, and contains only product check history and
    preferences. Add Keystore-backed encryption if device-at-rest threats enter
@@ -62,10 +61,10 @@ Scope: native RecallRadar Android app (`android/`, package
 4. **System speech recognizer / camera apps** are external Android components;
    their privacy handling is controlled by the user's chosen provider.
 5. **In-app updater requires the stable release keystore (item 1).** The
-   updater (added in v0.4.0) verifies SHA-256 when advertised, package name,
-   monotonic versionCode, non-debug build and signing-certificate equality, and
-   only targets the system package installer, but it cannot make a debug-signed
-   install update across CI runs. Existing v0.3.3 installs have no updater yet,
+   updater (added in v0.4.0) verifies package name, monotonic versionCode,
+   non-debug build and signing-certificate equality, and only targets the
+   system package installer, but it cannot make a debug-signed install update
+   across CI runs. Existing v0.3.3 installs have no updater yet,
    so v0.4.0 is a one-time manual install; later signed releases update in-app.
    Android still shows a system confirmation dialog; silent install would
    require Play Store or device-owner/MDM management.

@@ -5,7 +5,7 @@
   const RATING_SENT_KEY = "rr-android-rating-sent";
 
   const state = {
-    version: "0.4.1",
+    version: "0.4.2",
     sizeBytes: 12669719,
     downloads: null,
     ratingCount: 0,

@@ -310,7 +310,7 @@ answers to questions and the public app link.
 | `POST /api/community-flags/:id/votes` | Vote on a community flag |
 | `POST /api/passports`, `GET /api/passports/:code`, `GET /p/:code` | Evidence Passport create/read/page |
 | `GET /api/records/:id/history` | Public minimal correction history |
-| `GET /api/android/update`, `/api/android/stats` | Android app update metadata (version, versionCode, APK path, optional APK SHA-256), download stats and anonymous rating average/count |
+| `GET /api/android/update`, `/api/android/stats` | Android app update metadata (version, versionCode, APK path, size), download stats and anonymous rating average/count |
 | `POST /api/android/rating` | Submit an anonymous 1–5 star rating for the Android app page (aggregate counts; DB or `data/android_ratings.json` fallback) |
 | `GET /downloads/recallradar-latest.apk`, `GET /android` | Latest Android APK download (same-origin proxy) and app page |
 | `POST /api/bots/preview`, `/api/bots/line`, `/api/bots/viber`, `GET /api/bots/health` | Bot adapters |
@@ -368,10 +368,10 @@ Android home screen (same design as the web app):
 
 The app checks `GET /api/android/update` on launch (and from Settings → Check
 for updates) and offers an in-app update when the advertised `version_code` is
-higher than the installed build. It downloads the APK from the same origin,
-verifies the optional SHA-256, package name, higher `version_code`, non-debug
-build and signing certificate match against the installed app, then opens
-Android's system installer (which still asks the user to confirm). Updates
+higher than the installed build. It downloads the APK from the same origin
+and verifies the package name, higher `version_code`, non-debug build and
+signing certificate match against the installed app, then opens Android's
+system installer (which still asks the user to confirm). Updates
 only work across builds signed with the same stable release keystore, so the
 first updater-capable build (v0.4.0) is a one-time manual install from v0.3.3.
 When releasing, bump `versionCode`/`versionName` in
