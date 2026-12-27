@@ -40,7 +40,15 @@ jobs:
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "build-tools;35.0.0"
 
       - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
+        run: |
+          for attempt in 1 2 3 4; do
+            if ./gradlew :app:testDebugUnitTest --no-daemon; then
+              exit 0
+            fi
+            echo "Gradle attempt ${attempt} failed (Maven Central rate limits are usually transient); retrying..."
+            sleep $((attempt * 20))
+          done
+          exit 1
 
       - name: Prepare optional release signing
         id: signing
@@ -64,11 +72,27 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease --no-daemon
+        run: |
+          for attempt in 1 2 3 4; do
+            if ./gradlew :app:assembleRelease --no-daemon; then
+              exit 0
+            fi
+            echo "Gradle attempt ${attempt} failed (Maven Central rate limits are usually transient); retrying..."
+            sleep $((attempt * 20))
+          done
+          exit 1
 
       - name: Build debug-test APK (signing secrets not configured)
         if: steps.signing.outputs.signed != 'true'
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: |
+          for attempt in 1 2 3 4; do
+            if ./gradlew :app:assembleDebug --no-daemon; then
+              exit 0
+            fi
+            echo "Gradle attempt ${attempt} failed (Maven Central rate limits are usually transient); retrying..."
+            sleep $((attempt * 20))
+          done
+          exit 1
 
       - name: Prepare release artifact
         id: artifact

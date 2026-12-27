@@ -106,4 +106,12 @@ jobs:
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
+        run: |
+          for attempt in 1 2 3 4; do
+            if ./gradlew :app:testDebugUnitTest --no-daemon; then
+              exit 0
+            fi
+            echo "Gradle attempt ${attempt} failed (Maven Central rate limits are usually transient); retrying..."
+            sleep $((attempt * 20))
+          done
+          exit 1
