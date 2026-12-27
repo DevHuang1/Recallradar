@@ -301,6 +301,11 @@ pub struct OutcomeReportStatusRequest {
     pub status: String,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct AndroidRatingRequest {
+    pub stars: Option<i64>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RegulatorSignoff {
     pub id: String,
