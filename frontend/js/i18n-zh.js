@@ -508,7 +508,7 @@
     "settings.country": "国家",
     "settings.language": "语言",
     "settings.myScans": "我的扫描",
-    "settings.androidApp": "获取 Android 应用 (APK)",
+    "settings.androidApp": "获取 Android 应用",
     "settings.noNotifications": "此浏览器不支持通知。",
     "settings.privacyNote": "无账户。扫描记录、提醒和偏好设置都保存在此设备上。",
     "share.alertOthers": "提醒其他人",

@@ -508,7 +508,7 @@
     "settings.country": "Negara",
     "settings.language": "Bahasa",
     "settings.myScans": "Imbasan saya",
-    "settings.androidApp": "Dapatkan apl Android (APK)",
+    "settings.androidApp": "Dapatkan apl Android",
     "settings.noNotifications": "Pelayar ini tidak menyokong amaran.",
     "settings.privacyNote": "Tiada akaun. Imbasan, amaran dan pilihan kekal pada peranti ini.",
     "share.alertOthers": "Maklumkan kepada orang lain",

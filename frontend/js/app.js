@@ -1632,8 +1632,8 @@ import {
     mine.addEventListener("click", () => closeSheet());
     links.append(mine);
     const android = document.createElement("a");
-    android.href = "/downloads/recallradar-latest.apk";
-    android.textContent = t("settings.androidApp", "Get the Android app (APK)");
+    android.href = "/android";
+    android.textContent = t("settings.androidApp", "Get the Android app");
     links.append(android);
     body.appendChild(links);
 

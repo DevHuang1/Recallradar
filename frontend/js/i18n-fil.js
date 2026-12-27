@@ -508,7 +508,7 @@
     "settings.country": "Bansa",
     "settings.language": "Wika",
     "settings.myScans": "Aking mga scan",
-    "settings.androidApp": "Kunin ang Android app (APK)",
+    "settings.androidApp": "Kunin ang Android app",
     "settings.noNotifications": "Hindi sinusuportahan ng browser na ito ang mga alerto.",
     "settings.privacyNote": "Walang account. Nananatili sa device na ito ang mga scan, alerto at kagustuhan.",
     "share.alertOthers": "Ipaalam sa iba",
