@@ -90,12 +90,12 @@ class UpdateRulesTest {
     fun decodesUpdateInfoFromServerShape() {
         val info = RecallRadarJson.decodeFromString(
             UpdateInfo.serializer(),
-            """{"status":"ok","version":"0.4.0","version_code":9,"apk_url":"/downloads/recallradar-latest.apk","min_android":"8.0 (API 26)","size_bytes":12669719,"apk_sha256":null}""",
+            """{"status":"ok","version":"0.4.2","version_code":11,"apk_url":"/downloads/recallradar-latest.apk","min_android":"8.0 (API 26)","size_bytes":12761737}""",
         )
-        assertEquals("0.4.0", info.version)
-        assertEquals(9, info.versionCode)
+        assertEquals("0.4.2", info.version)
+        assertEquals(11, info.versionCode)
         assertEquals("/downloads/recallradar-latest.apk", info.apkUrl)
-        assertEquals(12669719L, info.sizeBytes)
+        assertEquals(12761737L, info.sizeBytes)
         assertNull(info.apkSha256)
     }
 }

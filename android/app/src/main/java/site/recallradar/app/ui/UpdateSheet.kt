@@ -156,7 +156,7 @@ fun UpdateSheet(vm: CheckViewModel) {
                             )
                             WebButton(
                                 text = "Try again",
-                                onClick = vm::startUpdate,
+                                onClick = vm::retryUpdate,
                                 style = WebButtonStyle.PRIMARY,
                             )
                         }

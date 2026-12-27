@@ -945,6 +945,52 @@ class CheckViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { appUpdater.clearDownload() }
     }
 
+    /** Re-fetches update metadata before retrying so stale URLs/versions are never reused. */
+    fun retryUpdate() {
+        val state = updateState
+        if (state !is UpdateUiState.Error) {
+            startUpdate()
+            return
+        }
+        updateJob?.cancel()
+        updateJob = viewModelScope.launch {
+            val fresh = try {
+                api.updateInfo()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                updateState = UpdateUiState.Error(
+                    state.info,
+                    "Could not check for updates. Check your connection and try again.",
+                )
+                return@launch
+            }
+            if (!isUpdateAvailable(fresh.versionCode, BuildConfig.VERSION_CODE)) {
+                updateState = UpdateUiState.UpToDate(BuildConfig.VERSION_NAME)
+                return@launch
+            }
+            val url = api.resolveUpdateUrl(fresh.apkUrl)
+            if (url == null) {
+                updateState = UpdateUiState.Error(
+                    fresh,
+                    "The update link is not valid. Try again later.",
+                )
+                return@launch
+            }
+            if (!appUpdater.canRequestPackageInstalls()) {
+                updateState = UpdateUiState.NeedsPermission(fresh, downloaded = false)
+                if (!appUpdater.openInstallPermissionSettings()) {
+                    updateState = UpdateUiState.Error(
+                        fresh,
+                        "Open Android settings and allow installs from RecallRadar, then try again.",
+                    )
+                }
+                return@launch
+            }
+            performDownload(fresh, url)
+        }
+    }
+
     private fun downloadUpdate(info: UpdateInfo) {
         val url = api.resolveUpdateUrl(info.apkUrl)
         if (url == null) {
@@ -952,49 +998,51 @@ class CheckViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         updateJob?.cancel()
-        updateJob = viewModelScope.launch {
-            updateState = UpdateUiState.Downloading(info, 0)
-            val file = withContext(Dispatchers.IO) {
-                appUpdater.clearDownload()
-                appUpdater.updateFile()
+        updateJob = viewModelScope.launch { performDownload(info, url) }
+    }
+
+    private suspend fun performDownload(info: UpdateInfo, url: String) {
+        updateState = UpdateUiState.Downloading(info, 0)
+        val file = withContext(Dispatchers.IO) {
+            appUpdater.clearDownload()
+            appUpdater.updateFile()
+        }
+        try {
+            api.downloadApk(url, file) { percent ->
+                val state = updateState
+                if (state is UpdateUiState.Downloading &&
+                    state.info.versionCode == info.versionCode
+                ) {
+                    updateState = state.copy(percent = percent)
+                }
             }
-            try {
-                api.downloadApk(url, file) { percent ->
-                    val state = updateState
-                    if (state is UpdateUiState.Downloading &&
-                        state.info.versionCode == info.versionCode
-                    ) {
-                        updateState = state.copy(percent = percent)
-                    }
-                }
-                val verified = withContext(Dispatchers.IO) {
-                    appUpdater.verifyDownloadedApk(file, info.versionCode, info.apkSha256)
-                }
-                if (!verified) {
-                    withContext(Dispatchers.IO) { appUpdater.clearDownload() }
-                    updateState = UpdateUiState.Error(
-                        info,
-                        "The downloaded update failed security verification. Try again later.",
-                    )
-                    return@launch
-                }
-                updateState = UpdateUiState.ReadyToInstall(info)
-                installDownloadedUpdate()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: ApiException) {
+            val verified = withContext(Dispatchers.IO) {
+                appUpdater.verifyDownloadedApk(file, info.versionCode, info.apkSha256)
+            }
+            if (!verified) {
                 withContext(Dispatchers.IO) { appUpdater.clearDownload() }
                 updateState = UpdateUiState.Error(
                     info,
-                    e.message ?: "Could not download the update.",
+                    "The downloaded update failed security verification. Try again later.",
                 )
-            } catch (e: Exception) {
-                withContext(Dispatchers.IO) { appUpdater.clearDownload() }
-                updateState = UpdateUiState.Error(
-                    info,
-                    "Could not download the update. Check your connection and try again.",
-                )
+                return
             }
+            updateState = UpdateUiState.ReadyToInstall(info)
+            installDownloadedUpdate()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiException) {
+            withContext(Dispatchers.IO) { appUpdater.clearDownload() }
+            updateState = UpdateUiState.Error(
+                info,
+                e.message ?: "Could not download the update.",
+            )
+        } catch (e: Exception) {
+            withContext(Dispatchers.IO) { appUpdater.clearDownload() }
+            updateState = UpdateUiState.Error(
+                info,
+                "Could not download the update. Check your connection and try again.",
+            )
         }
     }
 

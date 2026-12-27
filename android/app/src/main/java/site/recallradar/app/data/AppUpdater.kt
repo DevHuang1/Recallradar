@@ -106,9 +106,10 @@ class AppUpdater(context: Context) {
             installed.versionCode.toLong()
         }
         if (archiveCode <= installedCode) return false
-        val archiveAppInfo = archive.applicationInfo ?: return false
+        val archiveAppInfo = archive.applicationInfo
         val archiveDebuggable =
-            (archiveAppInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            archiveAppInfo != null &&
+                (archiveAppInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         val installedDebuggable =
             (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         if (archiveDebuggable && !installedDebuggable) return false
@@ -158,12 +159,14 @@ class AppUpdater(context: Context) {
     }
 
     private fun signatureDigests(info: PackageInfo): Set<String> {
+        @Suppress("DEPRECATION")
         val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            info.signingInfo?.apkContentsSigners
+            info.signingInfo?.apkContentsSigners?.takeIf { it.isNotEmpty() }
+                ?: info.signatures
         } else {
-            @Suppress("DEPRECATION")
             info.signatures
         } ?: return emptySet()
+        if (signatures.isEmpty()) return emptySet()
         return signatures.map { signature ->
             MessageDigest.getInstance("SHA-256")
                 .digest(signature.toByteArray())
