@@ -240,11 +240,14 @@ fun rankCommunityEntries(
 /** Plain-text alert message used by Android's share sheet. */
 fun buildShareAlertMessage(response: MatchResponse, lang: String): String {
     val record = response.matchedRecord
-    val copy = when (response.verdict) {
-        VerdictLevel.RED -> "Official recall alert"
-        VerdictLevel.AMBER -> "Possible recall match — check the pack"
-        VerdictLevel.SLATE_GRAY -> "Not on the synced recall lists"
-    }
+    val copy = translateText(
+        lang,
+        when (response.verdict) {
+            VerdictLevel.RED -> "Official recall alert"
+            VerdictLevel.AMBER -> "Possible recall match — check the pack"
+            VerdictLevel.SLATE_GRAY -> "Not on the synced recall lists"
+        },
+    )
     val summary = response.plainLanguageSummary.ifBlank {
         record?.plainLanguageSummary?.forLang(lang).orEmpty()
     }.ifBlank { response.guardrailNotice }
@@ -255,13 +258,15 @@ fun buildShareAlertMessage(response: MatchResponse, lang: String): String {
             val details = listOfNotNull(
                 record.agency.takeIf { it.isNotBlank() },
                 record.recallDate?.takeIf { it.isNotBlank() },
-                record.hazardSubstance?.takeIf { it.isNotBlank() }?.let { "Hazard: $it" },
+                record.hazardSubstance?.takeIf { it.isNotBlank() }
+                    ?.let { translateText(lang, "Hazard: $it") },
             ).joinToString(" · ")
             if (details.isNotBlank()) add(details)
         }
         if (summary.isNotBlank()) add(summary)
-        record?.officialSourceUrl?.takeIf { isSafeHttpUrl(it) }?.let { add("Official notice: $it") }
-        add("Checked with RecallRadar. Absence from synced lists is not a guarantee of safety.")
+        record?.officialSourceUrl?.takeIf { isSafeHttpUrl(it) }
+            ?.let { add(translateText(lang, "Official notice: $it")) }
+        add(translateText(lang, "Checked with RecallRadar. Absence from synced lists is not a guarantee of safety."))
     }
     return lines.joinToString("\n")
 }

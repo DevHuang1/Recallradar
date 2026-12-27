@@ -40,7 +40,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -129,11 +128,14 @@ private val CategoryTiles = listOf(
 
 private fun buildListenText(response: MatchResponse, lang: String): String {
     val record = response.matchedRecord
-    val copy = when (response.verdict) {
-        VerdictLevel.RED -> "On the official list"
-        VerdictLevel.AMBER -> "Possible match"
-        VerdictLevel.SLATE_GRAY -> "No match found"
-    }
+    val copy = translateText(
+        lang,
+        when (response.verdict) {
+            VerdictLevel.RED -> "On the official list"
+            VerdictLevel.AMBER -> "Possible match"
+            VerdictLevel.SLATE_GRAY -> "No match found"
+        },
+    )
     val summary = response.plainLanguageSummary.ifBlank {
         record?.plainLanguageSummary?.forLang(lang).orEmpty()
     }.ifBlank { response.guardrailNotice }
@@ -643,7 +645,7 @@ fun CheckScreen(vm: CheckViewModel) {
                             vm.recordCommunityAlertIfConsent()
                             shareText(
                                 context,
-                                "RecallRadar recall alert",
+                                translateForDisplay("RecallRadar recall alert"),
                                 buildShareAlertMessage(result, ui.lang),
                             )
                         },

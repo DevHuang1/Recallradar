@@ -210,6 +210,7 @@ class CheckViewModel(application: Application) : AndroidViewModel(application) {
     private var searchDebounceJob: Job? = null
 
     init {
+        AppLocale.language = ui.lang
         loadOfficialRecalls()
     }
 
@@ -288,6 +289,7 @@ class CheckViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onLanguageChange(code: String) {
         ui = ui.copy(lang = code)
+        AppLocale.language = code
         prefs.edit().putString(KEY_LANG, code).apply()
     }
 
