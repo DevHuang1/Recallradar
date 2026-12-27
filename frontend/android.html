@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8f1">
+  <meta name="description" content="Download RecallRadar for Android — check food, medicine and cosmetics against official ASEAN recall lists. Free APK, no account, no ads, no tracking.">
+  <title>Download RecallRadar for Android · RecallRadar</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/android.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <div class="brand-block">
+        <a class="brand" href="/recall.html"><img class="brand-logo" src="/assets/logo.png" alt="" width="113" height="90">RecallRadar</a>
+        <span class="fresh" data-meta-freshness>Official data</span>
+      </div>
+      <div class="app-header__actions">
+        <a class="btn btn--quiet" href="/recall.html">Back to app</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="store">
+    <section class="store-hero" aria-labelledby="app-title">
+      <img class="store-icon" src="/icons/android-app-512.png" alt="RecallRadar Android app icon" width="112" height="112">
+      <div>
+        <h1 id="app-title">RecallRadar for Android</h1>
+        <p class="store-sub">Official recall checks, in your pocket</p>
+        <p class="store-desc">
+          Scan a label or search a product to check food, medicine, cosmetics and medical devices against official
+          Malaysia NPRA, Philippines FDA and Singapore HSA recall lists. Every answer shows the agency, date and a link
+          to the official notice — no account, no ads, no tracking.
+        </p>
+        <div class="store-meta">
+          <span class="store-chip">Free</span>
+          <span class="store-chip" id="apk-version">v0.3.3</span>
+          <span class="store-chip" id="apk-size">12.1 MB</span>
+          <span class="store-chip">Android 8.0+</span>
+          <span class="store-chip">Signed release</span>
+        </div>
+        <div class="store-actions">
+          <button class="btn btn--primary store-download" id="android-download" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+            Download APK
+          </button>
+          <a class="btn btn--quiet" href="#screenshots">See screenshots</a>
+        </div>
+        <p class="store-note" id="apk-meta">Version 0.3.3 · 12.1 MB · Android 8.0+ · Direct from recallradar.site</p>
+      </div>
+    </section>
+
+    <section class="store-stats" aria-label="App download stats">
+      <div class="store-stat">
+        <div class="store-stat__value" id="apk-downloads">—</div>
+        <div class="store-stat__label">Downloads</div>
+      </div>
+      <div class="store-stat">
+        <div class="store-stat__value" id="stat-size">12.1 MB</div>
+        <div class="store-stat__label">APK size</div>
+      </div>
+      <div class="store-stat">
+        <div class="store-stat__value" id="stat-version">0.3.3</div>
+        <div class="store-stat__label">Version</div>
+      </div>
+      <div class="store-stat">
+        <div class="store-stat__value" id="stat-rating">—</div>
+        <div class="store-stat__label">Your rating</div>
+      </div>
+    </section>
+
+    <section class="store-section" id="screenshots" aria-labelledby="shots-title">
+      <div class="store-section__head">
+        <div>
+          <h2 id="shots-title">Screenshots</h2>
+          <p class="store-section__sub">The same clean design as the web app, built native for Android.</p>
+        </div>
+      </div>
+      <div class="shots-wrap">
+        <div class="shots" id="shots-track" tabindex="0" aria-label="App screenshots — scroll horizontally">
+          <figure class="shot"><img src="/assets/android/screen-1-scan.png" alt="Scan tab with search, How to Scan card and camera scan area" loading="lazy" width="540" height="1170"><figcaption>Scan</figcaption></figure>
+          <figure class="shot"><img src="/assets/android/screen-2-community.png" alt="Community tab with filters and anonymous scan counts" loading="lazy" width="540" height="1170"><figcaption>Community</figcaption></figure>
+          <figure class="shot"><img src="/assets/android/screen-3-profile.png" alt="Profile tab with saved scans stored on device" loading="lazy" width="540" height="1170"><figcaption>Profile</figcaption></figure>
+          <figure class="shot"><img src="/assets/android/screen-4-settings.png" alt="Settings sheet with country, language, easy read and privacy choices" loading="lazy" width="540" height="1170"><figcaption>Settings</figcaption></figure>
+          <figure class="shot"><img src="/assets/android/screen-5-assistant.png" alt="Ask RecallRadar assistant sheet with grounded answers" loading="lazy" width="540" height="1170"><figcaption>Ask</figcaption></figure>
+        </div>
+        <div class="shots-nav">
+          <div class="shots-dots" role="tablist" aria-label="Choose screenshot">
+            <button class="shots-dot is-active" type="button" aria-label="Screenshot 1"></button>
+            <button class="shots-dot" type="button" aria-label="Screenshot 2"></button>
+            <button class="shots-dot" type="button" aria-label="Screenshot 3"></button>
+            <button class="shots-dot" type="button" aria-label="Screenshot 4"></button>
+            <button class="shots-dot" type="button" aria-label="Screenshot 5"></button>
+          </div>
+          <div class="shots-buttons">
+            <button class="shots-btn" id="shots-prev" type="button" aria-label="Previous screenshot">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button class="shots-btn" id="shots-next" type="button" aria-label="Next screenshot">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="store-section" aria-labelledby="features-title">
+      <div class="store-section__head">
+        <h2 id="features-title">What's inside</h2>
+      </div>
+      <div class="feature-grid">
+        <article class="feature"><h3>Scan a label</h3><p>Take a photo or choose one from the gallery, then review the name, registration and batch before checking.</p></article>
+        <article class="feature"><h3>Official recalls by category</h3><p>Browse Medicine, Food, Cosmetics and Medical Devices, with search and forwarded-warning checks.</p></article>
+        <article class="feature"><h3>Clear, honest verdicts</h3><p>Possible match, agency, date, match score and the manifest behind it — plus a link to the official notice.</p></article>
+        <article class="feature"><h3>Listen &amp; share</h3><p>Hear the result read aloud, share an alert, and create an evidence passport when you choose.</p></article>
+        <article class="feature"><h3>Grounded assistant</h3><p>Ask only about recalls. Answers cite official records; saved-check context is opt-in and off by default.</p></article>
+        <article class="feature"><h3>Private by design</h3><p>No accounts, no ads, no trackers. Saved checks stay in app storage on your phone and clear in one tap.</p></article>
+        <article class="feature"><h3>Easy read</h3><p>Larger text, high-contrast option and simple language controls, with English, Malay, Mandarin and Tagalog.</p></article>
+        <article class="feature"><h3>Community, anonymous</h3><p>See what products people nearby are checking. Counts are anonymous and off unless you turn them on.</p></article>
+      </div>
+    </section>
+
+    <section class="store-section">
+      <div class="rate-card">
+        <div>
+          <h2>Rate this app</h2>
+          <p>Your rating is saved on this device only — no account, nothing sent to us.</p>
+        </div>
+        <div>
+          <div class="stars" id="stars" role="radiogroup" aria-label="Rate RecallRadar for Android">
+            <button class="star" type="button" role="radio" aria-checked="false" aria-label="1 star">☆</button>
+            <button class="star" type="button" role="radio" aria-checked="false" aria-label="2 stars">☆</button>
+            <button class="star" type="button" role="radio" aria-checked="false" aria-label="3 stars">☆</button>
+            <button class="star" type="button" role="radio" aria-checked="false" aria-label="4 stars">☆</button>
+            <button class="star" type="button" role="radio" aria-checked="false" aria-label="5 stars">☆</button>
+          </div>
+          <div class="rate-status" id="rate-status" aria-live="polite">No rating yet. Tap a star — saved on this device only.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="store-section" aria-labelledby="install-title">
+      <div class="store-section__head">
+        <h2 id="install-title">How to install</h2>
+      </div>
+      <ol class="steps">
+        <li><strong>Download the APK.</strong> Tap Download APK above and confirm. The file is about 12 MB and comes straight from recallradar.site.</li>
+        <li><strong>Open the downloaded file.</strong> If Android asks, allow your browser to install unknown apps for this one install.</li>
+        <li><strong>Install and check a product.</strong> No account or sign-in is needed. Updates install over the existing app with the same signing key.</li>
+      </ol>
+    </section>
+  </main>
+
+  <dialog class="dl-dialog" id="download-dialog" aria-labelledby="dl-title" aria-describedby="dl-desc">
+    <div class="dl-dialog__inner">
+      <img class="dl-dialog__icon" src="/icons/android-app-512.png" alt="" width="76" height="76">
+      <h2 id="dl-title">Download RecallRadar for Android?</h2>
+      <p id="dl-desc">You are downloading the latest signed APK from recallradar.site. Android may ask you to allow installs from your browser.</p>
+      <p class="dl-dialog__meta" id="dl-meta">RecallRadar v0.3.3 · 12.1 MB · Free</p>
+      <div class="dl-dialog__actions">
+        <button class="btn btn--secondary" type="button" data-dl-close>Cancel</button>
+        <button class="btn btn--primary" id="dl-confirm" type="button">Download APK</button>
+      </div>
+    </div>
+  </dialog>
+  <div class="dl-toast" id="dl-toast" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer">
+    <div>RecallRadar · Official ASEAN recall checks</div>
+    <nav class="site-footer__links" aria-label="Footer">
+      <a href="/recall.html">Web app</a>
+      <a href="/android">Android app</a>
+      <a href="/sources">Source health</a>
+      <a href="/about.html">About, privacy &amp; terms</a>
+    </nav>
+  </footer>
+
+  <script src="/js/android-page.js" defer></script>
+</body>
+</html>

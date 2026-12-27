@@ -41,3 +41,4 @@ archive/
 
 # runtime community scan counts
 /data/community_scans.json
+/data/android_downloads.json

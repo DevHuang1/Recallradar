@@ -2,6 +2,9 @@
 (() => {
   window.RRi18n?.register("zh", {
   "static": {
+    "RecallRadar · Official ASEAN recall checks": "RecallRadar · 东盟官方召回信息核查",
+    "Android app": "Android 应用",
+    "Web app": "网页应用",
     "Scan": "扫描",
     "Community": "社区",
     "Profile": "我的",

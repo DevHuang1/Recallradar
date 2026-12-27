@@ -2,6 +2,9 @@
 (() => {
   window.RRi18n?.register("ms", {
   "static": {
+    "RecallRadar · Official ASEAN recall checks": "RecallRadar · Semakan tarik balik rasmi ASEAN",
+    "Android app": "Apl Android",
+    "Web app": "Apl web",
     "Scan": "Imbas",
     "Community": "Komuniti",
     "Profile": "Profil",

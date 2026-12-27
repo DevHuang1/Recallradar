@@ -76,6 +76,10 @@ const SYNC_STATUS_FILE: &str = "data/sync_status.json";
 const ANDROID_APK_LATEST_URL: &str =
     "https://github.com/DevHuang1/Recallradar/releases/latest/download/recallradar-latest.apk";
 const ANDROID_APK_LOCAL_PATH: &str = "frontend/downloads/recallradar-latest.apk";
+const ANDROID_PAGE: &str = "frontend/android.html";
+const ANDROID_STATS_FILE: &str = "data/android_downloads.json";
+const ANDROID_APP_VERSION: &str = "0.3.3";
+const ANDROID_APK_FALLBACK_BYTES: u64 = 12_669_719;
 const REPORTS_FILE: &str = "data/record_reports.json";
 const OUTCOME_REPORTS_FILE: &str = "data/outcome_reports.json";
 const SIGNOFFS_FILE: &str = "data/regulator_signoffs.json";
@@ -1624,6 +1628,85 @@ fn apk_redirect_response(url: &str) -> Response {
     }
 }
 
+struct AndroidDownloadStats {
+    downloads: u64,
+    size_bytes: u64,
+    loaded: bool,
+}
+
+static ANDROID_DOWNLOAD_STATS: OnceLock<tokio::sync::Mutex<AndroidDownloadStats>> = OnceLock::new();
+
+async fn android_download_stats(record_size: Option<u64>, increment: bool) -> (u64, u64) {
+    let cell = ANDROID_DOWNLOAD_STATS.get_or_init(|| {
+        tokio::sync::Mutex::new(AndroidDownloadStats {
+            downloads: 0,
+            size_bytes: ANDROID_APK_FALLBACK_BYTES,
+            loaded: false,
+        })
+    });
+    let mut stats = cell.lock().await;
+    if !stats.loaded {
+        if let Ok(text) = tokio::fs::read_to_string(ANDROID_STATS_FILE).await {
+            if let Ok(value) = serde_json::from_str::<Value>(&text) {
+                if let Some(downloads) = value.get("downloads").and_then(|v| v.as_u64()) {
+                    stats.downloads = downloads;
+                }
+                if let Some(size) = value.get("size_bytes").and_then(|v| v.as_u64()) {
+                    if size > 0 {
+                        stats.size_bytes = size;
+                    }
+                }
+            }
+        }
+        stats.loaded = true;
+    }
+    if let Some(size) = record_size {
+        if size > 0 {
+            stats.size_bytes = size;
+        }
+    }
+    if increment {
+        stats.downloads = stats.downloads.saturating_add(1);
+    }
+    if increment || record_size.is_some() {
+        if let Some(parent) = Path::new(ANDROID_STATS_FILE).parent() {
+            let _ = tokio::fs::create_dir_all(parent).await;
+        }
+        let body = json!({
+            "downloads": stats.downloads,
+            "size_bytes": stats.size_bytes,
+        })
+        .to_string();
+        if let Err(error) = tokio::fs::write(ANDROID_STATS_FILE, body).await {
+            warn!("Could not persist Android download stats: {}", error);
+        }
+    }
+    (stats.downloads, stats.size_bytes)
+}
+
+async fn android_page() -> Result<Html<String>, (StatusCode, Json<Value>)> {
+    tokio::fs::read_to_string(ANDROID_PAGE)
+        .await
+        .map(Html)
+        .map_err(|error| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": format!("Could not load Android page: {}", error) })),
+            )
+        })
+}
+
+async fn android_stats() -> Json<Value> {
+    let (downloads, size_bytes) = android_download_stats(None, false).await;
+    Json(json!({
+        "status": "ok",
+        "downloads": downloads,
+        "size_bytes": size_bytes,
+        "version": ANDROID_APP_VERSION,
+        "min_android": "8.0 (API 26)",
+    }))
+}
+
 /// Stable Android APK download URL hosted under recallradar.site.
 ///
 /// Serves a self-hosted file when `frontend/downloads/recallradar-latest.apk`
@@ -1633,6 +1716,7 @@ fn apk_redirect_response(url: &str) -> Response {
 async fn download_android_apk() -> Response {
     if let Ok(bytes) = tokio::fs::read(ANDROID_APK_LOCAL_PATH).await {
         if !bytes.is_empty() {
+            android_download_stats(Some(bytes.len() as u64), true).await;
             return apk_attachment_response(bytes);
         }
     }
@@ -1645,6 +1729,7 @@ async fn download_android_apk() -> Response {
             if resp.status().is_success() {
                 if let Ok(bytes) = resp.bytes().await {
                     if !bytes.is_empty() {
+                        android_download_stats(Some(bytes.len() as u64), true).await;
                         return apk_attachment_response(bytes.to_vec());
                     }
                 }
@@ -3779,6 +3864,8 @@ async fn main() {
         .route("/sources", get(source_health_page))
         .route("/sources/", get(source_health_page))
         .route("/downloads/recallradar-latest.apk", get(download_android_apk))
+        .route("/android", get(android_page))
+        .route("/api/android/stats", get(android_stats))
         .nest("/api/admin", admin_routes)
         .route("/api/bots/health", get(bots_health))
         .route(
